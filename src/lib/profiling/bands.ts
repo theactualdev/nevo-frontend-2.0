@@ -113,26 +113,32 @@ export interface GridSpanConfig {
   dual: boolean;
   /** First-round instruction (later rounds use the short forms). */
   instruction: string;
+  /**
+   * A soft tap sound on each tile the child taps (Primary 1-3; the Module 1
+   * frame, BP-P13-M1: "one tap sound, identical for every tile") - see
+   * `playTapSound`.
+   */
+  tapSound: boolean;
 }
 
 export function gridSpanConfig(band: AgeBand): GridSpanConfig {
   switch (band) {
     case AGE_BANDS.P13:
       // 09, BP-P13-M1: "3×3 grid · sequence 2 → 5 tiles · 800ms highlight".
-      return { n: 3, spanStart: 2, spanMax: 5, litMs: 800, dual: false, instruction: "Watch the tiles light up, then tap them backwards" };
+      return { n: 3, spanStart: 2, spanMax: 5, litMs: 800, dual: false, tapSound: true, instruction: "Watch the tiles light up, then tap them backwards" };
     case AGE_BANDS.JSS:
       // 09, BP-JSS-M1: "5×5 grid · sequence 4 → 9 tiles · 600ms highlight".
-      return { n: 5, spanStart: 4, spanMax: 9, litMs: 600, dual: false, instruction: "Memorize the sequence, then tap them in reverse" };
+      return { n: 5, spanStart: 4, spanMax: 9, litMs: 600, dual: false, tapSound: false, instruction: "Memorize the sequence, then tap them in reverse" };
     case AGE_BANDS.SS:
       // 09, BP-SS-M1: "5×5 grid · sequence 4 → 9 tiles · 600ms highlight ·
       // no slowdown after a miss" (D73, D74, 6 Oct). It ran the prototype's
       // 660 while 09 stated no highlight time for SS.
-      return { n: 5, spanStart: 4, spanMax: 9, litMs: 600, dual: true, instruction: "Watch the sequence and answer each check, then tap in reverse" };
+      return { n: 5, spanStart: 4, spanMax: 9, litMs: 600, dual: true, tapSound: false, instruction: "Watch the sequence and answer each check, then tap in reverse" };
     default:
       // 09, BP-P46-M1: "4×4 grid · sequence 3 → 7 tiles · 700ms highlight ·
       // no slowdown after a miss" (D72, D74, 6 Oct). Design settled it over
       // the prototype (11:173, :202), whose 3 → 6 at 660 ran until then.
-      return { n: 4, spanStart: 3, spanMax: 7, litMs: 700, dual: false, instruction: "Watch the pattern, then tap the tiles in reverse order" };
+      return { n: 4, spanStart: 3, spanMax: 7, litMs: 700, dual: false, tapSound: false, instruction: "Watch the pattern, then tap the tiles in reverse order" };
   }
 }
 

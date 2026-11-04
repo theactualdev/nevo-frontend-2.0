@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { GridSpanConfig } from "@/lib/profiling/bands";
+import { playTapSound } from "@/lib/profiling/tapSound";
 import { tapPoint, type BaselineCapture } from "@/lib/profiling/capture";
 import { AvatarBubble, ProfilingShell } from "./ProfilingShell";
 
@@ -153,7 +154,7 @@ export function GridSpanModule({
   capture?: BaselineCapture;
   onComplete: () => void;
 }) {
-  const { n, spanStart, spanMax, litMs, dual, instruction } = config;
+  const { n, spanStart, spanMax, litMs, dual, instruction, tapSound } = config;
   const cells = n * n;
 
   const [step, setStep] = useState<Step>("watching");
@@ -263,6 +264,8 @@ export function GridSpanModule({
 
   const tapTile = (cell: number, e: React.MouseEvent) => {
     if (step !== "input") return;
+    // The same soft tap for every tile, right or not (Primary 1-3).
+    if (tapSound) playTapSound();
     const expected = [...sequence].reverse();
     const correct = cell === expected[inputPos];
     capture?.record("tap", {

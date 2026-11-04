@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { GridSpanModule } from "./GridSpanModule";
 import { gridSpanConfig } from "@/lib/profiling/bands";
 import { BaselineCapture } from "@/lib/profiling/capture";
+import { playTapSound } from "@/lib/profiling/tapSound";
+
+vi.mock("@/lib/profiling/tapSound", () => ({ playTapSound: vi.fn() }));
 
 /**
  * The SS band's dual task recorded which button was pressed and nothing about
@@ -291,5 +294,44 @@ describe("GridSpanModule — where a tap landed", () => {
 
     const tap = capture.stream.find((e) => e.kind === "tap")?.payload;
     expect(tap).toMatchObject({ x: 101.5, y: 202.25 });
+  });
+});
+
+/*
+ * THE TAP SOUND, PRIMARY 1-3 ONLY (the Module 1 frame, BP-P13-M1: "one tap
+ * sound, identical for every tile"; Lydia, 4 Nov). The same sound for every
+ * tile, right or wrong, and none while the tiles are being shown.
+ */
+describe("GridSpanModule - the tap sound", () => {
+  beforeEach(() => vi.mocked(playTapSound).mockClear());
+
+  it("plays one soft tap when a Primary 1-3 child taps a tile, the same for any tile", () => {
+    render(<GridSpanModule config={gridSpanConfig("p13")} onComplete={() => {}} />);
+    watchItPlay();
+
+    fireEvent.click(screen.getAllByRole("button", { hidden: true })[4]);
+
+    // The same tap: nothing about which tile, or whether it was right.
+    expect(vi.mocked(playTapSound).mock.calls).toEqual([[]]);
+  });
+
+  it("plays nothing while the tiles are being shown", () => {
+    render(<GridSpanModule config={gridSpanConfig("p13")} onComplete={() => {}} />);
+
+    fireEvent.click(screen.getAllByRole("button", { hidden: true })[0]);
+
+    expect(playTapSound).not.toHaveBeenCalled();
+  });
+
+  it.each(["p46", "jss", "ss"] as const)("plays nothing for the %s band", (band) => {
+    render(<GridSpanModule config={gridSpanConfig(band)} onComplete={() => {}} />);
+    watchItPlay();
+    if (band === "ss") {
+      fireEvent.click(screen.getByRole("button", { name: "True" }));
+    }
+
+    fireEvent.click(screen.getAllByRole("button", { hidden: true }).at(-1)!);
+
+    expect(playTapSound).not.toHaveBeenCalled();
   });
 });
