@@ -131,8 +131,18 @@ export interface UploadStructure {
    */
   lessonId: string | null;
   modules: StructureModule[];
-  /** Free-form in the contract; not rendered. */
+  /**
+   * Free-form in the contract. Only `question_unusable` notes are rendered -
+   * the server's sentence and the questions it left out (`QuestionsLeftOut`);
+   * the rest are technical notes and stay off the page.
+   */
   reviewNotes?: unknown[];
+  /**
+   * How many pages the source file has (Teslim T11, live 21 Nov). NULL for
+   * pasted text - "a source that was never paginated has no page count, and
+   * '1 of 1' would be a fiction". Absent on an older deployment.
+   */
+  pageTotal?: number | null;
 }
 
 /**
@@ -165,6 +175,10 @@ export type UploadReasonCode =
   | "save_failed"
   | "output_limit"
   | "partial_reading"
+  /** A safety check refused the lesson's own text (86f8e10). It refuses again. */
+  | "safety_held"
+  /** The safety check could not run. Trying again shortly works. */
+  | "safety_check_unavailable"
   | "unclassifiable_question"
   | "unknown";
 
@@ -258,6 +272,13 @@ export interface UploadCreated {
   uploadId: string;
   status: UploadStatus;
   stage: UploadStage;
+  /**
+   * The server handed back an upload this teacher already made of the same
+   * file, scope and school (`find_reusable_upload`) - one still processing,
+   * or one already `ready` with its lesson prepared. Not new work.
+   */
+  reused?: boolean;
+  reviewReady?: boolean;
 }
 
 /** One file's outcome inside a batch. */

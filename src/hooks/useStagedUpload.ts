@@ -134,6 +134,14 @@ export interface StagedUpload {
   /** Still going, and long enough that a teacher deserves telling. */
   slow: boolean;
   /**
+   * The server handed back an upload this teacher already made of the same
+   * file (`reused` on the create response: `find_reusable_upload`, or the
+   * same file still processing). The wizard says so (Lydia, 9 Nov, item 16):
+   * without it a teacher "cannot tell whether her new upload was read or
+   * ignored".
+   */
+  reused: boolean;
+  /**
    * Resolves with what happened to the file: `refused` is the server's 4xx
    * answer about the file itself, `failed` is ours. The caller decides where
    * a refusal belongs on screen - C07 draws it on the file step.
@@ -156,6 +164,12 @@ export interface StagedUpload {
    * nothing.
    */
   resume: () => void;
+  /**
+   * Pick up an upload this console did not start in this visit - one the
+   * marker that follows the teacher is offering back (C07j LU-03). Its stage,
+   * structure and status come from the server's first poll.
+   */
+  adopt: (uploadId: string) => void;
   reset: () => void;
 }
 
@@ -197,6 +211,16 @@ export function useStagedUpload(): StagedUpload {
   const startedAt = useRef<number | null>(null);
   /** Status requests that have failed in a row. Only a success clears it. */
   const pollFailures = useRef(0);
+  /**
+   * THE UPLOAD HAS BEEN READ AT LEAST ONCE. A REUSED upload comes back from
+   * the create already `ready` (the same file, teacher, school and scope:
+   * `find_reusable_upload`) - and the poll below stopped on `ready` before it
+   * had ever asked for that upload's structure, sections or title. The wizard
+   * sat on "Getting it ready" for good (Olayinka, 8 Nov, live as the E2E
+   * teacher). A settled status from the create is read once, at once.
+   */
+  const [read, setRead] = useState(false);
+  const [reused, setReused] = useState(false);
 
   const reset = useCallback(() => {
     setUploadId(null);
@@ -215,6 +239,8 @@ export function useStagedUpload(): StagedUpload {
     setIncident(null);
     setSlow(false);
     setTick(0);
+    setRead(false);
+    setReused(false);
     startedAt.current = null;
     pollFailures.current = 0;
   }, []);
@@ -230,6 +256,7 @@ export function useStagedUpload(): StagedUpload {
           setUploadId(res.uploadId);
           setStatus(res.status);
           setStage(res.stage);
+          setReused(res.reused === true);
           return "staged";
         })
         .catch((err: unknown) => {
@@ -279,6 +306,16 @@ export function useStagedUpload(): StagedUpload {
       });
   }, [uploadId, failedPages, retrying]);
 
+  const adopt = useCallback(
+    (id: string) => {
+      if (!getToken()) return;
+      reset();
+      startedAt.current = Date.now();
+      setUploadId(id);
+    },
+    [reset],
+  );
+
   const resume = useCallback(() => {
     if (!uploadId || failureKind !== "request") return;
     pollFailures.current = 0;
@@ -294,8 +331,11 @@ export function useStagedUpload(): StagedUpload {
   // stops on failed or cancelled with the server's reason kept.
   useEffect(() => {
     if (!uploadId) return;
-    if (status === "ready" || status === "confirmed") return;
-    if (status === "failed" || status === "cancelled") return;
+    const settled =
+      status === "ready" || status === "confirmed" || status === "failed" || status === "cancelled";
+    // Settled AND read is the end. Settled but never read - a reused upload
+    // that came back ready - is read once, straight away.
+    if (settled && read) return;
     let cancelled = false;
     const tick = setTimeout(() => {
       void uploadsApi
@@ -303,6 +343,7 @@ export function useStagedUpload(): StagedUpload {
         .then((res) => {
           if (cancelled) return;
           pollFailures.current = 0;
+          setRead(true);
           setStatus(res.status);
           setStage(res.stage);
           setStructure(res.structure ?? null);
@@ -348,13 +389,13 @@ export function useStagedUpload(): StagedUpload {
           setFailureKind("request");
           setIncident(incidentId(err instanceof ApiError ? err.detail : null));
         });
-    }, POLL_MS);
+    }, settled ? 0 : POLL_MS);
     return () => {
       cancelled = true;
       clearTimeout(tick);
     };
-    // `tick` is what guarantees the next poll; `status` is what stops it.
-  }, [uploadId, status, tick]);
+    // `tick` is what guarantees the next poll; `status` and `read` stop it.
+  }, [uploadId, status, tick, read]);
 
   return {
     uploadId,
@@ -372,9 +413,11 @@ export function useStagedUpload(): StagedUpload {
     reasonCode,
     incident,
     slow,
+    reused,
     start,
     retryFailedPages,
     resume,
+    adopt,
     reset,
   };
 }

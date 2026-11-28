@@ -22,6 +22,7 @@ import {
   type ChecksView,
   type RewriteKind,
   type RewriteRow,
+  REVIEW_STEPS,
 } from "./reviewModel";
 import { StepChecks } from "./StepChecks";
 import { getSession } from "@/lib/auth/session";
@@ -54,7 +55,7 @@ import { getSession } from "@/lib/auth/session";
  * step's pattern because no frame is coming (Lydia, 26 Oct).
  */
 
-const STEPS = ["What I made", "Key points", "Checks", "Rewrites", "Live"] as const;
+const STEPS = REVIEW_STEPS;
 type Step = 1 | 2 | 3 | 4 | 5;
 
 const EYEBROW =
@@ -144,7 +145,13 @@ export function LessonReviewFlow({
     () => [...lesson.segments].sort((a, b) => a.sequenceOrder - b.sequenceOrder),
     [lesson.segments],
   );
-  const complete = review.reviewComplete === true;
+  /*
+   * "Ready" is the server's whole answer: its sign-off AND its
+   * `readyToAssign`. Since SCRUM-307 the second holds calculation pieces the
+   * first leaves out, so a lesson whose only wait was its pieces read
+   * "This lesson is ready" over an Assign the server then refused.
+   */
+  const complete = review.reviewComplete === true && review.readyToAssign !== false;
   const media = mediaView(review, segments);
   /*
    * MEDIA HAS ITS OWN PRESS, in step 1, and nothing else signs it. Teslim's
@@ -313,7 +320,7 @@ export function LessonReviewFlow({
         (pointsSigned
           ? signoffLine(review.keyPointApproval!)
           : missingLeft > 0
-            ? `Decide the ${plural(missingLeft, "section", "sections")} with no key point first: add one or leave it out.`
+            ? `Decide the ${plural(missingLeft, "segment", "segments")} with no key point first: add one or leave it out.`
             : flagsLeft > 0
               ? `${flagsLeft} flagged above - handle or accept, your call.`
               : "One press keeps every key point."),
@@ -666,10 +673,11 @@ function StepMade({
           title: m.title,
           count: plural(m.segmentIds.length, "segment", "segments"),
         }))
-      : segments.map((s, i) => ({
+      : // No sections: these rows are SEGMENTS, and say so (8 Nov).
+        segments.map((s, i) => ({
           key: s.id,
-          kicker: `Section ${i + 1}`,
-          title: s.title?.trim() || `Section ${i + 1}`,
+          kicker: `Segment ${i + 1}`,
+          title: s.title?.trim() || `Segment ${i + 1}`,
           count: "",
         }));
   return (
@@ -931,7 +939,7 @@ function AttentionCard({
               maxLength={400}
               autoFocus
               aria-label={notFound ? `Key point for ${row.label}` : "Key point wording"}
-              placeholder={notFound ? "Type the key point for this section" : "Edit the wording"}
+              placeholder={notFound ? "Type the key point for this segment" : "Edit the wording"}
               className={TEXTAREA}
             />
           ) : (
@@ -1128,7 +1136,7 @@ function StepRewrites({
               onClick={() => setAll(true)}
               className="cursor-pointer border-none bg-transparent px-0.5 py-1 text-left text-[12.5px] text-nevo-near-black/55 hover:text-nevo-navy"
             >
-              {`+ ${rows.length - SHOWN} more ${rows.length - SHOWN === 1 ? "section" : "sections"}, each rewritten the same way`}
+              {`+ ${rows.length - SHOWN} more ${rows.length - SHOWN === 1 ? "segment" : "segments"}, each rewritten the same way`}
             </button>
           )}
         </div>
@@ -1248,7 +1256,7 @@ function StepLive({
   captionsWaiting: number;
   onGo: (step: Step) => void;
 }) {
-  if (review.reviewComplete !== true) {
+  if (review.reviewComplete !== true || review.readyToAssign === false) {
     /*
      * WHAT IS STILL WAITING, IN STEP ORDER, from the server's own sign-offs.
      * This said "Accept the rewrites" to a lesson whose rewrites were signed
@@ -1262,7 +1270,17 @@ function StepLive({
         go: "Go to the checks",
       },
       !rewritesSigned && { step: 4 as Step, words: "the rewrites", go: "Go to the rewrites" },
-    ].filter((w): w is { step: Step; words: string; go: string } => Boolean(w));
+    ]
+      .concat(
+        /* SCRUM-307: waiting pieces hold Assign now, and step 3 is where they
+           are accepted. "The pieces", as the group's own press says it. */
+        (review.outstandingReviewSteps ?? []).includes("calculation_parts") &&
+          !(checks.checksPending || checks.guidedPending)
+          ? [{ step: 3 as Step, words: "the pieces", go: "Go to the pieces" }]
+          : [],
+      )
+      .filter((w): w is { step: Step; words: string; go: string } => Boolean(w))
+      .sort((a, b) => a.step - b.step);
     return (
       <div className="flex flex-col items-center pt-2.5 text-center">
         <h2 className="text-[21px] font-semibold tracking-[-0.012em] text-nevo-near-black xl:text-[24px]">

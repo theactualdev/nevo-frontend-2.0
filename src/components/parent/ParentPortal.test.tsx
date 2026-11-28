@@ -109,7 +109,7 @@ describe("which screen a parent lands on", () => {
     getInvitation.mockResolvedValue(inv({ status: "confirmed" }));
     render(<ParentPortal token={TOKEN} />);
 
-    expect(await screen.findByText(/Amara[’']s data on Nevo/)).toBeInTheDocument();
+    expect(await screen.findByText(/Amara[’']s Data on Nevo/)).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: /Yes, I give my consent/ }),
     ).not.toBeInTheDocument();
@@ -146,8 +146,11 @@ describe("when the link does not resolve", () => {
     getInvitation.mockRejectedValue(new ApiError(500, "boom"));
     render(<ParentPortal token={TOKEN} />);
 
-    expect(await screen.findByText(/couldn[’']t open this page/i)).toBeInTheDocument();
+    // Lydia's words (SCRUM-321), and nothing about whether consent is
+    // recorded - unread, the page doesn't know.
+    expect(await screen.findByText(/couldn[’']t load this just now/i)).toBeInTheDocument();
     expect(screen.queryByText(/no longer active/i)).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/consent|recorded|safe/i);
   });
 });
 
@@ -176,5 +179,30 @@ describe("when the link can't be read just now", () => {
 
     expect(await screen.findByText(/no longer active/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  });
+});
+
+/**
+ * NO "WELCOME BACK" CARD (Lydia, 9 Nov, item 9). Back through the link with
+ * consent recorded and the child held, the parent gets the data page as any
+ * confirmed parent does - no "Welcome back", no Sign in, no account setup.
+ * Offering setup here is the way back after Maybe later, which her part-three
+ * hold keeps from shipping ahead of the rest of that flow.
+ */
+describe("a returning parent whose child is held", () => {
+  it("lands on the data page with no held card, sign-in or account setup", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "confirmed", ageCheck: "mismatch", parentAccountReady: false }));
+    render(<ParentPortal token={TOKEN} />);
+    expect(await screen.findByRole("heading", { name: /Amara.s Data on Nevo/ })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Welcome back." })).toBeNull();
+    expect(screen.queryByText(/can.t start yet|confirm once more/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
+  });
+
+  it("with an account already, still no Sign in card", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "confirmed", ageCheck: "mismatch", parentAccountReady: true }));
+    render(<ParentPortal token={TOKEN} />);
+    expect(await screen.findByRole("heading", { name: /Amara.s Data on Nevo/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 });

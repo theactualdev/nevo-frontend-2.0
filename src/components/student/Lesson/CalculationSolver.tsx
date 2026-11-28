@@ -20,7 +20,13 @@ import type {
   CalculationStep,
   ScaffoldQuantity,
 } from "@/lib/types";
-import { isStoredAnswer } from "@/lib/lessons/storedAnswer";
+import { storedMark } from "@/lib/lessons/storedAnswer";
+import {
+  onVerdict,
+  type Verdict,
+  type VerdictReply,
+} from "@/lib/lessons/verdict";
+import { MarkWait } from "./MarkWait";
 import { cn } from "@/lib/utils";
 import { NO_SOUND, PressedLine } from "./PressedLine";
 import { READING_BODY, READING_HEADING, READING_INK } from "./readingSupport";
@@ -61,10 +67,23 @@ export const FEWER_LABEL = "ONE PIECE AT A TIME";
 export const CALC_SUPPORT_LINES = {
   standard: "Here it is as a picture.",
   strong: "Here it is as a picture, with a hint on the question.",
+  /**
+   * Only the hint is new - the picture was already on screen (Lydia, 7 Nov,
+   * copy pass). Neither line above is true then.
+   */
+  hintOnly: "Here's a hint for this step.",
 } as const;
 
 /** The frame's own Slower line (`presentSlower`), above the question. */
 export const SLOWER_LINE = "No rush. Let's take this one a step at a time.";
+
+/**
+ * THE MISS LINE (Lydia, 10 Nov: "Calculation steps get a miss line"; her
+ * words, 11 Nov). Said once the server marks a step - or one of its
+ * mini-steps - not right, and gone with the next answer or the next step.
+ * The ring's pulse still plays beside it; neither decides anything.
+ */
+export const CALC_MISS_LINE = "Not quite. Have another go at this step.";
 
 /**
  * Calculation Solver (17b, co-construction), rendered from the engine's
@@ -115,11 +134,12 @@ export const SLOWER_LINE = "No rush. Let's take this one a step at a time.";
  * engine must not offer it as a route there"). Each only where there is
  * something behind it.
  *  - SLOWER is the lesson's pace, the same switch the text's Slower chip is,
- *    held for the sitting on the server. Here it puts the frame's line above
- *    the question and lets the step arrive in pieces: the question, then the
- *    step's approved `parts` one at a time where it has them (8c4ccef), then
- *    the answer. Each next piece when the child taps "Tap to continue", never
- *    on a timer (Lydia, 2 Nov; `SLOWER_NEXT`).
+ *    held for the sitting on the server. Here it lets the step arrive in
+ *    pieces: the question, then the step's approved `parts` one at a time
+ *    where it has them (8c4ccef), then the answer. Each next piece when the
+ *    child taps "Tap to continue", never on a timer (Lydia, 2 Nov;
+ *    `SLOWER_NEXT`). The frame's line goes above the question ONLY on a step
+ *    with pieces behind it - see `SLOWER_LINE`.
  *  - MORE SUPPORT is the idea behind the step, in a teacher's words: the
  *    step's `explanation` (`conceptExplanation`, 8c67353), in the frame's
  *    "Let's look at this part together" card above the question - concept
@@ -142,6 +162,7 @@ export function CalculationSolver({
   calculation,
   reading = false,
   onSolved,
+  onStepCommitted,
   onStepAnswered,
   onStepGiven,
   onPiecePlaced,
@@ -212,11 +233,18 @@ export function CalculationSolver({
    */
   onSolved: (solved: { responseTimeMs?: number }) => void;
   /**
-   * Each committed step (`calculation_step_response`). `correct` is this
-   * screen's match against the stored answers; it feeds the lesson's error
-   * streak and is never sent as a key of its own.
+   * Each committed step, the moment it is committed
+   * (`calculation_step_response`) - before its mark, so the signal carries
+   * when the child answered, not when the server did.
    */
-  onStepAnswered?: (stepId: string, correct: boolean) => void;
+  onStepCommitted?: (stepId: string) => void;
+  /**
+   * Each committed step's MARK, once it is known (test 9): the server's,
+   * from the answer's reply, online; the package's offline. It feeds the
+   * lesson's error streak and is never sent as a key of its own. `null` is a
+   * step the server could not mark, which is never wrong.
+   */
+  onStepAnswered?: (stepId: string, mark: Verdict) => void;
   /**
    * What the child gave on each committed step - every try, wrong ones too -
    * for the answer the server marks (`calculationAttemptFor`): the option
@@ -224,8 +252,16 @@ export function CalculationSolver({
    * answer as one. `responseTimeMs` runs from the step being put to the
    * child (again after a miss) to the commit; `hinted` is a hint having been
    * on screen for the step. Not fired for a build the server cannot mark.
+   *
+   * GIVES BACK THE MARK the step moves on (test 9): the server's, online.
+   * `packageMark` is this screen's match against the stored answers, for the
+   * host to fall back on only where no reply comes - offline. Nothing given
+   * back leaves it to `packageMark` too.
    */
-  onStepGiven?: (given: StepGiven) => void;
+  onStepGiven?: (
+    given: StepGiven,
+    packageMark: Verdict,
+  ) => VerdictReply | undefined;
   /** A piece tapped into the manipulative (`manipulative_piece_placed`). */
   onPiecePlaced?: (stepId: string) => void;
   /** The child opened this step's hint themselves. */
@@ -282,6 +318,27 @@ export function CalculationSolver({
    * nothing: no hint, no emphasis and no copy reads it.
    */
   const [nudge, setNudge] = useState(0);
+  /**
+   * Which step, or which of its mini-steps, the server last marked not right
+   * - see `CALC_MISS_LINE`. Said only while the child is still on it and no
+   * new answer is on its way.
+   */
+  const [missedOn, setMissedOn] = useState<string | null>(null);
+  /**
+   * A COMMITTED ANSWER WHOSE MARK IS ON ITS WAY (test 9). The child's answer
+   * stays as it is - no new words, no spinner (rule 7) - and nothing more is
+   * taken until the mark lands: no second commit, no new pick, no new key.
+   */
+  const [marking, setMarking] = useState(false);
+  /** Which commit a mark answers, so one for a step since left lands nowhere. */
+  const markAsk = useRef(0);
+  /**
+   * The reply on its way, and the holds started (SCRUM-315, `MarkWait`): her
+   * one neutral line past about two seconds, and "Send again" only on a real
+   * failure.
+   */
+  const [pending, setPending] = useState<VerdictReply | null>(null);
+  const [hold, setHold] = useState(0);
   /**
    * Once the child has started the narration, each new step is read as it
    * arrives (17b §5, "re-reads whenever the step advances"). Never before:
@@ -344,7 +401,9 @@ export function CalculationSolver({
     ? hintAppeared
       ? CALC_SUPPORT_LINES.strong
       : CALC_SUPPORT_LINES.standard
-    : null;
+    : hintAppeared
+      ? CALC_SUPPORT_LINES.hintOnly
+      : null;
 
   /*
    * SLOWER'S PIECES, EACH WHEN THE CHILD TAPS. A step with approved `parts` is
@@ -595,8 +654,45 @@ export function CalculationSolver({
     setNudge(0);
   };
 
+  /**
+   * The answer given, sent, and its mark waited for (test 9). A reply that
+   * is on its way holds the step; one there already - the package's mark,
+   * where no reply comes - moves it at once.
+   */
+  const send = (
+    given: StepGiven | undefined,
+    packageMark: Verdict,
+    settle: (mark: Verdict) => void,
+  ) => {
+    const sent =
+      given === undefined
+        ? undefined
+        : (onStepGiven?.(given, packageMark) as VerdictReply | undefined);
+    const reply: VerdictReply = sent === undefined ? packageMark : sent;
+    const mine = ++markAsk.current;
+    if (reply instanceof Promise) {
+      setMarking(true);
+      setPending(reply);
+      setHold((h) => h + 1);
+    }
+    onVerdict(reply, (mark) => {
+      if (markAsk.current !== mine) return;
+      setMarking(false);
+      settle(mark);
+    });
+  };
+
+  /** A pick on a choice step or mini-step - never while a mark is on its way. */
+  const pick = (i: number) => {
+    if (marking) return;
+    setChosen(i);
+    onAct?.();
+  };
+
   // SCRUM-94.3: every step ends on a tap the child chooses to make.
-  const answer = (correct: boolean) => {
+  // `packageMark` is the lesson's own key, used only where no reply comes.
+  const answer = (packageMark: Verdict) => {
+    if (marking) return;
     /*
      * B130: "hint_used fires when the child submits a calculation step after
      * using the hint" - read in full, still on screen as they submit. A hint
@@ -607,36 +703,46 @@ export function CalculationSolver({
       usedOn.current = step.stepId;
       onHintUsed?.(from, step.stepId);
     }
-    onStepAnswered?.(step.stepId, correct);
-    // The answer itself goes to the server, which marks it; `correct` stays
-    // this screen's, for the tick and the nudge.
+    const stepId = step.stepId;
+    onStepCommitted?.(stepId);
+    // The answer itself goes to the server, which marks it - and the step
+    // moves on that mark: the tick, the nudge, the next step (test 9).
     const answered = given();
-    if (answered !== undefined) {
-      const responseTimeMs = msSince(askedAt.current);
-      onStepGiven?.({
-        stepId: step.stepId,
-        answer: answered,
-        ...(responseTimeMs === undefined ? {} : { responseTimeMs }),
-        hinted: usedOn.current === step.stepId,
-      });
-    }
-    if (!correct) {
-      // Put back to the child: the next try is its own, timed from here.
-      askedAt.current = performance.now();
-      setNudge((n) => n + 1);
-      return;
-    }
-    // A confirmation waits for the child's "Next step" (17b step 1). On the
-    // last step there is no next step to wait for: the solution assembles.
-    if (step.input === "choice" && step.confirm && index !== lastIndex) {
-      setPhase("confirmed");
-      return;
-    }
-    advance();
+    const responseTimeMs = msSince(askedAt.current);
+    send(
+      answered === undefined
+        ? undefined
+        : {
+            stepId,
+            answer: answered,
+            ...(responseTimeMs === undefined ? {} : { responseTimeMs }),
+            hinted: usedOn.current === stepId,
+          },
+      packageMark,
+      (mark) => {
+        onStepAnswered?.(stepId, mark);
+        if (mark === false) {
+          // Put back to the child: the next try is its own, timed from here.
+          askedAt.current = performance.now();
+          setNudge((n) => n + 1);
+          setMissedOn(stepId);
+          return;
+        }
+        // A confirmation waits for the child's "Next step" (17b step 1). On
+        // the last step there is no next step to wait for: the solution
+        // assembles. A step the server could not mark is never wrong.
+        if (step.input === "choice" && step.confirm && index !== lastIndex) {
+          setPhase("confirmed");
+          return;
+        }
+        advance();
+      },
+    );
   };
 
   /** Fewer steps on or off, for this step. Either way the step starts afresh. */
   const toggleFewer = () => {
+    if (marking) return;
     setFewer(fewerHere ? null : { stepId: step.stepId, at: 0 });
     setChosen(null);
     setTyped("");
@@ -652,28 +758,37 @@ export function CalculationSolver({
    * not, the same nudge as a step, and the same mini-step again.
    */
   const answerMini = (value: string) => {
-    if (!mini || !fewer) return;
-    const correct = isStoredAnswer(value, mini.accepted);
+    if (!mini || !fewer || marking) return;
     const responseTimeMs = msSince(miniAskedAt.current);
-    onStepGiven?.({
-      stepId: mini.questionId,
-      answer: value,
-      ...(responseTimeMs === undefined ? {} : { responseTimeMs }),
-      hinted: usedOn.current === step.stepId,
-    });
-    setChosen(null);
-    setTyped("");
-    if (!correct) {
-      miniAskedAt.current = performance.now();
-      setNudge((n) => n + 1);
-      return;
-    }
-    if (fewer.at + 1 >= miniSteps.length) {
-      setFewer(null);
-      askedAt.current = performance.now();
-      return;
-    }
-    setFewer({ stepId: step.stepId, at: fewer.at + 1 });
+    const at = fewer.at;
+    const stepId = step.stepId;
+    const missKey = `${stepId}/${mini.id}`;
+    // Moved on by its mark, as a step is (test 9).
+    send(
+      {
+        stepId: mini.questionId,
+        answer: value,
+        ...(responseTimeMs === undefined ? {} : { responseTimeMs }),
+        hinted: usedOn.current === stepId,
+      },
+      storedMark(value, mini.accepted),
+      (mark) => {
+        setChosen(null);
+        setTyped("");
+        if (mark === false) {
+          miniAskedAt.current = performance.now();
+          setNudge((n) => n + 1);
+          setMissedOn(missKey);
+          return;
+        }
+        if (at + 1 >= miniSteps.length) {
+          setFewer(null);
+          askedAt.current = performance.now();
+          return;
+        }
+        setFewer({ stepId, at: at + 1 });
+      },
+    );
   };
 
   const openHint = () => {
@@ -686,6 +801,7 @@ export function CalculationSolver({
 
   /** What is typed, from the pad, a laptop's keys or delete. */
   const type = (next: string | ((was: string) => string)) => {
+    if (marking) return;
     setTyped(next);
     onAct?.();
   };
@@ -719,7 +835,9 @@ export function CalculationSolver({
   return (
     // Frame: the calc column is narrower than the reading column (560/600 vs
     // the player's 620/680).
-    <div className="mx-auto sm:max-w-[560px] lg:max-w-[600px]">
+    // The Solver Frame's column: 680 on a tablet, 880 on a desktop
+    // (SCRUM-347); it was 600 at every width from 1,024.
+    <div className="mx-auto sm:max-w-[560px] md:max-w-[680px] xl:max-w-[880px]">
       {/*
         THE CHILD'S OWN ROW, as the frame's gate controls draw it: pills under
         the title, navy while on, gone once the solve is done. Slower; More
@@ -892,8 +1010,17 @@ export function CalculationSolver({
                 </p>
               </div>
             )}
-            {/* The frame's Slower line, above the question (`presentSlower`). */}
-            {slower && !mini && (
+            {/*
+              The frame's Slower line, above the question (`presentSlower`),
+              ONLY ON A STEP WITH PIECES BEHIND IT (Lydia, 7 Nov, copy pass,
+              urgent): "That line is a claim about something that is not going
+              to happen... in front of children." A step whose pieces are
+              waiting for a teacher reaches a child with none - the server
+              keeps them back - and so does a step that has none, so on either
+              Slower still paces it (the question, then the answer on a tap)
+              but says nothing it cannot keep.
+            */}
+            {slower && !mini && parts.length > 0 && (
               <p
                 className={cn(
                   "mb-4 text-center text-sm text-nevo-violet-text sm:text-[15px]",
@@ -1024,10 +1151,7 @@ export function CalculationSolver({
                 readable={readable}
                 nudge={nudge}
                 chosen={chosen}
-                onChoose={(i) => {
-                  setChosen(i);
-                  onAct?.();
-                }}
+                onChoose={pick}
                 typed={typed}
                 onType={type}
                 padDock={padDock}
@@ -1045,10 +1169,7 @@ export function CalculationSolver({
                     <button
                       key={i}
                       type="button"
-                      onClick={() => {
-                        setChosen(i);
-                        onAct?.();
-                      }}
+                      onClick={() => pick(i)}
                       aria-pressed={chosen === i}
                       className={cn(
                         "cursor-pointer rounded-[12px] border-2 bg-nevo-cream-elevated px-[18px] py-4 text-center text-base font-medium text-nevo-near-black shadow-elevation-1 transition-[transform,border-color] active:scale-[0.98] sm:text-[18px]",
@@ -1070,7 +1191,7 @@ export function CalculationSolver({
                       className="w-full"
                       onClick={() =>
                         answer(
-                          isStoredAnswer(
+                          storedMark(
                             step.options[chosen]?.value ?? "",
                             step.accepted,
                           ),
@@ -1093,7 +1214,7 @@ export function CalculationSolver({
                 nudge={nudge}
                 value={typed}
                 onChange={type}
-                onCommit={() => answer(isStoredAnswer(typed, step.accepted))}
+                onCommit={() => answer(storedMark(typed, step.accepted))}
               />
             )}
 
@@ -1178,6 +1299,30 @@ export function CalculationSolver({
             )}
             </div>
             )}
+            {/*
+              HER MISS LINE, in a polite live region there from the start, so
+              it is read out as it lands. Keyed by the miss, so a second miss
+              on the same step is said again.
+            */}
+            <div aria-live="polite">
+              {!marking &&
+                missedOn ===
+                  (mini ? `${step.stepId}/${mini.id}` : step.stepId) && (
+                  <p
+                    key={nudge}
+                    data-calc-miss
+                    className="mt-4 text-center text-[13.5px] leading-[1.5] text-nevo-near-black/70"
+                  >
+                    {CALC_MISS_LINE}
+                  </p>
+                )}
+            </div>
+            {/* A mark on its way: the line, or "Send again" on a failure. */}
+            <MarkWait
+              hold={marking ? hold : null}
+              reply={pending}
+              onSentAgain={() => setHold((h) => h + 1)}
+            />
           </>
         )}
       </div>
@@ -1878,7 +2023,7 @@ function PadEntry({
           {/* The field is `outline-none`, so its box carries the focus ring. */}
           <div
             data-reveal="field"
-            className="flex min-h-[72px] min-w-0 flex-1 items-center gap-1 rounded-[10px] border-[1.5px] border-nevo-navy/40 bg-nevo-cream-elevated px-[18px] py-2.5 transition-colors focus-within:border-nevo-navy has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-nevo-navy has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-nevo-cream sm:min-h-[82px] lg:min-h-[80px]"
+            className="flex min-h-[72px] min-w-0 flex-1 items-center gap-1 rounded-[10px] border-[1.5px] border-nevo-navy/40 bg-nevo-cream-elevated px-[18px] py-2.5 transition-colors focus-within:border-nevo-navy has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-nevo-navy has-[input:focus-visible]:ring-offset-2 has-[input:focus-visible]:ring-offset-nevo-cream sm:min-h-[82px] xl:min-h-[80px]"
           >
             <input
               ref={field}
@@ -1890,7 +2035,7 @@ function PadEntry({
               value={drawn(value)}
               onChange={(e) => onChange(kept(e.target.value))}
               aria-label={step.prompt}
-              className="min-w-0 flex-1 bg-transparent text-[38px] leading-[1.1] font-semibold text-nevo-navy caret-nevo-navy outline-none sm:text-[48px] lg:text-[46px]"
+              className="min-w-0 flex-1 bg-transparent text-[38px] leading-[1.1] font-semibold text-nevo-navy caret-nevo-navy outline-none sm:text-[48px] xl:text-[46px]"
             />
             {value.length > 0 && (
               <button
@@ -2017,7 +2162,7 @@ const RING = "outline-2 outline-offset-2 outline-nevo-violet";
 
 /** 17b's bar cell, at the frame's 28 / 34 / 30 per variant. */
 const BAR_CELL =
-  "h-7 rounded-[5px] transition-colors duration-200 sm:h-[34px] lg:h-[30px]";
+  "h-7 rounded-[5px] transition-colors duration-200 sm:h-[34px] xl:h-[30px]";
 const BAR_EMPTY = "border border-nevo-near-black/12 bg-nevo-near-black/[0.08]";
 /** D149's square place, at its 40px where the row has room. */
 const ARRAY_CELL = "aspect-square rounded-lg transition-colors duration-200";

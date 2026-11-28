@@ -29,13 +29,44 @@ export type FallbackKind =
   | "unreadable"
   /** The parse started and could not finish. */
   | "parseFailed"
+  /** A safety check stopped the parse (`reasonCode: "safety_held"`). */
+  | "safetyHeld"
   | "unreachable";
+
+/**
+ * WHEN A SAFETY CHECK STOPS NEVO READING A LESSON (Lydia, 9 Nov, item 6), in
+ * Lydia's words and nothing beyond them: "Not which rule fired, not what triggered
+ * it, and never anything that quotes or points at the content that caused it."
+ * Shown for `reasonCode: "safety_held"` wherever a stopped upload is shown.
+ */
+export const SAFETY_HELD_LINE =
+  "Nevo stopped partway through this lesson because of a safety check, so the sections it would normally propose are not here. Nothing has reached your class.";
+
+/**
+ * THE SAME STOP ON A RE-READ (Lydia, 10 Nov, item 4). The earlier reading is
+ * still on screen, so "the sections … are not here" would sit above sections
+ * that are, and if the lesson was assigned in between, "Nothing has reached
+ * your class" would be false. No claim about the class. Said ABOVE the lesson,
+ * which is what "below" in it points at.
+ */
+export const SAFETY_HELD_REREAD_LINE =
+  "Nevo stopped partway through this re-reading because of a safety check, so what you see below is still the earlier reading.";
+
+/**
+ * A RE-READ THE SAFETY CHECK COULD NOT RUN ON (`reasonCode:
+ * "safety_check_unavailable"`; Lydia, 16 Nov), above the earlier reading as
+ * the held re-read's line is. "Try again shortly" is true: "Try that again"
+ * stays, and the same lesson goes through once the check is back.
+ */
+export const SAFETY_UNAVAILABLE_REREAD_LINE =
+  "Nevo could not run its safety check on this re-reading, so what you see below is still the earlier reading. Try again shortly.";
 
 export const FALLBACK_HEADINGS: Record<FallbackKind, string> = {
   noBoundary: "One continuous lesson",
   partial: "Read most of your block",
   unreadable: "We hit a snag",
   parseFailed: "We hit a snag",
+  safetyHeld: "We hit a snag",
   unreachable: "We hit a snag",
 };
 
@@ -44,6 +75,9 @@ const FOOT_NOTES: Record<FallbackKind, string> = {
   partial: "Your progress is saved.",
   unreadable: "Your progress is saved - nothing was lost.",
   parseFailed: "Nothing you did is lost - the file is fine to send again.",
+  // Nothing: sending it again would be refused again, and Lydia's line already
+  // says the one thing a teacher needs - that nothing reached the class.
+  safetyHeld: "",
   // C07f's own footnote for this state, from the 31 Aug frame.
   unreachable: "Nothing is wrong with your file - try again in a moment.",
 };
@@ -68,7 +102,7 @@ const ghostBtn =
  * this leaves the wizard for the library, which is where a teacher who has
  * given up on this file wants to be.
  */
-function BackToLibrary() {
+export function BackToLibrary() {
   return (
     <Link
       href="/teacher/lessons"
@@ -83,24 +117,29 @@ const ghostBtnSm =
   "inline-flex cursor-pointer items-center gap-[7px] rounded-[10px] border-[1.5px] border-nevo-navy/30 px-[13px] py-2 text-[12.5px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/6";
 
 /**
- * The backend's reference for this failure, offered quietly.
- *
- * NOT AN ERROR CODE SHOUTED AT A TEACHER. It appears only where the screen has
- * already admitted the fault is ours and has nothing else to tell them - and
- * it is phrased as something to quote if they choose to, never as an
- * instruction. Absent for every failure that is not an unhandled one, which is
- * most of them: a file we could not read has a reason, and a reason is better
- * than a reference.
+ * The backend's reference for this failure: "Reference {code}", and nothing
+ * around it (Lydia, 11 Nov, item 7, for a stopped lesson; the same form on
+ * every incident line, Hub 11 Nov, approved in her addendum). It said "If you
+ * tell us about this, quote {code}." - an invitation with no route, which her
+ * 10 Nov rule forbids. With no reference, no line.
  */
-export function IncidentLine({ id }: { id?: string | null }) {
+export function IncidentLine({ id, className }: { id?: string | null; className?: string }) {
   if (!id) return null;
   return (
-    <p className="mt-4 text-[12.5px] leading-[1.5] text-nevo-near-black/50">
-      If you tell us about this, quote{" "}
-      <span className="font-mono text-nevo-near-black/70">{id}</span>.
+    <p className={className ?? "mt-4 text-[12.5px] leading-[1.5] text-nevo-near-black/50"}>
+      Reference <span className="font-mono text-nevo-near-black/70">{id}</span>
     </p>
   );
 }
+
+/**
+ * WHEN THE SAFETY CHECK COULD NOT RUN (`reasonCode: "safety_check_unavailable"`,
+ * Lydia, 11 Nov, item 7), in place of the server's sentence on the upload
+ * screens. "Try again shortly" is true here: the same file goes through once
+ * the check is back.
+ */
+export const SAFETY_UNAVAILABLE_LINE =
+  "Nevo could not run its safety check on this lesson, so it has not proposed sections. Nothing has reached your class. Try again shortly.";
 
 export function ParseFallback({
   kind,
@@ -363,6 +402,35 @@ export function ParseFallback({
                   tells a teacher their file was the problem when we have just
                   said it was not - and sends them to find one they do not
                   need. One next action, chosen by the failure. */}
+            </div>
+          </div>
+        )}
+
+        {kind === "safetyHeld" && (
+          /*
+            HER LINE, AND THE REFERENCE BENEATH IT (Lydia, 11 Nov, item 7: "one
+            line beneath the stop sentence reading 'Reference {code}' and
+            nothing around it"). Not the server's own sentence (`failureReason`),
+            which her words replace. No "Try this file again": a refusal refuses
+            again (backend 86f8e10). And no "Try another file", which would
+            teach a teacher to distrust a lesson that may be fine - the outcome
+            Lydia called the worst possible one.
+          */
+          <div className="mx-auto flex max-w-[560px] flex-col items-center pt-6 text-center xl:pt-10">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-[16px] bg-nevo-violet/18 text-nevo-navy">
+              {/* The paused read, as for a parse that stopped: it says the
+                  reading stopped, never that the page was at fault. */}
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                <path d="M4 5a2 2 0 0 1 2-2h5v16H6a2 2 0 0 0-2 2z" />
+                <path d="M15 8v8M19 8v8" />
+              </svg>
+            </span>
+            <p className="mt-[18px] max-w-[460px] text-[16px] leading-[1.6] text-nevo-near-black">
+              {SAFETY_HELD_LINE}
+            </p>
+            <IncidentLine id={incident} />
+            <div className="mt-[22px] flex flex-wrap items-center justify-center gap-3">
+              <BackToLibrary />
             </div>
           </div>
         )}

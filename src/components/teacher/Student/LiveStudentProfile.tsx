@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PublishAskNevoRecord } from "@/components/teacher/Shell/PublishAskNevoRecord";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSystemMessages } from "@/components/shared/SystemMessages";
@@ -8,12 +9,16 @@ import { useStudentFlags } from "@/hooks/useStudentFlags";
 import { useEscalated } from "@/hooks/useEscalated";
 import { SummaryChip } from "@/components/teacher/shared/SummaryChip";
 import { profileChip } from "@/components/teacher/shared/summaryState";
+import { seenLine } from "@/components/teacher/shared/seenLine";
 import { useStudentSessions } from "@/hooks/useStudentSessions";
 import { useTeacherClasses } from "@/hooks/useTeacherClasses";
 import { useRosterObservations } from "@/hooks/useRosterObservations";
+import { useStudentDirectory } from "@/hooks/useStudentDirectory";
+import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import {
   OBSERVATION_COPY,
-  observationCount,
+  DECLARED_OBSERVATION_WINDOW_DAYS,
+  observationCountWithin,
 } from "@/lib/constants/observations";
 import { LiveSessionPanel } from "./LiveSessionPanel";
 import { LiveRecommendSheet } from "./LiveRecommendSheet";
@@ -90,27 +95,6 @@ const SESSION_NOTE: Record<string, string> = {
   exited: "Left partway through",
 };
 
-function initialsOf(first: string | null, last: string | null): string {
-  const a = first?.trim()?.[0] ?? "";
-  const b = last?.trim()?.[0] ?? "";
-  return (a + b).toUpperCase() || "?";
-}
-
-/**
- * C08's "A flag Learning Support has acknowledged": plain text under the flag,
- * "Adaora from learning support saw this on 12 October." Where no name is
- * sent, "Learning support saw this on 12 October." The name is the server's
- * as sent (their chosen name, else their full name). With no date we can
- * read, the line says only that it was seen.
- */
-function seenLine(seen: { by: string | null; on: string | null }): string {
-  const who = seen.by ? `${seen.by} from learning support` : "Learning support";
-  const at = seen.on ? new Date(seen.on) : null;
-  return at && !Number.isNaN(at.getTime())
-    ? `${who} saw this on ${at.toLocaleDateString("en-GB", { day: "numeric", month: "long" })}.`
-    : `${who} has seen this.`;
-}
-
 export function LiveStudentProfile({
   state,
   studentId,
@@ -158,6 +142,10 @@ export function LiveStudentProfile({
   // open - the server's own filter (backlog item 7).
   const escalated = useEscalated({ studentId });
   const chip = profileChip(noticed, escalated.students.has(studentId));
+  /* The child's avatar (SCRUM-317), from their row on this teacher's own
+     class rosters: the single-student read carries none. */
+  const { students: directory, loading: directoryLoading } = useStudentDirectory();
+  const look = directory.find((s) => s.studentId === studentId)?.look ?? null;
   /* C08's "What Nevo has noticed", from the class this profile was opened
      from. Also before the guard below. */
   const observations = useRosterObservations(classId, studentId);
@@ -282,6 +270,8 @@ export function LiveStudentProfile({
        only what B2 draws - who this is, what Nevo noticed, and Recommend. */
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] max-md:px-[18px] max-md:pt-0 max-md:pb-[22px] xl:px-[52px] xl:py-11">
       <div className="mx-auto xl:max-w-[900px]">
+        {/* Ask Nevo names this child, from this page's own read (item 32). */}
+        <PublishAskNevoRecord kind="student" id={student.id} name={name} firstName={student.firstName ?? null} />
         <PhoneRosterBar classId={classId} />
         <Link
           href={classHref ?? "/teacher/classes"}
@@ -303,9 +293,15 @@ export function LiveStudentProfile({
         */}
         <div className="mt-3.5 flex flex-col items-start gap-4 xl:mt-4 xl:flex-row xl:flex-wrap xl:justify-between xl:gap-6">
           <div className="flex items-center gap-3.5 xl:gap-4">
-            <span className="flex size-[50px] shrink-0 items-center justify-center rounded-full bg-nevo-navy text-[17px] font-semibold text-nevo-cream xl:size-14 xl:text-[19px]">
-              {initialsOf(student.firstName, student.lastName)}
-            </span>
+            {/* The avatar the child chose, never their initials (SCRUM-317),
+                with their name beside it: a pulse while the rosters are read,
+                and nothing for a child who is not on this teacher's rosters
+                rather than a look they did not choose. */}
+            {look ? (
+              <StudentAvatar look={look} className="size-[50px] xl:size-14" glyphClassName="size-[46%]" />
+            ) : directoryLoading ? (
+              <span aria-hidden className="size-[50px] shrink-0 animate-pulse rounded-full bg-nevo-cream-elevated xl:size-14" />
+            ) : null}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-[9px] gap-y-1 xl:gap-x-2.5">
                 <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:text-[27px]">
@@ -488,7 +484,13 @@ export function LiveStudentProfile({
               )}
             >
               {observations.map((o) => {
-                const chip = observationCount(o.pattern, o.count);
+                // Only with a declared window - none yet (S22): the server
+                // counts 30 days and the contract doesn't say.
+                const chip = observationCountWithin(
+                  o.pattern,
+                  o.count,
+                  DECLARED_OBSERVATION_WINDOW_DAYS,
+                );
                 return (
                   <div
                     key={o.pattern}
@@ -737,8 +739,14 @@ export function LiveStudentProfile({
           based on how each student learns" is the learning-styles framing
           Lydia ruled off the product (SCRUM-253, 17 Oct; architecture rule 1)
           - the same reason the review's last step drops "suits how they
-          learn". And "recently" dates rows the read does not window. What
-          stays is the part that is true: here is what has happened.
+          learn". And "recently" dates rows the read does not window.
+
+          LYDIA'S LINE, REDUCED (copy pass, 7 Nov; Hub, 8 Nov): she gave
+          "Here is what has changed for {first}, and why." Each row is the
+          server's `adaptation` - what changed - and nothing says why: the
+          only reason on the row is `trigger`, the engine's own signal names,
+          which stay off the page (Zero-Tag). So "and why" waits until the
+          server writes a plain reason per row (asked of Teslim).
         */}
         {!state.learningSupport && (
           <section aria-labelledby="adapted-heading">
@@ -747,7 +755,7 @@ export function LiveStudentProfile({
             </h3>
             {adaptations.length > 0 && (
               <p className="mt-2 max-w-[640px] text-[14px] leading-[1.55] text-nevo-near-black/60">
-                {`Here is what has happened for ${first}.`}
+                {`Here is what has changed for ${first}.`}
               </p>
             )}
             {adaptationList}

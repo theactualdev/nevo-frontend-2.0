@@ -124,11 +124,12 @@ export function StepChecks({
     : !signed
       ? hasGuided
         ? view.hasLevels
-          ? "For each check, the answer Nevo will mark against, the level it asks for, and the guiding questions it asks a child who misses it. Read any you like - Accept keeps them all."
+          ? "Each check shows the answer Nevo will mark against, the level it asks for, and the guiding questions it asks a child who misses it. Read any you like - Accept keeps them all."
           : "Each check shows the answer Nevo marks it against, and the guiding questions it asks a child who misses it. Read any you like - Accept keeps them all."
         : view.hasLevels
           ? // Lydia, 5 Nov: "will mark against" tells the teacher what accepting does.
-            "For each check, the answer Nevo will mark against and the level it asks for. Read any you like - Accept keeps them all."
+            // 7 Nov (6a): "Each check shows ...", her final words.
+            "Each check shows the answer Nevo will mark against and the level it asks for. Read any you like - Accept keeps them all."
           : "Each check shows the answer Nevo marks it against. Read any you like - Accept keeps them all."
       : view.signoff
         ? "Accepted. Open any to read it again."
@@ -220,8 +221,9 @@ export function StepChecks({
 /**
  * A calculation step's reveal parts (8c4ccef), with their own press.
  *
- * ITS OWN PRESS, not the checks': the parts never hold back Assign, so the
- * step's footer and the last step say nothing of them. ALL OR NONE, because
+ * ITS OWN PRESS, not the checks'. Since SCRUM-307 (7 Nov) waiting pieces DO
+ * hold back Assign - the last step names them ("Accept the pieces", from
+ * `outstandingReviewSteps`), and Lydia confirmed it is intended. ALL OR NONE, because
  * the server has no per-step route - a teacher who disagrees with one step
  * cannot accept the rest (raised with Lydia, 29 Oct; she approved it as is,
  * 2 Nov).

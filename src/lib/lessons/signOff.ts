@@ -44,6 +44,86 @@ export const reviewHrefFor = (lessonId: string) =>
 export const REVIEW_TO_ASSIGN = "Review this lesson to assign it.";
 
 /**
+ * THE REASONLESS REFUSAL (Lydia, 11 Nov, item 7): a 409 `lesson_not_approved`
+ * that carries no sentence of the server's. It said "This lesson still has
+ * sections waiting for you, so it cannot go to students yet." - but what waits
+ * is review steps, not sections (raised 9 Nov).
+ */
+export const REVIEW_STEPS_LEFT =
+  "This lesson still has review steps to finish, so it cannot go to your class yet.";
+
+/**
+ * THE SAME REFUSAL OVER SEVERAL LESSONS (Lydia, 16 Nov): "{n} of these lessons
+ * still have review steps to finish, so they cannot go to your class yet." The
+ * count is the server's - the 409 lists each lesson it held back (`lessons`,
+ * `product_common.py`). One of several reads in the singular of her sentence.
+ */
+export function reviewStepsLeftOf(n: number): string {
+  return (
+    new Map([[1, "1 of these lessons still has review steps to finish, so it cannot go to your class yet."]]).get(n) ??
+    `${n} of these lessons still have review steps to finish, so they cannot go to your class yet.`
+  );
+}
+
+/**
+ * Several lessons, where the 409 did not list them (an older deployment): no
+ * count to give, so no number is made up. Ours, built from her singular; a
+ * refusal means at least one is held, so "one of these" is true.
+ */
+export const REVIEW_STEPS_LEFT_SEVERAL =
+  "One of these lessons still has review steps to finish, so it cannot go to your class yet. Open it from your Library and check it.";
+
+/**
+ * SCRUM-319: a refused Assign names the step that holds it, and goes back to
+ * it. The words are the server's own (`REVIEW_STEP_NAMES`, backend b74b5e8),
+ * so the console and the 409's message call each step the same thing; the
+ * numbers are C07k's five steps.
+ */
+const STEP_WORDS: Record<string, string> = {
+  media: "pictures",
+  key_points: "key points",
+  checks: "checks",
+  guided_steps: "guided steps",
+  calculation_parts: "calculation parts",
+  rewrites: "rewrites",
+};
+const STEP_NUMBER: Record<string, number> = {
+  media: 1,
+  key_points: 2,
+  checks: 3,
+  guided_steps: 3,
+  calculation_parts: 3,
+  rewrites: 4,
+};
+
+const listed = (parts: string[]) =>
+  parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
+
+export interface AssignRefusal {
+  /** What holds it, by step - or null where the server named no step. */
+  line: string | null;
+  /** Back to the first step that holds it, in review order. */
+  href: string;
+  /** "Go to the checks", or the review itself when no step is named. */
+  label: string;
+}
+
+export function assignRefusal(lessonId: string, steps: string[] | null | undefined): AssignRefusal {
+  const known = [...new Set((steps ?? []).filter((s) => STEP_WORDS[s]))].sort(
+    (a, b) => STEP_NUMBER[a] - STEP_NUMBER[b],
+  );
+  if (known.length === 0) {
+    return { line: null, href: reviewHrefFor(lessonId), label: "Review in five steps" };
+  }
+  const first = known[0];
+  return {
+    line: `It can${"’"}t be assigned until its review is done: ${listed(known.map((s) => STEP_WORDS[s]))} still to sign off.`,
+    href: `${reviewHrefFor(lessonId)}?step=${STEP_NUMBER[first]}`,
+    label: `Go to the ${STEP_WORDS[first]}`,
+  };
+}
+
+/**
  * The rest of the wizard's sentence after the lessons' names: "Photosynthesis
  * isn’t reviewed yet...", "Photosynthesis and Osmosis aren’t...".
  */

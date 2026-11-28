@@ -9,11 +9,13 @@ import {
   type SchoolHealth,
   type TransformationMetrics,
 } from "@/lib/api/analytics";
+import { useStillHere } from "@/hooks/useStillHere";
 import { cn } from "@/lib/utils";
 import { ReadFailed } from "../ReadFailed";
 import { CARD, PRIMARY_BTN } from "../Roster/primitives";
 import { DualTrackBars, TrendLine, type DualTrackRow, type TrendPoint } from "./charts";
 import { NoAccess, failureKind } from "../NoAccess";
+import { YearGroupFigures } from "./YearGroupFigures";
 
 /**
  * D20 Cohort Analytics (SCRUM-65) - the proprietor's proof that Nevo is
@@ -145,6 +147,7 @@ export function ReportsView() {
    */
   const [masteryFailed, setMasteryFailed] = useState(false);
   const [transformationFailed, setTransformationFailed] = useState(false);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   const load = useCallback(() => {
     // School health answers first because it carries the schoolId the other
@@ -152,33 +155,45 @@ export function ReportsView() {
     analyticsApi
       .getSchoolHealth()
       .then((h) => {
+        if (!mounted.current) return;
         setHealth(h);
         setPhase("ready");
         setOutcomesFailed(false);
         analyticsApi
           .getOutcomes({ schoolId: h.schoolId })
           .then((o) => {
+            if (!mounted.current) return;
             setOutcomes(o.outcomes);
             setOutcomesFailed(false);
           })
-          .catch(() => setOutcomesFailed(true));
+          .catch(() => {
+            if (mounted.current) setOutcomesFailed(true);
+          });
         analyticsApi
           .getSchoolMastery(h.schoolId)
           .then((m) => {
+            if (!mounted.current) return;
             setMastery(m);
             setMasteryFailed(false);
           })
-          .catch(() => setMasteryFailed(true));
+          .catch(() => {
+            if (mounted.current) setMasteryFailed(true);
+          });
         analyticsApi
           .getTransformationMetrics()
           .then((t) => {
+            if (!mounted.current) return;
             setTransformation(t);
             setTransformationFailed(false);
           })
-          .catch(() => setTransformationFailed(true));
+          .catch(() => {
+            if (mounted.current) setTransformationFailed(true);
+          });
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, []);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(failureKind(err));
+      });
+  }, [mounted]);
 
   useEffect(() => {
     load();
@@ -247,6 +262,10 @@ export function ReportsView() {
           individual learner appears on this screen.
         </p>
 
+        {/* D20's metric row, by year group (backlog 47; Teslim T17). Its own
+            reads, so it never holds the analytics below. */}
+        <YearGroupFigures />
+
         {phase === "loading" ? (
           <div className={cn(CARD, "mt-7 h-[360px] animate-pulse")} />
         ) : null}
@@ -279,7 +298,7 @@ export function ReportsView() {
           <>
             {/* Stat tiles: label, value, no delta - there is no prior period
                 on this route to compare against. */}
-            <div className="mt-7 grid grid-cols-4 gap-3.5 max-lg:grid-cols-2">
+            <div className="mt-7 grid grid-cols-4 gap-3.5 max-xl:grid-cols-2">
               <Stat label="Students" value={health.studentCount.toLocaleString()} />
               <Stat
                 label="Active this month"
@@ -406,7 +425,7 @@ export function ReportsView() {
                 <p className="m-0 mt-1 text-[13px] text-nevo-near-black/58">
                   Volumes for the whole school, this period.
                 </p>
-                <div className="mt-5 grid grid-cols-3 gap-3.5 max-lg:grid-cols-2">
+                <div className="mt-5 grid grid-cols-3 gap-3.5 max-xl:grid-cols-2">
                   <Stat
                     label="Lessons transformed"
                     value={transformation.lessonsTransformed.toLocaleString()}

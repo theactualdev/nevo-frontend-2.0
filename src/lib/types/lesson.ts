@@ -64,6 +64,14 @@ export interface TextContent {
    * never reads through them.
    */
   readingChunks?: { id: string; text: string }[];
+  /**
+   * The server's groups over those chunks, for this child's delivery
+   * (`content_parsing/chunks.reading_groups`; Lydia, 19 Nov, L7): read under
+   * the attention accommodation only, one group to a part, with a pause card
+   * after a group whose `pauseAfter` is true. Absent where the groups do not
+   * cover the chunks exactly, in order - see `groupsOf`.
+   */
+  readingGroups?: { id: string; chunkIds: string[]; pauseAfter: boolean }[];
 }
 
 /** Visual modality — an illustration and/or a simple input→output diagram. */
@@ -170,7 +178,12 @@ export interface QuickCheck {
   id?: string;
   question: string;
   options: AnswerChoice[];
-  correctId: string;
+  /**
+   * The option the lesson's key names. ABSENT ON A CHECK READ ONLINE, where
+   * the server holds the key back and marks the answer itself (41c2f83): the
+   * check is asked, and only the attempt reply's `correct` decides.
+   */
+  correctId?: string;
   /** Navy note on a correct answer. */
   correctNote: string;
   /** Soft-violet (never red) note on a miss — always reassures continuity. */
@@ -584,7 +597,8 @@ export interface AssessmentQuestion {
   id?: string;
   prompt: string;
   options: AnswerChoice[];
-  correctId: string;
+  /** Absent where the server holds the key - see `QuickCheck.correctId`. */
+  correctId?: string;
   /** Soft-violet recovery note (never a score). */
   recoveryNote?: string;
   /** A spoken question's recording - see `QuickCheck.promptAudio`. */
@@ -671,6 +685,12 @@ export interface Lesson {
   assessment?: Assessment;
   /** Recap shown on the post-lesson summary screen (frame 18). */
   summary?: CompletionSummary;
+  /**
+   * The package's version of each question's answer key (9b), for a lesson
+   * opened from its saved copy - see `asOfflineMarked`. Absent for a lesson
+   * opened online.
+   */
+  markingKeyVersions?: Readonly<Record<string, string>>;
 }
 
 // ── Adaptation plan (personalization overlay — §4) ──────────────────────────

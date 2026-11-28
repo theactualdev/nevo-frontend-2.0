@@ -21,8 +21,13 @@ import { clearSession } from "@/lib/auth/session";
  * focusing it without that scrolls the whole page sideways to reveal it.
  */
 
+// ONE router for the whole file, as Next's own is: `useRouter()` reads a
+// context value, the same object every render. A new object per render
+// re-ran every effect that lists `router` - a second SSO handshake whose
+// redirect timer outlived the test and fired into the next one.
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => router,
 }));
 vi.mock("@/hooks", () => ({ useAuth: () => ({ signIn: vi.fn() }) }));
 vi.mock("@/lib/api", () => ({ authApi: { loginPin: vi.fn() } }));
@@ -35,8 +40,8 @@ const roster = vi.hoisted(() => ({
   ],
 }));
 vi.mock("@/lib/auth/deviceRoster", () => ({
-  // `ChildAvatar` imports this from the same module, so a partial mock blanks
-  // the tile and takes the render down with it.
+  // The whole module is replaced, so anything the page reads from it must be
+  // here: a partial mock blanks the tile and takes the render down with it.
   SHAPE_COUNT: 6,
   pickerEntries: () => roster.entries,
   childById: (id: string) =>
@@ -46,7 +51,6 @@ vi.mock("@/lib/auth/deviceRoster", () => ({
           schoolCode: "NEVO-1",
           loginIdentifier: "ada.o",
           displayName: "Ada",
-          initials: "AO",
           shapeIndex: 0,
           lastUsedAt: new Date().toISOString(),
         }

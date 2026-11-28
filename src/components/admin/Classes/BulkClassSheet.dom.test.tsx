@@ -1,3 +1,4 @@
+import { chooseOption } from "@/test/nevoSelect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
@@ -26,6 +27,16 @@ vi.mock("@/lib/api/classes", async (importOriginal) => {
   };
 });
 
+// The subjects read Add several makes (SubjectPicker, BulkClassSheet) answers,
+// so the only failure on screen is the one this test means: unanswered in
+// jsdom, it put a second "Try again" beside the save's, depending on timing.
+vi.mock("@/lib/api/subjects", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/subjects")>();
+  return {
+    ...actual,
+    subjectsApi: { ...actual.subjectsApi, list: async () => [], canonical: async () => [] },
+  };
+});
 const cls = (name: string, yearGroup: string, over: Partial<AdminClass> = {}): AdminClass =>
   ({
     id: name,
@@ -93,7 +104,7 @@ describe("Add several at once", () => {
   it("adds any other year group, and lets a row switch between sections and streams", async () => {
     const { container } = render(<BulkClassSheet onClose={() => {}} onCreated={() => {}} />);
     await row("JSS 1");
-    fireEvent.change(screen.getByLabelText("Add a year group"), { target: { value: "ss2" } });
+    await chooseOption(screen.getByLabelText("Add a year group"), "SS 2");
     const ss2 = await row("SS 2");
 
     fireEvent.click(within(ss2).getByRole("button", { name: /use sections/ }));
