@@ -16,6 +16,8 @@ let pathname = "/admin/classes";
 
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("./AdminSidebar", () => ({ AdminSidebar: () => <nav>rail</nav> }));
+// D31's notice reads who is signed in; this file is about the labels alone.
+vi.mock("./TooNarrow", () => ({ TooNarrow: () => null }));
 // The agreement gate holds the page until it has read the school's agreement;
 // it has its own tests (`DpaGate.dom.test.tsx`), and these are about labels.
 vi.mock("./DpaGate", () => ({
