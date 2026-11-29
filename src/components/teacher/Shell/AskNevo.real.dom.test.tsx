@@ -9,9 +9,10 @@ const { ask, getToken, path, signedIn } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => path.value }));
+const { allowance } = vi.hoisted(() => ({ allowance: vi.fn() }));
 vi.mock("@/lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api")>()),
-  askNevoApi: { ask, threads: vi.fn(), thread: vi.fn(), recordHelpfulness: vi.fn() },
+  askNevoApi: { ask, threads: vi.fn(), thread: vi.fn(), recordHelpfulness: vi.fn(), allowance },
 }));
 vi.mock("@/lib/auth/session", () => ({ getToken }));
 vi.mock("@/hooks/useHasSession", () => ({ useHasSession: () => signedIn.value }));
@@ -20,7 +21,7 @@ vi.mock("@/hooks/useCurrentUser", () => ({
 }));
 
 import { AskNevo } from "./AskNevo";
-import { setAskNevoClass } from "./askNevoScope";
+import { setAskNevoClass, setAskNevoRecord } from "./askNevoScope";
 import { ASK_NEVO_CONTEXTS, CANNOT_HELP_LINE } from "@/lib/mocks/teacherAskNevo";
 
 /**
@@ -65,6 +66,12 @@ const answer = (over: Record<string, unknown> = {}) => ({
 });
 
 beforeEach(() => {
+  allowance.mockReset().mockResolvedValue({
+    questionsLeft: 30,
+    exhausted: false,
+    resetsAt: "2026-11-05T00:00:00Z",
+    message: "",
+  });
   ask.mockReset();
   getToken.mockReset().mockReturnValue("a-token");
   signedIn.value = true;
@@ -388,5 +395,126 @@ describe("an answer the server says Nevo cannot help with", () => {
 
     expect(await screen.findByText("That's not something I can help with.")).toBeInTheDocument();
     expect(screen.queryByText(/outside_scope/)).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * SCRUM-56: "When a teacher hits the daily cap … The compose input disables
+ * until reset." It stayed usable at the cap; the server's own allowance
+ * (`exhausted`) now closes it, with the ticket's line.
+ */
+describe("the daily cap", () => {
+  it("closes the compose box, with the ticket's line, when the server says the day is spent", async () => {
+    allowance.mockResolvedValue({ questionsLeft: 0, exhausted: true, resetsAt: "2026-11-05T00:00:00Z", message: "" });
+    openOn("/teacher/dashboard");
+
+    expect(
+      await screen.findByText("You've reached today's Ask Nevo limit. It'll reset tomorrow."),
+    ).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Ask about a student, class, or lesson")).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    expect(allowance).toHaveBeenCalledWith("teacher");
+  });
+
+  it("leaves the box open while questions are left", async () => {
+    openOn("/teacher/dashboard");
+
+    await waitFor(() => expect(allowance).toHaveBeenCalled());
+    expect(screen.getByPlaceholderText("Ask about a student, class, or lesson")).not.toBeDisabled();
+  });
+});
+
+/*
+ * Backlog item 32 (C15): "You're viewing: Amara Okafor", "What's going on with
+ * Amara?" - with the REAL child's name, published by the page beneath from its
+ * own read, and only for the record on the address.
+ */
+describe("the drawer naming the record the page has open", () => {
+  afterEach(() => setAskNevoRecord(null));
+
+  it("names the child the profile has published, as C15 does", () => {
+    setAskNevoRecord({ kind: "student", id: STUDENT, name: "Ngozi Eze", firstName: "Ngozi" });
+    openOn(`/teacher/students/${STUDENT}`);
+
+    expect(screen.getByText("You're viewing: Ngozi Eze")).toBeInTheDocument();
+    expect(screen.getByText("Ask me about Ngozi.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /What.s going on with Ngozi\?/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Which lesson comes next for Ngozi\?/ })).toBeInTheDocument();
+  });
+
+  it("names no one when the published record is not the one on the address", () => {
+    setAskNevoRecord({
+      kind: "student",
+      id: "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      name: "Someone Else",
+      firstName: "Someone",
+    });
+    openOn(`/teacher/students/${STUDENT}`);
+
+    expect(screen.queryByText(/Someone/)).not.toBeInTheDocument();
+    expect(screen.getByText("Ask me about this student.")).toBeInTheDocument();
+  });
+
+  it("names the lesson the lesson page has published", () => {
+    const LESSON = "12345678-1234-4abc-8def-1234567890ab";
+    setAskNevoRecord({ kind: "lesson", id: LESSON, name: "Photosynthesis" });
+    openOn(`/teacher/lessons/${LESSON}`);
+
+    expect(screen.getByText("You're viewing: Photosynthesis")).toBeInTheDocument();
+  });
+});
+
+/**
+ * A QUESTION THE SAFETY CHECK HELD BACK (Lydia, 11 Nov, item 3). It said "We
+ * couldn't reach Nevo just now" - untrue twice. Her two lines, by the server's
+ * `detail.reason`; never the server's own `message`. In the 12 Nov 1 pm check
+ * three name-free questions came back `names_person` (Teslim's SCRUM-345): the
+ * app says what the server says it blocked.
+ */
+describe("a question the safety check held back", () => {
+  const NAME =
+    "Nevo did not send this message because it names someone. Ask again without the name and it will go through.";
+  const OTHER = "Nevo did not send this message because it did not pass a safety check. Try rewording it.";
+  const SERVER = "The safety review held this question back.";
+  const blockedWith = async (detail: Record<string, unknown>, status = 403) => {
+    const { ApiError } = await import("@/lib/api/client");
+    ask.mockRejectedValue(new ApiError(status, "Refused", { detail }));
+    openOn("/teacher/dashboard");
+    askQuestion("What needs my attention today?");
+  };
+
+  it("says Lydia's name line for a block over a name", async () => {
+    await blockedWith({ code: "content_safety_blocked", message: SERVER, reason: "names_person" });
+
+    expect(await screen.findByText(NAME, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByText(SERVER)).not.toBeInTheDocument();
+    expect(screen.queryByText(/couldn.t reach Nevo/)).not.toBeInTheDocument();
+  });
+
+  it("says her general line for any other block", async () => {
+    await blockedWith({ code: "content_safety_blocked", message: SERVER, reason: "other" });
+
+    expect(await screen.findByText(OTHER, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByText(SERVER)).not.toBeInTheDocument();
+  });
+
+  it("says her general line for a block that came with no reason", async () => {
+    await blockedWith({ code: "content_safety_blocked", message: SERVER });
+
+    expect(await screen.findByText(OTHER, {}, { timeout: 3000 })).toBeInTheDocument();
+  });
+
+  it("keeps today's line when the check could not run (503)", async () => {
+    await blockedWith({ code: "safety_check_unavailable", message: "The safety check is unavailable." }, 503);
+
+    expect(await screen.findByText(/couldn.t reach Nevo just now/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByText(OTHER)).not.toBeInTheDocument();
+  });
+
+  it("keeps today's line for a 403 that is not a safety stop", async () => {
+    await blockedWith({ code: "ask_role_forbidden", message: "You cannot ask Nevo in that role." });
+
+    expect(await screen.findByText(/couldn.t reach Nevo just now/, {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(screen.queryByText(OTHER)).not.toBeInTheDocument();
   });
 });

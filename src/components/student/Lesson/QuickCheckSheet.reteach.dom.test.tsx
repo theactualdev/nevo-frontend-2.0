@@ -51,6 +51,13 @@ const CHECK: QuickCheck = {
   holds: true,
 };
 
+/**
+ * THE HOST'S MARK, given straight back (test 9): the package's key, as the
+ * player gives it where no reply comes. The sheet marks nothing itself.
+ */
+const byKey = ({ selectedId }: { selectedId: string }) =>
+  selectedId === CHECK.correctId;
+
 const RETEACHING: ReteachingResponse = {
   questionId: "cp-1",
   segmentId: "seg-1",
@@ -72,7 +79,7 @@ const mount = (over: Partial<Props> = {}) => {
     check: CHECK,
     open: true,
     onTapOut: vi.fn(),
-    onAnswered: vi.fn(),
+    onAnswered: vi.fn(byKey),
     onContinue: vi.fn(),
     onTakeBreak: vi.fn(),
     onGiveWay: vi.fn(),
@@ -130,7 +137,6 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
     expect(checkButton().className).toContain("bg-nevo-navy");
     fireEvent.click(checkButton());
     expect(props.onAnswered).toHaveBeenLastCalledWith(
-      true,
       expect.objectContaining({ selectedId: "co2" }),
     );
   });
@@ -165,7 +171,6 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
     fireEvent.click(checkButton());
 
     expect(props.onAnswered).toHaveBeenLastCalledWith(
-      false,
       expect.objectContaining({ selectedId: "n2" }),
     );
     expect(screen.getByText(RETEACH_COPY.again)).toBeInTheDocument();
@@ -192,16 +197,33 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
     fireEvent.click(option("Nitrogen"));
     fireEvent.click(checkButton());
 
-    expect(screen.getByText(RETEACH_COPY.again)).toBeInTheDocument();
+    // Lydia, 16 Nov: exactly her line, and no invented help.
+    expect(screen.getByText(RETEACH_COPY.noWayIn)).toBeInTheDocument();
+    expect(RETEACH_COPY.noWayIn).toBe("Not quite. Have another look at this one.");
+    expect(screen.queryByText(RETEACH_COPY.again)).toBeNull();
     expect(screen.queryByText(RETEACH_COPY.waysLine)).toBeNull();
   });
 
-  it("does not repeat the question as a step when the server has no steps but the question", () => {
-    mount({ reteaching: { ...RETEACHING, screens: [QUESTION] } });
+  /*
+   * RULE 5 (12 Nov dry run, Heat Transfer's second check): with no steps to
+   * work through, "Let's work through it together" stood over nothing while
+   * the section's own ways in waited behind the sheet. No box, then: the
+   * miss is held and gives way to them, as a miss with no re-teaching does.
+   */
+  it.each([
+    ["no steps at all", { screens: [] as string[] }],
+    ["no steps sent", { screens: undefined }],
+    ["only the question again", { screens: [QUESTION] }],
+  ])("opens no box over %s - the miss is held and gives way", (_, over) => {
+    vi.useFakeTimers();
+    const { props } = mount({ reteaching: { ...RETEACHING, ...over } });
     pickFirst("Oxygen");
 
-    expect(screen.getByText(RETEACH_COPY.title)).toBeInTheDocument();
+    expect(screen.queryByText(RETEACH_COPY.title)).toBeNull();
     expect(screen.queryByRole("listitem")).toBeNull();
+    expect(screen.getByText(RECOVERY_LINE)).toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(GIVES_WAY_AFTER_MS));
+    expect(props.onGiveWay).toHaveBeenCalledTimes(1);
   });
 
   it("never gives way while the box is open", () => {
@@ -226,7 +248,7 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
       fireEvent.click(option("Carbon dioxide"));
       fireEvent.click(checkButton());
 
-      expect(props.onAnswered).toHaveBeenLastCalledWith(true, {
+      expect(props.onAnswered).toHaveBeenLastCalledWith({
         selectedId: "co2",
         responseTimeMs: 7_000,
       });
@@ -256,5 +278,58 @@ describe("a miss the server does not re-teach", () => {
     view.rerender(<QuickCheckSheet {...props} reteaching={RETEACHING} />);
 
     expect(screen.getByText(RETEACH_COPY.title)).toBeInTheDocument();
+  });
+});
+
+describe("Talk it through (Lydia, 7 Nov, her 12; SCRUM-315)", () => {
+  const talk = () => screen.queryByRole("button", { name: RETEACH_COPY.talk });
+
+  it("is absent at the second miss, with nothing in its place", () => {
+    mount();
+    pickFirst("Oxygen");
+    fireEvent.click(option("Nitrogen"));
+    fireEvent.click(checkButton());
+
+    expect(screen.getByText(RETEACH_COPY.again)).toBeInTheDocument();
+    expect(talk()).toBeNull();
+  });
+
+  it("is in the box's ways when it is offered, and the child's tap takes it", () => {
+    const talkItThrough = vi.fn();
+    mount({ talkItThrough });
+    pickFirst("Oxygen");
+    fireEvent.click(option("Nitrogen"));
+    fireEvent.click(checkButton());
+
+    fireEvent.click(talk()!);
+    expect(talkItThrough).toHaveBeenCalledOnce();
+  });
+
+  it("is in the box while it still asks, too", () => {
+    mount({ talkItThrough: vi.fn() });
+    pickFirst("Oxygen");
+
+    expect(screen.getByText(RETEACH_COPY.title)).toBeInTheDocument();
+    expect(talk()).toBeInTheDocument();
+  });
+
+  it("stands under a miss with no box, and the sheet does not give way from it", () => {
+    vi.useFakeTimers();
+    const props = mount({ reteaching: null, talkItThrough: vi.fn() }).props;
+    pickFirst("Oxygen");
+
+    act(() => {
+      vi.advanceTimersByTime(GIVES_WAY_AFTER_MS * 2);
+    });
+    expect(props.onGiveWay).not.toHaveBeenCalled();
+    expect(talk()).toBeInTheDocument();
+    expect(screen.getByText(RECOVERY_LINE)).toBeInTheDocument();
+  });
+
+  it("is never offered over a right answer", () => {
+    mount({ talkItThrough: vi.fn() });
+    pickFirst("Carbon dioxide");
+
+    expect(talk()).toBeNull();
   });
 });

@@ -21,6 +21,7 @@ import {
   mayRequestConsent,
 } from "./ConsentPill";
 import {
+  consentReminderLine,
   consentRequestLine,
   useConsentRequests,
 } from "./useConsentRequests";
@@ -37,15 +38,18 @@ import {
   TEXT_ACTION,
 } from "../Roster/primitives";
 import { useSetupGate } from "@/hooks";
+import { useStillHere } from "@/hooks/useStillHere";
 import { AddGuardianForm } from "./AddGuardianForm";
 import { CANNOT_SEND_LINE, useMaySendConsent } from "./consentRole";
 import { ConsentFormDownload } from "./ConsentFormDownload";
 import { EraseRecordModal } from "./EraseRecordModal";
 import { MoveStudentSheet } from "./MoveStudentSheet";
 import { NoAccess, failureKind } from "../NoAccess";
+import { RecordGone, isRecordGone } from "../RecordGone";
 import { BackLink } from "../BackLink";
 import { withBack, type Back } from "../back";
 import { WriteFailed } from "../WriteFailed";
+import { ChildAvatar, useChildLook } from "../Roster/ChildAvatar";
 
 /**
  * D7b Student detail - the admin-scoped record for one student.
@@ -72,7 +76,8 @@ import { WriteFailed } from "../WriteFailed";
  * per-guardian relationship, "Primary contact" flag and last-active line.
  */
 
-type Phase = "loading" | "ready" | "failed" | "denied";
+/** `gone`: the student's own read answered 404 - D28, never a retry. */
+type Phase = "loading" | "ready" | "failed" | "denied" | "gone";
 
 /**
  * A restore the server REFUSED for good, in its own words: the learner's
@@ -110,10 +115,36 @@ export function StudentDetailView({
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("loading");
   const [student, setStudent] = useState<AdminStudentDetail | null>(null);
+  /** The child's look, from their class roster (`useChildLook`). */
+  const look = useChildLook(studentId, student?.classIds);
   const [classes, setClasses] = useState<AdminClass[]>([]);
   const [guardians, setGuardians] = useState<ParentLink[]>([]);
   const [guardiansFailed, setGuardiansFailed] = useState(false);
+  /**
+   * The guardian read has ANSWERED, once. Until then the card says nothing:
+   * an empty list before the read returns is not "No guardian on the record"
+   * (SCRUM-327, 12 Nov dry run - a cold server takes seconds to answer).
+   */
+  const [guardiansAnswered, setGuardiansAnswered] = useState(false);
+  /**
+   * NO GUARDIANS CARD FOR THIS CHILD (Olayinka's TO-DO item 8, 24 Nov). The
+   * server keeps a removed child's guardians to itself: `parent-links` answers
+   * 404 for a deactivated student (`_require_student` skips them), so straight
+   * after Remove the card said "We couldn't read Binta's guardians just now"
+   * about a read that had not failed - it had been refused on purpose. D07c's
+   * deactivated record draws no guardians card at all, so it isn't drawn, and
+   * it isn't asked for. Any other 404 from that read means the same: this is
+   * not a child whose guardians the server will give - never a lost read.
+   */
+  const [guardiansWithheld, setGuardiansWithheld] = useState(false);
   const { stateFor: consentStateFor, send: sendConsent } = useConsentRequests();
+  /**
+   * Whether the last press was a REMINDER - a request already awaiting an
+   * answer - kept from the moment of the press: the record can be read again
+   * meanwhile, and a first request that has just gone out reads as pending
+   * too, which would turn its outcome into a reminder's.
+   */
+  const [reminding, setReminding] = useState(false);
   /** Requests, and so adding a guardian, need roster or SENCo access - see `consentRole`. */
   const maySend = useMaySendConsent();
   const [moving, setMoving] = useState(false);
@@ -130,6 +161,7 @@ export function StudentDetailView({
   const [addingGuardian, setAddingGuardian] = useState(false);
   /** What the request just sent to a new guardian said about delivery. */
   const [guardianAdded, setGuardianAdded] = useState<string | null>(null);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   /*
    * HELD FOR A DATE OF BIRTH CHECK (SCRUM-243; D07b fixed in 96cd4b4). The
@@ -145,12 +177,30 @@ export function StudentDetailView({
    * hold. A deactivated child is deactivated whatever the checks say.
    */
   const [held, setHeld] = useState<boolean | null>(null);
+  /**
+   * WHY it holds, in the server's own terms (item 17): the dates DIFFER, a
+   * roster GAP (dates agree, no single year group recorded -
+   * `enrolled_age_band_unavailable`), or the dates AGREE but fall outside the
+   * year group. Only the first may say the parent gave a different date.
+   */
+  const [holdKind, setHoldKind] = useState<"differs" | "gap" | "agree" | null>(null);
   useEffect(() => {
     let alive = true;
     ageChecksApi
       .held()
       .then((rows) => {
-        if (alive) setHeld(rows.some((r) => r.studentId === studentId));
+        if (!alive) return;
+        const mine = rows.find((r) => r.studentId === studentId);
+        setHeld(Boolean(mine));
+        setHoldKind(
+          !mine
+            ? null
+            : mine.differs === true
+              ? "differs"
+              : mine.holdReasons?.includes("enrolled_age_band_unavailable")
+                ? "gap"
+                : "agree",
+        );
       })
       .catch(() => {
         if (alive) setHeld(null);
@@ -209,8 +259,15 @@ export function StudentDetailView({
   }, [studentId]);
 
   const load = useCallback(() => {
-    Promise.all([studentsApi.get(studentId), classesApi.list(true)])
+    // Only the student's own 404 says the record is gone (D28).
+    let gone = false;
+    const record = studentsApi.get(studentId).catch((err: unknown) => {
+      gone = isRecordGone(err);
+      throw err;
+    });
+    Promise.all([record, classesApi.list(true)])
       .then(([s, cls]) => {
+        if (!mounted.current) return;
         setStudent(s);
         setClasses(cls);
         setPhase("ready");
@@ -220,19 +277,33 @@ export function StudentDetailView({
         // exists to be shown to a parent, and the card below states real
         // absences in almost the same shape.
         setGuardiansFailed(false);
+        if (studentStatus(s.status) === "deactivated") {
+          setGuardians([]);
+          setGuardiansWithheld(true);
+          setGuardiansAnswered(true);
+          return;
+        }
+        setGuardiansWithheld(false);
         studentsApi
           .parentLinks(studentId)
           .then((links) => {
+            if (!mounted.current) return;
             setGuardians(links);
             setGuardiansFailed(false);
+            setGuardiansAnswered(true);
           })
-          .catch(() => {
+          .catch((err: unknown) => {
+            if (!mounted.current) return;
             setGuardians([]);
-            setGuardiansFailed(true);
+            if (isRecordGone(err)) setGuardiansWithheld(true);
+            else setGuardiansFailed(true);
+            setGuardiansAnswered(true);
           });
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, [studentId]);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(gone ? "gone" : failureKind(err));
+      });
+  }, [studentId, mounted]);
 
   useEffect(() => {
     load();
@@ -250,6 +321,14 @@ export function StudentDetailView({
     return (
       <Wrapper>
         <NoAccess what="this student" />
+      </Wrapper>
+    );
+  }
+
+  if (phase === "gone") {
+    return (
+      <Wrapper>
+        <RecordGone what="student" back={back} />
       </Wrapper>
     );
   }
@@ -291,7 +370,9 @@ export function StudentDetailView({
     "This student";
   const firstName = student.firstName ?? name.split(" ")[0];
   const consentState = consentStateFor(studentId);
-  const consentLine = consentRequestLine(consentState, firstName);
+  const consentLine = reminding
+    ? consentReminderLine(consentState, firstName)
+    : consentRequestLine(consentState, firstName);
   /*
    * THREE states, not two. `UserStatus` is `active | invited | deactivated`,
    * and this read `!== "active"` - so an INVITED child, who has never signed
@@ -312,10 +393,10 @@ export function StudentDetailView({
       <BackLink back={back} fallback={{ href: "/admin/students", label: "All students" }} />
 
       <div className="mt-3 flex items-center gap-4">
-        <Avatar name={name} size={56} />
+        <ChildAvatar look={look} size={56} />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h2 className="m-0 text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black max-lg:text-[22px]">
+            <h2 className="m-0 text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black max-xl:text-[22px]">
               {name}
             </h2>
             {deactivated ? (
@@ -327,7 +408,7 @@ export function StudentDetailView({
                 readable only by scrolling to the card further down - on the
                 record whose header is the one thing an admin reads before
                 deciding anything about this child. */}
-            {student.consent ? <ConsentPill consent={student.consent} /> : null}
+            {student.consent ? <ConsentPill consent={student.consent} place="record" /> : null}
           </div>
           <div className="mt-[3px] truncate text-[14.5px] text-nevo-near-black/62">
             {currentClass
@@ -339,7 +420,7 @@ export function StudentDetailView({
 
       <SectionLabel>Enrolment</SectionLabel>
       <div className={cn(CARD, "mt-2.5 px-6 py-[22px]")}>
-        <dl className="m-0 grid grid-cols-2 gap-x-10 gap-y-[22px] max-lg:grid-cols-1">
+        <dl className="m-0 grid grid-cols-2 gap-x-10 gap-y-[22px] max-xl:grid-cols-1">
           <Field
             label="Class"
             value={
@@ -393,9 +474,27 @@ export function StudentDetailView({
               <path d="M3 9h18M8 2.5v4M16 2.5v4" />
             </svg>
             <span className="text-[13.5px] leading-[1.6] text-nevo-near-black/66">
-              {firstName}&rsquo;s date of birth differs from the one the parent gave, so this
-              account is on hold and hasn&rsquo;t started yet. The parent&rsquo;s date is never
-              shown. Check and resolve it in{" "}
+              {holdKind === "gap" ? (
+                // Lydia's 2 Nov line, as Date of birth checks already says it.
+                <>
+                  {firstName}&rsquo;s date of birth is confirmed, but no year group is recorded
+                  for them. Check the enrolment on their record.{" "}
+                </>
+              ) : holdKind === "agree" ? (
+                // Lydia's 31 Oct (Q12) words, from the both-checks card.
+                <>
+                  The dates now agree, but the date of birth does not match the year group{" "}
+                  {firstName} is enrolled in, and the school needs to check the enrolment rather
+                  than the date.{" "}
+                </>
+              ) : (
+                <>
+                  {firstName}&rsquo;s date of birth differs from the one the parent gave, so this
+                  account is on hold and hasn&rsquo;t started yet. The parent&rsquo;s date is never
+                  shown.{" "}
+                </>
+              )}
+              Check and resolve it in{" "}
               <Link
                 href={withBack("/admin/students/date-of-birth", {
                   href: `/admin/students/${studentId}`,
@@ -437,241 +536,303 @@ export function StudentDetailView({
         <div className="mt-[22px] border-t border-nevo-near-black/8 pt-4">
           <p className="m-0 flex items-start gap-2 text-[13px] leading-[1.55] text-nevo-near-black/60">
             <LockGlyph />
+            {/* One string: the page always had the spaces, but a reader that
+                trims each text node made "How Chidi isgetting on" (12 Nov). */}
             <span>
-              How {firstName} {wasHere(student.status) ? "was" : "is"} getting on
-              isn&rsquo;t shown here. That belongs to their teachers, and to
-              Learning Support where a teacher has shared it.
+              {`How ${firstName} ${wasHere(student.status) ? "was" : "is"} getting on isn’t shown here. That belongs to their teachers, and to Learning Support where a teacher has shared it.`}
             </span>
           </p>
         </div>
       </div>
 
-      {/* D07b's consent card. The actor and date are the point: SCRUM-40 wants
-          "Mrs. Eze withdrew consent on 14 July" rather than a bare state, and a
-          withdrawal must be legible as a withdrawal rather than as an absence. */}
-      <SectionLabel>Consent</SectionLabel>
-      <div className={cn(CARD, "mt-2.5 px-6 py-[22px]")}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            {/* NAMING A CHILD AS BLOCKED IS THE WORST PLACE TO GET THIS
-                WRONG. The line says what is recorded, which is true in every
-                state. (The consent gate is the product - Hub, 2 Nov - so an
-                unconfirmed consent does stop the child; the Overview's row
-                says so.) */}
-            <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
-              {student.consent?.status === "confirmed"
-                ? `Consent is recorded for ${firstName}`
-                : student.consent?.status === "withdrawn"
-                  ? `A parent has withdrawn consent for ${firstName}`
-                  : `No consent is recorded for ${firstName} yet`}
-            </p>
-            {student.consent?.status === "withdrawn" ? (
-              /*
-               * WHAT WITHDRAWN ACTUALLY MEANS, which this card never said.
-               *
-               * It named the fact and stopped. Since 15 September the backend
-               * enforces withdrawal on the four processing endpoints with a
-               * 403 `consent_withdrawn`, so the child genuinely cannot start a
-               * lesson - and this is the screen an admin opens when a parent
-               * rings to ask why. Saying only "a parent has withdrawn consent"
-               * leaves them with no answer and no route.
-               *
-               * It states the three things the reader needs: that access is
-               * paused, that nothing of the child's is lost, and that only the
-               * parent can lift it - because SCRUM-80 makes withdrawal the
-               * parent's decision and nothing in this console may override it.
-               */
-              <p className="m-0 mt-1.5 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/70">
-                {firstName}&rsquo;s lessons are paused while this stands, and
-                everything they have done is kept. Only the parent who
-                withdrew can restore it &ndash; there is nothing to change
-                here.
-              </p>
-            ) : null}
-            {student.consent ? (
-              (() => {
-                const line = consentDetailLine(student.consent);
-                return line ? (
-                  <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
-                    {line}
+      {/* D07c: nor a consent card. A removed child's record is its
+          enrolment and its two ways on - Restore, Erase (the Hub, 25 Nov). */}
+      {deactivated ? null : (
+        <>
+          {/* D07b's consent card. The actor and date are the point: SCRUM-40 wants
+              "Mrs. Eze withdrew consent on 14 July" rather than a bare state, and a
+              withdrawal must be legible as a withdrawal rather than as an absence. */}
+          <SectionLabel>Consent</SectionLabel>
+          <div className={cn(CARD, "mt-2.5 px-6 py-[22px]")}>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
+                {/* NAMING A CHILD AS BLOCKED IS THE WORST PLACE TO GET THIS
+                    WRONG. The line says what is recorded, which is true in every
+                    state. (The consent gate is the product - Hub, 2 Nov - so an
+                    unconfirmed consent does stop the child; the Overview's row
+                    says so.) */}
+                <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
+                  {student.consent?.status === "confirmed"
+                    ? `Consent is recorded for ${firstName}`
+                    : student.consent?.status === "withdrawn"
+                      ? `A parent has withdrawn consent for ${firstName}`
+                      : student.consent?.status === "pending"
+                        ? // D07b's card title for a request out and unanswered.
+                          "Awaiting parent consent"
+                        : `No consent is recorded for ${firstName} yet`}
+                </p>
+                {student.consent?.status === "withdrawn" ? (
+                  /*
+                   * WHAT WITHDRAWN ACTUALLY MEANS, which this card never said.
+                   *
+                   * It named the fact and stopped. Since 15 September the backend
+                   * enforces withdrawal on the four processing endpoints with a
+                   * 403 `consent_withdrawn`, so the child genuinely cannot start a
+                   * lesson - and this is the screen an admin opens when a parent
+                   * rings to ask why. Saying only "a parent has withdrawn consent"
+                   * leaves them with no answer and no route.
+                   *
+                   * It states the three things the reader needs: that access is
+                   * paused, that nothing of the child's is lost, and that only the
+                   * parent can lift it - because SCRUM-80 makes withdrawal the
+                   * parent's decision and nothing in this console may override it.
+                   */
+                  <p className="m-0 mt-1.5 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/70">
+                    {firstName}&rsquo;s lessons are paused while this stands, and
+                    everything they have done is kept. Only the parent who
+                    withdrew can restore it &ndash; there is nothing to change
+                    here.
                   </p>
-                ) : (
-                  <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
-                    Nevo does not hold a confirmation from a parent yet.
-                  </p>
-                );
-              })()
-            ) : null}
-          </div>
-          <ConsentPill consent={student.consent} />
-        </div>
-
-        {/*
-          * D07b's card action, and the reason this whole surface existed on
-          * paper only: `consentsApi.requestParentConsent` was typed with no
-          * caller anywhere, so nothing in Nevo could send a family the link -
-          * and the finished parent console had no way to be reached.
-          *
-          * Offered only where consent is not already confirmed. The frame's
-          * own words for the two cases, and it never claims delivery it has
-          * not been told about - the receipt's `deliveryStatus` decides.
-          */}
-        {mayRequestConsent(student.consent) && !maySend ? (
-          <p className="m-0 mt-4 max-w-[54ch] border-t border-nevo-near-black/8 pt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
-            {CANNOT_SEND_LINE}
-          </p>
-        ) : null}
-        {mayRequestConsent(student.consent) && maySend ? (
-          <div className="mt-4 border-t border-nevo-near-black/8 pt-4">
-            <button
-              type="button"
-              onClick={() => sendConsent(student.id)}
-              disabled={consentState.kind === "sending"}
-              className="cursor-pointer text-[13.5px] font-semibold text-nevo-navy transition-opacity hover:opacity-75 disabled:cursor-wait disabled:opacity-55"
-            >
-              {consentState.kind === "sending"
-                ? "Sending…"
-                : student.consent?.status === "pending"
-                  ? "Send a gentle reminder"
-                  : "Send the consent request"}
-            </button>
-            {consentLine ? (
-              <p
-                role="status"
-                className="m-0 mt-2 max-w-[54ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62"
-              >
-                {consentLine}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {/*
-          * D25's written route, beside the emailed one: some parents never
-          * reply to a link, and a signed paper form is consent too. Not for a
-          * withdrawn child - only the parent who withdrew can lift that - nor
-          * once consent is recorded. Any admin may record a form; the backend
-          * takes it from any school role.
-          */}
-        {mayRequestConsent(student.consent) ? (
-          <div className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-2 border-t border-nevo-near-black/8 pt-4">
-            <Link
-              href={withBack(`/admin/students/${student.id}/consent`, { href: here, label: name })}
-              className="text-[13.5px] font-semibold text-nevo-navy transition-opacity hover:opacity-75"
-            >
-              Record a signed paper form
-            </Link>
-            <ConsentFormDownload studentId={student.id} />
-          </div>
-        ) : null}
-      </div>
-
-      <SectionLabel>Parent / guardian accounts</SectionLabel>
-      {guardianAdded ? (
-        <p
-          role="status"
-          className="m-0 mt-2 max-w-[60ch] text-[13.5px] leading-[1.55] text-nevo-navy"
-        >
-          {guardianAdded}
-        </p>
-      ) : null}
-      <div className={cn(CARD, "mt-2.5")}>
-        {guardiansFailed ? (
-          <ReadFailed
-            className="px-6 py-[22px]"
-            what={`${firstName}’s guardians`}
-            onRetry={load}
-          />
-        ) : guardians.length === 0 ? (
-          /*
-           * WAS A DEAD END: "No guardian on the record. A parent account is
-           * created automatically once a guardian confirms consent." - with
-           * nothing to press. Consent is a gate, so a child with nobody on
-           * record could never start. See `AddGuardianForm`.
-           */
-          <div className="px-6 py-[22px]">
-            <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
-              No guardian on the record
-            </p>
-            <p className="m-0 mt-1.5 max-w-[56ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
-              {firstName} can&rsquo;t start until a parent or guardian gives
-              permission.{" "}
-              {maySend ? "Add one and we’ll send them the request." : CANNOT_SEND_LINE}
-            </p>
-            {/* No other route writes a guardian onto an existing student: the
-                request is the write. So the form follows the request's role. */}
-            {!maySend ? null : addingGuardian ? (
-              <div className="mt-4">
-                <AddGuardianForm
-                  studentId={student.id}
-                  studentFirstName={firstName}
-                  onCancel={() => setAddingGuardian(false)}
-                  onAdded={(receipt, name) => {
-                    setAddingGuardian(false);
-                    setGuardianAdded(
-                      consentRequestLine(
-                        { kind: "done", parentName: name, delivery: receipt.deliveryStatus },
-                        firstName,
-                      ),
+                ) : null}
+                {student.consent ? (
+                  (() => {
+                    const line = consentDetailLine(student.consent);
+                    return line ? (
+                      <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                        {line}
+                      </p>
+                    ) : (
+                      <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                        Nevo does not hold a confirmation from a parent yet.
+                      </p>
                     );
-                    load();
+                  })()
+                ) : null}
+              </div>
+              <ConsentPill consent={student.consent} place="record" />
+            </div>
+
+            {/*
+              * D07b's card action, and the reason this whole surface existed on
+              * paper only: `consentsApi.requestParentConsent` was typed with no
+              * caller anywhere, so nothing in Nevo could send a family the link -
+              * and the finished parent console had no way to be reached.
+              *
+              * Offered only where consent is not already confirmed. The frame's
+              * own words for the two cases, and it never claims delivery it has
+              * not been told about - the receipt's `deliveryStatus` decides.
+              */}
+            {mayRequestConsent(student.consent) && !maySend ? (
+              <p className="m-0 mt-4 max-w-[54ch] border-t border-nevo-near-black/8 pt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                {CANNOT_SEND_LINE}
+              </p>
+            ) : null}
+            {mayRequestConsent(student.consent) && maySend ? (
+              <div className="mt-4 border-t border-nevo-near-black/8 pt-4">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReminding(student.consent?.status === "pending");
+                    sendConsent(student.id);
                   }}
-                />
+                  disabled={consentState.kind === "sending"}
+                  className="cursor-pointer text-[13.5px] font-semibold text-nevo-navy transition-opacity hover:opacity-75 disabled:cursor-wait disabled:opacity-55"
+                >
+                  {/*
+                    * ONE ACTION, NOT D07b'S TWO. The frame also draws "Resend
+                    * request" beside the reminder, but the server has one route
+                    * for both: every send issues a new link and revokes the one
+                    * before it (backend consent/repositories.py). Two buttons
+                    * would offer a choice that does not exist. Lydia dropped
+                    * "Resend request" (L72, 25 Nov).
+                    */}
+                  {consentState.kind === "sending"
+                    ? reminding
+                      ? "Sending reminder…"
+                      : "Sending…"
+                    : student.consent?.status === "pending"
+                      ? "Send a gentle reminder"
+                      : "Send the consent request"}
+                </button>
+                {consentLine ? (
+                  <p
+                    role="status"
+                    className="m-0 mt-2 max-w-[54ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62"
+                  >
+                    {consentLine}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/*
+              * D25's written route, beside the emailed one: some parents never
+              * reply to a link, and a signed paper form is consent too. Not for a
+              * withdrawn child - only the parent who withdrew can lift that - nor
+              * once consent is recorded. Any admin may record a form; the backend
+              * takes it from any school role.
+              */}
+            {mayRequestConsent(student.consent) ? (
+              <div className="mt-4 flex flex-wrap items-start gap-x-6 gap-y-2 border-t border-nevo-near-black/8 pt-4">
+                <Link
+                  href={withBack(`/admin/students/${student.id}/consent`, { href: here, label: name })}
+                  className="text-[13.5px] font-semibold text-nevo-navy transition-opacity hover:opacity-75"
+                >
+                  Record a signed paper form
+                </Link>
+                <ConsentFormDownload studentId={student.id} />
+              </div>
+            ) : null}
+          </div>
+        </>
+      )}
+
+      {/* D07c: a removed child's record has no guardians card (see
+          `guardiansWithheld`). */}
+      {guardiansWithheld ? null : (
+        <>
+          <SectionLabel>Parent / guardian accounts</SectionLabel>
+          {guardianAdded ? (
+            <p
+              role="status"
+              className="m-0 mt-2 max-w-[60ch] text-[13.5px] leading-[1.55] text-nevo-navy"
+            >
+              {guardianAdded}
+            </p>
+          ) : null}
+          <div className={cn(CARD, "mt-2.5")}>
+            {guardiansFailed ? (
+              <ReadFailed
+                className="px-6 py-[22px]"
+                what={`${firstName}’s guardians`}
+                onRetry={load}
+              />
+            ) : !guardiansAnswered ? (
+              // Still asking. Nothing is claimed either way until it answers.
+              <div className="px-6 py-[22px]" aria-busy="true">
+                <div className="h-4 w-52 animate-pulse rounded bg-nevo-near-black/[0.07]" />
+                <div className="mt-2.5 h-3.5 w-72 max-w-full animate-pulse rounded bg-nevo-near-black/[0.05]" />
+              </div>
+            ) : guardians.length === 0 ? (
+              /*
+               * WAS A DEAD END: "No guardian on the record. A parent account is
+               * created automatically once a guardian confirms consent." - with
+               * nothing to press. Consent is a gate, so a child with nobody on
+               * record could never start. See `AddGuardianForm`.
+               */
+              <div className="px-6 py-[22px]">
+                <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
+                  No guardian on the record
+                </p>
+                {/*
+                  * "CAN'T START" ONLY WHERE IT IS TRUE (12 Nov dry run): it sat
+                  * beside "Consent is recorded… Confirmed" on a child who learned
+                  * all morning. A guardian row and a consent record are separate
+                  * things on the server, so a confirmed child can have no row
+                  * here. Said only while consent is outstanding (pending or not
+                  * sent); a withdrawal has its own words on the consent card, and
+                  * an unread consent claims nothing. One string, so text readers
+                  * keep the space after the name.
+                  */}
+                <p className="m-0 mt-1.5 max-w-[56ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                  {mayRequestConsent(student.consent)
+                    ? `${firstName} can’t start until a parent or guardian gives permission. `
+                    : null}
+                  {maySend ? "Add one and we’ll send them the request." : CANNOT_SEND_LINE}
+                </p>
+                {/* No other route writes a guardian onto an existing student: the
+                    request is the write. So the form follows the request's role. */}
+                {!maySend ? null : addingGuardian ? (
+                  <div className="mt-4">
+                    <AddGuardianForm
+                      studentId={student.id}
+                      studentFirstName={firstName}
+                      onCancel={() => setAddingGuardian(false)}
+                      onAdded={(receipt, name) => {
+                        setAddingGuardian(false);
+                        setGuardianAdded(
+                          consentRequestLine(
+                            { kind: "done", parentName: name, delivery: receipt.deliveryStatus },
+                            firstName,
+                          ),
+                        );
+                        load();
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAddingGuardian(true)}
+                    disabled={writesPaused}
+                    className={cn(TEXT_ACTION, "mt-3")}
+                  >
+                    Add a parent or guardian
+                  </button>
+                )}
               </div>
             ) : (
-              <button
-                type="button"
-                onClick={() => setAddingGuardian(true)}
-                disabled={writesPaused}
-                className={cn(TEXT_ACTION, "mt-3")}
-              >
-                Add a parent or guardian
-              </button>
+              guardians.map((g, i) => {
+                /*
+                  * D07b's line under a guardian with no account yet, while the
+                  * request is still out: the account is made when they consent,
+                  * so there is nothing for the school to do on this row. Never
+                  * where consent is recorded or withdrawn - there it would be
+                  * untrue - and never once the account exists.
+                  */
+                const accountComing = !g.accountCreated && mayRequestConsent(student.consent);
+                const who = g.parentName.trim();
+                return (
+                <div
+                  key={g.id}
+                  className={cn(
+                    "flex gap-3.5 px-6 py-[18px]",
+                    accountComing ? "items-start" : "items-center",
+                    i < guardians.length - 1 && ROW_DIVIDER,
+                  )}
+                >
+                  {/*
+                    * A GUARDIAN RECORDED AT ENROLMENT HAS NO NAME YET, on purpose:
+                    * enrolment stores the email alone and the parent gives their
+                    * own name at consent. So the address stands in for the name
+                    * rather than the row rendering blank.
+                    */}
+                  <Avatar name={g.parentName.trim() || g.parentContact} size={44} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-base font-semibold text-nevo-near-black">
+                      {g.parentName.trim() || g.parentContact}
+                    </div>
+                    <div className="truncate text-[13.5px] text-nevo-near-black/62">
+                      {g.parentName.trim()
+                        ? g.parentContact
+                        : "They’ll give their own name when they answer the request"}
+                    </div>
+                    {accountComing ? (
+                      <p className="m-0 mt-1 max-w-[60ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                        {`A parent account${who ? ` for ${who}` : ""} is created automatically the moment consent is confirmed. Nothing to do here in the meantime – ${firstName}’s progress is safe.`}
+                      </p>
+                    ) : null}
+                  </div>
+                  <span
+                    className={cn(
+                      "inline-flex flex-none items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-semibold",
+                      g.accountCreated
+                        ? "bg-nevo-navy/12 text-nevo-navy"
+                        : "bg-nevo-near-black/[0.07] text-nevo-near-black/60",
+                    )}
+                  >
+                    {g.accountCreated ? (
+                      <span aria-hidden="true" className="size-[7px] rounded-full bg-nevo-navy" />
+                    ) : null}
+                    {g.accountCreated ? "Account active" : "No account yet"}
+                  </span>
+                </div>
+                );
+              })
             )}
           </div>
-        ) : (
-          guardians.map((g, i) => (
-            <div
-              key={g.id}
-              className={cn(
-                "flex items-center gap-3.5 px-6 py-[18px]",
-                i < guardians.length - 1 && ROW_DIVIDER,
-              )}
-            >
-              {/*
-                * A GUARDIAN RECORDED AT ENROLMENT HAS NO NAME YET, on purpose:
-                * enrolment stores the email alone and the parent gives their
-                * own name at consent. So the address stands in for the name
-                * rather than the row rendering blank.
-                */}
-              <Avatar name={g.parentName.trim() || g.parentContact} size={44} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-base font-semibold text-nevo-near-black">
-                  {g.parentName.trim() || g.parentContact}
-                </div>
-                <div className="truncate text-[13.5px] text-nevo-near-black/62">
-                  {g.parentName.trim()
-                    ? g.parentContact
-                    : "They’ll give their own name when they answer the request"}
-                </div>
-              </div>
-              <span
-                className={cn(
-                  "inline-flex flex-none items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-semibold",
-                  g.accountCreated
-                    ? "bg-nevo-navy/12 text-nevo-navy"
-                    : "bg-nevo-near-black/[0.07] text-nevo-near-black/60",
-                )}
-              >
-                {g.accountCreated ? (
-                  <span aria-hidden="true" className="size-[7px] rounded-full bg-nevo-navy" />
-                ) : null}
-                {g.accountCreated ? "Account active" : "No account yet"}
-              </span>
-            </div>
-          ))
-        )}
-      </div>
+        </>
+      )}
 
       {/* THE ACTIONS FOOT. Deactivate is the only action on an active student;
           erase only appears once they are already deactivated. */}
@@ -744,7 +905,7 @@ export function StudentDetailView({
              they have never been here. Saying so beats offering an action
              that does not apply to them. */
           <p className="max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/55">
-            {firstName} hasn&rsquo;t joined yet, so there&rsquo;s nothing to
+            {firstName}{" "}hasn&rsquo;t joined yet, so there&rsquo;s nothing to
             deactivate. Their invitation is still open.
           </p>
         ) : (

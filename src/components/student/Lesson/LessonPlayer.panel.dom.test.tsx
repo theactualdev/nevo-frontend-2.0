@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -143,7 +144,7 @@ const reply = (over: Record<string, unknown> = {}) => ({
 const HANDOFF = {
   handoffTo: "socratic_panel",
   guidedPrompts: [{ id: "p-1", prompt: PROMPT }],
-  advanceAfterHandoff: true,
+  advanceAfterHandoff: false, // T9: always false live
 };
 
 const next = () =>
@@ -160,6 +161,8 @@ const handedOff = async () => {
   next();
   next();
   await miss();
+  // Offered, and taken (her 12): the panel opens only on the child's tap.
+  fireEvent.click(await screen.findByRole("button", { name: "Talk it through" }));
   await screen.findByText(PROMPT);
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 };
@@ -216,12 +219,14 @@ describe("the panel sits above Back and Next, never over them", () => {
     expect(screen.getByText("Body of Numerators.")).toBeTruthy();
   });
 
-  it("leaves Next working with it open: forward, as the hand-off goes", async () => {
+  it("leaves Next working with it open: back to the check, as Keep going goes", async () => {
     await handedOff();
 
     next();
 
-    expect(screen.getByText("Body of Equivalence.")).toBeTruthy();
+    // Lydia's gate, 23 Oct: a hand-off moves no one past a wrong check.
+    expect(await screen.findByText("Which number is on top?")).toBeTruthy();
+    expect(screen.queryByText("Body of Equivalence.")).toBeNull();
     expect(screen.queryByText(PROMPT)).toBeNull();
   });
 
@@ -263,16 +268,17 @@ describe("the panel sits above Back and Next, never over them", () => {
 });
 
 describe("Keep going, from the moment the panel opens", () => {
-  it("goes on from a hand-off before anything is answered", async () => {
+  it("goes back to the check from a hand-off before anything is answered", async () => {
     await handedOff();
 
     const keepGoing = screen.getByRole("button", { name: "Keep going" });
     expect(keepGoing).toBeEnabled();
     fireEvent.click(keepGoing);
 
-    expect(screen.getByText("Body of Equivalence.")).toBeTruthy();
+    // Back at the check, asked afresh - never on past it (Lydia, 23 Oct).
+    expect(await screen.findByText("Which number is on top?")).toBeTruthy();
+    expect(screen.queryByText("Body of Equivalence.")).toBeNull();
     expect(screen.queryByText(PROMPT)).toBeNull();
-    expect(screen.queryByRole("dialog")).toBeNull();
     // Nothing was answered, so nothing went up as an answer.
     expect(answerGuided).not.toHaveBeenCalled();
   });
@@ -393,12 +399,18 @@ describe("never on a calculation (Lydia, 26 Oct #1)", () => {
   });
 
   it("opens no hand-off the server sends for its check: the check stays", async () => {
-    saveAttempt.mockResolvedValue(
-      reply({ questionId: "cp-calc", segmentId: SEG_1, ...HANDOFF }),
+    // The step's "4 and 4" is marked right (test 9); the check's miss
+    // carries the hand-off.
+    saveAttempt.mockImplementation(async (_lesson: string, body: { source?: string }) =>
+      body.source === "calculation"
+        ? reply({ source: "calculation", correct: true })
+        : reply({ questionId: "cp-calc", segmentId: SEG_1, ...HANDOFF }),
     );
     render(<LessonPlayer lesson={CALC_LESSON} plan={CALC_PLAN} live />);
     fireEvent.click(screen.getByRole("button", { name: "4 and 4" }));
     fireEvent.click(screen.getByRole("button", { name: "Check my answer" }));
+    // The step moves on its mark (test 9).
+    await act(async () => {});
     next();
 
     await miss();

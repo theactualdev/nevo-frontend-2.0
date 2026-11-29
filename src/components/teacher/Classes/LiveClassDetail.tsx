@@ -3,7 +3,8 @@
 import Link from "next/link";
 import {
   OBSERVATION_COPY,
-  observationCount,
+  DECLARED_OBSERVATION_WINDOW_DAYS,
+  observationCountWithin,
 } from "@/lib/constants/observations";
 import { accountStatus, rosterMarker } from "@/lib/constants/accountStatus";
 import { useTeacherFlags } from "@/hooks/useTeacherFlags";
@@ -22,6 +23,9 @@ import { cn } from "@/lib/utils";
 import { SummaryChip, SummaryCount } from "@/components/teacher/shared/SummaryChip";
 import { attentionByStudent, rosterCounts } from "@/components/teacher/shared/summaryState";
 import { TryAgain } from "@/components/teacher/shared/ReadFailed";
+import { UnfinishedChecks } from "./UnfinishedChecks";
+import { StudentAvatar } from "@/components/shared/StudentAvatar";
+import { lookOfChild } from "@/lib/profile/rosterLook";
 
 /**
  * A class the school assigned, drawn from what the backend actually serves:
@@ -77,7 +81,19 @@ function shortDate(iso: string | null | undefined): string {
     : d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 }
 
-export function LiveClassDetail({ klass }: { klass: AssignedClass }) {
+export function LiveClassDetail({
+  klass,
+  subjects = [],
+}: {
+  klass: AssignedClass;
+  /**
+   * What this teacher teaches this class, from their own assignments (one per
+   * subject since 8 Oct). C05 leads the header with the subjects
+   * ("Mathematics · English · 16 students"); with none recorded - older
+   * assignments carry none - it says the teacher's role, as it always did.
+   */
+  subjects?: string[];
+}) {
   /**
    * TWO TABS, NOT THREE. Design ruled on 16 Sep: the Lessons tab ships because
    * the library cannot be filtered by class, so nothing else answers "what has
@@ -107,6 +123,7 @@ export function LiveClassDetail({ klass }: { klass: AssignedClass }) {
   const [askFor, setAskFor] = useState<{ studentId: string; firstName: string } | null>(null);
   const say = useSystemMessages();
   const role = klass.role === "co_teacher" ? "Co-teacher" : "Primary teacher";
+  const lead = subjects.length > 0 ? subjects.join(" · ") : role;
   const { students, loading, failed } = useClassRoster(klass.classId);
   const observed = students.filter(
     (s) => s.profileStatus === "observed",
@@ -163,8 +180,8 @@ export function LiveClassDetail({ klass }: { klass: AssignedClass }) {
             </h1>
             <span className="mt-1 block text-sm text-nevo-near-black/60 xl:mt-[5px] xl:text-[14.5px]">
               {students.length > 0
-                ? `${role} · ${students.length} ${students.length === 1 ? "student" : "students"}`
-                : `${role} · Synced from your school`}
+                ? `${lead} · ${students.length} ${students.length === 1 ? "student" : "students"}`
+                : `${lead} · Synced from your school`}
             </span>
           </div>
           {students.length > 0 && (
@@ -218,6 +235,10 @@ export function LiveClassDetail({ klass }: { klass: AssignedClass }) {
 
         {tab === "roster" && !loading && students.length > 0 && (
           <>
+            {/* SCRUM-231: who has a check from today to finish, first - the
+                teacher is in the room and can say so. Draws nothing when the
+                server names no one, or its read failed. */}
+            <UnfinishedChecks classId={klass.classId} />
             <h3 className="mt-7 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-8 xl:text-sm">
               Student observations
             </h3>
@@ -298,7 +319,11 @@ export function LiveClassDetail({ klass }: { klass: AssignedClass }) {
                       "border-l-[3px] border-nevo-violet",
                   )}
                 >
-                  <div className="flex min-w-0 flex-col xl:w-[36%] xl:shrink-0">
+                  {/* C05 (928cf30): the avatar the child chose beside their
+                      name, never initials (SCRUM-317) - 36px, 32px on tablet. */}
+                  <div className="flex min-w-0 items-center gap-3 xl:w-[36%] xl:shrink-0 xl:gap-3.5">
+                  <StudentAvatar look={lookOfChild(student)} className="size-8 xl:size-9" glyphClassName="size-[58%]" />
+                  <div className="flex min-w-0 flex-col">
                     <span className="truncate text-[15px] font-semibold text-nevo-near-black">
                       {studentName(student)}
                     </span>
@@ -329,6 +354,7 @@ export function LiveClassDetail({ klass }: { klass: AssignedClass }) {
                       </span>
                     )}
                   </div>
+                  </div>
                   <div className="mt-1.5 min-w-0 xl:mt-0 xl:flex-1">
                     {/*
                      * C16b, "What Nevo has noticed about each student this
@@ -350,15 +376,21 @@ export function LiveClassDetail({ klass }: { klass: AssignedClass }) {
                         {student.observations.map((o) => {
                           const copy = OBSERVATION_COPY[o.pattern];
                           if (!copy) return null;
-                          const times = observationCount(o.pattern, o.count);
+                          // Only with a declared window - none yet (S22): the
+                          // server counts 30 days and the contract doesn't say.
+                          const times = observationCountWithin(
+                            o.pattern,
+                            o.count,
+                            DECLARED_OBSERVATION_WINDOW_DAYS,
+                          );
                           return (
                             /*
                              * The count is its own chip BESIDE the observation,
                              * never folded into its label. Design's ruling, and
                              * the reason is that "Went back over something · 7
                              * times" reads as a finding about the child even
-                             * though neither half says so. `observationCount`
-                             * now only answers for `completed_lessons`, so the
+                             * though neither half says so. `observationCountWithin`
+                             * only answers for `completed_lessons`, so the
                              * second chip is good news or nothing.
                              */
                             <span key={o.pattern} className="contents">

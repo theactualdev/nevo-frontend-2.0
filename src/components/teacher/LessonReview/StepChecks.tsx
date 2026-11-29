@@ -9,7 +9,7 @@ import type {
 } from "@/lib/api/lessons";
 import { cn } from "@/lib/utils";
 import { answerText, type CheckRow, type ChecksView } from "./reviewModel";
-import { TransferSets } from "./TransferSets";
+import { TransferLinks, TransferWrites } from "./TransferSets";
 
 /**
  * C07k step 3, the checks (SCRUM-291).
@@ -104,6 +104,7 @@ export function StepChecks({
   acceptingParts = false,
   partsRefusal = null,
   onWriteTransfer,
+  onOpenTransfer,
 }: {
   view: ChecksView;
   /** HELD for its frame: asks Nevo for a concept's transfer set (C25). */
@@ -117,9 +118,11 @@ export function StepChecks({
   onAcceptParts?: () => void;
   acceptingParts?: boolean;
   partsRefusal?: string | null;
+  /** Open a transfer set's own screen (C25), by its key. */
+  onOpenTransfer?: (key: string) => void;
 }) {
   const hasGuided = [...view.toSign, ...view.reviewed, ...view.guidedOnly].some((r) => r.guided);
-  // A transfer item is drawn in its set (C25), not again in the lists.
+  // A transfer item is drawn on its set's own screen (C25), not in the lists.
   const listed = (rows: CheckRow[]) => rows.filter((r) => !r.transferKind);
   const toSign = listed(view.toSign);
   const reviewed = listed(view.reviewed);
@@ -129,11 +132,12 @@ export function StepChecks({
     : !signed
       ? hasGuided
         ? view.hasLevels
-          ? "For each check, the answer Nevo will mark against, the level it asks for, and the guiding questions it asks a child who misses it. Read any you like - Accept keeps them all."
+          ? "Each check shows the answer Nevo will mark against, the level it asks for, and the guiding questions it asks a child who misses it. Read any you like - Accept keeps them all."
           : "Each check shows the answer Nevo marks it against, and the guiding questions it asks a child who misses it. Read any you like - Accept keeps them all."
         : view.hasLevels
           ? // Lydia, 5 Nov: "will mark against" tells the teacher what accepting does.
-            "For each check, the answer Nevo will mark against and the level it asks for. Read any you like - Accept keeps them all."
+            // 7 Nov (6a): "Each check shows ...", her final words.
+            "Each check shows the answer Nevo will mark against and the level it asks for. Read any you like - Accept keeps them all."
           : "Each check shows the answer Nevo marks it against. Read any you like - Accept keeps them all."
       : view.signoff
         ? "Accepted. Open any to read it again."
@@ -184,12 +188,13 @@ export function StepChecks({
       )}
       {view.guidedOnly.length > 0 && <CheckList label="Guiding questions" rows={view.guidedOnly} />}
 
-      {(view.transferSets.length > 0 || (onWriteTransfer && view.unwrittenConcepts.length > 0)) && (
-        <TransferSets
-          sets={view.transferSets}
-          unwritten={onWriteTransfer ? view.unwrittenConcepts : []}
-          onWrite={onWriteTransfer}
-        />
+      {/* C24's way to C25: each transfer set is reviewed on its own screen. */}
+      {view.transferSets.length > 0 && onOpenTransfer && (
+        <TransferLinks sets={view.transferSets} onOpen={onOpenTransfer} />
+      )}
+      {/* HELD for its frame: the press that asks Nevo for a concept's set. */}
+      {onWriteTransfer && view.unwrittenConcepts.length > 0 && (
+        <TransferWrites unwritten={view.unwrittenConcepts} onWrite={onWriteTransfer} />
       )}
 
       {unmarkable.length > 0 && (
@@ -231,8 +236,9 @@ export function StepChecks({
 /**
  * A calculation step's reveal parts (8c4ccef), with their own press.
  *
- * ITS OWN PRESS, not the checks': the parts never hold back Assign, so the
- * step's footer and the last step say nothing of them. ALL OR NONE, because
+ * ITS OWN PRESS, not the checks'. Since SCRUM-307 (7 Nov) waiting pieces DO
+ * hold back Assign - the last step names them ("Accept the pieces", from
+ * `outstandingReviewSteps`), and Lydia confirmed it is intended. ALL OR NONE, because
  * the server has no per-step route - a teacher who disagrees with one step
  * cannot accept the rest (raised with Lydia, 29 Oct; she approved it as is,
  * 2 Nov).

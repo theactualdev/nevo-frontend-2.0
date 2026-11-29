@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { IllustrationWrapper } from "@/components/shared/IllustrationWrapper";
 import { MasteryDualTrack } from "@/components/teacher/Student/MasteryDualTrack";
 import { useTeacherClasses } from "@/hooks/useTeacherClasses";
-import { getClassInsights, hasGap } from "@/lib/mocks/teacherInsights";
+import { getClassInsights } from "@/lib/mocks/teacherInsights";
 import { MaybeSample, SampleRegion } from "@/components/shared/SampleRegion";
 import { ReadFailed } from "@/components/teacher/shared/ReadFailed";
 import { LiveClassInsights } from "./LiveClassInsights";
@@ -265,20 +265,16 @@ export function InsightsView() {
                   <div className="text-sm font-semibold text-nevo-navy xl:text-[15px]">
                     {data.misconception.title}
                   </div>
-                  <p className="mt-[5px] text-sm leading-[1.5] text-nevo-near-black xl:text-[14.5px] xl:leading-[1.55]">
+                  <p className="mt-[5px] text-sm leading-[1.5] text-pretty text-nevo-near-black xl:text-[14.5px] xl:leading-[1.55]">
                     <span className="xl:hidden">{data.misconception.tablet}</span>
                     <span className="hidden xl:inline">
                       {data.misconception.desktop}
                     </span>
                   </p>
-                  {/* Destination is unspecified by the frame - the class
-                      roster is the honest target. Flagged to design. */}
-                  <Link
-                    href={data.misconception.href}
-                    className="mt-2 inline-block cursor-pointer text-[12.5px] font-semibold text-nevo-violet xl:mt-[9px] xl:text-[13px]"
-                  >
-                    View students
-                  </Link>
+                  {/* NO "View students" (Lydia, 19 Nov, L19; backlog 29). The
+                      card is for re-teaching the misconception, which needs no
+                      names; the roster and the mastery view already carry
+                      which child. */}
                 </div>
               </div>
             )}
@@ -348,9 +344,11 @@ export function InsightsView() {
                         reading={c.r}
                         flag="none"
                       />
-                      {hasGap(c) && (
+                      {/* Fixture text, rendered as given - never worked
+                          out from the two tracks (rule 3). */}
+                      {c.readingNote && (
                         <div className="mt-[9px] text-[12.5px] text-nevo-violet xl:mt-2.5 xl:text-[13px]">
-                          {`Reading may be affecting results in ${c.name}`}
+                          {c.readingNote}
                         </div>
                       )}
                     </div>

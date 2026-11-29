@@ -204,7 +204,8 @@ describe("the press that writes a transfer set (held for its frame)", () => {
     api.review.mockResolvedValue(reviewOf({ checks: [check(1), ...setFor("s-1")] }));
     await open(3);
 
-    await screen.findByRole("region", { name: "Proportion · transfer question" });
+    // Its set is reviewed on its own screen now (C25): the way to it shows.
+    await screen.findByRole("button", { name: "A transfer question is reviewed on its own screen" });
     expect(screen.queryByRole("button", { name: "Add a transfer question" })).toBeNull();
   });
 
@@ -220,10 +221,14 @@ describe("the press that writes a transfer set (held for its frame)", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Add a transfer question" }));
 
-    expect(await screen.findByRole("region", { name: "Proportion · transfer question" })).toBeInTheDocument();
+    // What the server wrote: the way to the set's own screen (C25).
+    expect(
+      await screen.findByRole("button", { name: "A transfer question is reviewed on its own screen" }),
+    ).toBeInTheDocument();
     expect(api.generateTransferItems).toHaveBeenCalledWith("l-1", "c-prop");
-    expect(screen.getByText("The application_a item for s-1?")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add a transfer question" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "A transfer question is reviewed on its own screen" }));
+    expect(await screen.findByText("The application_a item for s-1?")).toBeInTheDocument();
   });
 
   it.each([
@@ -250,7 +255,10 @@ describe("the press that writes a transfer set (held for its frame)", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Add a transfer question" }));
 
-    expect(await screen.findByRole("region", { name: "Proportion · transfer question" })).toBeInTheDocument();
+    // What the server wrote: the way to the set's own screen (C25).
+    expect(
+      await screen.findByRole("button", { name: "A transfer question is reviewed on its own screen" }),
+    ).toBeInTheDocument();
     expect(api.review.mock.calls.length).toBeGreaterThan(reads);
   });
 });

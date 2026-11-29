@@ -8,13 +8,16 @@ import { Avatar, CARD } from "./primitives";
 import {
   onboardingApi,
   type ClassMergeProposal,
+  type DerivedClass,
   type OnboardingState,
   type RejectedRow,
 } from "@/lib/api/onboarding";
-import { ApiError, apiErrorMessage } from "@/lib/api/client";
+import { ApiError, apiErrorCode, apiErrorMessage } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { useSetupGate } from "@/hooks";
+import { useStillHere } from "@/hooks/useStillHere";
 import {
+  countCsvRows,
   foundCounts,
   hasStaged,
   mayConfirm,
@@ -25,6 +28,7 @@ import {
   templateColumns,
   toFixLabel,
 } from "./rosterImport";
+import { saveFile } from "./saveFile";
 
 /**
  * D24 OB-01 "Add your roster" and OB-02 "What Nevo found".
@@ -86,35 +90,28 @@ const KINDS: {
   /** The server's own name for the file. */
   file: string;
 }[] = [
-  {
-    kind: "student",
-    title: "Students",
-    sub: "One row per student, with the class they are in.",
-    template: "students",
-    tmpl: "student",
-    file: "nevo-student-roster.csv",
-  },
+  /*
+   * D24 OB-01's two panels, in its order and by its names (backlog 36):
+   * "Teacher file", then "Student file". They read "Students" then "Staff".
+   */
   {
     kind: "teacher",
-    title: "Staff",
+    title: "Teacher file",
     sub: "One row per member of staff, with the classes they teach.",
     template: "teachers",
     tmpl: "teacher",
     file: "nevo-teacher-import.csv",
   },
+  {
+    kind: "student",
+    title: "Student file",
+    sub: "One row per student, with the class they are in.",
+    template: "students",
+    tmpl: "student",
+    file: "nevo-student-roster.csv",
+  },
 ];
 
-/** Hand a fetched file to the browser to save, as the invoice PDF does. */
-function saveFile(blob: Blob, name: string) {
-  const href = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = href;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(href);
-}
 
 export function RosterImportView() {
   const [phase, setPhase] = useState<Phase>("loading");
@@ -151,18 +148,28 @@ export function RosterImportView() {
   );
   /** OB-02 is a step forward from OB-01, not a different screen. */
   const [showFound, setShowFound] = useState(false);
+  /** The class being renamed or dropped (its `normalisedName`), while it saves. */
+  const [correcting, setCorrecting] = useState<string | null>(null);
+  const [correctFailed, setCorrectFailed] = useState<{ key: string; reason: string | null } | null>(
+    null,
+  );
   /*
    * Every successful write moves the school along the setup spine the
    * dashboard draws from the gate's copy of this same read. Without a refresh
    * the Overview would still say "Upload your staff" after the staff were in.
    */
   const { refresh: refreshGate } = useSetupGate();
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   /*
    * Both templates, read once the upload panels are what this screen shows -
    * an active or confirmed school sees no panels, so it fetches nothing.
    */
   const [templates, setTemplates] = useState<Partial<Record<Kind, Template>>>({});
+  /** The file each panel took this visit - see `upload`. Never persisted. */
+  const [attached, setAttached] = useState<
+    Partial<Record<Kind, { name: string; rows: number | null }>>
+  >({});
   const showsPanels =
     phase === "ready" &&
     state !== null &&
@@ -191,12 +198,15 @@ export function RosterImportView() {
     onboardingApi
       .get()
       .then((s) => {
+        if (!mounted.current) return;
         setState(s);
         setPhase("ready");
       })
       // A 403 is this admin's scope, not a failure: no retry can grant it.
-      .catch((err) => setPhase(failureKind(err) === "denied" ? "denied" : "failed"));
-  }, []);
+      .catch((err) => {
+        if (mounted.current) setPhase(failureKind(err) === "denied" ? "denied" : "failed");
+      });
+  }, [mounted]);
 
   useEffect(() => {
     load();
@@ -210,6 +220,19 @@ export function RosterImportView() {
       .then((s) => {
         setState(s);
         refreshGate();
+        /*
+         * THE FILE LINE, FROM THE BROWSER, STORED NOWHERE (Lydia 19 Nov, L23):
+         * "{file} · N rows · Replace" confirms the right file went in, at the
+         * moment it went in. The name and the count are the browser's own;
+         * nothing is sent or kept, so after a reload the line is gone.
+         */
+        file
+          .text()
+          .then((text) => countCsvRows(text))
+          .catch(() => null)
+          .then((rows) =>
+            setAttached((a) => ({ ...a, [kind]: { name: file.name, rows } })),
+          );
       })
       /*
        * A FAILED UPLOAD LEAVES THE PREVIOUS STATE ALONE. Backend replaces a
@@ -244,6 +267,42 @@ export function RosterImportView() {
         }),
       )
       .finally(() => setDeciding(null));
+  };
+
+  /*
+   * RENAME OR DROP A DERIVED CLASS (Lydia, 11 Nov: allowed before anything in
+   * that import is activated). `PATCH /onboarding/classes`, keyed on
+   * `normalisedName`; the server takes it while the stage is "uploading", and
+   * answers with the state as it now stands - a dropped class leaves the
+   * list, and its students leave the counts.
+   */
+  const correct = (c: DerivedClass, change: { renameTo: string } | { drop: true }) => {
+    setCorrecting(c.normalisedName);
+    setCorrectFailed(null);
+    onboardingApi
+      .correctClasses([{ normalisedName: c.normalisedName, ...change }])
+      .then((s) => {
+        setState(s);
+        refreshGate();
+      })
+      .catch((err: unknown) => {
+        /*
+         * Confirmed meanwhile - another admin, or another tab. The page reads
+         * again and moves on to the confirmed step. The server's sentence
+         * ("The roster is confirmed. Change classes in the admin console.")
+         * is not shown: until the school is active the console pauses class
+         * changes, so it would send an admin where they can't act (raised).
+         */
+        if (err instanceof ApiError && apiErrorCode(err.detail) === "onboarding_already_confirmed") {
+          load();
+          return;
+        }
+        setCorrectFailed({
+          key: c.normalisedName,
+          reason: err instanceof ApiError ? apiErrorMessage(err.detail) : null,
+        });
+      })
+      .finally(() => setCorrecting(null));
   };
 
   const confirm = () => {
@@ -322,6 +381,9 @@ export function RosterImportView() {
             deciding={deciding}
             decideFailed={decideFailed}
             onDecide={decide}
+            correcting={correcting}
+            correctFailed={correctFailed}
+            onCorrect={correct}
           />
         ) : (
           <>
@@ -334,7 +396,9 @@ export function RosterImportView() {
               arrives first sets the class list.
             </p>
 
-            <div className="mt-6 grid gap-4 md:grid-cols-2">
+            {/* Side by side from 1280 (D24 desktop); one column below, as
+                its tablet frame draws it (SCRUM-347: desktop starts at 1280). */}
+            <div className="mt-6 grid gap-4 xl:grid-cols-2">
               {KINDS.map((k) => (
                 <DropPanel
                   key={k.kind}
@@ -344,6 +408,7 @@ export function RosterImportView() {
                   failed={uploadFailed?.kind === k.kind}
                   reason={uploadFailed?.kind === k.kind ? uploadFailed.reason : null}
                   onFile={(f) => upload(k.kind, f)}
+                  attached={attached[k.kind] ?? null}
                   columns={templates[k.kind]?.columns ?? null}
                   tmpl={k.tmpl}
                   fetchTemplate={() => {
@@ -451,6 +516,7 @@ function DropPanel({
   tmpl,
   fetchTemplate,
   file,
+  attached,
 }: {
   title: string;
   sub: string;
@@ -459,6 +525,8 @@ function DropPanel({
   /** The server's sentence, when it gave one. See `uploadFailed`. */
   reason: string | null;
   onFile: (f: File) => void;
+  /** The file this panel took this visit, from the browser (L23). */
+  attached: { name: string; rows: number | null } | null;
   /** The template's own header row; null draws no list. */
   columns: string[] | null;
   tmpl: string;
@@ -532,6 +600,22 @@ function DropPanel({
           <span className="text-[13.5px] text-nevo-near-black/62">
             Reading your file&hellip;
           </span>
+        ) : attached ? (
+          /* D24 OB-01's attached row: the file, its rows, and Replace. */
+          <span data-attached className="flex w-full items-center gap-3 text-left">
+            <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-nevo-near-black">
+              {attached.rows === null
+                ? attached.name
+                : `${attached.name} · ${attached.rows} ${attached.rows === 1 ? "row" : "rows"}`}
+            </span>
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              className="flex-none cursor-pointer text-[12px] font-semibold text-nevo-navy hover:opacity-75"
+            >
+              Replace
+            </button>
+          </span>
         ) : (
           <>
             <span className="text-[13.5px] text-nevo-near-black/62">
@@ -603,6 +687,9 @@ function WhatNevoFound({
   deciding,
   decideFailed,
   onDecide,
+  correcting,
+  correctFailed,
+  onCorrect,
 }: {
   state: OnboardingState;
   counts: ReturnType<typeof foundCounts>;
@@ -614,6 +701,9 @@ function WhatNevoFound({
   deciding: string | null;
   decideFailed: { key: string; reason: string | null } | null;
   onDecide: (proposal: ClassMergeProposal, merge: boolean) => void;
+  correcting: string | null;
+  correctFailed: { key: string; reason: string | null } | null;
+  onCorrect: (c: DerivedClass, change: { renameTo: string } | { drop: true }) => void;
 }) {
   const toFix = toFixLabel(counts.toFix);
   const merges = openMerges(state);
@@ -721,18 +811,14 @@ function WhatNevoFound({
           </h3>
           <div className={cn(CARD, "mt-3 divide-y divide-nevo-near-black/7")}>
             {state.classes.map((c) => (
-              <div
+              <DerivedClassRow
                 key={c.normalisedName}
-                className="flex items-center justify-between gap-4 px-[22px] py-3.5"
-              >
-                <span className="min-w-0 truncate text-[15px] font-semibold text-nevo-near-black">
-                  {c.name}
-                </span>
-                <span className="shrink-0 text-[13.5px] text-nevo-near-black/62">
-                  {c.studentCount}{" "}
-                  {c.studentCount === 1 ? "student" : "students"}
-                </span>
-              </div>
+                c={c}
+                busy={correcting !== null}
+                saving={correcting === c.normalisedName}
+                failed={correctFailed?.key === c.normalisedName ? correctFailed : null}
+                onCorrect={onCorrect}
+              />
             ))}
           </div>
         </>
@@ -794,6 +880,135 @@ function WhatNevoFound({
         </button>
       </div>
     </>
+  );
+}
+
+/**
+ * One class Nevo derived, with Rename and Drop (Lydia, 11 Nov). D24 draws the
+ * row as a name and a count only. The drop line is Lydia's (16 Nov); Save and
+ * Cancel are the controls' plain names. Confirm is the line (Lydia, 12 Nov):
+ * a class already created (`committed`) is past correcting, so it offers
+ * neither.
+ */
+function DerivedClassRow({
+  c,
+  busy,
+  saving,
+  failed,
+  onCorrect,
+}: {
+  c: DerivedClass;
+  busy: boolean;
+  saving: boolean;
+  failed: { reason: string | null } | null;
+  onCorrect: (c: DerivedClass, change: { renameTo: string } | { drop: true }) => void;
+}) {
+  const [mode, setMode] = useState<"idle" | "renaming" | "dropping">("idle");
+  const [name, setName] = useState(c.name);
+  const students = `${c.studentCount} ${c.studentCount === 1 ? "student" : "students"}`;
+  const next = name.trim();
+  const TEXT_BTN =
+    "cursor-pointer text-[13.5px] font-semibold text-nevo-navy hover:underline disabled:cursor-default disabled:opacity-55 disabled:hover:no-underline";
+
+  return (
+    <div className="px-[22px] py-3.5">
+      {mode === "renaming" ? (
+        <form
+          className="flex flex-wrap items-center gap-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!next || next === c.name) return;
+            onCorrect(c, { renameTo: next });
+            setMode("idle");
+          }}
+        >
+          <label className="sr-only" htmlFor={`rename-${c.normalisedName}`}>
+            New name for {c.name}
+          </label>
+          <input
+            id={`rename-${c.normalisedName}`}
+            value={name}
+            maxLength={255}
+            onChange={(e) => setName(e.target.value)}
+            className="h-10 min-w-0 flex-1 rounded-[9px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream-elevated px-3 text-[15px] text-nevo-near-black outline-none focus:border-nevo-navy"
+          />
+          <button type="submit" disabled={!next || next === c.name} className={TEXT_BTN}>
+            Save
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setName(c.name);
+              setMode("idle");
+            }}
+            className={TEXT_BTN}
+          >
+            Cancel
+          </button>
+        </form>
+      ) : (
+        <div className="flex items-center justify-between gap-4">
+          <span className="min-w-0 truncate text-[15px] font-semibold text-nevo-near-black">
+            {c.name}
+          </span>
+          <span className="flex shrink-0 items-center gap-4">
+            <span className="text-[13.5px] text-nevo-near-black/62">{students}</span>
+            {c.committed ? null : saving ? (
+              <span className="text-[13.5px] text-nevo-near-black/55">Saving&hellip;</span>
+            ) : mode === "idle" ? (
+              <>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setMode("renaming")}
+                  className={TEXT_BTN}
+                >
+                  Rename
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setMode("dropping")}
+                  className={TEXT_BTN}
+                >
+                  Drop
+                </button>
+              </>
+            ) : null}
+          </span>
+        </div>
+      )}
+      {mode === "dropping" ? (
+        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          {/* Lydia's words, 16 Nov. True only before Confirm - which is the
+              only time this row offers Drop - since nothing is created yet. */}
+          <p className="m-0 text-[13.5px] leading-[1.5] text-nevo-near-black/70">
+            Remove this class from the import. It has not been created yet, so nothing is deleted.
+          </p>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              onCorrect(c, { drop: true });
+              setMode("idle");
+            }}
+            className={TEXT_BTN}
+          >
+            Drop {c.name}
+          </button>
+          {/* Lydia 19 Nov (L29), approved by Olayinka: the positive action.
+              "Cancel" could mean the import or the classes; this keeps them. */}
+          <button type="button" onClick={() => setMode("idle")} className={TEXT_BTN}>
+            Keep these classes
+          </button>
+        </div>
+      ) : null}
+      {failed ? (
+        <p role="alert" className="m-0 mt-2 text-[13px] leading-[1.5] text-nevo-navy">
+          {failed.reason ?? "That didn’t save, and nothing has changed. Try again in a moment."}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

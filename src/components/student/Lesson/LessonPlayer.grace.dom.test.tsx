@@ -169,7 +169,8 @@ const rowFor = (a: Attempt) => {
     guidedPrompts: handing
       ? [{ id: `${a.questionId}-guided-1`, prompt: PROMPT[a.questionId] }]
       : [],
-    advanceAfterHandoff: handing,
+    // T9: always false live, a hand-off or not.
+    advanceAfterHandoff: false,
     handoffAvailableAt: deadline === null ? null : iso(deadline),
   };
 };
@@ -232,23 +233,61 @@ const nextBehind = () =>
   fireEvent.click(screen.getByRole("button", { name: "Next", hidden: true }));
 const reads = () => attempts.mock.calls.length;
 const panelFor = (questionId: string) => screen.queryByText(PROMPT[questionId]);
+/**
+ * The hand-off on offer at the deadline, taken (her 12): never opened for
+ * the child. Where the miss gave way before the deadline, the offer waits in
+ * the check, so Next opens it again first.
+ */
+const talkThrough = async () => {
+  if (!screen.queryByRole("button", { name: "Talk it through" })) {
+    next();
+    await flush();
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Talk it through" }));
+  await flush();
+};
 
 /**
  * The first section's check: three misses, the panel at its deadline from
- * the one read, and on with Keep going - what every case below is measured
- * against, so a player that never reads fails them all.
+ * the one read, and Keep going back to the check (Lydia's gate, 23 Oct: a
+ * hand-off moves no one past it), answered right and on - what every case
+ * below is measured against, so a player that never reads fails them all.
  */
 const handedOffAtDeadline = async () => {
   next();
   await missThrice();
   await wait(WINDOW_MS);
   expect(reads()).toBe(1);
+  // Offered, not opened: the child takes it.
+  expect(panelFor("cp-a")).toBeNull();
+  await talkThrough();
   expect(panelFor("cp-a")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
+  await flush();
+  await right();
+  fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  await flush();
   expect(screen.getByText("Body of Denominators.")).toBeTruthy();
 };
 
+/*
+ * NO REAL NETWORK IN THIS FILE (28 Nov). The player sends what this file
+ * does not stand in for - its focus events - through the API client, and
+ * every answer the client sees sets the server clock from its `Date` header
+ * (`noteServerClock`). The grace window is timed by that clock. Where
+ * something answered at jsdom's origin (localhost:3000: any dev server left
+ * running), a real date - today - against this file's faked 22 Oct put the
+ * clock weeks out, `msUntilServerTime` came to 0 and the read went at once:
+ * the test failed whenever that answer landed before the third miss's read
+ * was timed, and passed when it did not. On CI nothing answers, so it never
+ * showed there. Now every request this file does not stand in for fails as
+ * it does on CI, wherever it runs.
+ */
 beforeEach(() => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(() => Promise.reject(new TypeError("No network in this test."))),
+  );
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
   vi.setSystemTime(T0);
   resetServerClock();
@@ -276,6 +315,7 @@ afterEach(() => {
   clearSession();
   resetServerClock();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 describe("the panel at the end of the grace window", () => {
@@ -297,8 +337,11 @@ describe("the panel at the end of the grace window", () => {
     await wait(1);
     expect(reads()).toBe(1);
     expect(attempts).toHaveBeenCalledWith("lesson-1", SESSION);
-    // The server's hand-off, followed as a write's is: the check gives way.
-    expect(panelFor("cp-a")).toBeTruthy();
+    // The server's hand-off, followed as a write's is: OFFERED in the check
+    // (her 12), and the panel opens only when the child takes it.
+    expect(panelFor("cp-a")).toBeNull();
+      await talkThrough();
+      expect(panelFor("cp-a")).toBeTruthy();
     expect(screen.queryByText("Which is on top?")).toBeNull();
 
     // One read, and never a loop.
@@ -333,6 +376,7 @@ describe("the panel at the end of the grace window", () => {
 
     await wait(WINDOW_MS - 10_000);
     expect(reads()).toBe(1);
+    await talkThrough();
     expect(panelFor("cp-a")).toBeTruthy();
     await wait(10 * 60_000);
     expect(reads()).toBe(1);
@@ -356,6 +400,7 @@ describe("the panel at the end of the grace window", () => {
 
     await wait(1);
     expect(reads()).toBe(1);
+    await talkThrough();
     expect(panelFor("cp-a")).toBeTruthy();
   });
 });

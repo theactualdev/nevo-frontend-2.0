@@ -32,7 +32,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: push, back: push, prefetch: vi.fn() }),
 }));
 
-import { AssignWizard } from "./AssignWizard";
+import { AssignWizard, sendFailure } from "./AssignWizard";
 import { SystemMessagesProvider } from "@/components/shared/SystemMessages";
 
 /**
@@ -110,9 +110,9 @@ beforeEach(() => {
 });
 
 /**
- * Leave EXACTLY these classes ticked on step 2. It opens with the first class
- * alphabetically already ticked (the 14 Sep default), so a bare click on that
- * one would un-tick it.
+ * Leave EXACTLY these classes ticked on step 2. It opens with nothing ticked
+ * unless the flow came from a class (Hub, 9 Nov), so this un-ticks anything
+ * else and ticks what is named.
  */
 const onlyClasses = (...names: RegExp[]) => {
   for (const b of screen.queryAllByRole("button", { pressed: true })) {
@@ -337,6 +337,31 @@ describe("a lesson that has not been approved", () => {
       name: /Open the lesson and check them/i,
     });
     expect(link).toHaveAttribute("href", "/teacher/lessons/l-1");
+  });
+
+  /*
+   * SCRUM-319 (Lydia, 7 Nov): the refusal names the outstanding step, with
+   * the route back to IT. The 409 names each lesson's steps (SCRUM-307).
+   */
+  it("goes back to the step that holds it when the server names one", async () => {
+    create.mockRejectedValue(
+      new ApiError(409, "conflict", {
+        detail: {
+          code: "lesson_not_approved",
+          message: "Fractions 3: checks and rewrites still to sign off",
+          lessons: [{ lessonId: "l-1", outstandingReviewSteps: ["rewrites", "checks"] }],
+        },
+      }),
+    );
+    toStudents();
+    fireEvent.click(screen.getByRole("button", { name: /Amara Okafor/ }));
+    send();
+
+    expect(await screen.findByText(/checks and rewrites still to sign off/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to the checks" })).toHaveAttribute(
+      "href",
+      "/teacher/lessons/l-1/review?step=3",
+    );
   });
 });
 
@@ -742,9 +767,49 @@ describe("a 409 that names the lessons", () => {
 
     sendOne();
 
+    // Lydia, 11 Nov (item 7): review steps, not sections.
     expect(
-      await screen.findByText(/This lesson still has sections waiting for you/),
+      await screen.findByText("This lesson still has review steps to finish, so it cannot go to your class yet."),
     ).toBeInTheDocument();
+    expect(screen.queryByText(/sections waiting/)).not.toBeInTheDocument();
+  });
+
+  // Lydia, 16 Nov: the plural names how many, from the lessons the 409 lists.
+  const refuseListing = (ids: string[]) =>
+    new ApiError(409, "Conflict", {
+      detail: {
+        code: "lesson_not_approved",
+        lessons: ids.map((lessonId) => ({ lessonId, outstandingReviewSteps: ["checks"] })),
+      },
+    });
+
+  it("says how many of several still have review steps, in Lydia's words", async () => {
+    create.mockRejectedValue(refuseListing(["l-1", "l-2"]));
+
+    sendTwoLessons();
+
+    expect(
+      await screen.findByText("2 of these lessons still have review steps to finish, so they cannot go to your class yet."),
+    ).toBeInTheDocument();
+  });
+
+  it("says one of several in the singular", async () => {
+    create.mockRejectedValue(refuseListing(["l-2"]));
+
+    sendTwoLessons();
+
+    expect(
+      await screen.findByText("1 of these lessons still has review steps to finish, so it cannot go to your class yet."),
+    ).toBeInTheDocument();
+  });
+
+  it("makes up no count when the 409 lists no lessons", async () => {
+    create.mockRejectedValue(refuse());
+
+    sendTwoLessons();
+
+    expect(await screen.findByText(/One of these lessons still has review steps to finish/)).toBeInTheDocument();
+    expect(screen.queryByText(/d of these lessons/)).not.toBeInTheDocument();
   });
 
   it("says nothing of the sort for a refusal that is not this one", async () => {
@@ -754,7 +819,12 @@ describe("a 409 that names the lessons", () => {
 
     sendOne();
 
-    expect(await screen.findByText(/try again/i)).toBeInTheDocument();
+    // A refusal with no sentence (8 Nov): ours, and no "try again" either -
+    // a retry does not change a refusal.
+    expect(
+      await screen.findByText("This couldn’t be assigned as it is. Nothing has been sent."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/sections waiting for you/)).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: /Open the lesson/i }),
     ).not.toBeInTheDocument();
@@ -1210,9 +1280,10 @@ describe("a lesson nobody has signed off", () => {
     review.mockImplementation(async (id: string) => ({ reviewComplete: id === "l-1" }));
   });
 
-  /** Step 1 to Confirm with the default class and "Available now". */
+  /** Step 1 to Confirm with JSS 2A and "Available now". */
   const toConfirm = () => {
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    onlyClasses(/JSS 2A/);
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm assignment" }));
@@ -1316,5 +1387,147 @@ describe("the library's own sign-off", () => {
     render(<AssignWizard />);
 
     expect(screen.queryByText(/aren’t listed here/)).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * Live test, 8 Nov: after POST /api/v1/assignments answered 201, the button
+ * went from "Assigning…" back to "Confirm assignment" for a moment before the
+ * library opened, and a second tap there could assign the lesson twice -
+ * there is no idempotency key on the endpoint.
+ */
+describe("between the 201 and the library opening", () => {
+  const toConfirm = () => {
+    render(
+      <SystemMessagesProvider>
+        <AssignWizard preselect="l-1" />
+      </SystemMessagesProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    onlyClasses(/JSS 2A/);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+  };
+
+  it("keeps the button held once it has assigned, so a second tap sends nothing", async () => {
+    toConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm assignment" }));
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/teacher/lessons"));
+    expect(screen.queryByRole("button", { name: "Confirm assignment" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Assigning…" }));
+
+    await act(async () => {});
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends once for two quick taps", async () => {
+    toConfirm();
+    const confirmButton = screen.getByRole("button", { name: "Confirm assignment" });
+    fireEvent.click(confirmButton);
+    fireEvent.click(confirmButton);
+
+    await vi.waitFor(() => expect(push).toHaveBeenCalled());
+    expect(create).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives the button back when the send failed, so it can be tried again", async () => {
+    create.mockRejectedValue(new Error("500"));
+    toConfirm();
+    fireEvent.click(screen.getByRole("button", { name: "Confirm assignment" }));
+
+    expect(await screen.findByRole("button", { name: "Confirm assignment" })).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Live, 8 Nov: Food Chains to SS 3 Sciences answered 422 and the wizard said
+ * "We couldn't assign that just now. Nothing has been sent - try again." A
+ * refusal does not change on a retry, so "try again" was untrue (Lydia, 4 Nov).
+ * The route's own 422 is a plain sentence; FastAPI's validation 422 is not one
+ * a teacher can act on.
+ */
+describe("a send the server refuses", () => {
+  const EMPTY_CLASS = new ApiError(422, "422", { detail: "At least one student is required" });
+  const INVALID = new ApiError(422, "422", {
+    detail: { code: "validation_error", message: "Request validation failed.", errors: [] },
+  });
+
+  const sendTo = (...names: RegExp[]) => {
+    render(
+      <SystemMessagesProvider>
+        <AssignWizard preselect="l-1" />
+      </SystemMessagesProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    onlyClasses(...(names.length ? names : [/JSS 2A/]));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm assignment" }));
+  };
+
+  it("says the server's own reason, and never to try again", async () => {
+    create.mockRejectedValue(EMPTY_CLASS);
+    sendTo();
+
+    expect(
+      await screen.findByText("At least one student is required. Nothing has been sent."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/try again/)).not.toBeInTheDocument();
+  });
+
+  it("says ours, without try again, when the refusal has no sentence for a teacher", async () => {
+    create.mockRejectedValue(INVALID);
+    sendTo();
+
+    expect(
+      await screen.findByText("This couldn’t be assigned as it is. Nothing has been sent."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Request validation failed/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/try again/)).not.toBeInTheDocument();
+  });
+
+  it("keeps try again for a failure that really is passing - the server or the network", async () => {
+    create.mockRejectedValue(new ApiError(503, "503"));
+    sendTo();
+
+    expect(
+      await screen.findByText("We couldn’t assign that just now. Nothing has been sent - try again."),
+    ).toBeInTheDocument();
+  });
+
+  it("names the refused class and its reason, without sending the teacher back to it", async () => {
+    create.mockImplementation(async (body: { classId?: string }) => {
+      if (body.classId === "c-2") throw EMPTY_CLASS;
+      return { createdCount: 30 };
+    });
+    sendTo(/JSS 2A/, /JSS 2B/);
+
+    expect(
+      await screen.findByText(
+        "Assigned to the other classes. JSS 2B didn’t go through: At least one student is required.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/reopen this/)).not.toBeInTheDocument();
+  });
+});
+
+describe("sendFailure", () => {
+  it("reads which failures a retry can change", () => {
+    expect(sendFailure(new Error("network"))).toEqual({ retryable: true });
+    expect(sendFailure(new ApiError(500, "500"))).toEqual({ retryable: true });
+    expect(sendFailure(new ApiError(429, "429"))).toEqual({ retryable: true });
+    expect(sendFailure(new ApiError(422, "422", { detail: "At least one student is required" }))).toEqual({
+      retryable: false,
+      sentence: "At least one student is required.",
+    });
+    expect(sendFailure(new ApiError(404, "404", { detail: "Lesson not found" }))).toEqual({
+      retryable: false,
+      sentence: "Lesson not found.",
+    });
+    expect(
+      sendFailure(new ApiError(422, "422", { detail: { code: "validation_error", message: "Request validation failed." } })),
+    ).toEqual({ retryable: false, sentence: null });
   });
 });

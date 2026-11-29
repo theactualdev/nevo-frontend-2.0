@@ -190,6 +190,21 @@ const withConcepts = () => {
   api.detail.mockResolvedValue({ ...lesson, segments: segs });
 };
 
+/** C24's link from the checks step to the set's own screen (C25). */
+const TO_THE_SET = "A transfer question is reviewed on its own screen";
+
+const openTheSet = async () => {
+  await open(3);
+  fireEvent.click(await screen.findByRole("button", { name: TO_THE_SET }));
+  return screen.findByRole("region", { name: /· transfer question$/ });
+};
+
+/*
+ * C25, Transfer Question Review, as drawn on 7 Nov (8d421d3): the four parts
+ * on a screen of their own, reached from the checks step by C24's line and
+ * left by "Back to the checks". The REDUCED build (Hub, 28 Nov): no set
+ * approval and no "Change one" until a route does either (S40).
+ */
 describe("a transfer set", () => {
   beforeEach(() => {
     withConcepts();
@@ -197,37 +212,45 @@ describe("a transfer set", () => {
     api.review.mockResolvedValue(reviewOf({ checks: [check(1), check(2), ...SET] }));
   });
 
-  it("is headed by its concept and draws its three parts as the frame does", async () => {
-    await open(3);
+  it("is reached from the checks step by C24's line, and left by Back to the checks", async () => {
+    const set = await openTheSet();
 
-    const set = await screen.findByRole("region", { name: "Proportion · transfer question" });
-    expect(within(set).getByText("One idea, two unlike situations")).toBeInTheDocument();
-    expect(within(set).getByText("Situation one").closest("div")).toHaveTextContent(
-      "A recipe for 4 uses 200 g of rice. How much for 6?",
-    );
-    expect(within(set).getByText("Situation two").closest("div")).toHaveTextContent(
-      "On a map 2 cm is 5 km. How far is 7 cm?",
-    );
-    expect(within(set).getByText("The question").closest("div")).toHaveTextContent(
-      "What is the same about how you'd work out both?",
-    );
-    expect(api.concept).toHaveBeenCalledWith("c-prop");
+    expect(within(set).getByRole("heading", { name: "One idea, four parts" })).toHaveFocus();
+    // A screen of its own: the steps and their press are not on it.
+    expect(screen.queryByRole("navigation", { name: "Lesson review steps" })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Accept all/ })).toBeNull();
+
+    fireEvent.click(within(set).getByRole("button", { name: "Back to the checks" }));
+    expect(await screen.findByRole("navigation", { name: "Lesson review steps" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Accept all 6 checks" })).toBeInTheDocument();
   });
 
-  /*
-   * SCRUM-295 (Lydia, 7 Nov): the fourth part is the judgement question, and
-   * the review draws all four - they are accepted and served together.
-   */
-  it("draws the judgement question as its fourth part, and says to read all four", async () => {
-    await open(3);
+  it("is headed by its concept and draws its four parts in C25's words", async () => {
+    const set = await openTheSet();
 
-    const set = await screen.findByRole("region", { name: "Proportion · transfer question" });
-    expect(within(set).getByText("The judgement question").closest("div")).toHaveTextContent(
+    expect(set).toHaveAccessibleName("Proportion · transfer question");
+    expect(within(set).getByText("Proportion · transfer question")).toBeInTheDocument();
+    expect(
+      within(set).getByText(
+        "Read all four together. The two situations should feel different on the surface but need the same idea; the comparison should point at that idea; the judgement should give the child something to find and a reason to give.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(set).getByText("Application one").closest("div")).toHaveTextContent(
+      "A recipe for 4 uses 200 g of rice. How much for 6?",
+    );
+    expect(within(set).getByText("Application two").closest("div")).toHaveTextContent(
+      "On a map 2 cm is 5 km. How far is 7 cm?",
+    );
+    expect(within(set).getByText("The comparison").closest("div")).toHaveTextContent(
+      "What is the same about how you'd work out both?",
+    );
+    expect(within(set).getByText("The judgement").closest("div")).toHaveTextContent(
       "Which step went wrong in this working?",
     );
-    expect(within(set).getByText(/Read all four together./)).toBeInTheDocument();
-    expect(screen.getAllByText("Which step went wrong in this working?")).toHaveLength(1);
+    // The 5 Nov frame's words are gone.
+    expect(within(set).queryByText(/Situation one|two unlike situations|The question$|The judgement question/)).toBeNull();
     expect(screen.queryByText(/diagnos/i)).toBeNull();
+    expect(api.concept).toHaveBeenCalledWith("c-prop");
   });
 
   it("takes the concept's name from the review when it sends one", async () => {
@@ -236,15 +259,18 @@ describe("a transfer set", () => {
         checks: [check(1), ...SET.map((c) => ({ ...c, conceptId: "c-prop", conceptName: "Ratio and proportion" }))],
       }),
     );
-    await open(3);
+    const set = await openTheSet();
 
-    expect(await screen.findByRole("region", { name: "Ratio and proportion · transfer question" })).toBeInTheDocument();
+    expect(set).toHaveAccessibleName("Ratio and proportion · transfer question");
   });
 
-  it("is not drawn a second time in the lists", async () => {
+  it("is in neither the checks lists nor drawn twice", async () => {
     await open(3);
+    await screen.findByRole("button", { name: TO_THE_SET });
+    expect(screen.queryByText("A recipe for 4 uses 200 g of rice. How much for 6?")).toBeNull();
 
-    await screen.findByRole("region", { name: "Proportion · transfer question" });
+    fireEvent.click(screen.getByRole("button", { name: TO_THE_SET }));
+    await screen.findByRole("heading", { name: "One idea, four parts" });
     expect(screen.getAllByText("A recipe for 4 uses 200 g of rice. How much for 6?")).toHaveLength(1);
   });
 
@@ -256,22 +282,42 @@ describe("a transfer set", () => {
   });
 
   it("keeps each part's answer one tap away", async () => {
-    await open(3);
+    const set = await openTheSet();
 
-    const set = await screen.findByRole("region", { name: "Proportion · transfer question" });
     expect(within(set).queryByText("Right for application_a")).toBeNull();
     fireEvent.click(within(set).getAllByRole("button", { name: "Show the answer" })[0]);
     expect(within(set).getByText("Right for application_a")).toBeInTheDocument();
   });
 
-  /* Held (rule 10): no route approves a set apart, and none changes a part. */
-  it("offers no set approval and no way to change a part", async () => {
+  /* Reduced (rule 10; S40): no route approves a set apart, and none changes a part. */
+  it("offers no set approval and no way to change a part, nor the lines that describe them", async () => {
+    const set = await openTheSet();
+
+    expect(within(set).queryByRole("button", { name: /work as a set/i })).toBeNull();
+    expect(within(set).queryByRole("button", { name: /change one/i })).toBeNull();
+    expect(screen.queryByText(/stand or change together/i)).toBeNull();
+    expect(screen.queryByText(/pairing is checked again/i)).toBeNull();
+  });
+});
+
+describe("more than one transfer set", () => {
+  it("leads with C24's line and names each set as C25 heads it", async () => {
+    withConcepts();
+    api.concept.mockImplementation(async (id: string) => ({ id, name: id === "c-prop" ? "Proportion" : "Area" }));
+    const second = SET.map((c) => ({
+      ...c,
+      questionId: `${c.questionId}-2`,
+      questionPrompt: `${c.questionPrompt} (again)`,
+      sourceSegmentId: "s-2",
+    }));
+    api.review.mockResolvedValue(reviewOf({ checks: [check(1), ...SET, ...second] }));
     await open(3);
 
-    await screen.findByRole("region", { name: "Proportion · transfer question" });
-    expect(screen.queryByRole("button", { name: /work as a set/i })).toBeNull();
-    expect(screen.queryByRole("button", { name: /change one/i })).toBeNull();
-    expect(screen.queryByText(/stand or change together/i)).toBeNull();
+    expect(await screen.findByText(TO_THE_SET)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: TO_THE_SET })).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: "Area · transfer question" }));
+    const set = await screen.findByRole("region", { name: "Area · transfer question" });
+    expect(within(set).getByText("A recipe for 4 uses 200 g of rice. How much for 6? (again)")).toBeInTheDocument();
   });
 });
 
@@ -280,21 +326,21 @@ describe("a transfer set's heading", () => {
     withConcepts();
     api.concept.mockRejectedValue(new Error("down"));
     api.review.mockResolvedValue(reviewOf({ checks: [check(1), ...SET] }));
-    await open(3);
+    const set = await openTheSet();
 
-    expect(await screen.findByRole("region", { name: "Part 1 · transfer question" })).toBeInTheDocument();
+    expect(set).toHaveAccessibleName("Part 1 · transfer question");
     expect(screen.queryByText(/c-prop/)).toBeNull();
   });
 });
 
 describe("a lesson with no transfer set", () => {
   // The concepts are read now, to name the press that asks for a set
-  // (LessonReviewFlow.transferwrite) - but no set is drawn.
-  it("draws no set", async () => {
+  // (LessonReviewFlow.transferwrite) - but no way to a set is offered.
+  it("offers no way to a set", async () => {
     withConcepts();
     await open(3);
 
     await screen.findAllByRole("button", { name: /question \d\?/ });
-    expect(screen.queryByText("One idea, two unlike situations")).toBeNull();
+    expect(screen.queryByText(TO_THE_SET)).toBeNull();
   });
 });

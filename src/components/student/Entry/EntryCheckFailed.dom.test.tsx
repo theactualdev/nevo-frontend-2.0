@@ -113,6 +113,38 @@ describe("Try again", () => {
     expect(replace).toHaveBeenCalledWith("/student/unavailable");
   });
 
+  /*
+   * BACKLOG 27 AND 28: the read on its way shows. Try again takes the
+   * button's own loading state, online and offline, and comes back when the
+   * answer is in - a button that changed nothing looked inert.
+   */
+  it.each([
+    ["online", true],
+    ["offline", false],
+  ])("shows its read on its way, %s, and is pressable again once it answers", async (_, isOnline) => {
+    online.mockReturnValue(isOnline);
+    let answer: (to: string) => void = () => {};
+    studentDestination.mockImplementation(
+      () => new Promise<string>((resolve) => (answer = resolve)),
+    );
+    render(<EntryCheckFailed next={LESSON} />);
+    const tryAgain = screen.getByRole("button", { name: "Try again" });
+
+    fireEvent.click(tryAgain);
+
+    expect(tryAgain).toBeDisabled();
+    expect(tryAgain).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(tryAgain);
+    expect(studentDestination).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      answer(STILL_UNCHECKED);
+    });
+
+    expect(tryAgain).toBeEnabled();
+    expect(tryAgain).not.toHaveAttribute("aria-busy");
+  });
+
   it("stays, and can be pressed again, when the read fails again", async () => {
     studentDestination.mockResolvedValue(STILL_UNCHECKED);
     render(<EntryCheckFailed next={LESSON} />);
@@ -173,5 +205,56 @@ describe("afterRetry", () => {
     expect(afterRetry("/student/unchecked")).toBeNull();
     expect(afterRetry(LESSON)).toBe(LESSON);
     expect(afterRetry("/student/waiting")).toBe("/student/waiting");
+  });
+});
+
+/**
+ * A SCREEN THAT HAS GONE NEVER NAVIGATES (the hub, 8 Nov): Back while Try
+ * again is asking.
+ */
+describe("Back while Try again is asking", () => {
+  it("moves nobody once the screen has gone", async () => {
+    let land: (to: string) => void = () => {};
+    studentDestination.mockReturnValue(
+      new Promise((resolve) => {
+        land = resolve;
+      }),
+    );
+    const { unmount } = render(<EntryCheckFailed next={LESSON} />);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+
+    unmount(); // Back.
+    await act(async () => land(LESSON));
+
+    expect(replace).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * L5 (Lydia, 25 Nov): the offline screen here is frame 28's, so its Try
+ * again takes the frame's trying state too - "Trying again" and the ring, at
+ * full strength - as the offline full screen does.
+ */
+describe("Try again offline, while it reads", () => {
+  it("says Trying again with the frame's ring, not dimmed, until the read answers", async () => {
+    online.mockReturnValue(false);
+    let answer: (to: string) => void = () => {};
+    studentDestination.mockImplementation(
+      () => new Promise<string>((resolve) => (answer = resolve)),
+    );
+    render(<EntryCheckFailed next={LESSON} />);
+    const tryAgain = screen.getByRole("button", { name: "Try again" });
+
+    fireEvent.click(tryAgain);
+
+    expect(tryAgain).toHaveAccessibleName("Trying again");
+    expect(tryAgain.querySelector("[data-trying-ring]")).not.toBeNull();
+    expect(tryAgain).toHaveClass("disabled:opacity-100", "active:bg-nevo-navy/10");
+
+    await act(async () => {
+      answer(STILL_UNCHECKED);
+    });
+
+    expect(tryAgain).toHaveAccessibleName("Try again");
   });
 });

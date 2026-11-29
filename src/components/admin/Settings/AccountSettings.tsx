@@ -5,6 +5,7 @@ import { authApi, type AuthSession } from "@/lib/api/auth";
 import { ApiError, apiErrorCode } from "@/lib/api/client";
 import { permissionsApi } from "@/lib/api/permissions";
 import { usersApi, type CurrentUser } from "@/lib/api/users";
+import { useStillHere } from "@/hooks/useStillHere";
 import type { PermissionScope } from "@/lib/constants/permissions";
 import { cn } from "@/lib/utils";
 import { Avatar, CARD, PRIMARY_BTN } from "../Roster/primitives";
@@ -106,19 +107,24 @@ export function AccountSettings() {
    * unanswered one said the same thing while the request was still out.
    */
   const [sessionsRead, setSessionsRead] = useState<"loading" | "ready" | "failed">("loading");
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
   const loadSessions = useCallback(() => {
     authApi
       .sessions()
       .then((s) => {
+        if (!mounted.current) return;
         setSessions(s);
         setSessionsRead("ready");
       })
-      .catch(() => setSessionsRead("failed"));
-  }, []);
+      .catch(() => {
+        if (mounted.current) setSessionsRead("failed");
+      });
+  }, [mounted]);
 
   useEffect(() => {
     Promise.all([usersApi.me(), permissionsApi.me()])
       .then(([u, p]) => {
+        if (!mounted.current) return;
         setMe(u);
         setFirstName(u.firstName ?? "");
         setLastName(u.lastName ?? "");
@@ -126,8 +132,10 @@ export function AccountSettings() {
         setLoad("ready");
         loadSessions();
       })
-      .catch(() => setLoad("failed"));
-  }, [loadSessions, attempt]);
+      .catch(() => {
+        if (mounted.current) setLoad("failed");
+      });
+  }, [loadSessions, attempt, mounted]);
 
   if (load === "loading") {
     return <div className={cn(CARD, "mt-5 h-[380px] animate-pulse")} />;
@@ -198,9 +206,14 @@ export function AccountSettings() {
    * looked like nothing happened - the row came straight back. Expiry is the
    * server's to judge and `active` doesn't cover it yet (asked).
    */
-  const live = sessions.filter((s) => s.active);
+  /*
+   * "This device" FIRST, as D12c draws it (backlog 2), and the rest in the
+   * server's own order. A stable sort, so nothing else moves.
+   */
+  const live = sessions
+    .filter((s) => s.active)
+    .sort((a, b) => Number(b.current) - Number(a.current));
   const others = live.filter((s) => !s.current);
-  const here = live.find((s) => s.current) ?? live[0] ?? null;
 
   const nameChanged =
     firstName.trim() !== (me?.firstName ?? "") ||
@@ -532,11 +545,15 @@ export function AccountSettings() {
            * else signed in as them. This is the reassuring reading of this
            * section and it looked like an unfinished table.
            */
-          <p className="m-0 max-w-[58ch] text-sm leading-[1.6] text-nevo-near-black/70">
-            This is the only device signed in as you
-            {here ? `, last active ${when(here.lastSeenAt)}` : ""}.
-            If you sign in somewhere else, it will appear here.
-          </p>
+          /* D12c's own two lines (backlog 71), in place of our paraphrase. */
+          <div>
+            <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
+              You&rsquo;re only signed in on this device.
+            </p>
+            <p className="m-0 mt-1 text-[13.5px] leading-[1.55] text-nevo-near-black/60">
+              Anything else you sign in on will appear here.
+            </p>
+          </div>
         ) : (
           <div className="flex flex-col gap-3">
             {live.map((s) => (
@@ -576,9 +593,11 @@ export function AccountSettings() {
                   */}
                 {asking === s.id ? (
                   <div className="mt-3 rounded-[10px] bg-nevo-violet/[0.18] px-4 py-3">
+                    {/* SCRUM-99's END ONE line, word for word (backlog 23). It
+                        said "Nothing of theirs is lost", which nothing here
+                        knows. */}
                     <p className="m-0 text-[13.5px] leading-[1.5] text-nevo-navy">
-                      Whoever is using that device will be signed out and will
-                      need to sign in again. Nothing of theirs is lost.
+                      Whoever is using that device will be asked to sign in again.
                     </p>
                     <div className="mt-3 flex gap-2.5">
                       <button
@@ -665,13 +684,12 @@ export function AccountSettings() {
           </p>
         ) : null}
 
-        {/* The contract has no device name, so every other row reads the same.
-            Said out loud, because a list of identical rows otherwise looks
-            like a bug. */}
+        {/* D12c's own line (backlog 2), where it was paraphrased. The rows
+            can't name their device yet (no such field - Teslim's T18), but
+            each says when it was last active. */}
         {others.length > 0 ? (
           <p className="m-0 mt-3 text-[12.5px] leading-[1.5] text-nevo-near-black/50">
-            We can tell you when each session was last active, but not what
-            device it is on - so if you don&rsquo;t recognise one, sign it out.
+            Don&rsquo;t recognise one? End it here, then change your password.
           </p>
         ) : null}
       </SettingsSection>

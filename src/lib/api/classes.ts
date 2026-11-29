@@ -165,6 +165,13 @@ export interface ClassStudent {
    * students lane, so it never showed up.
    */
   consent?: StudentConsent | null;
+  /**
+   * The child's avatar (SCRUM-324), each nullable. Read through
+   * `lookOfChild` - see `lib/profile/rosterLook`.
+   */
+  avatarTone?: string | null;
+  avatarShape?: string | null;
+  avatarColourway?: string | null;
 }
 
 /**
@@ -233,6 +240,12 @@ export interface AdminClass {
   teachers: ClassTeacher[];
   /** Non-null means archived. Archive is reversible and never deletes. */
   archivedAt: string | null;
+  /**
+   * The term the school is in, as the server words it - "Term 2 · 2026/27"
+   * (Teslim T11, live 21 Nov). Null when the school has set no term dates;
+   * absent on an older deployment. The same on every class: it is the school's.
+   */
+  term?: string | null;
 }
 
 /**
@@ -285,6 +298,22 @@ export interface ClassRejection {
 export interface BulkClassResponse {
   created: { id: string; code: string }[];
   rejected: ClassRejection[];
+}
+
+/**
+ * SCRUM-231: one child with a check from today still open
+ * (`GET /api/v1/classes/{id}/unfinished-checks`). The server lists only the
+ * checks that can still be resumed, in name order. `checkPosition` is how far
+ * through they got, which the ticket rules out showing - typed because it is
+ * sent, never rendered.
+ */
+export interface UnfinishedClassCheck {
+  studentId: string;
+  studentName: string;
+  lessonId: string;
+  lessonTitle: string;
+  checkPosition: number;
+  resumableUntil: string;
 }
 
 export const classesApi = {
@@ -374,6 +403,10 @@ export const classesApi = {
   /** The class roster. GET /api/v1/classes/{class_id}/students */
   classStudents: (classId: string) =>
     api.get<ClassStudent[]>(`/api/v1/classes/${classId}/students`),
+
+  /** SCRUM-231: today's checks still to finish in a teacher's own class. */
+  unfinishedChecks: (classId: string) =>
+    api.get<UnfinishedClassCheck[]>(`/api/v1/classes/${classId}/unfinished-checks`),
 
   /**
    * Assign a teacher to a class, for one subject (admin seam).

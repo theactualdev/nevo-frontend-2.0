@@ -202,10 +202,13 @@ describe("a question the safety check stops", () => {
 
 describe("every other refusal keeps the ordinary failure, with its line to try again", () => {
   it.each([
+    // A role refusal is no longer one of these: it reads Lydia's line,
+    // "Ask Nevo is not available on this account." (25 Nov, L55 - see the
+    // failure tests). Another learner's context still is.
     [
-      "a 403 that is a role refusal",
+      "a 403 for another learner's context",
       new ApiError(403, "Forbidden", {
-        detail: { code: "ask_role_forbidden", message: "You cannot ask Nevo in that role." },
+        detail: { code: "student_context_forbidden", message: "Student Ask Nevo must use the current student." },
       }),
     ],
     ["a 403 that names no code", new ApiError(403, "Forbidden")],
@@ -229,4 +232,60 @@ describe("every other refusal keeps the ordinary failure, with its line to try a
     expect(screen.queryByRole("status")).toBeNull();
     expect(document.body.textContent).not.toMatch(/trusted adult/i);
   });
+});
+
+/**
+ * Lydia, 26 Nov, shipped by the backend (c1b775d, live in 6c6b3fc): a
+ * child's block carries one of two reasons, names_person or trusted_adult,
+ * and its message is her line for it. The app shows the server's message for
+ * every block, and no line of its own for any reason.
+ */
+describe("a child's block, in the server's words whatever its reason", () => {
+  const NAMES_LINE =
+    "I can't talk about other people. Ask me again without the name and I'll help.";
+  const ADULT_LINE =
+    "I can't help with this one. Please talk to a trusted adult, like your teacher or someone at home.";
+  /** The app's own lines of 25 Nov, retired. */
+  const RETIRED = /outside what I can help with|doesn.t use people.s names/i;
+  const blockedFor = (message: string, reason?: string) =>
+    new ApiError(403, "Forbidden", {
+      detail: {
+        code: "content_safety_blocked",
+        message,
+        ...(reason === undefined ? {} : { reason }),
+      },
+    });
+  const reads = async (refusal: ApiError) => {
+    ask.mockRejectedValue(refusal);
+    open();
+    await send(BLOCKED);
+    return screen.getByRole("status").textContent;
+  };
+
+  it("names_person: the server's line for a name", async () => {
+    expect(await reads(blockedFor(NAMES_LINE, "names_person"))).toBe(NAMES_LINE);
+    expect(document.body.textContent).not.toMatch(RETIRED);
+  });
+
+  it("trusted_adult: the server's trusted-adult line", async () => {
+    expect(await reads(blockedFor(ADULT_LINE, "trusted_adult"))).toBe(ADULT_LINE);
+  });
+
+  it("no reason, as an older server sends: the server's line", async () => {
+    expect(await reads(blockedFor(SERVER_WORDS))).toBe(SERVER_WORDS);
+  });
+
+  it("a reason this build has never seen: the server's line", async () => {
+    expect(await reads(blockedFor(ADULT_LINE, "a_category_added_next_year"))).toBe(ADULT_LINE);
+  });
+
+  it.each(["other", "names_person", "trusted_adult", undefined])(
+    "never a line of the app's own, for reason %s",
+    async (reason) => {
+      expect(await reads(blockedFor("Words the server chose.", reason))).toBe(
+        "Words the server chose.",
+      );
+      expect(document.body.textContent).not.toMatch(RETIRED);
+    },
+  );
 });

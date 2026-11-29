@@ -25,11 +25,14 @@ import {
   TEXT_ACTION,
 } from "../Roster/primitives";
 import { useSetupGate } from "@/hooks";
+import { useStillHere } from "@/hooks/useStillHere";
 import { AssignTeachingSheet } from "../Classes/AssignTeachingSheet";
 import { RemoveAccessSheet } from "./RemoveAccessSheet";
+import { InviteActions } from "./InviteActions";
 import { TeacherSubjects } from "./TeacherSubjects";
 import { StatusPill, isInvited } from "./status";
 import { NoAccess, failureKind } from "../NoAccess";
+import { RecordGone, isRecordGone } from "../RecordGone";
 import { BackLink } from "../BackLink";
 import { withBack, type Back } from "../back";
 import { activeLine, lastActiveCard } from "../Team/teamLines";
@@ -88,7 +91,8 @@ import {
  * `student_headcount`, naming a field that was never the one in play.)
  */
 
-type Phase = "loading" | "ready" | "failed" | "denied";
+/** `gone`: the teacher's own read answered 404 - D28, never a retry. */
+type Phase = "loading" | "ready" | "failed" | "denied" | "gone";
 
 /** "1 class", "3 classes" - grammar for a count of rows, nothing measured. */
 function plural(n: number, one: string, many = `${one}s`): string {
@@ -135,6 +139,7 @@ export function TeacherDetailView({
   const [now] = useState(() => Date.now());
   const [me] = useState(() => getSession()?.userId ?? null);
   const { holders: ls, setHolders: setLs } = useLearningSupport();
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
   /*
    * THE ONLY HOLDER KEEPS THEIR ACCESS (SCRUM-248). Said before the sheet
    * opens, because the sheet hands classes over first and revokes last: a
@@ -147,8 +152,14 @@ export function TeacherDetailView({
     !ls.holders.some((h) => h.userId !== teacherId);
 
   const load = useCallback(() => {
+    // Only the teacher's own 404 says the record is gone (D28).
+    let gone = false;
+    const record = teachersApi.get(teacherId).catch((err: unknown) => {
+      gone = isRecordGone(err);
+      throw err;
+    });
     Promise.all([
-      teachersApi.get(teacherId),
+      record,
       classesApi.teacherClasses(teacherId),
       /*
        * INCLUDING ARCHIVED. `list()` excludes them by default, so a teacher
@@ -160,13 +171,16 @@ export function TeacherDetailView({
       classesApi.list(true),
     ])
       .then(([t, h, all]) => {
+        if (!mounted.current) return;
         setTeacher(t);
         setHeld(h);
         setAllClasses(all);
         setPhase("ready");
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, [teacherId]);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(gone ? "gone" : failureKind(err));
+      });
+  }, [teacherId, mounted]);
 
   useEffect(() => {
     load();
@@ -184,6 +198,14 @@ export function TeacherDetailView({
     return (
       <Wrapper>
         <NoAccess what="this teacher" />
+      </Wrapper>
+    );
+  }
+
+  if (phase === "gone") {
+    return (
+      <Wrapper>
+        <RecordGone what="teacher" back={back} />
       </Wrapper>
     );
   }
@@ -240,7 +262,9 @@ export function TeacherDetailView({
         .filter((v): v is string => Boolean(v)),
     ),
   );
-  const firstName = teacher.name.split(" ").filter(Boolean).slice(-1)[0] ?? teacher.name;
+  // L45 (Lydia, 25 Nov): the FIRST name, as "Message {first}" does. This
+  // took the last word, so "Keep Adeyemi's access" for Folake Adeyemi.
+  const firstName = teacher.name.split(" ").filter(Boolean)[0] ?? teacher.name;
   /*
    * D06c's grouping: each subject in the order the server first lists it,
    * with its classes under it. An assignment with no subject recorded (older
@@ -285,18 +309,22 @@ export function TeacherDetailView({
         <StatusPill status={teacher.status} />
       </div>
 
+      {/* Resend and Revoke here, D19's own (backlog 82) - see InviteActions. */}
       {invited ? (
-        <p className="mt-5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
-          This teacher hasn&rsquo;t opened their console yet.{" "}
-          <Link href="/admin/invitations" className="font-semibold text-nevo-navy hover:opacity-75">
-            Manage the invitation
-          </Link>
-        </p>
+        <InviteActions
+          teacher={teacher}
+          here={{
+            href: back
+              ? withBack(`/admin/teachers/${teacher.id}`, back)
+              : `/admin/teachers/${teacher.id}`,
+            label: teacher.name,
+          }}
+        />
       ) : null}
 
       {/* D06's three cards. Last active joined on 8 Oct; with no timestamp
           it is left off rather than drawn empty. */}
-      <div className="mt-7 flex gap-3.5 max-lg:flex-col">
+      <div className="mt-7 flex gap-3.5 max-xl:flex-col">
         <StatCard
           value={String(activeHeld.length)}
           label="Classes"
@@ -322,7 +350,7 @@ export function TeacherDetailView({
         <LockGlyph />
         <span>
           <span className="font-semibold">What you can see here:</span> how much{" "}
-          {teacher.name} is teaching - not how their individual students are
+          {teacher.name}{" "}is teaching - not how their individual students are
           doing. A student&rsquo;s learning detail stays between them and their
           teacher.
         </span>
@@ -334,7 +362,9 @@ export function TeacherDetailView({
       <div className="mt-[30px]">
         <SectionHeading>Subjects they teach</SectionHeading>
       </div>
-      <div className={cn(CARD, "mt-3.5 px-[22px] py-5")}>
+      {/* overflow-visible: the subject list opens out over this card, and the
+          house CARD clips for its corners - it cut the list off (TO-DO 6). */}
+      <div className={cn(CARD, "mt-3.5 overflow-visible px-[22px] py-5")}>
         <TeacherSubjects
           key={(teacher.subjects ?? []).join("\u0000")}
           teacher={teacher}
@@ -385,7 +415,7 @@ export function TeacherDetailView({
         {held.length === 0 ? (
           <div className="px-[22px] py-6">
             <p className="m-0 text-sm text-nevo-near-black/62">
-              {teacher.name} doesn&rsquo;t hold any classes yet.
+              {teacher.name}{" "}doesn&rsquo;t hold any classes yet.
               {invited ? " Classes you assign take effect when they join." : null}
             </p>
           </div>
@@ -472,7 +502,7 @@ export function TeacherDetailView({
           </div>
           <div className={cn(CARD, "mt-3.5")}>
             <LearningSupportLine
-              className="px-5 py-4 max-lg:px-[18px] max-lg:py-3.5"
+              className="px-5 py-4 max-xl:px-[18px] max-xl:py-3.5"
               person={{ userId: teacher.id, name: teacher.name }}
               holders={ls}
               you={teacher.id === me}

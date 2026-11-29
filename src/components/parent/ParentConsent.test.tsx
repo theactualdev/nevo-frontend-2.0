@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
 import { ApiError } from "@/lib/api/client";
 import type { ParentInvitation } from "@/lib/api/parent";
@@ -438,6 +438,56 @@ describe("setting up a parent account", () => {
     );
   });
 
+  /*
+   * A SCREEN THAT HAS GONE NEVER NAVIGATES (the hub, 8 Nov). The portal is a
+   * hard navigation once the code is good; a parent who has left the page
+   * while it was checked - Back, or the route unmounting it - is not taken
+   * there anyway. (The code step has no "Maybe later", and the confirm
+   * step's is disabled while busy.)
+   */
+  describe("the hard navigation to the portal", () => {
+    const PARENT = {
+      accessToken: "parent-tok",
+      tokenType: "bearer",
+      expiresAt: "2026-12-01T00:00:00Z",
+      userId: "p-1",
+      role: "parent_guardian",
+      replacedSession: false,
+    };
+    let assign: ReturnType<typeof vi.fn>;
+    beforeEach(() => {
+      assign = vi.fn();
+      vi.stubGlobal("location", { ...window.location, assign });
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("goes to the portal for a parent still on the screen", async () => {
+      verifyCode.mockResolvedValueOnce(PARENT);
+      await reachCodeStep();
+      typeCode("1234");
+      fireEvent.click(screen.getByRole("button", { name: /Verify and sign in/i }));
+
+      await vi.waitFor(() => expect(assign).toHaveBeenCalledWith("/parent-portal"));
+    });
+
+    it("is not made for a parent who has left while the code was checked", async () => {
+      let land: (s: typeof PARENT) => void = () => {};
+      verifyCode.mockReturnValueOnce(
+        new Promise((resolve) => {
+          land = resolve;
+        }),
+      );
+      await reachCodeStep();
+      typeCode("1234");
+      fireEvent.click(screen.getByRole("button", { name: /Verify and sign in/i }));
+
+      cleanup(); // The parent leaves.
+      await act(async () => land(PARENT));
+
+      expect(assign).not.toHaveBeenCalled();
+    });
+  });
+
   it("gives one message for a wrong code and an expired one", async () => {
     // The contract has ONE failure code for both, deliberately: "expired"
     // confirms a code was issued, which confirms the address is known. The UI
@@ -473,7 +523,8 @@ describe("setting up a parent account", () => {
   it("says a resent code retires the one before it", async () => {
     // A parent looking at two messages has to know which one still works.
     await reachCodeStep();
-    fireEvent.click(screen.getByRole("button", { name: /Resend code/i }));
+    // Lydia, 19 Nov (L34): "Send it again", as on ParentSignIn.
+    fireEvent.click(screen.getByRole("button", { name: "Send it again" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /no longer works/i,
@@ -585,8 +636,46 @@ describe("whether the child can start", () => {
     done("mismatch");
     render(<ParentConsent token={TOKEN} invitation={inv()} />);
     giveConsent();
-    await screen.findByText(/that[’']s all we needed/i);
+    await screen.findByText(/Amara can.t start just yet/);
     expect(screen.queryByText(/can start learning/)).toBeNull();
+  });
+
+  /*
+   * D01e IN LYDIA'S WORDS (SCRUM-321, 7 Nov): no cause the server doesn't
+   * have, not "nothing more you need to do" (a held check clears only once
+   * the parent confirms again, signed in), and the link's real lifetime.
+   */
+  it("says the child can't start yet, what's left, and how long the link works", async () => {
+    done("mismatch");
+    const { container } = render(<ParentConsent token={TOKEN} invitation={inv()} />);
+    giveConsent();
+    // Lydia's thank-you for a held child (copy pass, 7 Nov).
+    expect(
+      await screen.findByRole("heading", {
+        name: "Thank you. Amara can’t start just yet, and we’ll tell you as soon as that changes.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("You’ll need to confirm once more, signed in to your account.")).toBeInTheDocument();
+    expect(screen.getByText("This link works for 30 days from the day it was sent.")).toBeInTheDocument();
+    const text = container.textContent ?? "";
+    expect(text).not.toMatch(/all we needed|getting (her|their|the) class ready|nothing more you need|stays active/i);
+  });
+
+  it("says it again after Maybe later, so later isn't a dead end", async () => {
+    done("mismatch");
+    render(<ParentConsent token={TOKEN} invitation={inv()} />);
+    giveConsent();
+    fireEvent.click(await screen.findByRole("button", { name: "Maybe later" }));
+    expect(await screen.findByText("Amara can’t start yet.")).toBeInTheDocument();
+    expect(screen.getByText("This link works for 30 days from the day it was sent.")).toBeInTheDocument();
+  });
+
+  it("says none of it when nothing holds them", async () => {
+    done("matched");
+    const { container } = render(<ParentConsent token={TOKEN} invitation={inv()} />);
+    giveConsent();
+    await screen.findByText(/that[’']s all we needed/i);
+    expect(container.textContent).not.toMatch(/can.t start yet|confirm once more|30 days/);
   });
 });
 
@@ -745,11 +834,12 @@ describe("the child's date of birth", () => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const yes = () => screen.getByRole("button", { name: /Yes, I give my consent/ });
 
-  it("is asked before consent, in the frame's words, with the child's name for 'her' (R1)", () => {
+  // L80 (Lydia, 25 Nov): the main frames' longer line, not R1's short one.
+  it("is asked before consent, in the main frames' words, with the child's name for 'her'", () => {
     const { container } = render(<ParentConsent token={TOKEN} invitation={inv()} />);
     expect(visibleText(container)).toMatch(/Amara ?'s date of birth/);
     expect(visibleText(container)).toMatch(
-      /Day, month and year\. We ask this so Nevo stays right for Amara's age\./,
+      /Day, month and year\. We ask this so Nevo stays right for Amara's age, and we need it before you give consent\./,
     );
     expect(yes()).toBeDisabled();
   });
@@ -803,7 +893,19 @@ describe("the child's date of birth", () => {
     });
     const { container } = render(<ParentConsent token={TOKEN} invitation={inv()} />);
     giveConsent();
-    await screen.findByText(/that[’']s all we needed/i);
+    await screen.findByText(/Amara can.t start just yet/);
     expect(visibleText(container)).not.toMatch(/can start learning/);
+  });
+});
+
+// Privacy & Terms' Entry 2, "from parent consent" (backlog 56).
+describe("Privacy & Terms from the consent", () => {
+  it("links to it, saying where it was opened from", () => {
+    render(<ParentConsent token={TOKEN} invitation={inv()} />);
+
+    const link = screen.getByRole("link", { name: "Privacy & Terms" });
+    expect(link).toHaveAttribute("href", "/legal/privacy?from=consent");
+    // The consent token stays in the consent's own address, never this one.
+    expect(link.getAttribute("href")).not.toContain(TOKEN);
   });
 });
