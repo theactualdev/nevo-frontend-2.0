@@ -25,6 +25,7 @@ import {
   REVIEW_STEPS,
 } from "./reviewModel";
 import { StepChecks } from "./StepChecks";
+import { TransferReview } from "./TransferSets";
 import { getSession } from "@/lib/auth/session";
 
 /**
@@ -180,6 +181,8 @@ export function LessonReviewFlow({
   const [edited, setEdited] = useState<Set<string>>(() => new Set());
   /** Guiding questions flagged for a look that the teacher has read. */
   const [readLeaks, setReadLeaks] = useState<Set<string>>(() => new Set());
+  /** The transfer set open on its own screen (C25), by key; null on the steps. */
+  const [transferKey, setTransferKey] = useState<string | null>(null);
 
   const points = keyPointRows(review, segments, confirmed, edited);
   const flagsLeft = points.attention.filter((r) => r.kind === "flag" && !rowResolved(r)).length;
@@ -440,6 +443,25 @@ export function LessonReviewFlow({
     };
   }
 
+  /*
+   * C25: a transfer set is reviewed on a screen of its own, reached from the
+   * checks step (C24's link) and left by "Back to the checks". It replaces the
+   * steps and the footer; nothing on it signs anything - the set is accepted
+   * with the checks, by the checks step's one press.
+   */
+  const openSet = transferKey ? checks.transferSets.find((s) => s.key === transferKey) : undefined;
+  if (openSet) {
+    return (
+      <TransferReview
+        set={openSet}
+        onBack={() => {
+          setTransferKey(null);
+          setStep(3);
+        }}
+      />
+    );
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {/* The stepper. Every step can be opened; a step is done when the
@@ -589,6 +611,7 @@ export function LessonReviewFlow({
               onAcceptParts={() => void flow.approveParts()}
               acceptingParts={flow.working === "parts"}
               partsRefusal={refusedHere("parts")}
+              onOpenTransfer={setTransferKey}
             />
           )}
 

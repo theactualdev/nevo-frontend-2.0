@@ -9,7 +9,7 @@ import type {
 } from "@/lib/api/lessons";
 import { cn } from "@/lib/utils";
 import { answerText, type CheckRow, type ChecksView } from "./reviewModel";
-import { TransferSets } from "./TransferSets";
+import { TransferLinks } from "./TransferSets";
 
 /**
  * C07k step 3, the checks (SCRUM-291).
@@ -103,6 +103,7 @@ export function StepChecks({
   onAcceptParts,
   acceptingParts = false,
   partsRefusal = null,
+  onOpenTransfer,
 }: {
   view: ChecksView;
   /** Nothing in this step waits for a sign-off any more. */
@@ -114,9 +115,11 @@ export function StepChecks({
   onAcceptParts?: () => void;
   acceptingParts?: boolean;
   partsRefusal?: string | null;
+  /** Open a transfer set's own screen (C25), by its key. */
+  onOpenTransfer?: (key: string) => void;
 }) {
   const hasGuided = [...view.toSign, ...view.reviewed, ...view.guidedOnly].some((r) => r.guided);
-  // A transfer item is drawn in its set (C25), not again in the lists.
+  // A transfer item is drawn on its set's own screen (C25), not in the lists.
   const listed = (rows: CheckRow[]) => rows.filter((r) => !r.transferKind);
   const toSign = listed(view.toSign);
   const reviewed = listed(view.reviewed);
@@ -182,8 +185,9 @@ export function StepChecks({
       )}
       {view.guidedOnly.length > 0 && <CheckList label="Guiding questions" rows={view.guidedOnly} />}
 
-      {view.transferSets.length > 0 && (
-        <TransferSets sets={view.transferSets} />
+      {/* C24's way to C25: each transfer set is reviewed on its own screen. */}
+      {view.transferSets.length > 0 && onOpenTransfer && (
+        <TransferLinks sets={view.transferSets} onOpen={onOpenTransfer} />
       )}
 
       {unmarkable.length > 0 && (
