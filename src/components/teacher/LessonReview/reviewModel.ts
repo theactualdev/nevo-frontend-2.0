@@ -487,17 +487,21 @@ export function checksView(review: LessonReview, segments: LessonSegment[]): Che
   };
 }
 
-/**
- * C24's words for the three levels (1397ec4), and nothing for anything else.
- * Teacher-facing only: a level is never named to a child (test 4).
- */
 /** C24's three levels, in the frame's order. */
 export const LEVELS: MasteryLevel[] = ["knowledge", "application", "analysis"];
 
+/**
+ * C24's words for the three levels, and nothing for anything else.
+ * Teacher-facing only: a level is never named to a child (test 4).
+ *
+ * SPELLED OUT. C24 said "Knowing & understanding" on 5 Nov (1397ec4) and
+ * "Knowing and understanding" from 7 Nov (928cf30) - the curriculum's own
+ * words, never abbreviated, as the By Level design names them too.
+ */
 const LEVEL_WORDS: Record<string, string> = {
-  knowledge: "Knowing & understanding",
+  knowledge: "Knowing and understanding",
   application: "Application",
-  analysis: "Analysis & evaluation",
+  analysis: "Analysis and evaluation",
 };
 
 export function levelWords(level: string | null | undefined): string | null {

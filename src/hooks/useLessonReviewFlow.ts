@@ -72,7 +72,8 @@ export interface LessonReviewFlowState {
   approveParts: () => Promise<boolean>;
   /**
    * C24: change one check's level. Resolves true when saved; the review it
-   * returns replaces this one (the checks sign-off re-opens on the server).
+   * returns replaces this one. Today the server also re-opens the checks
+   * sign-off, which SCRUM-308 rules out - held until it doesn't.
    */
   setLevel: (
     check: { questionId: string; segmentId: string; scope?: "checkpoint" | "assessment" },

@@ -167,7 +167,7 @@ describe("the level a check asks for", () => {
     openCheck(2);
 
     expect(screen.getAllByText("The level")).toHaveLength(2);
-    expect(screen.getByText("Knowing & understanding")).toBeInTheDocument();
+    expect(screen.getByText("Knowing and understanding")).toBeInTheDocument();
     expect(screen.getByText("Application")).toBeInTheDocument();
   });
 
@@ -178,7 +178,7 @@ describe("the level a check asks for", () => {
     await open(3);
     openCheck(1);
 
-    expect(screen.getByText("Analysis & evaluation")).toBeInTheDocument();
+    expect(screen.getByText("Analysis and evaluation")).toBeInTheDocument();
   });
 
   /* Lydia, 2 Nov: the one-line row is the question and its answer. */
@@ -307,8 +307,8 @@ describe("changing a check's level", () => {
 
     const picker = screen.getByRole("group", { name: "Which level does this check ask for?" });
     expect(within(picker).getByRole("button", { name: "Application" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(picker).getByRole("button", { name: "Knowing & understanding" })).toHaveAttribute("aria-pressed", "false");
-    expect(within(picker).getByRole("button", { name: "Analysis & evaluation" })).toBeInTheDocument();
+    expect(within(picker).getByRole("button", { name: "Knowing and understanding" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(picker).getByRole("button", { name: "Analysis and evaluation" })).toBeInTheDocument();
   });
 
   it("saves a section's check with its section, and shows what the server now says", async () => {
@@ -317,7 +317,7 @@ describe("changing a check's level", () => {
     await open(3);
     openCheck(1);
     fireEvent.click(screen.getByRole("button", { name: "Change level" }));
-    fireEvent.click(screen.getByRole("button", { name: "Analysis & evaluation" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analysis and evaluation" }));
 
     await waitFor(() =>
       expect(api.setCheckLevel).toHaveBeenCalledWith("l-1", "q-1", {
@@ -327,7 +327,7 @@ describe("changing a check's level", () => {
       }),
     );
     await waitFor(() => expect(screen.queryByRole("group", { name: /Which level/ })).toBeNull());
-    expect(screen.getByText("Analysis & evaluation")).toBeInTheDocument();
+    expect(screen.getByText("Analysis and evaluation")).toBeInTheDocument();
   });
 
   /* 422 assessment_has_no_segment: an end-of-lesson question names no section. */
@@ -337,7 +337,7 @@ describe("changing a check's level", () => {
     await open(3);
     openCheck(1);
     fireEvent.click(screen.getByRole("button", { name: "Change level" }));
-    fireEvent.click(screen.getByRole("button", { name: "Knowing & understanding" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knowing and understanding" }));
 
     await waitFor(() =>
       expect(api.setCheckLevel).toHaveBeenCalledWith("l-1", "q-1", { scope: "assessment", masteryLevel: "knowledge" }),
@@ -350,7 +350,7 @@ describe("changing a check's level", () => {
     await open(3);
     openCheck(1);
     fireEvent.click(screen.getByRole("button", { name: "Change level" }));
-    fireEvent.click(screen.getByRole("button", { name: "Knowing & understanding" }));
+    fireEvent.click(screen.getByRole("button", { name: "Knowing and understanding" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "That didn’t save, so the level is as it was. Try again.",
@@ -367,6 +367,75 @@ describe("changing a check's level", () => {
 
     expect(screen.queryByRole("group", { name: /Which level/ })).toBeNull();
     expect(api.setCheckLevel).not.toHaveBeenCalled();
+  });
+
+  /*
+   * C24's note (7 Nov): "no option goes unpressable while one is saving - a
+   * teacher who taps the wrong level can tap the right one straight away".
+   */
+  it("says Saving on the tapped level, fills it, and leaves every level pressable", async () => {
+    api.review.mockResolvedValue(withLevel());
+    api.setCheckLevel.mockImplementation(() => new Promise(() => {}));
+    await open(3);
+    openCheck(1);
+    fireEvent.click(screen.getByRole("button", { name: "Change level" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analysis and evaluation" }));
+
+    const picker = screen.getByRole("group", { name: "Which level does this check ask for?" });
+    const saving = within(picker).getByRole("button", { name: /Analysis and evaluation/ });
+    await waitFor(() => expect(saving).toHaveTextContent("Saving"));
+    expect(saving).toHaveAttribute("aria-pressed", "true");
+    expect(within(picker).getByRole("button", { name: "Application" })).toHaveAttribute("aria-pressed", "false");
+    for (const b of within(picker).getAllByRole("button")) expect(b).not.toBeDisabled();
+    // Never the old word, and never an ellipsis standing in for the level.
+    expect(picker.textContent).not.toMatch(/Saving…/);
+  });
+
+  it("sends the level tapped last once the first save lands - never two at once", async () => {
+    api.review.mockResolvedValue(withLevel());
+    let landFirst: (r: LessonReview) => void = () => {};
+    api.setCheckLevel
+      .mockImplementationOnce(() => new Promise<LessonReview>((res) => (landFirst = res)))
+      .mockResolvedValueOnce(withLevel({ masteryLevel: "knowledge", masteryLevelAuthoredBy: "person" }));
+    await open(3);
+    openCheck(1);
+    fireEvent.click(screen.getByRole("button", { name: "Change level" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analysis and evaluation" }));
+    // The wrong one: the teacher taps the right one straight away.
+    fireEvent.click(screen.getByRole("button", { name: /Knowing and understanding/ }));
+
+    await waitFor(() => expect(api.setCheckLevel).toHaveBeenCalledTimes(1));
+    expect(screen.getByRole("button", { name: /Knowing and understanding/ })).toHaveTextContent("Saving");
+
+    landFirst(withLevel({ masteryLevel: "analysis", masteryLevelAuthoredBy: "person" }));
+    await waitFor(() => expect(api.setCheckLevel).toHaveBeenCalledTimes(2));
+    expect(api.setCheckLevel).toHaveBeenLastCalledWith("l-1", "q-1", {
+      scope: "checkpoint",
+      masteryLevel: "knowledge",
+      segmentId: "s-1",
+    });
+    await waitFor(() => expect(screen.queryByRole("group", { name: /Which level/ })).toBeNull());
+    expect(screen.getByText("Knowing and understanding")).toBeInTheDocument();
+  });
+
+  it("says a failure even when an earlier tap in the same run saved", async () => {
+    api.review.mockResolvedValue(withLevel());
+    let landFirst: (r: LessonReview) => void = () => {};
+    api.setCheckLevel
+      .mockImplementationOnce(() => new Promise<LessonReview>((res) => (landFirst = res)))
+      .mockRejectedValueOnce(new Error("500"));
+    await open(3);
+    openCheck(1);
+    fireEvent.click(screen.getByRole("button", { name: "Change level" }));
+    fireEvent.click(screen.getByRole("button", { name: "Analysis and evaluation" }));
+    fireEvent.click(screen.getByRole("button", { name: /Knowing and understanding/ }));
+    landFirst(withLevel({ masteryLevel: "analysis", masteryLevelAuthoredBy: "person" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "That didn’t save, so the level is as it was. Try again.",
+    );
+    // What is filled is what the server now holds: the first tap's level.
+    expect(screen.getByRole("button", { name: "Analysis and evaluation" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("is not offered on a check with no level", async () => {

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import type {
   CalculationPartsReviewItem,
   MasteryLevel,
@@ -526,14 +527,32 @@ function LeakCard({
 }
 
 /**
- * C24's level, with "Change level" (41c2f83). The frame draws the picker:
- * "Which level does this check ask for?" and the three levels, the current
- * one marked. It draws no Save, so choosing a level saves it; choosing the
- * current one, or "Change level" again, closes it. While it saves, the chosen
- * one reads "Saving…"; a failure reads "That didn't save, so the level is as
- * it was. Try again." (SCRUM-320). It is an edit: nothing here says review,
- * approval or pending. SCRUM-308 keeps the checks sign-off across a level
- * change - which the server's route must actually do before this merges.
+ * C24's level, with "Change level" - as the frame draws it since 7 Nov
+ * (8d421d3), and its notes.
+ *
+ * Closed: "The level", the level in a pill, and "Change level". Open: "Which
+ * level does this check ask for?" and the three levels, the current one
+ * filled. There is no Save: TAPPING A LEVEL SAVES IT, an edit in place and
+ * not a flow, so nothing here reads as a review step, an approval or a
+ * pending state. Tapping the current one closes it.
+ *
+ * NO OPTION GOES UNPRESSABLE WHILE ONE IS SAVING (the frame's note): a
+ * teacher who taps the wrong level can tap the right one straight away. The
+ * tapped one fills and says "Saving". A second tap while a save is in flight
+ * is not sent alongside it - two writes racing could land in either order -
+ * but waits for it, then sends the level tapped LAST, so the server ends on
+ * the teacher's last choice.
+ *
+ * A failure says what the level is now, which is what it was: "That didn't
+ * save, so the level is as it was. Try again." (SCRUM-320), in the frame's
+ * lavender box. The level shown is always the server's, from the review each
+ * save returns.
+ *
+ * HELD (Hub, 28 Nov): today the server re-opens the checks sign-off on a
+ * level change (set_check_level calls _invalidate_signoffs). SCRUM-308 rules
+ * it must not - a level change on an assigned lesson would pull checks back
+ * from children mid-lesson. This does not merge until the server keeps the
+ * sign-off.
  */
 function LevelBlock({
   row,
@@ -543,76 +562,117 @@ function LevelBlock({
   onChange?: (row: CheckRow, level: MasteryLevel) => Promise<boolean>;
 }) {
   const [open, setOpen] = useState(false);
-  const [saving, setSaving] = useState<MasteryLevel | null>(null);
+  /** The level last tapped, while its save (or one before it) is in flight. */
+  const [target, setTarget] = useState<MasteryLevel | null>(null);
   const [failed, setFailed] = useState(false);
+  const wanted = useRef<MasteryLevel | null>(null);
+  const inFlight = useRef(false);
+  const here = useStillHere();
   const canChange = Boolean(onChange && row.masteryLevel && row.questionId);
-  const choose = async (level: MasteryLevel) => {
-    if (!onChange || saving) return;
-    if (level === row.masteryLevel) {
-      setOpen(false);
-      return;
+
+  /** Send the last-tapped level, one write at a time, until it is the one sent. */
+  const run = async () => {
+    if (!onChange || inFlight.current) return;
+    inFlight.current = true;
+    let ok = true;
+    let sent: MasteryLevel | null = null;
+    while (wanted.current && wanted.current !== sent) {
+      sent = wanted.current;
+      ok = await onChange(row, sent);
+      if (!ok) break;
     }
-    setSaving(level);
-    setFailed(false);
-    const ok = await onChange(row, level);
-    setSaving(null);
+    inFlight.current = false;
+    wanted.current = null;
+    if (!here.current) return;
+    setTarget(null);
     if (ok) setOpen(false);
     else setFailed(true);
   };
+
+  const choose = (level: MasteryLevel) => {
+    if (!onChange) return;
+    setFailed(false);
+    if (!inFlight.current && level === row.masteryLevel) {
+      setOpen(false);
+      return;
+    }
+    wanted.current = level;
+    setTarget(level);
+    void run();
+  };
+
+  /** Filled: the level being saved, else the server's. */
+  const shown = target ?? row.masteryLevel;
+
   return (
     <div>
-      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className={TAG}>The level</span>
-        {canChange && (
-          <button
-            type="button"
-            aria-expanded={open}
-            onClick={() => {
-              setOpen((o) => !o);
-              setFailed(false);
-            }}
-            className="cursor-pointer border-none bg-transparent p-0 text-[12.5px] font-semibold text-nevo-navy underline-offset-2 hover:underline"
-          >
-            Change level
-          </button>
-        )}
-      </div>
-      <p className={cn(DETAIL, "mt-1 font-semibold text-nevo-near-black")}>{row.level}</p>
-      {open && canChange && (
-        <div role="group" aria-label="Which level does this check ask for?" className="mt-3">
-          <p className="text-[13px] font-semibold text-nevo-near-black">
+      <span className={TAG}>The level</span>
+      {!open || !canChange ? (
+        <div className="mt-[7px] flex flex-wrap items-center gap-3">
+          <span className="inline-flex h-[34px] items-center gap-[7px] rounded-full bg-nevo-navy/12 px-[13px] text-[13.5px] font-semibold text-nevo-navy">
+            <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-nevo-navy" />
+            {row.level}
+          </span>
+          {canChange && (
+            <>
+              <span className="flex-auto" />
+              <button
+                type="button"
+                aria-expanded={false}
+                onClick={() => {
+                  setOpen(true);
+                  setFailed(false);
+                }}
+                className="inline-flex h-[38px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/30 bg-transparent px-[13px] text-[13.5px] font-semibold text-nevo-navy"
+              >
+                Change level
+              </button>
+            </>
+          )}
+        </div>
+      ) : (
+        <div role="group" aria-label="Which level does this check ask for?">
+          <p className="mt-2 text-[13px] text-nevo-near-black/60">
             Which level does this check ask for?
           </p>
-          <div className="mt-2 flex flex-col gap-1.5">
+          <div className="mt-2.5 flex flex-col gap-2">
             {LEVELS.map((level) => {
-              const current = level === row.masteryLevel;
+              const filled = level === shown;
               return (
                 <button
                   key={level}
                   type="button"
-                  aria-pressed={current}
-                  disabled={saving !== null}
-                  onClick={() => void choose(level)}
+                  aria-pressed={filled}
+                  onClick={() => choose(level)}
                   className={cn(
-                    "flex h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-3.5 text-left text-[14px] disabled:cursor-default",
-                    current
-                      ? "bg-nevo-navy font-semibold text-nevo-cream"
+                    "box-border flex h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-3.5 text-left text-[14px]",
+                    filled
+                      ? "border-none bg-nevo-navy font-semibold text-nevo-cream"
                       : "border-[1.5px] border-nevo-near-black/16 bg-nevo-cream font-medium text-nevo-near-black",
                   )}
                 >
                   <span
                     aria-hidden
-                    className={cn("size-[9px] shrink-0 rounded-full", current ? "bg-nevo-cream" : "bg-nevo-navy/30")}
+                    className={cn("size-[9px] shrink-0 rounded-full", filled ? "bg-nevo-cream" : "bg-nevo-navy/30")}
                   />
-                  {saving === level ? "Saving…" : levelWords(level)}
+                  <span className="min-w-0 flex-auto">{levelWords(level)}</span>
+                  {target === level && (
+                    <span className="shrink-0 text-[13px] font-medium opacity-85">Saving</span>
+                  )}
                 </button>
               );
             })}
           </div>
           {failed && (
-            <p role="alert" className="mt-2 text-[13px] leading-[1.45] text-nevo-violet-text">
-              That didn&rsquo;t save, so the level is as it was. Try again.
-            </p>
+            <div
+              role="alert"
+              className="mt-2.5 box-border flex items-start gap-2.5 rounded-[10px] bg-nevo-violet/18 px-3.5 py-3"
+            >
+              <span aria-hidden className="mt-1.5 size-[7px] shrink-0 rounded-full bg-nevo-violet" />
+              <span className="text-[13.5px] leading-[1.5] text-nevo-near-black">
+                That didn&rsquo;t save, so the level is as it was. Try again.
+              </span>
+            </div>
           )}
         </div>
       )}

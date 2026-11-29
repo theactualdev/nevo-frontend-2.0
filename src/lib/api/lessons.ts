@@ -1399,7 +1399,9 @@ export const lessonsApi = {
    * C24's "Change level" (41c2f83): a teacher corrects a check's level; the
    * answer is untouched. A section's check names its section; an
    * end-of-lesson question must NOT (422 `assessment_has_no_segment`).
-   * The level becomes `person`-authored, and the checks sign-off re-opens.
+   * The level becomes `person`-authored. Today the checks sign-off also
+   * re-opens (`_invalidate_signoffs`), which SCRUM-308 rules out: a level
+   * change keeps the sign-off. Change level is held until it does.
    * Refusals: 409 `unmarkable_question`; 404 `lesson_question_not_found`.
    */
   setCheckLevel: (
