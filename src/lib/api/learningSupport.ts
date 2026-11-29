@@ -94,7 +94,12 @@ export function lastAdminHolder(list: LearningSupportHolders | null, userId: str
   return !list.holders.some((h) => h.userId !== userId && isAdminRole(h.role));
 }
 
-/** Said where that removal is refused - the access-removal line's words, for an administrator. */
+/**
+ * Said where that removal is refused. Lydia's words (28 Nov, L100), with
+ * "yet": "The block is a sequence rather than a refusal, and 'yet' tells the
+ * administrator there is a way through instead of leaving them to work out
+ * that there is."
+ */
 export function lastAdminHolderAccessLine(name: string): string {
-  return `${name} is the only administrator in your school with Learning Support, so their access can't be removed. Give Learning Support to another administrator first, then remove their access.`;
+  return `${name} is the only administrator in your school with Learning Support, so their access can't be removed yet. Give Learning Support to another administrator first, then remove their access.`;
 }
