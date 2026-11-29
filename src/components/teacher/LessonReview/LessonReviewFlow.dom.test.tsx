@@ -196,6 +196,8 @@ describe("four screens, not one page", () => {
         keyPoints: [point("kp-2", "s-2")],
         missingKeyPointSegmentIds: [],
         reviewComplete: true,
+        // SCRUM-307: ready is the sign-off AND readyToAssign.
+        readyToAssign: true,
       }),
     );
     await open(1);
@@ -219,6 +221,17 @@ describe("four screens, not one page", () => {
     fireEvent.click(screen.getByRole("button", { name: "See how it’s broken up" }));
 
     expect(screen.getByText("Part 2")).toBeInTheDocument();
+  });
+
+  // 8 Nov: with no sections, the rows ARE segments, and are called segments.
+  it("calls a lesson with no sections' rows segments, not sections", async () => {
+    api.detail.mockResolvedValue(lesson([seg(1), seg(2, { title: null })]));
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "See how it’s broken up" }));
+
+    expect(screen.getByText("Segment 1")).toBeInTheDocument();
+    expect(screen.getAllByText("Segment 2").length).toBeGreaterThan(0);
+    expect(screen.queryByText(/^Section \d/)).not.toBeInTheDocument();
   });
 
   it("draws no minutes anywhere", async () => {
@@ -253,7 +266,7 @@ describe("the key points", () => {
     await open(2);
 
     expect(screen.getByRole("button", { name: "Accept all 3 key points" })).toBeDisabled();
-    expect(screen.getByText(/Decide the 1 section with no key point first/)).toBeInTheDocument();
+    expect(screen.getByText(/Decide the 1 segment with no key point first/)).toBeInTheDocument();
   });
 
   it("writes 'Leave it out' straight back", async () => {
@@ -419,6 +432,8 @@ describe("the rewrites", () => {
         keyPointApproval: signoff("key_points"),
         rewriteApproval: signoff("rewrites"),
         reviewComplete: true,
+        // SCRUM-307: ready is the sign-off AND readyToAssign.
+        readyToAssign: true,
       }),
     );
     await open(4);
@@ -446,6 +461,8 @@ describe("live", () => {
         keyPointApproval: signoff("key_points"),
         rewriteApproval: signoff("rewrites", rewriteBy),
         reviewComplete: true,
+        // SCRUM-307: ready is the sign-off AND readyToAssign.
+        readyToAssign: true,
       }),
     );
 
@@ -503,7 +520,7 @@ describe("the same at 73 sections as at 7", () => {
     const steps = within(screen.getByRole("navigation", { name: "Lesson review steps" }));
     fireEvent.click(steps.getByRole("button", { name: /Rewrites/ }));
     expect(
-      screen.getByRole("button", { name: "+ 68 more sections, each rewritten the same way" }),
+      screen.getByRole("button", { name: "+ 68 more segments, each rewritten the same way" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Accept all rewrites" })).toBeInTheDocument();
   });
@@ -541,5 +558,35 @@ describe("a review that could not be read", () => {
       "href",
       "/teacher/lessons/l-1",
     );
+  });
+});
+
+/*
+ * SCRUM-307: waiting calculation pieces hold Assign, and the server's
+ * `reviewComplete` leaves them out. The live step went on `reviewComplete`,
+ * so a lesson whose only wait was its pieces read "This lesson is ready" over
+ * an Assign the server then refused.
+ */
+describe("live, with only the pieces waiting", () => {
+  it("is not live, names the pieces, and goes to them", async () => {
+    api.review.mockResolvedValue(
+      reviewOf({
+        missingKeyPointSegmentIds: [],
+        keyPointApproval: signoff("key_points"),
+        rewriteApproval: signoff("rewrites"),
+        reviewComplete: true,
+        readyToAssign: false,
+        outstandingReviewSteps: ["calculation_parts"],
+      }),
+    );
+    await open(5);
+
+    expect(screen.queryByRole("heading", { name: "This lesson is ready" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Not live yet" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Accept the pieces, and it goes into your library ready to assign."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Go to the pieces" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Assign to classes" })).toBeNull();
   });
 });

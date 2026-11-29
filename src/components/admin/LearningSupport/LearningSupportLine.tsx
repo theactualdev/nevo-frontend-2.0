@@ -5,6 +5,7 @@ import { ApiError, apiErrorMessage } from "@/lib/api/client";
 import {
   SELF_GRANT_FORBIDDEN,
   holderFor,
+  lastAdminHolder,
   learningSupportApi,
   refusedWith,
   type LearningSupportHolder,
@@ -85,6 +86,8 @@ export function LearningSupportLine({
   const [working, setWorking] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [lastHolder, setLastHolder] = useState(false);
+  /** L86: the school's only administrator holding it - refused here, nothing sent. */
+  const [lastAdmin, setLastAdmin] = useState(false);
 
   const held = holderFor(holders, person.userId);
   const granted = held ? grantedLine(held, me) : null;
@@ -98,6 +101,12 @@ export function LearningSupportLine({
   const toggle = () => {
     if (!enabled) return;
     const removing = Boolean(held);
+    // The only holder AT ALL is the server's refusal, in D03b's own words
+    // (below); this is the narrower rule, others holding it but no admin.
+    if (removing && holders.holders.length > 1 && lastAdminHolder(holders, person.userId)) {
+      setLastAdmin(true);
+      return;
+    }
     setWorking(true);
     setRefusal(null);
     (removing ? learningSupportApi.remove : learningSupportApi.grant)(person.userId)
@@ -164,6 +173,9 @@ export function LearningSupportLine({
       {lastHolder ? (
         <LastHolderDialog name={person.name} onClose={() => setLastHolder(false)} />
       ) : null}
+      {lastAdmin ? (
+        <LastAdminHolderDialog name={person.name} onClose={() => setLastAdmin(false)} />
+      ) : null}
     </div>
   );
 }
@@ -175,6 +187,21 @@ export function LastHolderDialog({ name, onClose }: { name: string; onClose: () 
       icon="heart"
       title="Someone needs to hold Learning Support"
       body={`${name} is the only person in your school with Learning Support right now. Give it to someone else first, then you can remove it here.`}
+      onClose={onClose}
+    />
+  );
+}
+
+/**
+ * D03b's calm refusal again, for L86 (Lydia, 25 Nov): at least one
+ * administrator holds Learning Support. D03b's words, for an administrator.
+ */
+export function LastAdminHolderDialog({ name, onClose }: { name: string; onClose: () => void }) {
+  return (
+    <CalmRefusal
+      icon="heart"
+      title="An administrator needs to hold Learning Support"
+      body={`${name} is the only administrator in your school with Learning Support right now. Give it to another administrator first, then you can remove it here.`}
       onClose={onClose}
     />
   );
@@ -216,9 +243,9 @@ export function CalmRefusal({
         aria-modal="true"
         aria-labelledby={titleId}
         onClick={(e) => e.stopPropagation()}
-        className="w-[460px] max-w-full rounded-2xl bg-nevo-cream px-8 py-[30px] shadow-[0_24px_60px_rgba(0,0,0,0.3)] motion-safe:animate-nevo-pop max-lg:w-[440px] max-lg:px-7 max-lg:py-[26px]"
+        className="w-[460px] max-w-full rounded-2xl bg-nevo-cream px-8 py-[30px] shadow-[0_24px_60px_rgba(0,0,0,0.3)] motion-safe:animate-nevo-pop max-xl:w-[440px] max-xl:px-7 max-xl:py-[26px]"
       >
-        <span className="inline-flex size-[52px] items-center justify-center rounded-full bg-nevo-violet/22 text-nevo-navy max-lg:size-12">
+        <span className="inline-flex size-[52px] items-center justify-center rounded-full bg-nevo-violet/22 text-nevo-navy max-xl:size-12">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             {icon === "shield" ? (
               <>
@@ -232,19 +259,19 @@ export function CalmRefusal({
         </span>
         <h3
           id={titleId}
-          className="m-0 mt-[18px] text-[21px] font-semibold tracking-[-0.01em] text-nevo-near-black max-lg:mt-4 max-lg:text-[19px]"
+          className="m-0 mt-[18px] text-[21px] font-semibold tracking-[-0.01em] text-nevo-near-black max-xl:mt-4 max-xl:text-[19px]"
         >
           {title}
         </h3>
-        <p className="m-0 mt-[11px] text-[15px] leading-[1.6] text-nevo-near-black/70 max-lg:mt-2.5 max-lg:text-[14.5px]">
+        <p className="m-0 mt-[11px] text-[15px] leading-[1.6] text-nevo-near-black/70 max-xl:mt-2.5 max-xl:text-[14.5px]">
           {body}
         </p>
-        <div className="mt-6 flex justify-end max-lg:mt-[22px]">
+        <div className="mt-6 flex justify-end max-xl:mt-[22px]">
           <button
             ref={close}
             type="button"
             onClick={onClose}
-            className="inline-flex h-12 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[26px] text-[15px] font-semibold text-nevo-cream transition-[filter] hover:brightness-110 max-lg:h-[46px] max-lg:px-6 max-lg:text-[14.5px]"
+            className="inline-flex h-12 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[26px] text-[15px] font-semibold text-nevo-cream transition-[filter] hover:brightness-110 max-xl:h-[46px] max-xl:px-6 max-xl:text-[14.5px]"
           >
             Close
           </button>

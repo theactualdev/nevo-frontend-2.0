@@ -78,8 +78,13 @@ vi.mock("@/lib/api/consents", async (importOriginal) => {
 });
 
 const push = vi.hoisted(() => vi.fn());
+// ONE router for the whole file, as Next's own is: `useRouter()` reads a
+// context value, the same object every render. A new object per render
+// re-ran every effect that lists `router` - a second SSO handshake whose
+// redirect timer outlived the test and fired into the next one.
+const router = vi.hoisted(() => ({ push, replace: vi.fn(), back: vi.fn() }));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
+  useRouter: () => router,
 }));
 
 const SESSION = {
@@ -473,7 +478,6 @@ describe("ReturningSignInScreen — when it does not work", () => {
         schoolCode: "K7DQ",
         loginIdentifier,
         displayName,
-        initials: "XX",
       });
     remember("amara.k", "Amara");
     remember("kofi.b", "Kofi");
@@ -747,7 +751,6 @@ describe("what the device remembers a child as", () => {
       schoolCode: "K7DQ",
       loginIdentifier: "amara.k",
       displayName: "Amara",
-      initials: "AM",
       userId: "student-1",
     });
     loginPin.mockResolvedValue(SESSION);
@@ -761,7 +764,6 @@ describe("what the device remembers a child as", () => {
     expect(getRememberedProfile()).toMatchObject({
       loginIdentifier: "BGA/2031",
       displayName: "Amara",
-      initials: "AM",
     });
   });
 });
@@ -1036,7 +1038,7 @@ describe("the form as 00c draws it", () => {
     ).toBeVisible();
   });
 
-  it("pauses on the server's 429, and lifts it here when its retryAt arrives (SCRUM-251)", async () => {
+  it("pauses on the server's 429, says when it ends (Lydia, 7 Nov), and lifts it here when its retryAt arrives (SCRUM-251)", async () => {
     loginPin.mockRejectedValue(
       new ApiError(429, "Too Many Requests", {
         detail: {
@@ -1051,7 +1053,7 @@ describe("the form as 00c draws it", () => {
     await signInNow();
 
     expect(
-      screen.getByText("Let's wait a little before trying again."),
+      screen.getByText("Try again in a minute."),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 
@@ -1064,7 +1066,7 @@ describe("the form as 00c draws it", () => {
       await vi.advanceTimersByTimeAsync(1_500);
     });
     expect(
-      screen.queryByText("Let's wait a little before trying again."),
+      screen.queryByText("Try again in a minute."),
     ).toBeNull();
     expect(document.querySelector("[data-held-pin]")).toBeNull();
   });
@@ -1482,5 +1484,32 @@ describe("the keyboards on a touch screen", () => {
     render(<ReturningSignInScreen />);
 
     expect(scrollBy).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * A SCREEN THAT HAS GONE NEVER NAVIGATES (the hub, 8 Nov): Back while the
+ * sign-in is answered, and the answer lands with 28c already gone.
+ */
+describe("Back while the sign-in is answered", () => {
+  it("moves nobody, then or after the beat, once the screen has gone", async () => {
+    let land: (s: typeof SESSION) => void = () => {};
+    loginPin.mockReturnValue(
+      new Promise((resolve) => {
+        land = resolve;
+      }),
+    );
+    const { unmount } = render(<ReturningSignInScreen />);
+    fill();
+    await signInNow();
+
+    unmount(); // Back.
+    await act(async () => {
+      land(SESSION);
+      // Past the "Welcome back" beat (`DONE_MS`, 1200).
+      await vi.advanceTimersByTimeAsync(3_000);
+    });
+
+    expect(push).not.toHaveBeenCalled();
   });
 });

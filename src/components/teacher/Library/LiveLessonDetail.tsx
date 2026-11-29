@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PublishAskNevoRecord } from "@/components/teacher/Shell/PublishAskNevoRecord";
 import type { Assignment } from "@/lib/api/assignments";
 import { AssignmentSchedule } from "./AssignmentSchedule";
 import type {
@@ -158,7 +159,7 @@ function SegmentRow({
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5 xl:gap-2">
           <span className="text-sm font-semibold text-nevo-near-black xl:text-[15px]">
-            {segment.title ?? `Section ${index + 1}`}
+            {segment.title ?? `Segment ${index + 1}`}
           </span>
           {/* The tablet row draws no type tag. */}
           <TypeTag className="hidden xl:inline">{typeLabel(segment.contentType)}</TypeTag>
@@ -300,8 +301,6 @@ export function LiveLessonDetail({
    * just did.
    */
   const sections = useSegmentReview(lesson.id, segments);
-  /* The rows below mark only what is STILL waiting, from the hook's own list. */
-  const waitingIds = new Set(sections.outstanding.map((s) => s.id));
   const say = useSystemMessages();
   /*
    * LR-05: "quiet state change plus the SCRUM-152 system message". The state
@@ -317,7 +316,35 @@ export function LiveLessonDetail({
   const review = useLessonReview(lesson.id, () =>
     say.show({ kind: "confirm", message: `${lesson.title} is ready to assign.` }),
   );
-  const outstandingSections = sections.remaining;
+  /*
+   * A LESSON THE SERVER HAS SIGNED OFF HAS NOTHING WAITING (Hub's live assign
+   * test, 9 Nov). Heat Transfer read "Needs review - a few sections need a
+   * quick check before you assign" over a review the server called complete:
+   * `reviewComplete`, `readyToAssign`, no `outstandingReviewSteps`.
+   *
+   * The count was the parser's per-segment flags (`needsReview` and not
+   * `approved`), and since 19 Oct nothing on this page approves a segment:
+   * the review happens once, in C07k, and signs off the whole lesson. So the
+   * flags never cleared, and the page contradicted the server.
+   *
+   * Once the server has answered that the lesson is signed off AND ready, no
+   * segment is counted or marked as waiting. When it could not be read, or on
+   * a deployment that does not say, the flags count as they always did.
+   *
+   * NOR WHILE THE ANSWER IS ON ITS WAY (Hub's demo dry run, 12 Nov). The
+   * review read starts only after the lesson read lands, so for its first five
+   * or six seconds this page counted the flags and said "Needs review - A few
+   * segments need a check before you assign." over Heat Transfer, which the
+   * server had signed off, and then dropped it without a word. An untrue
+   * state on screen is worse than a moment of saying nothing (Lydia, 4 Nov),
+   * so until the server answers, nothing is counted or marked either way.
+   */
+  const signedOffAndReady =
+    !review.loading && !review.failed && review.signedOff === true && review.ready;
+  const countFlags = !review.loading && !signedOffAndReady;
+  const outstandingSections = countFlags ? sections.remaining : 0;
+  /* The rows below mark only what is STILL waiting, from the hook's own list. */
+  const waitingIds = new Set(countFlags ? sections.outstanding.map((s) => s.id) : []);
   const outstandingPoints = review.outstanding;
   /** Anything at all still waiting, from either half. */
   const waiting = outstandingPoints + outstandingSections;
@@ -331,7 +358,7 @@ export function LiveLessonDetail({
    * nothing to route that lesson into.
    */
   const toReview = review.signedOff === false;
-  /** C06b's "Two things need a quick look": what the flow will stop on. */
+  /** C06b's "Two things need a quick look", said without "quick": what the flow will stop on. */
   const needLook = outstandingPoints + review.missingKeyPoints;
   /*
    * WHETHER THERE IS A LESSON HERE TO SEND AT ALL.
@@ -389,9 +416,9 @@ export function LiveLessonDetail({
    */
   const reviewLine =
     outstandingPoints > 0
-      ? "A few key points need a quick check before you assign."
+      ? "A few key points need a check before you assign."
       : outstandingSections > 0
-        ? "A few sections need a quick check before you assign."
+        ? "A few segments need a check before you assign."
         : "";
 
   // Group by module where the parser made any. A segment the modules do not
@@ -424,6 +451,8 @@ export function LiveLessonDetail({
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
       <div className="mx-auto max-w-[820px]">
+        {/* Ask Nevo names this lesson, from this page's own read (item 32). */}
+        <PublishAskNevoRecord kind="lesson" id={lesson.id} name={lesson.title} />
         <Link
           href="/teacher/lessons"
           className="inline-flex cursor-pointer items-center gap-[7px] text-sm text-nevo-near-black/60 transition-transform active:scale-[0.99]"
@@ -500,14 +529,15 @@ export function LiveLessonDetail({
               </p>
             )}
             <span className="mt-[5px] block text-[14px] text-nevo-near-black/60 xl:mt-1.5 xl:text-[14.5px]">
-              {/* C06b counts KEY POINTS while a review is open and sections
+              {/* C06b counts KEY POINTS while a review is open and segments
                   otherwise - the meta line describes the thing the screen is
-                  currently about. */}
+                  currently about. C06b draws "sections", but the number is
+                  `segmentCount` (Hub, 9 Nov: say segments). */}
               {/* C06b's header leads with the subject, as the card does. */}
               {lesson.subject && `${lesson.subject} · `}
               {waiting > 0 && review.keyPoints.length > 0
                 ? plural(review.keyPoints.length, "key point", "key points")
-                : plural(lesson.segmentCount, "section", "sections")}
+                : plural(lesson.segmentCount, "segment", "segments")}
               {students > 0 &&
                 ` · Assigned to ${students} ${students === 1 ? "student" : "students"}`}
               {nextDue &&
@@ -553,9 +583,32 @@ export function LiveLessonDetail({
             checking={!settled}
             outstandingKeyPoints={outstandingPoints}
             outstandingSections={outstandingSections}
+            outstandingSteps={review.outstandingSteps}
           />
           )}
         </div>
+
+        {/*
+          * C06b'S "ASSIGNED TO" CARD, ALONE (Lydia, 19 Nov, L18; backlog 14):
+          * "Two empty cards teach a teacher the product is broken." C06b draws
+          * three - Assigned to, Finished so far, Opened - and only the first
+          * has a source (`lesson.classes`). The other two wait for the
+          * server's fields. On C06b's own grid, so the card keeps the
+          * frame's size. No classes, no card: absence, not "nowhere".
+          */}
+        {classes.length > 0 ? (
+          <div className="mt-[18px] grid grid-cols-2 gap-2.5 xl:mt-6 xl:grid-cols-3 xl:gap-3.5">
+            <div
+              data-assigned-to
+              className="min-w-0 rounded-[12px] bg-nevo-cream-elevated px-4 py-3.5 shadow-elevation-1 xl:px-5 xl:py-[18px]"
+            >
+              <span className="text-[12px] text-nevo-near-black/55 xl:text-[13px]">Assigned to</span>
+              <div className="mt-1 text-[14.5px] font-semibold text-nevo-near-black xl:mt-[5px] xl:text-[16px]">
+                {classes.map((c) => c.name).join(" · ")}
+              </div>
+            </div>
+          </div>
+        ) : null}
 
         {/* BEFORE the review, because it changes what the review IS. A
             teacher checking key points drawn from their own pasted text is
@@ -574,7 +627,9 @@ export function LiveLessonDetail({
             <h3 className="text-[18px] font-semibold text-nevo-near-black">
               {needLook > 0 ? (
                 <>
-                  {`${needLook} ${needLook === 1 ? "thing needs" : "things need"} a quick look`}
+                  {/* No "quick" (Lydia, 9 Nov, item 15): it undercuts the
+                      rule that nothing reaches a class unreviewed. */}
+                  {`${needLook} ${needLook === 1 ? "thing needs" : "things need"} a look`}
                   <span className="hidden xl:inline"> before this is ready</span>
                 </>
               ) : (
@@ -634,7 +689,7 @@ export function LiveLessonDetail({
                   Ready when you are
                 </p>
                 <p className="mt-[5px] text-sm leading-[1.55] text-nevo-near-black/68 xl:mt-1.5 xl:text-[14.5px]">
-                  {`Nevo has prepared this lesson into ${plural(lesson.segmentCount, "section", "sections")}. Assign it to a class and it'll open for students at the time you choose.`}
+                  {`Nevo has prepared this lesson into ${plural(lesson.segmentCount, "segment", "segments")}. Assign it to a class and it'll open for students at the time you choose.`}
                 </p>
               </div>
             </div>
@@ -648,15 +703,19 @@ export function LiveLessonDetail({
           /* Without "Nothing is wrong with the lesson": the review is how we
              would know, and it is the read that failed. */
           <p className="mt-4 max-w-[660px] text-[14.5px] leading-[1.55] text-nevo-near-black/68">
-            We couldn&rsquo;t load the review just now. Try again in a moment.
+            We couldn&rsquo;t load the review just now. Try again in a moment.{" "}
+            {/* Backlog item 34, its other half: the line said to try again
+                and gave nothing to press. The same reload as the line about
+                who has the lesson. */}
+            <TryAgain />
           </p>
         )}
 
-        {lesson.confirmationSummary && (
-          <p className="mt-4 max-w-[68ch] text-[14.5px] leading-[1.6] text-nevo-near-black/72">
-            {lesson.confirmationSummary}
-          </p>
-        )}
+        {/* NO "Parsed {n} lesson segments for teacher review." (Lydia, 10 Nov:
+          "the parsed-segments line is dropped"). It was `confirmationSummary`, one
+          fixed server template printed as sent since 30 Aug, under our own count
+          line: the same number again, in the parser's words. The field stays on
+          the type, unread. */}
 
         {progress?.slowdownNote && (
           <p className="mt-5 max-w-[68ch] rounded-[12px] bg-nevo-violet/14 px-[18px] py-4 text-[14.5px] leading-[1.6] text-nevo-near-black/82 xl:leading-[1.55]">
@@ -682,50 +741,11 @@ export function LiveLessonDetail({
         )}
 
         {/*
-          WHERE THIS LESSON WENT - all of it, per design's ruling of 24 Sep.
-          A list rather than tabs: a teacher checking a mis-assignment is
-          looking for the class, and one tab at a time hides the answer behind
-          a click.
-
-          Absent is not empty. An older deployment sends no `classes` at all,
-          and drawing "not assigned to any class" over that would be inventing
-          the one fact this section exists to report.
+          "Where this lesson went" stood here: every class again, as a list,
+          straight after the "Assigned to" card above. Lydia, 25 Nov (L85):
+          "The same fact twice, back to back, is the thing to remove rather
+          than reconcile." Dropped; "Assigned to" stays.
         */}
-        {classes.length > 0 && (
-          <>
-            <h3 className={cn(SECTION_H, "mt-8")}>Where this lesson went</h3>
-            <ul className="mt-3 flex list-none flex-col gap-0 overflow-hidden rounded-[12px] bg-nevo-cream-elevated p-0 shadow-elevation-1">
-              {classes.map((c, i) => (
-                <li
-                  key={c.id}
-                  className={cn(
-                    "flex items-center gap-3 px-[18px] py-3",
-                    i < classes.length - 1 &&
-                      "border-b border-nevo-near-black/7",
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium text-nevo-near-black">
-                    {c.name}
-                    {c.yearGroup && (
-                      <span className="ml-2 font-normal text-nevo-near-black/50">
-                        {c.yearGroup}
-                      </span>
-                    )}
-                  </span>
-                  {/* Distinct children, per the contract - not assignment
-                      rows. Absent means we were not told, and 0 children is a
-                      class the lesson reached nobody in, so neither may be
-                      rendered as the other. */}
-                  {typeof c.studentCount === "number" && (
-                    <span className="shrink-0 text-[13px] whitespace-nowrap text-nevo-near-black/55">
-                      {`${c.studentCount} ${c.studentCount === 1 ? "student" : "students"}`}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
 
         <h3 className={cn(SECTION_H, "mt-8")}>
           {/* C06b's two headings: what is in the lesson before anyone has
@@ -797,8 +817,8 @@ export function LiveLessonDetail({
           <div className="mt-3.5 rounded-[12px] bg-nevo-cream-elevated px-[22px] py-6 shadow-elevation-1">
             <p className="text-[14.5px] leading-[1.55] text-nevo-near-black/68">
               {lesson.status === "failed"
-                ? "Nevo couldn’t read this file, so there are no sections to show."
-                : "Nevo is still reading this lesson. Sections will appear here once it’s done."}
+                ? "Nevo couldn’t read this file, so there are no segments to show."
+                : "Nevo is still reading this lesson. Segments will appear here once it’s done."}
             </p>
           </div>
         )}

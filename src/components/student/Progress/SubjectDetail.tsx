@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
@@ -14,14 +14,17 @@ import {
   useStudentProgress,
 } from "@/hooks/useStudentProgress";
 import { useSubjectProgress } from "@/hooks/useSubjectProgress";
-import { reviewSessionHref } from "@/lib/lessons/reviewHref";
-import { DUE_CHIP, DUE_CHIP_LINK } from "./dueChip";
+import { ReviewCard } from "@/components/student/Home/ReviewCard";
 import type {
   SessionRow,
   SubjectDetail as SubjectDetailData,
 } from "./progressData";
 import { SubjectTexture } from "./ProgressTab";
+import { EmptyArt } from "@/components/student/Shell/TabPage";
 import { SessionDetailSheet } from "./SessionDetailSheet";
+
+/** At most this many review cards at once (Lydia, 19 Nov, L11; 23b). */
+const REVIEW_CARDS_SHOWN = 3;
 
 /**
  * Subject Detail (screen 23) — a deeper, still-calm look at one subject, reached
@@ -174,8 +177,8 @@ export function SubjectDetail({
           </span>
         </div>
 
-        <div className="mx-auto w-full max-w-[680px] px-6 pb-8 sm:px-8">
-          <h1 className="text-[26px] font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[30px] lg:text-[32px]">
+        <div className="mx-auto w-full max-w-[680px] px-6 pb-8 sm:px-8 md:max-w-[908px] md:px-11 md:pb-11 xl:max-w-[924px] xl:px-[52px] xl:pb-[52px]">
+          <h1 className="text-[26px] font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[30px] xl:text-[32px]">
             {subject.name}
           </h1>
 
@@ -258,7 +261,9 @@ function DetailFrame({ children }: { children: React.ReactNode }) {
           Progress
         </span>
       </div>
-      <div className="mx-auto w-full max-w-[680px] px-6 pb-8 sm:px-8">
+      {/* A column that fills what is left, so an early subject's figure and
+          line can sit centred in it, as 29 draws them. */}
+      <div className="mx-auto flex w-full max-w-[680px] flex-1 flex-col px-6 pb-8 sm:px-8 md:max-w-[908px] md:px-11 md:pb-11 xl:max-w-[924px] xl:px-[52px] xl:pb-[52px]">
         {children}
       </div>
     </div>
@@ -305,12 +310,30 @@ function LiveSubjectDetail({
   // still-running read simply leaves every concept where it was: the grouping
   // is an addition to this screen, never a precondition for rendering it.
   const review = useDueReviews();
+  /*
+   * A CARD FOR EACH CONCEPT THAT CAN BE STARTED (Lydia, 19 Nov, L11, and
+   * 25 Nov, L61; frame 23b): Home's review card as it is, at most three, the
+   * rest behind "See the rest" - "so a child with eight due does not face a
+   * wall". No count anywhere: a number of what is waiting is a queue length,
+   * and reads as a debt (23b).
+   *
+   * `playable` is the hook's own answer to which due concepts can be opened.
+   * One whose schedule row carries no lesson is due but cannot be started, so
+   * it is not offered as a card with a button to nowhere: it stays in the
+   * list below, named, as it was.
+   */
   const ready = review.due.size
-    ? concepts.filter((c) => review.due.has(c.conceptId))
+    ? concepts.filter((c) => review.due.has(c.conceptId) && review.playable.has(c.conceptId))
     : [];
-  const rest = ready.length
-    ? concepts.filter((c) => !review.due.has(c.conceptId))
-    : concepts;
+  const readyIds = new Set(ready.map((c) => c.conceptId));
+  const rest = concepts.filter((c) => !readyIds.has(c.conceptId));
+  const [allShown, setAllShown] = useState(false);
+  const shown = allShown ? ready : ready.slice(0, REVIEW_CARDS_SHOWN);
+  /** The first card the control was hiding: focus goes there once pressed. */
+  const firstRevealed = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (allShown) firstRevealed.current?.focus();
+  }, [allShown]);
 
   if (failed) {
     return (
@@ -337,7 +360,7 @@ function LiveSubjectDetail({
 
   return (
     <DetailFrame>
-      <h1 className="text-[26px] font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[30px] lg:text-[32px]">
+      <h1 className="text-[26px] font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[30px] xl:text-[32px]">
         {name}
       </h1>
 
@@ -352,39 +375,44 @@ function LiveSubjectDetail({
           <h2 className="mt-7 text-base font-semibold text-nevo-near-black">
             Ready for another look
           </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {ready.map((c) => {
-              // THE ENTRANCE TO THE SPACED-RETRIEVAL LOOP. The route, the
-              // player variant and the schedule read all existed; nothing
-              // linked them, so a child was told a concept was ready for
-              // another look and given no way to take one.
-              //
-              // `playable` is the hook's own answer to "which of these can
-              // actually be opened" - a due concept whose schedule row carries
-              // no lesson is due but not openable, and stays a plain chip
-              // rather than becoming a link to nowhere.
-              const lessonId = review.playable.get(c.conceptId);
-              return lessonId ? (
-                <Link
-                  key={c.conceptId}
-                  // The concept travels with the link. Without it the review
-                  // session cannot tell the scheduler which concept it was for,
-                  // and the outcome of every review was being discarded. So
-                  // does this page, which is where the review ends (Olayinka,
-                  // 14 Oct: back returns to where you came from).
-                  href={reviewSessionHref(lessonId, c.conceptId, here)}
-                  aria-label={`Take another look at ${c.name}`}
-                  className={DUE_CHIP_LINK}
-                >
-                  {c.name}
-                </Link>
-              ) : (
-                <span key={c.conceptId} className={DUE_CHIP}>
-                  {c.name}
-                </span>
-              );
-            })}
+          <div className="mt-3 flex flex-col gap-3.5">
+            {shown.map((c, i) => (
+              // THE ENTRANCE TO THE SPACED-RETRIEVAL LOOP. The concept
+              // travels with the link, so the scheduler is told which concept
+              // the review was for; and back comes to this page, where it was
+              // opened (Olayinka, 14 Oct).
+              <div
+                key={c.conceptId}
+                ref={i === REVIEW_CARDS_SHOWN ? firstRevealed : undefined}
+                tabIndex={i === REVIEW_CARDS_SHOWN ? -1 : undefined}
+                className="outline-none"
+              >
+                <ReviewCard
+                  review={{
+                    conceptName: c.name,
+                    conceptId: c.conceptId,
+                    lessonId: review.playable.get(c.conceptId)!,
+                  }}
+                  back={here}
+                  headingId={`review-${c.conceptId}`}
+                  linkLabel={`Take another look at ${c.name}`}
+                  className=""
+                  // Equal items, no primary among them (Lydia, 28 Nov, L94).
+                  secondary
+                />
+              </div>
+            ))}
           </div>
+          {!allShown && ready.length > REVIEW_CARDS_SHOWN && (
+            // 23b's control, its words Lydia's (25 Nov, L61). No count.
+            <button
+              type="button"
+              onClick={() => setAllShown(true)}
+              className="mt-3.5 flex min-h-12 w-full cursor-pointer items-center justify-center rounded-[10px] border-[1.5px] border-nevo-navy/30 bg-transparent px-4 py-3 text-[15px] leading-[1.2] font-semibold text-nevo-navy transition-transform active:scale-[0.98]"
+            >
+              See the rest
+            </button>
+          )}
         </>
       )}
 
@@ -452,12 +480,33 @@ function LiveSubjectDetail({
       )}
 
       {concepts.length === 0 && lessons.length === 0 && !lessonsFailed && (
-        // 29 Empty States, "Subject Detail (Early)".
-        <p className="mt-6 text-[15px] leading-[1.55] text-nevo-near-black/60">
-          You&apos;re just getting started in {name}. Check back after a few
-          more lessons.
-        </p>
+        <SubjectEarly name={name} />
       )}
     </DetailFrame>
+  );
+}
+
+/**
+ * 29 EMPTY STATES, "SUBJECT DETAIL (EARLY)" (backlog 34): the board's own
+ * empty-progress figure - the Progress tab's - at 200 / 240 / 250 tall, and
+ * the line under it at 16 / 17 / 17, at most 280 / 360 / 400 wide, 28px
+ * under the figure on a phone and 32 from a tablet. Centred in what is left
+ * under the subject's name. It drew the line alone, with no figure.
+ */
+export function SubjectEarly({ name }: { name: string }) {
+  return (
+    <div
+      data-subject-early
+      className="flex flex-1 flex-col items-center justify-center pt-6 text-center"
+    >
+      <EmptyArt
+        src="/illustrations/empty-progress.png"
+        className="h-[200px] shrink-0 md:h-[240px] xl:h-[250px]"
+      />
+      <p className="mt-7 max-w-[280px] text-base leading-[1.55] text-nevo-near-black/70 md:mt-8 md:max-w-[360px] md:text-[17px] xl:max-w-[400px]">
+        You&apos;re just getting started in {name}. Check back after a few
+        more lessons.
+      </p>
+    </div>
   );
 }

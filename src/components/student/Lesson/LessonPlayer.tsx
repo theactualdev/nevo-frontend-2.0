@@ -101,6 +101,15 @@ import {
 } from "@/lib/lessons/segmentChoice";
 import { schedulerApi, type ReviewOutcome } from "@/lib/api/scheduler";
 import { answerFor, calculationAttemptFor } from "@/lib/lessons/attempts";
+import {
+  keyMark,
+  onVerdict,
+  verdictOf,
+  type PendingVerdict,
+  type Verdict,
+  type VerdictReply,
+} from "@/lib/lessons/verdict";
+import { asOfflineMarked } from "@/lib/lessons/offlineMark";
 import { holdAnswer, retryable } from "@/lib/lessons/pendingProgress";
 import {
   answersBefore,
@@ -124,8 +133,8 @@ import { openBusyWindow } from "@/lib/signals/busy";
 import { useAttentionReports } from "@/hooks/useAttentionReports";
 import { useLessonProgress } from "@/hooks/useLessonProgress";
 import { AudioSegment } from "./AudioSegment";
-import { BreakOfferPill } from "./BreakOfferPill";
-import { BreakScreen } from "./BreakScreen";
+import { BreakOfferCard } from "./BreakOfferCard";
+import { BreakScreen, InPlaceBreak, breakTakenInPlace } from "./BreakScreen";
 import {
   CalculationBreakCard,
   CalculationBreakPill,
@@ -152,7 +161,8 @@ import {
   saveReviewAnswers,
 } from "./reviewStore";
 import { TeacherNote } from "./TeacherNote";
-import { TextSegment, type OnChunkSeen } from "./TextSegment";
+import { TextSegment, readingShape, type OnChunkSeen } from "./TextSegment";
+import { ReadingPauseScreen } from "./ReadingPauseScreen";
 import { VisualSegment } from "./VisualSegment";
 import type { MediaFailReason } from "./useMediaSource";
 
@@ -236,6 +246,17 @@ const REROUTED = {
   title: "That version didn't work.",
   body: "Nevo is taking you through this lesson again, a simpler way.",
   action: "Let's try it another way",
+} as const;
+
+/**
+ * A SAVED LESSON WITHDRAWN FOR SAFETY WHILE OPEN (Lydia, 19 Nov, L14): the
+ * child finishes the part they are in, and the lesson closes after it - "not
+ * mid-segment, and not run to the end". Her words, settled. School-route
+ * copy: it names the teacher, so it does not travel to a route with none.
+ */
+const WITHDRAWN_ENDING = {
+  heading: "That's the end of this one for now.",
+  note: "Your teacher is having another look at it.",
 } as const;
 
 /** Design's ending for a partial offline copy (D142, 8 Oct), verbatim. */
@@ -382,6 +403,7 @@ export function LessonPlayer({
   live = false,
   finished: finishedOnOpen = false,
   partial = false,
+  withdrawn = false,
   assignmentId,
   startAt = 0,
   placeUnknown = false,
@@ -427,6 +449,12 @@ export function LessonPlayer({
    * `markComplete`. A package copy carrying all three is not partial.
    */
   partial?: boolean;
+  /**
+   * The saved copy this lesson is open from was withdrawn for safety since it
+   * opened (L14) - see `useWithdrawnForSafety`. The child finishes the part
+   * they are in; any move off it closes the lesson.
+   */
+  withdrawn?: boolean;
   /**
    * Segment to open on, from saved progress. Clamped by the caller; a review
    * session always opens at the top regardless.
@@ -843,17 +871,34 @@ export function LessonPlayer({
    * for each hand-off, so a second one arrives open as the first did.
    * `answeredRight` is read where the reply lands, which state is not: a
    * hand-off for an earlier miss arriving after a right answer is moot.
-   * `handedOff` is the checks the server moved the child past - every
-   * hand-off moves them past (B128) - never counted as passed.
+   *
+   * A HAND-OFF MOVES NO ONE PAST THE CHECK (Lydia's gate, 23 Oct: no advance
+   * on a wrong check, and the break is the only valve). It used to: taking
+   * it marked the check moved past, and the panel's Keep going - or Next
+   * under it - went on into the next part with the check still failed (the
+   * hub, 14 Nov, as Chidi on Osmosis). The panel now ends back at the check,
+   * asked afresh (`backToCheckAfterHandoff`).
    */
   const [handoff, setHandoff] = useState<{
     segmentId: string;
     run: number;
     prompts: PanelPrompt[];
   } | null>(null);
-  const [handedOff, setHandedOff] = useState<ReadonlySet<string>>(
-    () => new Set(),
-  );
+  /**
+   * Bumped to ask the check on screen afresh: its sheet remounts with nothing
+   * picked, as Next opens a check after a tap out.
+   */
+  const [askedAfresh, setAskedAfresh] = useState(0);
+  /**
+   * A HAND-OFF ON OFFER, NOT OPENED (Lydia, 7 Nov, her 12: "The box offers,
+   * the child takes it"). The server's hand-off at the third miss is kept
+   * here, and the check shows "Talk it through"; only the child's tap opens
+   * the panel (`takeHandoff`). A right answer since withdraws it.
+   */
+  const [offeredHandoff, setOfferedHandoff] = useState<{
+    segmentId: string;
+    prompts: PanelPrompt[];
+  } | null>(null);
   const answeredRight = useRef<Set<string>>(new Set());
   // Segments whose hand-off panel has been counted as applied (B74).
   const handoffsApplied = useRef<Set<string>>(new Set());
@@ -1158,7 +1203,44 @@ export function LessonPlayer({
   // Where the active break came from: "advance" resumes the interrupted move,
   // "offer" returns to the same segment. A module boundary offers none (D91).
   // Trigger travels into `break_start`.
-  const breakOrigin = useRef<"advance" | "offer" | "check">("advance");
+  const breakOrigin = useRef<
+    | "advance"
+    | "offer"
+    | "check"
+    | "assessment"
+    | "leave"
+    | "reading"
+    | "readingEnd"
+  >("advance");
+  /**
+   * 17e's pause, up as its own screen (`ReadingPauseScreen`): on the part it
+   * belongs to, the group to come back on, and whether it is the one after
+   * the reading's last group, on Next, or one between groups.
+   */
+  const [readingPause, setReadingPause] = useState<{
+    segmentId: string;
+    at: number;
+    end: boolean;
+  } | null>(null);
+  /** Parts whose end-of-reading pause has been answered, this sitting. */
+  const [endPausedOn, setEndPausedOn] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
+  /**
+   * Where a break taken from the reading's pause card (L7) comes back to: the
+   * group after the pause, on the part it was taken on. The break screen takes
+   * the lesson's place, so the reading would otherwise start again at its
+   * first group. Let go of with any move to another part.
+   */
+  const [readingResume, setReadingResume] = useState<{
+    segmentId: string;
+    at: number;
+  } | null>(null);
+  /**
+   * Where the child tapped out of the end-of-lesson check (Lydia, 16 Nov):
+   * the next question to ask, for when they move on into it again this visit.
+   */
+  const tappedOutOfCheckAt = useRef<number | null>(null);
   const breakTrigger = useRef<string>("adaptation_plan");
   /**
    * The child's own break on a calculation, taken in place (see
@@ -1756,8 +1838,12 @@ export function LessonPlayer({
    * sitting only: not a review, not a finished lesson looked at again, whose
    * sitting has ended. And only while a section is on screen: the
    * after-lesson questions name no section. See `useAttentionReports`.
+   *
+   * Where the player ends the sitting itself ("Leave for now"), it says so,
+   * and nothing more goes for it: the away as the lesson went drew a 404
+   * `active_session_not_found` on 9 Nov (Teslim: no event after the end).
    */
-  useAttentionReports({
+  const endFocusEvents = useAttentionReports({
     on: live && !review && !finished,
     sessionId: progress.sessionId,
     segmentId: phase === "segments" ? segment.id : null,
@@ -2116,12 +2202,34 @@ export function LessonPlayer({
     // The system-owned wait closes with it (SCRUM-94.9).
     trackBusy(BUSY_REASON.MODALITY_SWITCH, BUSY_PHASE.END);
   };
+  /*
+   * L14: THE LESSON CLOSES AFTER THE PART THE CHILD IS IN. Its copy was
+   * withdrawn for safety while it was open, so no move reads another part -
+   * forward, back, into the after-lesson check, or past a break. Written as
+   * leaving is, at the part they finished: nothing about it was completed.
+   */
+  const [closedForSafety, setClosedForSafety] = useState(false);
+  const closeForSafety = () => {
+    if (!review && !finished) {
+      endFocusEvents();
+      reportProgress(LESSON_STATUS.EXITED, { segment: index });
+    }
+    setEnding({ completionStatus: "exited", exitPosition: segment.id });
+    setClosedForSafety(true);
+  };
+
   const go = (next: number) => {
     if (next < 0 || next >= total) return;
+    if (withdrawn && next !== index) {
+      closeForSafety();
+      return;
+    }
     // A switch still on its way stays with the segment it was made on: the
     // write goes on, and what it lands as is kept for a return visit.
     if (pendingSwitch.current !== null) endSwitchWait();
     setObserved((o) => ({ ...o, replays: 0 }));
+    setReadingResume(null);
+    setReadingPause(null);
     const nextSegment = asEntered(lesson.segments[next]);
     const nextPlan = livePlanFor(nextSegment.id);
     setIndex(next);
@@ -2178,6 +2286,10 @@ export function LessonPlayer({
 
   /** The forward move itself — next segment, then assessment, then done. */
   const continueAdvance = () => {
+    if (withdrawn) {
+      closeForSafety();
+      return;
+    }
     if (index < total - 1) {
       // Crossing into a later module lands on the boundary screen first
       // (SCRUM-101). Backward moves never re-show it.
@@ -2208,6 +2320,11 @@ export function LessonPlayer({
       usedHints.current.add(hintKey);
       trackEvent(SIGNAL_EVENT_TYPES.HINT_USED, { segmentId: segment.id });
     }
+    // L14: closed now, not after a break between parts it no longer has.
+    if (withdrawn) {
+      closeForSafety();
+      return;
+    }
     const plannedBreak = livePlanFor(segment.id)?.breakAfter ?? null;
     if (plannedBreak && !breaksTaken.current.has(segment.id)) {
       breaksTaken.current.add(segment.id);
@@ -2219,10 +2336,45 @@ export function LessonPlayer({
     continueAdvance();
   };
 
+  /*
+   * STOPPING FOR TODAY (Lydia, 25 Nov, L60): the offer's third card, taken.
+   * Home, as leaving goes - "It takes the child to Home. The claim is the
+   * last saved point only, per D88." On the sitting where there is one, the
+   * server's own `stop_for_day`: it records the break itself, closes the
+   * sitting and writes the lesson `exited`, so this sends no break signal of
+   * its own. Our position write is the leave's, so the last saved point is the
+   * part the child stopped on.
+   */
+  const stopForToday = () => {
+    const sitting = progress.sessionId;
+    if (choicesHeld && sitting && getToken()) {
+      void lessonsApi.controlBreak(lesson.id, sitting, "stop_for_day").catch(() => {});
+    }
+    if (!review && !finished) {
+      endFocusEvents();
+      reportProgress(LESSON_STATUS.EXITED, { segment: index });
+    }
+    setEnding({ completionStatus: "exited", exitPosition: segment.id });
+    exitTo(HOME_HREF);
+  };
+
+  /*
+   * `stop_for_day` IS NOT IN THE SIGNAL CATALOGUE'S BREAK TYPES (live
+   * catalogue, 26 Nov: `breakType: micro|movement|consolidation|full` on
+   * every break event), though the engine offers it and the break endpoint
+   * records it. So the offer's own suggested, taken and declined events are
+   * not sent for it until the catalogue names it - raised, not guessed.
+   */
+  const offerCatalogued = breakOffered !== BREAK_TYPES.STOP_FOR_DAY;
+
   /** Accept/decline the offered break; either way the offer is spent. */
   const acceptBreakOffer = () => {
     if (!breakOffered) return;
     setSpentBreakOffers((prev) => new Set(prev).add(segment.id));
+    if (breakOffered === BREAK_TYPES.STOP_FOR_DAY) {
+      stopForToday();
+      return;
+    }
     trackEvent(SIGNAL_EVENT_TYPES.BREAK_TAKEN, {
       breakType: breakOffered,
       trigger: offerTrigger,
@@ -2242,6 +2394,7 @@ export function LessonPlayer({
   const dismissBreakOffer = () => {
     if (!breakOffered) return;
     setSpentBreakOffers((prev) => new Set(prev).add(segment.id));
+    if (!offerCatalogued) return;
     trackEvent(SIGNAL_EVENT_TYPES.BREAK_DECLINED, {
       breakType: breakOffered,
       trigger: offerTrigger,
@@ -2249,18 +2402,34 @@ export function LessonPlayer({
   };
 
   /** Next chevron — an unpassed Quick Check intercepts the advance. */
-  const handleNext = () => {
-    // Next past a hand-off is Keep going by another way: the panel goes
-    // with the segment, as it does there.
+  const handleNext = () => nextFrom(false);
+  /**
+   * Next, from the part or from the end-of-reading pause (`pastPause`), which
+   * goes on as Next would have.
+   */
+  const nextFrom = (pastPause: boolean) => {
+    // Next under a hand-off panel is its Keep going by another way: the
+    // panel goes, and the check is asked again - never on past it.
     if (handoffHere) {
-      keepGoingAfterHandoff();
+      backToCheckAfterHandoff();
       return;
     }
-    if (
-      segment.quickCheck &&
-      !passedChecks.has(segment.id) &&
-      !handedOff.has(segment.id)
-    ) {
+    /*
+     * 17E'S PAUSE AT THE END OF THE READING (Hub, 24 Nov, on 17e's kept
+     * Candidate B: "the one real pause sits at its end"): where the server
+     * marks the last group `pauseAfter`, Next brings the pause before the
+     * check or the next part - once a part, a sitting. The engine set it
+     * (rule 5). Not for a lesson closing for safety: that closes now.
+     */
+    if (!pastPause && !withdrawn) {
+      const shape = endPauseShape();
+      if (shape) {
+        setReadingResume({ segmentId: segment.id, at: shape.last });
+        setReadingPause({ segmentId: segment.id, at: shape.last, end: true });
+        return;
+      }
+    }
+    if (segment.quickCheck && !passedChecks.has(segment.id)) {
       /*
        * A CHECK THAT DOES NOT HOLD IS ASKED, AND THEN THE CHILD GOES ON
        * (`shownHolds`). Once the sheet has opened on it, whatever happened
@@ -2296,10 +2465,12 @@ export function LessonPlayer({
    * to accept or decline. Prompts with no id or no words are not drawn; a
    * hand-off with none left draws nothing (rule 5), and the check stays.
    *
-   * B128 (13 Oct): "advanceAfterHandoff is true whenever a Socratic handoff
-   * exists. False means there is no handoff." So a reply without it is no
-   * hand-off at all, whatever else it carries: no panel, and the check stays
-   * the way on. There is no panel that ends nowhere.
+   * `advanceAfterHandoff` IS NOT READ (T9, live since ~20 Nov; Lydia, 19 Nov,
+   * L13). B128 once said it was true whenever there was a hand-off, and this
+   * opened no panel without it. It is now "Always false. Panel completion
+   * never unlocks the section; retry the original check." - so the gate
+   * would have opened no hand-off at all. The hand-off is `handoffTo` with
+   * prompts, and the panel ends back at the check (`backToCheckAfterHandoff`).
    *
    * AND NONE ON A CALCULATION (Lydia, 26 Oct #1), whatever the server sends:
    * Teslim's 4c5706a stopped the three-miss hand-off there, and one still
@@ -2307,7 +2478,6 @@ export function LessonPlayer({
    */
   const openHandoff = (segmentId: string, stored: LessonQuestionAttempt) => {
     if (stored.handoffTo !== "socratic_panel") return;
-    if (stored.advanceAfterHandoff !== true) return;
     const on = lesson.segments.find((s) => s.id === segmentId);
     if (on && isCalculation(asEntered(on))) return;
     if (answeredRight.current.has(stored.questionId ?? segmentId)) return;
@@ -2315,18 +2485,28 @@ export function LessonPlayer({
       p?.id && p.prompt?.trim() ? [handoffPrompt(p)] : [],
     );
     if (prompts.length === 0) return;
+    // Offered, never opened for them (her 12): the check shows "Talk it
+    // through", and the child's tap opens it (`takeHandoff`).
+    setOfferedHandoff({ segmentId, prompts });
+  };
+
+  /*
+   * "TALK IT THROUGH", TAKEN: the panel opens with the server's prompts, and
+   * the sheet goes. Still not passed, and the misses still stand. 38a §2's
+   * "forward, never back to the question" no longer holds from here (Lydia's
+   * gate, 23 Oct): the panel ends back at the check, never past it - but
+   * asked afresh, never into its old wrong pick (`backToCheckAfterHandoff`).
+   */
+  const takeHandoff = (segmentId: string) => {
+    const offer =
+      offeredHandoff?.segmentId === segmentId ? offeredHandoff : null;
+    if (!offer) return;
+    setOfferedHandoff(null);
     setCheckOpen(false);
-    /*
-     * "FORWARD, NEVER BACK TO THE QUESTION" (38a §2) holds from the moment the
-     * hand-off arrives, not only once Keep going is pressed: a child who
-     * closes the panel and taps Next goes forward too, never into the check
-     * and its old wrong pick. Still not passed, and the misses still stand.
-     */
-    setHandedOff((prev) => new Set(prev).add(segmentId));
     setHandoff((prev) => ({
       segmentId,
       run: (prev?.run ?? 0) + 1,
-      prompts,
+      prompts: offer.prompts,
     }));
   };
 
@@ -2382,8 +2562,7 @@ export function LessonPlayer({
   const unresolvedCheck =
     phase === "segments" &&
     (checkOpen || gaveWayOn === segment.id) &&
-    !passedChecks.has(segment.id) &&
-    !handedOff.has(segment.id)
+    !passedChecks.has(segment.id)
       ? segment.id
       : null;
   const openCheck = useRef<string | null>(null);
@@ -2433,15 +2612,29 @@ export function LessonPlayer({
   };
 
   /*
-   * 38a's return: "forward, never back to the question". Moving on is not
-   * passing: the check is never marked passed, its misses stand for the
-   * review, and the panel on screen already made a right answer later
-   * `after_hint` - so nothing records this as known first time.
+   * THE HAND-OFF PANEL ENDS BACK AT THE CHECK (Lydia's gate, 23 Oct; the hub,
+   * 14 Nov). Its Keep going - and Next, or the panel closed and Next - closes
+   * it and asks the check again, as the panel the child opened themselves
+   * already did with its Try again. Asked afresh: the sheet remounts with
+   * nothing picked, so the old wrong pick and its box are not put back in
+   * front of the child. The way on is a right answer, as on every check; the
+   * way out is the break, or Exit lesson.
+   *
+   * This replaces 38a's "forward, never back to the question". Lydia, 19 Nov
+   * (L13; reconfirmed 28 Nov, L88, her 25 Nov "forward" withdrawn): "Back,
+   * not forward ... Sending them back lets the child demonstrate
+   * the step, which both confirms the hand-off worked and corrects the
+   * estimate." And the server agrees (T9): `advanceAfterHandoff` is always
+   * false - "retry the original check" - and with its comprehension gate off
+   * nothing on the server holds the child there, so this does. The misses
+   * still stand for the review, and the panel already made a right answer
+   * after it `after_hint` - nothing records it as known first time.
    */
-  const keepGoingAfterHandoff = () => {
-    setHandedOff((prev) => new Set(prev).add(segment.id));
+  const backToCheckAfterHandoff = () => {
     setHandoff(null);
-    advancePastSegment();
+    setGaveWayOn(null);
+    setAskedAfresh((n) => n + 1);
+    setCheckOpen(true);
   };
   // The hand-off on this segment, if one arrived for it.
   const handoffHere = handoff?.segmentId === segment.id ? handoff : null;
@@ -2521,6 +2714,104 @@ export function LessonPlayer({
     breakTrigger.current = "student_request";
     breakOnSitting.current = startSittingBreak();
     setBreakActive(BREAK_TYPES.MICRO);
+  };
+  /**
+   * "TAKE A BREAK" ON THE END-OF-LESSON CHECK (Lydia, 16 Nov), the same
+   * child's own break as the quick check's. The check stays mounted under it,
+   * unseen, so its question, its pick and a mark still on its way are all
+   * where the child left them.
+   */
+  /**
+   * "TAKE A BREAK" FROM THE LEAVE DIALOG (17d S7, the Lesson Check Frame's
+   * leave screen): the same child's own break, in place of leaving, and back
+   * to the part it was taken on.
+   */
+  const takeBreakFromLeave = () => {
+    setLeaveOpen(false);
+    breakOrigin.current = "leave";
+    breakTrigger.current = "student_request";
+    breakOnSitting.current = startSittingBreak();
+    setBreakActive(BREAK_TYPES.MICRO);
+  };
+  /**
+   * "TAKE A BREAK" ON THE READING'S PAUSE CARD (17e; Lydia, 19 Nov, L7): the
+   * same child's own break, and back to the part it was taken on, at the
+   * group after the pause.
+   */
+  const takeBreakFromReading = (at: number) => {
+    setReadingPause(null);
+    setReadingResume({ segmentId: segment.id, at });
+    breakOrigin.current = "reading";
+    breakTrigger.current = "student_request";
+    breakOnSitting.current = startSittingBreak();
+    setBreakActive(BREAK_TYPES.MICRO);
+  };
+  /**
+   * WHERE 17E'S PAUSE FALLS AT THE END OF THIS PART'S READING, or null: the
+   * part read by the server's groups (`readingShape` - under the attention
+   * accommodation, or wherever the engine asked for a pause), the last of
+   * them marked `pauseAfter`, and its pause not yet answered on this part.
+   * Read when Next is pressed, so it is never stale.
+   */
+  const endPauseShape = (): { last: number } | null => {
+    if (modality !== MODALITY.TEXT || !segment.text) return null;
+    if (endPausedOn.has(segment.id)) return null;
+    const { groups } = readingShape(segment.text, effectiveDensity, attentionOn);
+    const lastGroup = groups?.at(-1);
+    return groups && lastGroup?.pauseAfter ? { last: groups.length - 1 } : null;
+  };
+  /** A group between was read: the pause, back on the next group after it. */
+  const pauseReading = (at: number) =>
+    setReadingPause({ segmentId: segment.id, at, end: false });
+  /** Keep going: back to the reading, or on as Next would have, at the end. */
+  const keepGoingFromPause = () => {
+    const pause = readingPause;
+    if (!pause) return;
+    setReadingPause(null);
+    if (!pause.end) {
+      setReadingResume({ segmentId: pause.segmentId, at: pause.at });
+      return;
+    }
+    setEndPausedOn((prev) => new Set(prev).add(pause.segmentId));
+    nextFrom(true);
+  };
+  /**
+   * Take a break: the child's own, as the check's. From between groups, back
+   * on the next group (`takeBreakFromReading`); from the end, on to the
+   * questions or the next part afterwards - "Ready for the questions, or
+   * take a break first?"
+   */
+  const breakFromPause = () => {
+    const pause = readingPause;
+    if (!pause) return;
+    if (!pause.end) {
+      takeBreakFromReading(pause.at);
+      return;
+    }
+    setReadingPause(null);
+    setEndPausedOn((prev) => new Set(prev).add(pause.segmentId));
+    breakOrigin.current = "readingEnd";
+    breakTrigger.current = "student_request";
+    breakOnSitting.current = startSittingBreak();
+    setBreakActive(BREAK_TYPES.MICRO);
+  };
+  const takeBreakFromAssessment = () => {
+    breakOrigin.current = "assessment";
+    breakTrigger.current = "student_request";
+    breakOnSitting.current = startSittingBreak();
+    setBreakActive(BREAK_TYPES.MICRO);
+  };
+  /**
+   * THE TAP OUT FROM THE END-OF-LESSON CHECK (Lydia, 16 Nov): back to the
+   * lesson's last part, a non-linear move like Back (one
+   * `navigation_fragmentation`), and the check asked again from `at` when
+   * the child moves on into it - see `beginCheck`. Nothing is passed by it.
+   */
+  const tapOutOfAssessment = (at: number) => {
+    tappedOutOfCheckAt.current = at;
+    fragmented();
+    if (index !== total - 1) go(total - 1);
+    setPhase("segments");
   };
   /**
    * Back from it: the return goes once the start has landed, never before
@@ -3035,36 +3326,155 @@ export function LessonPlayer({
    * `onStored` hears the server's answer to it - the stored row, marked -
    * which is where a hand-off arrives (B94). An answer held for later has no
    * answer yet, and none is waited for.
+   *
+   * GIVES BACK the reply on its way - the stored row, or null for one held or
+   * refused - or null at once when nothing was sent (see `markAttempt`).
    */
   const saveAttempt = (
     answer: Omit<LessonQuestionAttemptWrite, "sessionId"> | null,
     onStored?: (stored: LessonQuestionAttempt) => void,
-  ) => {
-    if (!live || !answer) return;
-    const body = { ...answer, clientAttemptId: randomId() };
+    {
+      clientAttemptId = randomId(),
+      markedHere = false,
+      onFailed,
+    }: {
+      /** The answer's own id, kept by a retry so the server stores it once. */
+      clientAttemptId?: string;
+      /**
+       * The screen moves on this answer's mark (`markAttempt`): held, the
+       * package's key is what marked it, and it goes up saying so (9b).
+       */
+      markedHere?: boolean;
+      /**
+       * Hears the send REALLY FAILING - a failure worth sending again
+       * (`retryable`), not a refusal - before its null reply lands.
+       */
+      onFailed?: () => void;
+    } = {},
+  ): Promise<LessonQuestionAttempt | null> | null => {
+    if (!live || !answer) return null;
+    const body = { ...answer, clientAttemptId };
+    /** What is held when it cannot go: flagged, where the device marked it. */
+    const held = markedHere
+      ? asOfflineMarked(body, lesson.markingKeyVersions)
+      : body;
     const id = progress.sessionId;
     // Taken now: a 401 clears the session before its failure arrives.
     const owner = getSession()?.userId ?? null;
     if (!id) {
       holdAnswer(
         lesson.id,
-        { sessionId: null, localId: progress.localId, body },
+        { sessionId: null, localId: progress.localId, body: held },
         owner,
       );
-      return;
+      return null;
     }
-    attemptWrites.current.push(
-      lessonsApi.saveAttempt(lesson.id, { sessionId: id, ...body }).then(
-        // Beside the failure, not before it: what the answer leads to is no
-        // reason to hold the answer again.
-        (stored) => onStored?.(stored),
-        (cause: unknown) => {
-          if (retryable(cause)) {
-            holdAnswer(lesson.id, { sessionId: id, body }, owner);
-          }
-        },
-      ),
+    const write = lessonsApi.saveAttempt(lesson.id, { sessionId: id, ...body }).then(
+      // Beside the failure, not before it: what the answer leads to is no
+      // reason to hold the answer again.
+      (stored) => {
+        onStored?.(stored);
+        return stored;
+      },
+      (cause: unknown) => {
+        if (retryable(cause)) {
+          holdAnswer(lesson.id, { sessionId: id, body: held }, owner);
+          onFailed?.();
+        }
+        return null;
+      },
     );
+    attemptWrites.current.push(write);
+    return write;
+  };
+
+  /*
+   * TEST 9: THE SERVER MARKS, ONLINE (Lydia, 5 Nov; the hub, 6 Nov). An
+   * answer is sent and the screen moves on the MARK ITS REPLY CARRIES -
+   * `correct` on the stored row - never the device's. Until it lands the
+   * child's pick is held, quietly (see `Verdict`).
+   *
+   * OFFLINE THE PACKAGE STILL MARKS (`packageMark`), for now: an answer that
+   * cannot go - no sitting yet, no connection, a mock lesson - or one the
+   * server refused has no reply to wait for, so the lesson's own key decides,
+   * as before, until Teslim's offline-marked flag and re-verify on sync.
+   */
+  const markAttempt = (
+    answer: Omit<LessonQuestionAttemptWrite, "sessionId"> | null,
+    packageMark: () => Verdict,
+    onStored?: (stored: LessonQuestionAttempt) => void,
+  ): VerdictReply => {
+    /*
+     * ONE ANSWER, HOWEVER OFTEN IT IS SENT. "Send again" (SCRUM-315) sends it
+     * again under the same attempt id, so the server stores it once; the mark
+     * is whichever reply lands first, and what the reply leads to (a hand-off,
+     * re-teaching, the gate) happens once.
+     */
+    const clientAttemptId = randomId();
+    let heard = false;
+    const once = (stored: LessonQuestionAttempt) => {
+      if (heard) return;
+      heard = true;
+      onStored?.(stored);
+    };
+    let resolveMark: (mark: Verdict) => void = () => {};
+    const reply: PendingVerdict = new Promise<Verdict>((resolve) => {
+      resolveMark = resolve;
+    });
+    let settled = false;
+    const settle = (mark: Verdict) => {
+      settled = true;
+      resolveMark(mark);
+    };
+    /*
+     * A REAL FAILURE WITH NOTHING TO MARK IT BY (Lydia, 9 Nov, restated 10
+     * Nov: the retry "appears only on a real failure rather than on a
+     * timer"). A send that fails - no connection, the server erring or not
+     * answering in time - is held on the device, as before. Where the package
+     * carries a key, that key marks it, as offline (5 Nov). Where it carries
+     * none - online, where the server holds the keys - nothing can, so the
+     * reply stays unsettled and says so to whoever listens: "Send again". A
+     * refusal is not a failure: sending it again would be refused again, so it
+     * settles as before.
+     */
+    const listeners = new Set<() => void>();
+    let failing = false;
+    const send = () => {
+      let failed = false;
+      const write = saveAttempt(answer, once, {
+        clientAttemptId,
+        markedHere: true,
+        onFailed: () => {
+          failed = true;
+        },
+      });
+      if (write) {
+        void write.then((stored) => {
+          if (settled) return;
+          const mark = verdictOf(stored, packageMark);
+          if (stored === null && failed && mark === null) {
+            failing = true;
+            for (const hear of [...listeners]) hear();
+            return;
+          }
+          settle(mark);
+        });
+      }
+      return write;
+    };
+    if (!send()) return packageMark();
+    reply.retry = () => {
+      failing = false;
+      if (!send()) settle(packageMark());
+    };
+    reply.onFailure = (listener) => {
+      listeners.add(listener);
+      if (failing && !settled) listener();
+      return () => {
+        listeners.delete(listener);
+      };
+    };
+    return reply;
   };
 
   /*
@@ -3107,9 +3517,21 @@ export function LessonPlayer({
    * child who is already answering.
    */
   const beginCheck = () => {
+    const questions = lesson.assessment?.questions ?? [];
+    /*
+     * BACK FROM A TAP OUT (Lydia, 16 Nov): the same run of the check, on the
+     * question the child left - this visit's own place, ahead of any read.
+     * The answers already given are this visit's, so nothing is read back.
+     */
+    const tapped = tappedOutOfCheckAt.current;
+    if (tapped !== null) {
+      tappedOutOfCheckAt.current = null;
+      setCheckResume({ at: tapped });
+      if (tapped >= questions.length) finishCheck();
+      return;
+    }
     // A new run of the check; the last run's outcome is not this one's.
     saveCheckOutcome(lesson.id, null);
-    const questions = lesson.assessment?.questions ?? [];
     const at = live
       ? checkResumeAt(progress.saved ?? progress.opened, questions.length)
       : null;
@@ -3245,8 +3667,20 @@ export function LessonPlayer({
    * its own. The child's own Slower chunks too, and keeps its chevrons: that
    * pace is theirs to leave.
    */
+  /*
+   * AND WHEREVER THE PART READS BY THE SERVER'S GROUPS because the engine
+   * asked for a pause (Hub, 24 Nov): "Tap to continue" is the way on there
+   * too, or Next would skip the groups left unread. Slower's own chunks are
+   * not groups, and keep their chevrons.
+   */
+  const groupedHere = segment.text
+    ? readingShape(segment.text, effectiveDensity, attentionOn).groups !==
+      undefined
+    : false;
   const partsLeft =
-    attentionOn && modality === MODALITY.TEXT && partsLeftOn === segment.id;
+    (attentionOn || groupedHere) &&
+    modality === MODALITY.TEXT &&
+    partsLeftOn === segment.id;
 
   /*
    * A COMPLETED LESSON WHOSE SITTING CANNOT BE FOUND (409
@@ -3257,6 +3691,19 @@ export function LessonPlayer({
    */
   if (progress.unavailable) {
     return <LessonNotOpened onBack={() => exitTo(LESSONS_HREF)} />;
+  }
+
+  // L14: the part is finished and the lesson closes - see `closeForSafety`.
+  if (closedForSafety) {
+    return (
+      <LessonComplete
+        onDone={() => exitTo(LESSONS_HREF)}
+        heading={WITHDRAWN_ENDING.heading}
+        note={WITHDRAWN_ENDING.note}
+        // No Ask Nevo over a lesson withdrawn for safety - see `LessonComplete`.
+        askNevo={false}
+      />
+    );
   }
 
   /*
@@ -3305,128 +3752,227 @@ export function LessonPlayer({
     );
   }
 
+  // Break module (frame 18) — a calm full screen over the lesson. Ending it
+  // resumes the advance the break interrupted (which may itself land on a
+  // module boundary next).
+  // A break the child took from a check, started on the sitting: the server
+  // writes its start and end (see `takeBreakFromCheck`).
+  const serverRecordsBreak = () =>
+    (breakOrigin.current === "check" ||
+      breakOrigin.current === "assessment" ||
+      breakOrigin.current === "leave" ||
+      breakOrigin.current === "reading" ||
+      breakOrigin.current === "readingEnd") &&
+    breakOnSitting.current !== null;
+  /*
+   * 18b: THE MICRO AND CONSOLIDATION BREAKS ARE TAKEN IN PLACE among the
+   * segments - a card under the segment, the lesson still on screen (Lydia,
+   * 25 Nov, L12). The end-of-lesson check's break keeps the takeover: the
+   * check stays mounted, unseen, under it, and 18b draws the segment.
+   */
+  const breakInPlace = phase === "segments" && breakTakenInPlace(breakActive);
+  const BreakView = breakInPlace ? InPlaceBreak : BreakScreen;
+  const breakScreen = breakActive ? (
+    <BreakView
+      type={breakActive}
+      // The catalogue's keys and no others: the break's type (B89, 8 Oct),
+      // `trigger`, and how long it lasted. The segment is not among them.
+      onStart={() => {
+        if (serverRecordsBreak()) return;
+        trackEvent(SIGNAL_EVENT_TYPES.BREAK_START, {
+          breakType: breakActive,
+          trigger: breakTrigger.current,
+        });
+      }}
+      onEnd={(durationMs) => {
+        if (serverRecordsBreak()) return;
+        trackEvent(SIGNAL_EVENT_TYPES.BREAK_END, {
+          breakType: breakActive,
+          trigger: breakTrigger.current,
+          durationMs,
+        });
+      }}
+      onFeelings={(feelings) =>
+        // `response` is the catalogue's key for what the child picked.
+        trackEvent(SIGNAL_EVENT_TYPES.FEELING_CHECKIN, { response: feelings })
+      }
+      onDone={() => {
+        setBreakActive(null);
+        setObserved((o) => ({ ...o, breaksTaken: o.breaksTaken + 1 }));
+        // An offered break returns to the segment it interrupted; a
+        // plan-delivered one resumes the advance it intercepted; the
+        // child's own, from the check, returns to the check - and from the
+        // end-of-lesson check, to the question it was taken on.
+        if (breakOrigin.current === "advance") continueAdvance();
+        if (breakOrigin.current === "check") {
+          returnFromBreak();
+          setCheckOpen(true);
+        }
+        if (breakOrigin.current === "assessment") returnFromBreak();
+        // From the leave dialog: back to the part it was taken on. From the
+        // reading's pause card: the same, at the group after the pause.
+        if (
+          breakOrigin.current === "leave" ||
+          breakOrigin.current === "reading"
+        )
+          returnFromBreak();
+        // From the end-of-reading pause: on, as its Keep going would have.
+        if (breakOrigin.current === "readingEnd") {
+          returnFromBreak();
+          nextFrom(true);
+        }
+      }}
+    />
+  ) : null;
+
   if (phase === "assessment") {
+    // The child's own break, over the check, which stays mounted under it.
+    // The only break the check phase can hold: the others start, and end,
+    // among the segments.
+    const onBreak = breakScreen !== null;
     return (
-      <AfterLessonAssessment
-        assessment={lesson.assessment!}
-        reading={readingOn}
-        onAudioBusy={(phase) => trackBusy(BUSY_REASON.MEDIA_PLAYING, phase)}
-        resumeAt={checkResume?.at}
-        result={live ? resultStateFrom(progress.saved) : undefined}
-        resultPending={verdictPending}
-        resultUnread={resultUnread}
-        onReread={() => {
-          setRereadAsked(true);
-          progress.resend();
-        }}
-        onBackToLessons={() => {
-          // The check is finished either way: the completion is held and
-          // goes when it can (`useLessonProgress`).
-          setEnding(finishedAs);
-          exitTo(LESSONS_HREF);
-        }}
-        outcome={live ? checkOutcomeFrom(progress.saved) : null}
-        onComplete={finishCheck}
-        onLeave={(checkPosition) => {
-          /*
-           * D36: LEAVING THE CHECK IS NOT FINISHING IT, AND NOT FAILING IT.
-           *
-           * `exited` at the last segment, the same record the leave dialog
-           * makes - so the lesson stays unfinished and comes back on Home to
-           * pick up. No `resultState`, on this write or any: it is the
-           * server's to derive from its own marks since B98, and the write's
-           * field is deprecated. The answers already given were stored one by
-           * one as they were confirmed.
-           *
-           * B49: and WHERE in the check, so it reopens there the same day.
-           * None from the intro - a check not begun has no place to keep.
-           *
-           * NOTHING FOR A FINISHED LESSON REOPENED (D22), as the leave dialog
-           * writes nothing for one: `exited` here demoted a lesson the child
-           * had completed back to unfinished work on Home.
-           */
-          const last = total - 1;
-          const pos = modulePositionFor(lesson, last);
-          if (!review && !finished) {
-            reportProgress(LESSON_STATUS.EXITED, {
-              segment: last,
-              ...(pos ? { module: pos.moduleIndex } : {}),
-              ...(checkPosition !== undefined ? { check: checkPosition } : {}),
-            });
-          }
-          setEnding({
-            completionStatus: "exited",
-            exitPosition: lesson.segments[last].id,
-          });
-          exitTo(HOME_HREF);
-        }}
-        onAnswer={({ questionIndex, selectedId, correct, responseTimeMs }) => {
-          // The pick goes up on the attempt, where the server marks it - with
-          // the time it took, as the check measured it (Lydia, 17 Oct). No
-          // hint is ever shown on the after-lesson check, so none is sent.
-          const checkpointId = lesson.assessment?.questions[questionIndex]?.id;
-          saveAttempt(
-            answerFor({
-              questionId: checkpointId,
-              source: "assessment",
-              choice: lesson.assessment?.questions[questionIndex]?.options.find(
-                (o) => o.id === selectedId,
-              ),
-              responseTimeMs,
-            }),
-          );
-          /*
-           * THE CATALOGUE'S KEYS, `segmentId` and `questionId`, and nothing it
-           * does not declare: correctness is decided on the server against the
-           * stored answer, so `correct` - and the pick and its timing beside it
-           * - are not sent here; the pick and its timing ride the attempt
-           * above. NO `segmentId`: an after-lesson question
-           * belongs to the lesson, not to any one segment, and naming the last
-           * one would put the answer on a segment it was never about - and
-           * the catalogue makes it optional for exactly this (9 Oct).
-           * `source` says it is the after-lesson check's (B90/B92, 8 Oct).
-           */
-          trackEvent(SIGNAL_EVENT_TYPES.COMPREHENSION_RESPONSE, {
-            ...(checkpointId ? { questionId: checkpointId } : {}),
-            source: "assessment",
-          });
-          // The first answer to each question, for the scheduler. `Map.set` is
-          // guarded so a re-answer cannot overwrite what they knew first time.
-          /*
-           * NO SCAFFOLD ATTEMPT RIDES BESIDE IT ANY MORE. `POST
-           * /api/intelligence/scaffolds/attempt` refuses every student write
-           * without persisted server evidence (422
-           * `server_marked_attempt_required`), and the answer above already
-           * moves support: "Review/scaffold compatibility writes require
-           * persisted server evidence; normal lesson completion/answers
-           * already update these mechanisms" (Teslim's 19 Oct contract,
-           * d461b60). It also sent a device verdict the server no longer
-           * takes from a student.
-           */
-          if (!firstAnswers.current.has(questionIndex)) {
-            firstAnswers.current.set(questionIndex, correct);
-          }
-          // Record the pick (first per question) for the Review Answers screen.
-          reviewAnswers.current = [
-            ...reviewAnswers.current.filter(
-              (a) => a.questionIndex !== questionIndex,
-            ),
-            { questionIndex, selectedId },
-          ];
-          saveReviewAnswers(lesson.id, reviewAnswers.current);
-        }}
-        onFinish={() => {
-          setPhase("complete");
-          setEnding(finishedAs);
-        }}
-        onReviewAnswers={() => {
-          // The lesson IS finished at this point - reviewing is a way of
-          // leaving it, not of abandoning it.
-          markComplete();
-          setEnding(finishedAs);
-          exitTo(`${LESSONS_HREF}/${lesson.id}/review`);
-        }}
-      />
+      <>
+        <div hidden={onBreak || undefined}>
+          <AfterLessonAssessment
+            onTakeBreak={takeBreakFromAssessment}
+            onTapOut={tapOutOfAssessment}
+            assessment={lesson.assessment!}
+            reading={readingOn}
+            onAudioBusy={(phase) => trackBusy(BUSY_REASON.MEDIA_PLAYING, phase)}
+            resumeAt={checkResume?.at}
+            result={live ? resultStateFrom(progress.saved) : undefined}
+            resultPending={verdictPending}
+            resultUnread={resultUnread}
+            onReread={() => {
+              setRereadAsked(true);
+              progress.resend();
+            }}
+            onBackToLessons={() => {
+              // The check is finished either way: the completion is held and
+              // goes when it can (`useLessonProgress`).
+              setEnding(finishedAs);
+              exitTo(LESSONS_HREF);
+            }}
+            outcome={live ? checkOutcomeFrom(progress.saved) : null}
+            onComplete={finishCheck}
+            onLeave={(checkPosition) => {
+              /*
+               * D36: LEAVING THE CHECK IS NOT FINISHING IT, AND NOT FAILING IT.
+               *
+               * `exited` at the last segment, the same record the leave dialog
+               * makes - so the lesson stays unfinished and comes back on Home to
+               * pick up. No `resultState`, on this write or any: it is the
+               * server's to derive from its own marks since B98, and the write's
+               * field is deprecated. The answers already given were stored one by
+               * one as they were confirmed.
+               *
+               * B49: and WHERE in the check, so it reopens there the same day.
+               * None from the intro - a check not begun has no place to keep.
+               *
+               * NOTHING FOR A FINISHED LESSON REOPENED (D22), as the leave dialog
+               * writes nothing for one: `exited` here demoted a lesson the child
+               * had completed back to unfinished work on Home.
+               */
+              const last = total - 1;
+              const pos = modulePositionFor(lesson, last);
+              if (!review && !finished) {
+                reportProgress(LESSON_STATUS.EXITED, {
+                  segment: last,
+                  ...(pos ? { module: pos.moduleIndex } : {}),
+                  ...(checkPosition !== undefined ? { check: checkPosition } : {}),
+                });
+              }
+              setEnding({
+                completionStatus: "exited",
+                exitPosition: lesson.segments[last].id,
+              });
+              exitTo(HOME_HREF);
+            }}
+            onAnswer={({ questionIndex, selectedId, responseTimeMs }) => {
+              // The pick goes up on the attempt, where the server marks it - with
+              // the time it took, as the check measured it (Lydia, 17 Oct). No
+              // hint is ever shown on the after-lesson check, so none is sent.
+              // The question moves on that mark (test 9).
+              const question = lesson.assessment?.questions[questionIndex];
+              const checkpointId = question?.id;
+              const reply = markAttempt(
+                answerFor({
+                  questionId: checkpointId,
+                  source: "assessment",
+                  choice: question?.options.find((o) => o.id === selectedId),
+                  responseTimeMs,
+                }),
+                // Offline only: the package's key - none online, where the
+                // server holds it (41c2f83), so no mark rather than a wrong one.
+                () => keyMark(selectedId, question?.correctId),
+              );
+              /*
+               * THE CATALOGUE'S KEYS, `segmentId` and `questionId`, and nothing it
+               * does not declare: correctness is decided on the server against the
+               * stored answer, so `correct` - and the pick and its timing beside it
+               * - are not sent here; the pick and its timing ride the attempt
+               * above. NO `segmentId`: an after-lesson question
+               * belongs to the lesson, not to any one segment, and naming the last
+               * one would put the answer on a segment it was never about - and
+               * the catalogue makes it optional for exactly this (9 Oct).
+               * `source` says it is the after-lesson check's (B90/B92, 8 Oct).
+               */
+              trackEvent(SIGNAL_EVENT_TYPES.COMPREHENSION_RESPONSE, {
+                ...(checkpointId ? { questionId: checkpointId } : {}),
+                source: "assessment",
+              });
+              // The first answer to each question, for the scheduler. `Map.set` is
+              // guarded so a re-answer cannot overwrite what they knew first time.
+              /*
+               * NO SCAFFOLD ATTEMPT RIDES BESIDE IT ANY MORE. `POST
+               * /api/intelligence/scaffolds/attempt` refuses every student write
+               * without persisted server evidence (422
+               * `server_marked_attempt_required`), and the answer above already
+               * moves support: "Review/scaffold compatibility writes require
+               * persisted server evidence; normal lesson completion/answers
+               * already update these mechanisms" (Teslim's 19 Oct contract,
+               * d461b60). It also sent a device verdict the server no longer
+               * takes from a student.
+               */
+              // Record the pick (first per question) for the Review Answers screen.
+              reviewAnswers.current = [
+                ...reviewAnswers.current.filter(
+                  (a) => a.questionIndex !== questionIndex,
+                ),
+                { questionIndex, selectedId },
+              ];
+              saveReviewAnswers(lesson.id, reviewAnswers.current);
+              // Its mark, once it lands: the scheduler's first answer (#11), and
+              // the right or wrong Review Answers draws (#5). One the server
+              // could not mark is evidence of nothing.
+              onVerdict(reply, (mark) => {
+                if (mark !== null && !firstAnswers.current.has(questionIndex)) {
+                  firstAnswers.current.set(questionIndex, mark);
+                }
+                reviewAnswers.current = reviewAnswers.current.map((a) =>
+                  a.questionIndex === questionIndex && a.selectedId === selectedId
+                    ? { ...a, correct: mark }
+                    : a,
+                );
+                saveReviewAnswers(lesson.id, reviewAnswers.current);
+              });
+              return reply;
+            }}
+            onFinish={() => {
+              setPhase("complete");
+              setEnding(finishedAs);
+            }}
+            onReviewAnswers={() => {
+              // The lesson IS finished at this point - reviewing is a way of
+              // leaving it, not of abandoning it.
+              markComplete();
+              setEnding(finishedAs);
+              exitTo(`${LESSONS_HREF}/${lesson.id}/review`);
+            }}
+          />
+        </div>
+        {onBreak && breakScreen}
+      </>
     );
   }
 
@@ -3484,6 +4030,12 @@ export function LessonPlayer({
       <LessonComplete
         onDone={() => exitTo(LESSONS_HREF)}
         note={savedNote}
+        // Her end-of-lesson wait while the completion write is on its way. A
+        // partial copy writes no completion and a review closes on its own
+        // words, so neither says it.
+        saving={
+          live && !progress.completionSaved && !progress.completionFailed
+        }
         onSeeSummary={
           lesson.summary
             ? () => exitTo(`${LESSONS_HREF}/${lesson.id}/summary`)
@@ -3493,50 +4045,20 @@ export function LessonPlayer({
     );
   }
 
-  // Break module (frame 18) — a calm full screen over the lesson. Ending it
-  // resumes the advance the break interrupted (which may itself land on a
-  // module boundary next).
-  if (breakActive) {
-    // A break the child took from the check, started on the sitting: the
-    // server writes its start and end (see `takeBreakFromCheck`).
-    const serverRecords = () =>
-      breakOrigin.current === "check" && breakOnSitting.current !== null;
+  if (breakScreen && !breakInPlace) return breakScreen;
+
+  // 17e's pause, as its own screen - see `ReadingPauseScreen`.
+  if (readingPause?.segmentId === segment.id) {
+    const questionsNext =
+      readingPause.end &&
+      ((Boolean(segment.quickCheck) && !passedChecks.has(segment.id)) ||
+        (index === total - 1 && hasAssessment && !review));
     return (
-      <BreakScreen
-        type={breakActive}
-        // The catalogue's keys and no others: the break's type (B89, 8 Oct),
-        // `trigger`, and how long it lasted. The segment is not among them.
-        onStart={() => {
-          if (serverRecords()) return;
-          trackEvent(SIGNAL_EVENT_TYPES.BREAK_START, {
-            breakType: breakActive,
-            trigger: breakTrigger.current,
-          });
-        }}
-        onEnd={(durationMs) => {
-          if (serverRecords()) return;
-          trackEvent(SIGNAL_EVENT_TYPES.BREAK_END, {
-            breakType: breakActive,
-            trigger: breakTrigger.current,
-            durationMs,
-          });
-        }}
-        onFeelings={(feelings) =>
-          // `response` is the catalogue's key for what the child picked.
-          trackEvent(SIGNAL_EVENT_TYPES.FEELING_CHECKIN, { response: feelings })
-        }
-        onDone={() => {
-          setBreakActive(null);
-          setObserved((o) => ({ ...o, breaksTaken: o.breaksTaken + 1 }));
-          // An offered break returns to the segment it interrupted; a
-          // plan-delivered one resumes the advance it intercepted; the
-          // child's own, from the check, returns to the check.
-          if (breakOrigin.current === "advance") continueAdvance();
-          if (breakOrigin.current === "check") {
-            returnFromBreak();
-            setCheckOpen(true);
-          }
-        }}
+      <ReadingPauseScreen
+        end={readingPause.end}
+        questionsNext={questionsNext}
+        onKeepGoing={keepGoingFromPause}
+        onTakeBreak={breakFromPause}
       />
     );
   }
@@ -3603,7 +4125,9 @@ export function LessonPlayer({
      * the fold on the first segment. Divided by the text-size zoom, which
      * scales `dvh` too - see globals.css.
      */
-    <div className="flex h-[calc(100dvh/var(--nevo-text-zoom,1))] flex-col bg-nevo-cream text-nevo-near-black">
+    // Above 1,440 the player holds and centres (Lydia, 16 Nov, SCRUM-347): its
+    // full-width header and arrows stop growing with the window.
+    <div className="mx-auto flex h-[calc(100dvh/var(--nevo-text-zoom,1))] w-full max-w-[1440px] flex-col bg-nevo-cream text-nevo-near-black">
       {/* Top bar: exit + title, then the density toggle (while the text shows).
           Frame: 10/14/12 padding, whole bar carries the secondary dim. */}
       <header
@@ -3719,10 +4243,10 @@ export function LessonPlayer({
         )}
       </header>
 
-      {/* Two-level position line for modular lessons (SCRUM-101.3) - its own
-          full-width row directly above the progress bar (frame: 0 16px 7px).
-          It wraps rather than cutting off: at a larger text size a phone
-          has no room for "Module 2 of 3 · Segment 1 of 4 in this module",
+      {/* The position line, "Part 3 of 10" (`positionLine`, Lydia's 11 Nov
+          addendum) - its own full-width row directly above the progress bar
+          (frame: 0 16px 7px). It wraps rather than cutting off: at a larger
+          text size a phone had no room for the two-level line it once was,
           and "…in this modu…" told the child nothing.
 
           THE ROW IS THE FRAME'S LINE BOX (d6b9fbc, measured in its source
@@ -3743,7 +4267,7 @@ export function LessonPlayer({
       </div>
 
       {/* Progress line — the bar tracks the whole lesson, continuous across
-          module boundaries; the text above carries the module breakdown. */}
+          module boundaries, as the line above counts it. */}
       <ProgressBar
         lesson
         value={(index + 1) / total}
@@ -3763,7 +4287,7 @@ export function LessonPlayer({
             // trigger, which is `fixed` and would land on this column. Ask Nevo
             // is no longer mounted over lesson content (IA 31, see
             // `LessonAskNevo`), so it clears nothing now; the last line simply
-            // stops well above the chevrons. `sm:p-8` and `lg:p-10` reset it
+            // stops well above the chevrons. `sm:p-8` and `xl:p-10` reset it
             // on their own, because their media rules come after the base
             // utility.
             //
@@ -3775,7 +4299,12 @@ export function LessonPlayer({
             // 760px - at 820 wide the text is 620 at x100, at 1280 it is 680
             // at x300 - and below those widths it is the screen less the
             // padding, as the frame's is.
-            "mx-auto w-full max-w-full p-6 pb-[88px] sm:max-w-[684px] sm:p-8 lg:max-w-[760px] lg:p-10",
+            "mx-auto w-full max-w-full p-6 pb-[88px] sm:max-w-[684px] sm:p-8 xl:max-w-[760px] xl:p-10",
+            // A CALCULATION IS THE SOLVER FRAME'S COLUMN, wider than reading:
+            // 680 inside 40/44 on a tablet, 880 inside 40/48 on a desktop.
+            // It was held to the reading column, so 600 on a desktop.
+            calcShowing &&
+              "md:max-w-[768px] md:px-11 md:py-10 xl:max-w-[976px] xl:px-12 xl:py-10",
           )}
         >
           {/* The frame's mid-switch cue (51b9e2a): a quiet ring and "One
@@ -3837,9 +4366,10 @@ export function LessonPlayer({
                   prompts={handoffHere ? handoffHere.prompts : guidedPrompts}
                   /*
                    * SCRUM-241: TWO WAYS IN, AND THE PANEL IS TOLD WHICH. The
-                   * server's hand-off (B94, `handOffFrom`) arrives open and ends
-                   * on Keep going, on into the next segment. Otherwise it is
-                   * the engine's `show_socratic_panel`, opened by the child from
+                   * server's hand-off (B94, `handOffFrom`), taken from "Talk it
+                   * through", ends on Keep going - back to the check, asked
+                   * afresh (Lydia's gate, 23 Oct). Otherwise it is the
+                   * engine's `show_socratic_panel`, opened by the child from
                    * the confusion prompt, and ends on the way back to the
                    * question - the check, while it is still to pass. One panel
                    * at a time: a hand-off is the one on screen.
@@ -3854,10 +4384,11 @@ export function LessonPlayer({
                   }
                   /*
                    * Keep going is on the panel from the moment it opens
-                   * (SCRUM-275). After a hand-off it goes on, as Next does
-                   * there; on a panel the child opened it only closes it.
+                   * (SCRUM-275). After a hand-off it goes back to the check,
+                   * as Next does there; on a panel the child opened it only
+                   * closes it.
                    */
-                  onKeepGoing={handoffHere ? keepGoingAfterHandoff : undefined}
+                  onKeepGoing={handoffHere ? backToCheckAfterHandoff : undefined}
                   dock={panelDock}
                   onShown={(promptIds) => {
                     // Reached through the panel is not reached first time: a
@@ -3908,7 +4439,7 @@ export function LessonPlayer({
                * reach the next piece of content. Nothing on screen said so.
                *
                * `role="group"` with the position as its name so that landing here
-               * announces "Module 2 of 3 · Segment 1 of 4 in this module" before
+               * announces "Part 3 of 10" before
                * the content - the orientation a sighted child gets for free from
                * the line above the progress bar. Once per opening (D148): see
                * `positionSaidOn`.
@@ -3964,6 +4495,12 @@ export function LessonPlayer({
                 reading={readingOn}
                 attention={attentionOn}
                 onReadProgress={noteReadProgress}
+                readingResumeAt={
+                  readingResume?.segmentId === segment.id
+                    ? readingResume.at
+                    : undefined
+                }
+                onReadingPause={pauseReading}
                 onChunkSeen={(chunkId, action) =>
                   trackEvent(SIGNAL_EVENT_TYPES.READING_CHUNK_VIEWED, {
                     segmentId: segment.id,
@@ -4015,7 +4552,7 @@ export function LessonPlayer({
                     saveAttempt(completion),
                   );
                 }}
-                onCalcGiven={(given) =>
+                onCalcGiven={(given, packageMark) =>
                   /*
                    * EVERY STEP THE CHILD COMMITS IS WRITTEN, each wrong try its
                    * own answer, for the server to mark: the engine's error
@@ -4026,8 +4563,11 @@ export function LessonPlayer({
                    * addition to the step's signal below, never in the child's
                    * way. What the server says back about a miss is support in
                    * that step, and only that (`noteCalcSupport`).
+                   *
+                   * The step moves on the MARK its reply carries (test 9); the
+                   * package's `packageMark` only where no reply comes.
                    */
-                  saveAttempt(
+                  markAttempt(
                     calculationAttemptFor({
                       segmentId: segment.id,
                       problemId: given.stepId,
@@ -4035,19 +4575,23 @@ export function LessonPlayer({
                       responseTimeMs: given.responseTimeMs,
                       hinted: given.hinted,
                     }),
+                    () => packageMark,
                     (stored) => noteCalcSupport(segment.id, stored),
                   )
                 }
-                onCalcStep={(stepId, correct) => {
-                  // The catalogue's keys, exactly: which step, never whether it
-                  // was right. Correctness is the server's, on the answer
-                  // written above (`onCalcGiven`), and the error streak the
-                  // engine reads is taken from those marked answers.
+                onCalcCommitted={(stepId) =>
+                  // The catalogue's keys, exactly: which step, never whether
+                  // it was right - as it is committed, before its mark.
                   trackEvent(SIGNAL_EVENT_TYPES.CALCULATION_STEP_RESPONSE, {
                     segmentId: segment.id,
                     stepId,
-                  });
-                  noteAnswer(correct);
+                  })
+                }
+                onCalcStep={(_stepId, mark) => {
+                  // The error streak the engine is sent, from the step's
+                  // MARK (test 9, #10). One the server could not mark counts
+                  // for nothing.
+                  if (mark !== null) noteAnswer(mark);
                 }}
                 onPiecePlaced={(stepId) =>
                   trackEvent(SIGNAL_EVENT_TYPES.MANIPULATIVE_PIECE_PLACED, {
@@ -4112,14 +4656,17 @@ export function LessonPlayer({
             </div>
             {/* §4 `offer_hint`: under the content, while no check is open. */}
             {!calcShowing && !hintInSheet && hintCard}
+            {/* 18b: the micro or consolidation break, under the segment. */}
+            {breakInPlace && breakScreen}
           </div>
         </div>
       </div>
 
       {checkShown && (
         <QuickCheckSheet
-          // Remounted per check, so each is asked with nothing picked.
-          key={`check-${segment.id}-${checkShown.at}`}
+          // Remounted per check, so each is asked with nothing picked - and
+          // again when a hand-off panel ends back at it (`askedAfresh`).
+          key={`check-${segment.id}-${checkShown.at}-${askedAfresh}`}
           check={checkShown.check}
           position={
             checksHere.length > 1
@@ -4148,11 +4695,19 @@ export function LessonPlayer({
             setCheckOpen(false);
             takeWay(way);
           }}
+          // The third miss's hand-off, on offer for the child to take (her 12).
+          talkItThrough={
+            offeredHandoff?.segmentId === segment.id
+              ? () => takeHandoff(segment.id)
+              : undefined
+          }
           onAudioBusy={(phase) => trackBusy(BUSY_REASON.MEDIA_PLAYING, phase)}
-          onAnswered={(correct, answered) => {
+          onAnswered={(answered) => {
             const { check, at } = checkShown;
             const checkpointId = check.id;
             const key = checkKey(segment.id, check, at);
+            const here = segment.id;
+            const hinted = hintedSegments.current.has(here);
             // The catalogue's keys, `source` naming a quick check's answer
             // from the after-lesson check's; the pick goes up on the attempt
             // below, where the server marks it - with the time it took as the
@@ -4164,48 +4719,68 @@ export function LessonPlayer({
               ...(checkpointId ? { questionId: checkpointId } : {}),
               source: "checkpoint",
             });
-            saveAttempt(
+            const reply = markAttempt(
               answerFor({
                 questionId: checkpointId,
-                segmentId: segment.id,
+                segmentId: here,
                 source: "checkpoint",
                 choice: check.options.find(
                   (o) => o.id === answered.selectedId,
                 ),
                 responseTimeMs: answered.responseTimeMs,
-                hinted: hintedSegments.current.has(segment.id),
+                hinted,
               }),
+              // Offline only: the package's key (test 9) - none online.
+              () => keyMark(answered.selectedId, check.correctId),
               // B94: the server's answer may hand this child off; and a miss
               // brings the section's other ways in (SCRUM-282).
               (stored) => {
-                handOffFrom(segment.id, stored);
-                noteReteaching(segment.id, stored);
+                handOffFrom(here, stored);
+                noteReteaching(here, stored);
                 // The server's own gate, where it is on (`shownHolds`).
-                noteServerGate(segment.id, stored.comprehensionGate);
+                noteServerGate(here, stored.comprehensionGate);
               },
             );
-            if (correct) answeredRight.current.add(checkpointId ?? segment.id);
-            noteAnswer(correct);
-            // Which pick first got it, for the scheduler - a miss re-opens the
-            // check until it is passed, so "passed" is true of everyone.
-            const seen = checkRecall.current.get(key);
-            const picks = (seen?.picks ?? 0) + 1;
-            checkRecall.current.set(key, {
-              picks,
-              rightOnPick: seen?.rightOnPick ?? (correct ? picks : null),
-              hinted: seen?.hinted ?? hintedSegments.current.has(segment.id),
+            /*
+             * WHAT FOLLOWS FROM THE ANSWER FOLLOWS ITS MARK (test 9), never
+             * the device's: whether the check is passed, the error streak the
+             * engine is sent (#10), and which pick first got it, for the
+             * scheduler (#11). An answer the server could not mark counts
+             * for neither, and holds no one.
+             *
+             * PASSED ON `correct`, NOT `canAdvance` ALONE. With the gate off -
+             * production - the server answers `required: false, canAdvance:
+             * true` to every answer, wrong ones too (comprehension.py,
+             * ca58ae5), so passing on it would let a wrong answer through,
+             * against Lydia's 23 Oct gate. Where the gate is on, the section
+             * also waits for its `canAdvance` (`noteServerGate`, `shownHolds`).
+             */
+            onVerdict(reply, (mark: Verdict) => {
+              if (mark === true) {
+                answeredRight.current.add(checkpointId ?? here);
+                // A right answer since withdraws a "Talk it through" on offer.
+                setOfferedHandoff((o) => (o?.segmentId === here ? null : o));
+              }
+              if (mark !== null) noteAnswer(mark);
+              // Which pick first got it - a miss re-opens the check until it
+              // is passed, so "passed" is true of everyone.
+              const seen = checkRecall.current.get(key);
+              const picks = (seen?.picks ?? 0) + 1;
+              checkRecall.current.set(key, {
+                picks,
+                rightOnPick: seen?.rightOnPick ?? (mark === true ? picks : null),
+                hinted: seen?.hinted ?? hinted,
+              });
+              if (mark === false) return;
+              // This check is behind the child; the section once every one is.
+              setRightOn(here);
+              setChecksDone((prev) =>
+                new Map(prev).set(here, Math.max(at + 1, prev.get(here) ?? 0)),
+              );
+              if (at + 1 >= checksHere.length)
+                setPassedChecks((prev) => new Set(prev).add(here));
             });
-            if (!correct) return;
-            // This check is behind the child; the section once every one is.
-            setRightOn(segment.id);
-            setChecksDone((prev) =>
-              new Map(prev).set(
-                segment.id,
-                Math.max(at + 1, prev.get(segment.id) ?? 0),
-              ),
-            );
-            if (at + 1 >= checksHere.length)
-              setPassedChecks((prev) => new Set(prev).add(segment.id));
+            return reply;
           }}
           onContinue={() => {
             setRightOn(null);
@@ -4231,6 +4806,7 @@ export function LessonPlayer({
         open={leaveOpen}
         onOpenChange={setLeaveOpen}
         resumable={live && !review && !finished}
+        onTakeBreak={takeBreakFromLeave}
         onLeave={() => {
           // `exited` is a status the contract defines and nothing ever sent.
           // Leaving deliberately is not the same fact as drifting off mid
@@ -4240,6 +4816,8 @@ export function LessonPlayer({
           // says nothing about the lesson, which was finished before the review
           // began. Writing `exited` here would demote it on the way out.
           if (!review && !finished) {
+            // The sitting ends here: no focus event after it.
+            endFocusEvents();
             reportProgress(LESSON_STATUS.EXITED, { segment: index });
           }
           setEnding({ completionStatus: "exited", exitPosition: segment.id });
@@ -4247,18 +4825,19 @@ export function LessonPlayer({
         }}
       />
 
-      {/* The break offer (B.7), at the foot of the lesson and above the
-          chevrons (frame 38 §3): a row of its own, below the column that
-          scrolls, so a long segment still shows it. */}
+      {/* The break offer (B.7), 17d S5's card along the foot of the lesson
+          (Lydia, 25 Oct and 19 Nov, L2) - see `BreakOfferCard`. */}
       {showBreakOffer && (
-        <BreakOfferPill
+        <BreakOfferCard
           key={`break-offer-${segment.id}`}
-          onShown={() =>
+          kind={breakOffered}
+          onShown={() => {
+            if (!offerCatalogued) return;
             trackEvent(SIGNAL_EVENT_TYPES.BREAK_SUGGESTED, {
               breakType: breakOffered,
               trigger: offerTrigger,
-            })
-          }
+            });
+          }}
           onAccept={acceptBreakOffer}
           onDismiss={dismissBreakOffer}
         />
@@ -4268,13 +4847,13 @@ export function LessonPlayer({
           reacts to a hint: the forward control's glow went with design's
           D124 (6 Oct), "Anything that reacts visibly to a child's difficulty
           tells them they are being watched." */}
-      {/* In line with the step above it: the reading column's box, then
-          the solver's narrower one. */}
+      {/* In line with the step above it: the calculation's column box, then
+          the solver's own width (SCRUM-347: the Solver Frame's 680 and 880). */}
       {nextHeld && (
-        <div className="mx-auto w-full max-w-full shrink-0 px-6 pt-2 sm:max-w-[684px] sm:px-8 lg:max-w-[760px] lg:px-10">
+        <div className="mx-auto w-full max-w-full shrink-0 px-6 pt-2 sm:max-w-[684px] sm:px-8 md:max-w-[768px] md:px-11 xl:max-w-[976px] xl:px-12">
           <PressedLine
             reading={readingOn}
-            className="mx-auto text-center sm:max-w-[560px] lg:max-w-[600px]"
+            className="mx-auto text-center sm:max-w-[560px] md:max-w-[680px] xl:max-w-[880px]"
           >
             {ONE_MORE_BIT}
           </PressedLine>
@@ -4291,8 +4870,10 @@ export function LessonPlayer({
       */}
       <div ref={setPanelDock} data-panel-dock className="flex min-h-0 flex-col" />
       <nav
-        aria-hidden={partsLeft || undefined}
-        inert={partsLeft}
+        // A break in place has one way on, its own control (18b): the
+        // arrows wait under it, as the segment does.
+        aria-hidden={partsLeft || breakInPlace || undefined}
+        inert={partsLeft || breakInPlace}
         className={cn(
           "flex shrink-0 items-center justify-center gap-8 px-3.5 pt-2 pb-6",
           // Over the docked pad the row is not at the screen's foot, so it
@@ -4300,7 +4881,10 @@ export function LessonPlayer({
           // a short screen that is the question staying in view.
           "[&:has(+[data-pad-dock]:not(:empty))]:py-0",
           secondaryDim(attentionOn),
-          partsLeft && "invisible",
+          // Held arrows are not drawn live: invisible, their room kept. Under
+          // a break in place too (on-screen pass, 26 Nov) - a navy Next the
+          // child could see and not press; 18b draws none.
+          (partsLeft || breakInPlace) && "invisible",
         )}
       >
         <ChevronButton
@@ -4419,12 +5003,15 @@ function SegmentBody({
   reading,
   attention,
   onReadProgress,
+  readingResumeAt,
+  onReadingPause,
   onChunkSeen,
   onReplay,
   onNarrationPlayed,
   onAudioBusy,
   onMediaFailed,
   onCalcSolved,
+  onCalcCommitted,
   onCalcStep,
   onCalcGiven,
   onPiecePlaced,
@@ -4459,6 +5046,10 @@ function SegmentBody({
   reading: boolean;
   attention: boolean;
   onReadProgress: (pct: number) => void;
+  /** The reading group to open on after a pause or its break (L7). */
+  readingResumeAt?: number;
+  /** A group marked `pauseAfter` was read: 17e's pause (L7). */
+  onReadingPause: (resumeAt: number) => void;
   onChunkSeen: OnChunkSeen;
   onReplay: () => void;
   onNarrationPlayed: () => void;
@@ -4466,9 +5057,15 @@ function SegmentBody({
   /** A picture or recording would not load (B12). */
   onMediaFailed: (channel: "image" | "audio", reason: MediaFailReason) => void;
   onCalcSolved: (solved: { responseTimeMs?: number }) => void;
-  onCalcStep: (stepId: string, correct: boolean) => void;
-  /** What the child gave on a committed step, for the server to mark. */
-  onCalcGiven: (given: StepGiven) => void;
+  /** A step committed, before its mark (`calculation_step_response`). */
+  onCalcCommitted: (stepId: string) => void;
+  /** A committed step's mark, once known (test 9) - see `CalculationSolver`. */
+  onCalcStep: (stepId: string, mark: Verdict) => void;
+  /**
+   * What the child gave on a committed step, for the server to mark; gives
+   * back that mark (test 9), the package's `packageMark` where none comes.
+   */
+  onCalcGiven: (given: StepGiven, packageMark: Verdict) => VerdictReply;
   onPiecePlaced: (stepId: string) => void;
   /** The child opened a calculation step's hint themselves. */
   onCalcHint: () => void;
@@ -4489,6 +5086,8 @@ function SegmentBody({
       attention={attention}
       onReadProgress={onReadProgress}
       onChunkSeen={onChunkSeen}
+      readingResumeAt={readingResumeAt}
+      onReadingPause={onReadingPause}
     />
   ) : null;
   if (modality === MODALITY.TEXT && text) return text;
@@ -4537,6 +5136,7 @@ function SegmentBody({
             // D30: the same accommodation the text segment and the checks take.
             reading={reading}
             onSolved={onCalcSolved}
+            onStepCommitted={onCalcCommitted}
             onStepAnswered={onCalcStep}
             onStepGiven={onCalcGiven}
             onPiecePlaced={onPiecePlaced}

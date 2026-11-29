@@ -52,6 +52,12 @@ export interface LessonSummary {
    */
   assignmentCount?: number;
   /**
+   * The classes this lesson is assigned to now (Teslim T11, live 21 Nov). It
+   * leaves out cancelled assignments, so it agrees with `assignmentCount`.
+   * Absent on an older deployment.
+   */
+  classNames?: string[];
+  /**
    * The lesson-wide sign-off, as the review itself says it (Teslim 294584b,
    * 27 Oct): key points, checks, guiding questions and rewrites all current.
    * Assign waits for it (Lydia, 25 Oct). Absent on an older deployment, and
@@ -493,6 +499,12 @@ export interface LessonReview {
    * ready is how this started."
    */
   readyToAssign: boolean;
+  /**
+   * SCRUM-307 (252e0d6): the review steps still holding Assign, by the
+   * server's own names - key_points, media, checks, guided_steps,
+   * calculation_parts, rewrites. Empty when `readyToAssign`.
+   */
+  outstandingReviewSteps?: string[];
   keyPoints: KeyPoint[];
   /*
    * C07K, THE LESSON-WIDE REVIEW (Lydia and Teslim, 19 Oct). Everything below
@@ -737,6 +749,20 @@ export interface LessonDetailResponse extends LessonSummary {
 }
 
 /**
+ * A lesson as a SAVED COPY carries it: the detail's fields, plus the offline
+ * package's `markingKeyVersions` (9b) - one version of each question's answer
+ * key, keyed as the server keys them (`markingKeyFor`).
+ *
+ * NOT ON `LessonDetailResponse`, because `GET /api/content/lessons/{id}` never
+ * sends it: only a lesson saved from its package has it, and only an answer
+ * marked on the device sends one back. A detail read is one of these with
+ * the field absent.
+ */
+export type SavedLessonDetail = LessonDetailResponse & {
+  markingKeyVersions?: Record<string, string>;
+};
+
+/**
  * How the parser grouped the segments.
  *
  * The two lesson-detail routes were once NOT interchangeable - the content
@@ -928,6 +954,15 @@ export interface OfflineManifest {
   version: number;
   segmentCount: number;
   generatedAt: string;
+  /**
+   * When this download stops opening offline: issued plus fourteen days
+   * (safety v2, Teslim 9f4d763, 18 Nov). Absent from a backend before it, and
+   * a copy kept without one never opens offline - see `canOpenOffline`.
+   */
+  expiresAt?: string | null;
+  // NOT `includedSegmentIds`. The server keeps it on its own download record
+  // to check a held section against, but `OfflineManifestResponse` does not
+  // declare it, so it never reaches the client (9f4d763).
   packageUrl: string;
   /** Measured from the real archive, by the server. */
   sizeBytes?: number;
@@ -941,8 +976,27 @@ export interface OfflineManifest {
 
 /** `OfflineDownloadResponse`, from `POST /api/v1/lessons/{id}/download`. */
 export interface OfflineDownload {
+  /** The download, kept with the copy for its status check (safety v2). */
   id: string;
   manifest: OfflineManifest;
+}
+
+/**
+ * `OfflineDownloadStatus`, from `GET /api/v1/offline-downloads/{id}/status`
+ * (safety v2, Teslim 9f4d763, 18 Nov). Student only.
+ *
+ * `safety_revoked`: a section the package holds is now held for safety, and
+ * the copy is deleted before anything reads it. `expired`: past its fourteen
+ * days, and downloaded afresh. `current` - with `usable: true` - is the only
+ * answer that lets a copy be read. See `lib/offline/shelfCheck`.
+ */
+export interface OfflineDownloadStatus {
+  id: string;
+  usable: boolean;
+  reason: "current" | "expired" | "safety_revoked";
+  /** The server's clock when it answered. */
+  checkedAt: string;
+  expiresAt: string;
 }
 
 /** `LessonCompletionStatus` - the values progress rows come back with. */
@@ -1087,6 +1141,16 @@ export interface LessonQuestionAttemptWrite {
    * (B28's `after_hint`), as 1 - "at least one" is all it knows.
    */
   hintCount?: number;
+  /**
+   * 9B: THE DEVICE MARKED THIS ANSWER, from the lesson package's key, because
+   * no reply could come (Teslim, 41c2f83, migration 0137). Sent only with
+   * `markingKeyVersion` and the answer's own `clientAttemptId` - the server
+   * refuses it otherwise - and only for an answer held from a lesson whose
+   * package gave a version for it (`asOfflineMarked`).
+   */
+  offlineMarked?: boolean;
+  /** The package's `markingKeyVersions` entry for this answer: 64 hex characters. */
+  markingKeyVersion?: string;
 }
 
 /** `LessonQuestionAttemptResponse` - one stored answer, marked server-side. */
@@ -1119,8 +1183,11 @@ export interface LessonQuestionAttempt {
   handoffTo?: "socratic_panel" | null;
   guidedPrompts?: SocraticHandoffPrompt[];
   /**
-   * Default false on the contract. True whenever there is a hand-off; false
-   * means there is none (B128), so the player opens no panel without it.
+   * "Always false. Panel completion never unlocks the section; retry the
+   * original check." (T9, live since ~20 Nov.) It was true whenever there was
+   * a hand-off (B128), and the player opened no panel without it. NOT READ:
+   * the hand-off is `handoffTo`, and the player sends the child back to the
+   * check itself (Lydia, 19 Nov, L13).
    */
   advanceAfterHandoff?: boolean;
   /**
@@ -1244,6 +1311,17 @@ export const lessonsApi = {
    */
   offlinePackage: (lessonId: string) =>
     api.blob(`/api/v1/lessons/${lessonId}/offline-package`),
+
+  /**
+   * Whether a kept download may still be read (safety v2, Teslim 9f4d763).
+   * GET /api/v1/offline-downloads/{downloadId}/status - asked on a connection
+   * BEFORE any cached copy is read. A 404 is a download the server cannot
+   * vouch for, never a safe one. See `lib/offline/shelfCheck`.
+   */
+  offlineDownloadStatus: (downloadId: string) =>
+    api.get<OfflineDownloadStatus>(
+      `/api/v1/offline-downloads/${downloadId}/status`,
+    ),
 
   /**
    * Approve one segment for students. Per SEGMENT, matching how the screen
@@ -1428,7 +1506,9 @@ export const lessonsApi = {
    * (Teslim's gate contract, 23 Oct).
    * POST /api/v1/lessons/{id}/sessions/{session}/break with `{action}`:
    * "start" pauses the sitting - a micro break, the contract's default - and
-   * "return" resumes it.
+   * "return" resumes it. "stop_for_day" ends the sitting for today: the
+   * server records the break, closes the sitting and writes the lesson
+   * `exited` (Lydia, 25 Nov, L60).
    *
    * THE SERVER RECORDS THIS BREAK ITSELF: its `break_start` on start and its
    * `break_end` on return, both with the trigger `student_request`, and the
@@ -1439,7 +1519,7 @@ export const lessonsApi = {
   controlBreak: (
     lessonId: string,
     sessionId: string,
-    action: "start" | "return",
+    action: "start" | "return" | "stop_for_day",
   ) =>
     api.post<BreakControlResponse>(
       `/api/v1/lessons/${lessonId}/sessions/${sessionId}/break`,

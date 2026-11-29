@@ -12,7 +12,12 @@ import {
   type ThreadTranscript,
 } from "@/lib/api";
 import { getToken } from "@/lib/auth/session";
-import { allowanceSpent, type AnswerBlock } from "@/lib/api/askNevo";
+import {
+  allowanceSpent,
+  teacherSafetyBlock,
+  type AnswerBlock,
+  type SafetyBlockReason,
+} from "@/lib/api/askNevo";
 import { answerBlocksFor } from "@/lib/answerMarkdown";
 import { AnswerBlocks } from "@/components/shared/AnswerBlocks";
 import {
@@ -20,8 +25,7 @@ import {
   CANNOT_HELP_LINE,
   contextForPath,
   contextIdsFor,
-  liveContextFor,
-  liveStripFor,
+  namedContextFor,
   OUT_OF_SCOPE,
   stripForPath,
 } from "@/lib/mocks/teacherAskNevo";
@@ -29,7 +33,7 @@ import { useHasSession } from "@/hooks/useHasSession";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { MOCK_TEACHER } from "./teacherNav";
 import { OPEN_ASK_NEVO } from "./phoneLayouts";
-import { useAskNevoClass } from "./askNevoScope";
+import { useAskNevoClass, useAskNevoRecord } from "./askNevoScope";
 
 /**
  * Ask Nevo (`Nevo Teacher Ask`) - a reusable overlay dropped onto every
@@ -109,8 +113,17 @@ type Turn =
   | { kind: "cannothelp"; text?: string }
   /** A signed-in question that got no answer. Not a sample - nothing at all. */
   | { kind: "failed" }
+  /** The safety check held the question back, and the server said why. */
+  | { kind: "blocked"; reason: SafetyBlockReason }
   /** The day's allowance is spent. Not a failure, and never shown as one. */
   | { kind: "spent" };
+
+/** Lydia, 11 Nov (item 3): a question held back for a name. */
+export const BLOCKED_FOR_A_NAME =
+  "Nevo did not send this message because it names someone. Ask again without the name and it will go through.";
+/** Lydia, 11 Nov (item 3): held back for anything else, or for no reason given. */
+export const BLOCKED_BY_SAFETY_CHECK =
+  "Nevo did not send this message because it did not pass a safety check. Try rewording it.";
 
 const SPARKLE = (size: number) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
@@ -123,6 +136,7 @@ export function AskNevo() {
   const pathname = usePathname() ?? "";
   /** A class chosen in place on the open screen - Insights' pills (T182). */
   const screenClass = useAskNevoClass();
+  const pageRecord = useAskNevoRecord();
   /**
    * THE SERVER'S thread id, not one we made up.
    *
@@ -154,6 +168,28 @@ export function AskNevo() {
   const signedIn = useHasSession();
   const identity = useCurrentUser();
   const [draft, setDraft] = useState("");
+  /*
+   * THE DAY'S ALLOWANCE, AS THE SERVER COUNTS IT (SCRUM-56: "The compose input
+   * disables until reset"). It stayed usable at the cap, so a teacher typed a
+   * question only to be told the day was spent. Read when the drawer opens;
+   * a read that fails leaves the box usable, and the server still says no.
+   * No "nearly at the limit" indicator: when that starts would be our
+   * threshold, not the server's.
+   */
+  const [capReached, setCapReached] = useState(false);
+  useEffect(() => {
+    if (!open || !getToken()) return;
+    let alive = true;
+    askNevoApi
+      .allowance("teacher")
+      .then((a) => {
+        if (alive && a.exhausted) setCapReached(true);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [open]);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [thinking, setThinking] = useState(false);
   const alive = useRef(true);
@@ -173,8 +209,18 @@ export function AskNevo() {
   // The frame's people stay on the walkthrough. A signed-in teacher is shown
   // the screen and "this student", never an invented name - see
   // `liveContextFor`.
-  const data = signedIn ? liveContextFor(context) : ASK_NEVO_CONTEXTS[context];
-  const strip = signedIn ? liveStripFor(context) : stripForPath(context, pathname);
+  // Named only where the page beneath has published the record on the
+  // address (backlog item 32) - never a name beside a different record.
+  const ids = contextIdsFor(pathname);
+  const onAddress =
+    pageRecord &&
+    ((pageRecord.kind === "student" && context === "student" && ids.studentId === pageRecord.id) ||
+      (pageRecord.kind === "lesson" && context === "lesson" && ids.lessonId === pageRecord.id))
+      ? pageRecord
+      : null;
+  const named = signedIn ? namedContextFor(context, onAddress) : null;
+  const data = named ? named.data : ASK_NEVO_CONTEXTS[context];
+  const strip = named ? named.strip : stripForPath(context, pathname);
 
   // Closing resets the transcript, per the frame - and with it the thread, or
   // the next question would silently continue a conversation the teacher
@@ -252,9 +298,10 @@ export function AskNevo() {
     return { kind: "answer", text: data.answer, action: data.action };
   };
 
+  const spentToday = capReached || turns.some((t) => t.kind === "spent");
   const ask = (raw: string) => {
     const question = raw.trim();
-    if (!question || thinking) return;
+    if (!question || thinking || spentToday) return;
     setDraft("");
     // "with the prompt field still there to start something new" - asking from
     // a past conversation starts a NEW one rather than appending to the
@@ -282,6 +329,7 @@ export function AskNevo() {
      */
     /** The day's allowance ran out: said as that, not as a failure. */
     let spent = false;
+    let blocked: SafetyBlockReason | null = null;
     const live = askNevoApi
       .ask({
         role: "teacher",
@@ -300,6 +348,7 @@ export function AskNevo() {
       })
       .catch((cause) => {
         spent = allowanceSpent(cause);
+        blocked = teacherSafetyBlock(cause);
         return null;
       });
 
@@ -354,6 +403,8 @@ export function AskNevo() {
              */
             spent
             ? { kind: "spent" as const }
+            : blocked
+              ? { kind: "blocked" as const, reason: blocked }
             : getToken()
               ? { kind: "failed" as const }
               : cannedFor(question),
@@ -617,6 +668,22 @@ export function AskNevo() {
                           )}
                         </div>
                       </div>
+                    ) : t.kind === "blocked" ? (
+                      /*
+                        THE SAFETY CHECK HELD IT BACK (Lydia, 11 Nov, item 3).
+                        This said "We couldn't reach Nevo just now. Try asking
+                        again in a moment." - untrue twice: Nevo was reached,
+                        and asking again is refused the same way. Her two
+                        lines, by the server's `reason`. Never the server's
+                        `message`, which was written for a lesson. A 503
+                        (the check could not run) and a network failure keep
+                        the line below, where it is true.
+                      */
+                      <div key={i} className="mt-3.5 flex justify-start">
+                        <p className="max-w-[88%] text-[14px] leading-[1.55] text-nevo-near-black/68">
+                          {t.reason === "names_person" ? BLOCKED_FOR_A_NAME : BLOCKED_BY_SAFETY_CHECK}
+                        </p>
+                      </div>
                     ) : t.kind === "failed" ? (
                       <div key={i} className="mt-3.5 flex justify-start">
                         <p className="max-w-[88%] text-[14px] leading-[1.55] text-nevo-near-black/68">
@@ -668,9 +735,17 @@ export function AskNevo() {
 
             {/* Input */}
             <div className="shrink-0 border-t border-nevo-near-black/8 px-[18px] pt-3.5 pb-[18px]">
+              {/* At the cap, said once above the box - unless the refusal
+                  that said it is already the last thing in the thread. */}
+              {spentToday && turns[turns.length - 1]?.kind !== "spent" && (
+                <p className="mb-2.5 text-[13.5px] leading-[1.5] text-nevo-near-black/68">
+                  {ALLOWANCE_SPENT}
+                </p>
+              )}
               <div className="flex h-[46px] items-center gap-2 rounded-full border-[1.5px] border-nevo-near-black/16 bg-nevo-cream pr-2 pl-4 transition-colors focus-within:border-nevo-navy">
                 <input
                   data-autofocus
+                  disabled={spentToday}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -698,8 +773,9 @@ export function AskNevo() {
                 <button
                   type="button"
                   aria-label="Send"
+                  disabled={spentToday}
                   onClick={() => ask(draft)}
-                  className="flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-nevo-navy transition-transform duration-[120ms] active:scale-[0.98]"
+                  className="flex size-[34px] shrink-0 cursor-pointer items-center justify-center rounded-full bg-nevo-navy transition-transform duration-[120ms] active:scale-[0.98] disabled:cursor-default disabled:opacity-40"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f7f1e6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                     <path d="M22 2L11 13" />

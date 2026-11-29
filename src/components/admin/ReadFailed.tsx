@@ -1,5 +1,6 @@
 "use client";
 
+import { useId } from "react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -26,22 +27,41 @@ import { cn } from "@/lib/utils";
 export function ReadFailed({
   /** What could not be read, in the admin's words: "this student's guardians". */
   what,
+  /**
+   * A sentence ruled for one place, said in place of the general one - the
+   * staff import's (Lydia, 25 Nov, L64). The retry is the same.
+   */
+  line,
   onRetry,
   className,
-}: {
-  what: string;
+}: (
+  | { what: string; line?: never }
+  | { line: string; what?: never }
+) & {
   onRetry: () => void;
   className?: string;
 }) {
+  /*
+   * WHICH "TRY AGAIN" IS THIS ONE. A sheet can hold this beside its own
+   * failed save, and then a screen reader met two buttons both called "Try
+   * again" with nothing to tell them apart. The button keeps its words and is
+   * described by the sentence above it - no new words are invented.
+   */
+  const messageId = useId();
   return (
     <div className={cn("text-sm text-nevo-near-black/62", className)}>
-      <p className="m-0">
-        We couldn&rsquo;t read {what} just now, so there&rsquo;s nothing to show
-        here yet &ndash; this is not a record that it&rsquo;s empty.
+      <p id={messageId} className="m-0">
+        {line ?? (
+          <>
+            We couldn&rsquo;t read {what}{" "}just now, so there&rsquo;s nothing to show
+            here yet &ndash; this is not a record that it&rsquo;s empty.
+          </>
+        )}
       </p>
       <button
         type="button"
         onClick={onRetry}
+        aria-describedby={messageId}
         className="mt-2.5 cursor-pointer text-[13.5px] font-semibold text-nevo-navy hover:underline"
       >
         Try again

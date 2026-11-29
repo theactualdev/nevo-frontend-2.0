@@ -1,3 +1,4 @@
+import { chooseOption, optionNames } from "@/test/nevoSelect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
@@ -117,10 +118,7 @@ const fill = async (first = "Zainab") => {
   fireEvent.change(screen.getByLabelText("Student ID / Admission Number"), {
     target: { value: "BGA/2142" },
   });
-  await waitFor(() =>
-    expect(screen.getByRole("option", { name: "JSS 2A" })).toBeInTheDocument(),
-  );
-  fireEvent.change(screen.getByLabelText("Class"), { target: { value: "c1" } });
+  await chooseOption(screen.getByLabelText("Class"), "JSS 2A");
 };
 
 beforeEach(() => {
@@ -143,15 +141,26 @@ describe("AddStudentSheet", () => {
     expect(visibleText(container)).not.toMatch(/\bcharge\b|charged now/i);
   });
 
-  it("puts the amount on the button as next-invoice, in backend's words", async () => {
-    mount();
+  it("says what the button does - adds to the roster - with the amount in the panel (D24b)", async () => {
+    const { container } = mount();
     await fill();
 
     await waitFor(() =>
-      expect(
-        screen.getByRole("button", { name: /Add Zainab — ₦59,125 on your next invoice/ }),
-      ).toBeEnabled(),
+      expect(screen.getByRole("button", { name: /^Add Zainab to the roster$/ })).toBeEnabled(),
     );
+    expect(visibleText(container)).toMatch(/Total\s*₦59,125/);
+  });
+
+  it("says no card is charged, and promises no activation on payment (D24b, 1397ec4)", async () => {
+    const { container } = mount();
+    await fill();
+    await waitFor(() => expect(visibleText(container)).toMatch(/₦59,125/));
+    const text = visibleText(container);
+    expect(text).toMatch(/Adding them never charges a card - Nevo bills by invoice\./);
+    expect(text).toMatch(/Zainab joins the roster now\./);
+    // Nothing bills the rest of this term, and no invoice line is created.
+    expect(text).not.toMatch(/active once|once that invoice is paid/i);
+    expect(text).not.toMatch(/Added to your invoice|goes on your next invoice|weeks already passed/i);
   });
 
   it("shows the server's VAT split without computing any of it", async () => {
@@ -159,9 +168,9 @@ describe("AddStudentSheet", () => {
     await waitFor(() => expect(visibleText(container)).toMatch(/₦4,125/));
     const text = visibleText(container);
 
-    expect(text).toMatch(/1 student × ₦55,000/);
+    expect(text).toMatch(/1 student × ₦55,000 term price/);
     expect(text).toMatch(/VAT at 7\.5%/);
-    expect(text).toMatch(/Added to your next invoice/);
+    expect(text).toMatch(/Total/);
   });
 
   it("names the term in full, and names none when there is none", async () => {
@@ -189,7 +198,7 @@ describe("AddStudentSheet", () => {
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/couldn.t load the cost/i),
     );
-    const btn = screen.getByRole("button", { name: /^Add Zainab$/ });
+    const btn = screen.getByRole("button", { name: /^Add Zainab to the roster$/ });
     expect(btn).toBeEnabled();
     expect(visibleText(container)).toMatch(/nothing is taken today/i);
   });
@@ -415,17 +424,17 @@ describe("when the classes can't be read", () => {
         /We couldn't read your school's classes just now, so there's nothing to show here yet/,
       ),
     );
-    expect(screen.queryByRole("option", { name: "JSS 2A" })).toBeNull();
+    expect(optionNames(screen.getByLabelText("Class"))).toEqual([]);
 
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    expect(await screen.findByRole("option", { name: "JSS 2A" })).toBeInTheDocument();
+    await waitFor(() => expect(optionNames(screen.getByLabelText("Class"))).toContain("JSS 2A"));
     expect(visibleText(container)).not.toMatch(/couldn't read your school's classes/);
     expect(list).toHaveBeenCalledTimes(2);
   });
 
   it("says nothing when they were read", async () => {
     const { container } = mount();
-    await screen.findByRole("option", { name: "JSS 2A" });
+    await waitFor(() => expect(optionNames(screen.getByLabelText("Class"))).toContain("JSS 2A"));
     expect(visibleText(container)).not.toMatch(/couldn't read/);
   });
 });

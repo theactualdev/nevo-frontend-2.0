@@ -228,6 +228,30 @@ export function allowanceSpent(cause: unknown): boolean {
 }
 
 /**
+ * The code on the 403 `POST /api/v1/ask-nevo/` answers when the account may
+ * not ask in the role it asked as (backend `ask_role_forbidden`, with a
+ * `reason` and `availableRoles` since T8, 20 Nov). The code is the one clients
+ * switch on; its `message` names a role, which means nothing to a child.
+ */
+export const ROLE_REFUSED_CODE = "ask_role_forbidden";
+
+/**
+ * Was this refusal the account itself, not the question?
+ *
+ * BY ITS CODE, as the allowance and the stop are. Asking again cannot change
+ * it, so it is never the "try again in a moment" failure (Lydia, 25 Nov, L55).
+ * Not `student_context_forbidden` either: that one is about whose context was
+ * sent, not about this account, and keeps the ordinary failure.
+ */
+export function roleRefused(cause: unknown): boolean {
+  return (
+    cause instanceof ApiError &&
+    cause.status === 403 &&
+    apiErrorCode(cause.detail) === ROLE_REFUSED_CODE
+  );
+}
+
+/**
  * The code on the 403 `POST /api/v1/ask-nevo/` answers when a question, or the
  * answer it would have drawn, trips the safety check (SCRUM-259). The spec's
  * 403 description names it first; the backend's `SafetyBlocked` sends it as
@@ -263,6 +287,37 @@ export function safetyStop(cause: unknown): SafetyStop | null {
   return { message: apiErrorMessage(cause.detail) };
 }
 
+/** What a teacher's safety stop was about, as the server says it. */
+export type SafetyBlockReason = "names_person" | "other";
+
+/** The `reason` a safety stop's 403 carries beside its code, as sent. */
+function stopReason(cause: unknown): unknown {
+  const outer = (cause as ApiError).detail;
+  const inner =
+    outer && typeof outer === "object" ? (outer as { detail?: unknown }).detail : undefined;
+  return inner && typeof inner === "object" ? (inner as { reason?: unknown }).reason : undefined;
+}
+
+/**
+ * A TEACHER'S question the safety check held back, and why (backend 815f222,
+ * live in 62966f1: `detail.reason`, teacher audience only). "names_person" is
+ * a block for a name; anything else - "other", or no reason at all from an
+ * older deployment - is "other". Null for any refusal that is not a safety
+ * stop. The server's `message` is never read here: Lydia's lines replace it.
+ */
+export function teacherSafetyBlock(cause: unknown): SafetyBlockReason | null {
+  if (!safetyStop(cause)) return null;
+  return stopReason(cause) === "names_person" ? "names_person" : "other";
+}
+
+/** `GET /api/v1/ask-nevo/allowance` (AskNevoAllowanceResponse). */
+export interface AskNevoAllowance {
+  questionsLeft: number;
+  exhausted: boolean;
+  resetsAt: string;
+  message: string;
+}
+
 export const askNevoApi = {
   ask: (payload: AskNevoRequest, options?: RequestOptions) =>
     api.post<AskNevoAnswer>("/api/v1/ask-nevo", payload, options),
@@ -271,6 +326,13 @@ export const askNevoApi = {
    *  ready for it. 204 on success. */
   recordHelpfulness: (interactionId: string, helpful: boolean) =>
     api.post(`/api/v1/ask-nevo/${interactionId}/helpfulness`, { helpful }),
+
+  /**
+   * How many questions are left today (SCRUM-56's daily cap), the server's own
+   * count. `exhausted` is what disables the compose box until it resets.
+   */
+  allowance: (role: "teacher" | "student", options?: RequestOptions) =>
+    api.get<AskNevoAllowance>("/api/v1/ask-nevo/allowance", { ...options, params: { role } }),
 
   /** Past conversations, newest first. No parameters - see `recentThreads`. */
   threads: (options?: RequestOptions) =>

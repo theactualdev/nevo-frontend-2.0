@@ -97,7 +97,11 @@ describe("observation chips", () => {
     expect(screen.queryByText(/revisited_content/)).not.toBeInTheDocument();
   });
 
-  it("says how many times, when it was told", async () => {
+  it("leaves the count out until the roster declares its window (S22)", async () => {
+    // The server counts the last 30 days and the contract does not say so, so
+    // "3 lessons" beside a child read as a total (Hub, 25 Nov). The title
+    // stays; the count returns with its window once one is declared.
+    const { OBSERVATION_COPY } = await import("@/lib/constants/observations");
     useClassRoster.mockReturnValue({
       students: [seg({ observations: [{ pattern: "completed_lessons", count: 3 }] })],
       loading: false,
@@ -106,7 +110,10 @@ describe("observation chips", () => {
 
     render(<LiveClassDetail klass={klass} />);
 
-    expect(screen.getByText(/3 lessons/)).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(OBSERVATION_COPY.completed_lessons.title, "i")),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/3 lessons/)).not.toBeInTheDocument();
   });
 
   it("says nothing about a count it was not given", () => {
@@ -176,6 +183,22 @@ describe("the two markers", () => {
     // alone excludes anyone who cannot separate the two.
     useTeacherFlags.mockReturnValue({
       flags: [{ id: "f-1", studentId: "s-1", name: "Amara", context: null, note: "", generatedAt: "", isSudden: false }],
+      live: true,
+      failed: false,
+    });
+
+    render(<LiveClassDetail klass={klass} />);
+
+    expect(screen.getByText("Worth a glance")).toBeInTheDocument();
+  });
+
+  // Lydia, copy pass, 7 Nov: "the roster keeps a seen marker for Learning
+  // Support". Seeing a flag doesn't close it, so its row keeps the marker.
+  it("keeps the marker of a flag learning support has seen", () => {
+    useTeacherFlags.mockReturnValue({
+      flags: [
+        { id: "f-1", studentId: "s-1", name: "Amara", context: null, note: "", generatedAt: "", isSudden: false, acknowledged: true },
+      ],
       live: true,
       failed: false,
     });
@@ -814,5 +837,34 @@ describe("what a row says about a child, in order", () => {
 
     expect(screen.getByText(/PIN cleared · new one not chosen yet/)).toBeInTheDocument();
     expect(screen.queryByText("Worth a glance")).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * SCRUM-317 on the roster (C05, 928cf30): each child by the avatar they chose,
+ * beside their name - never their initials. The look is on the roster row.
+ */
+describe("the roster's avatars", () => {
+  const looks = (el: HTMLElement) =>
+    [...el.querySelectorAll("[data-avatar-look]")].map((n) => n.getAttribute("data-avatar-look"));
+
+  it("draws each child's own look, from their roster row", () => {
+    useClassRoster.mockReturnValue({
+      students: [
+        seg({ studentId: "s-1", avatarTone: "star-near_black" }),
+        seg({ studentId: "s-2", firstName: "Bayo", avatarShape: "triangle", avatarColourway: "cream_elevated" }),
+      ],
+      loading: false,
+      failed: false,
+    });
+    const { container } = render(<LiveClassDetail klass={klass} />);
+
+    expect(looks(container)).toEqual(["star-near_black", "triangle-cream_elevated"]);
+  });
+
+  it("draws the nothing-chosen look for a child who hasn't chosen one", () => {
+    const { container } = render(<LiveClassDetail klass={klass} />);
+
+    expect(looks(container)).toEqual(["circle-navy"]);
   });
 });

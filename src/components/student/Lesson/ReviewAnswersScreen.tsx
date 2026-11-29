@@ -6,6 +6,7 @@ import { Check } from "lucide-react";
 import { Button } from "@/components/shared";
 import { lessonsApi } from "@/lib/api/lessons";
 import { mergePicks, picksFromAttempts } from "@/lib/lessons/reviewPicks";
+import { keyMark } from "@/lib/lessons/verdict";
 import type { AssessmentQuestion, Lesson } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { LessonLoadingSkeleton } from "./LessonLoadingSkeleton";
@@ -115,12 +116,12 @@ export function ReviewAnswersScreen({
   return (
     // Its actions at the foot, as 18a draws them - see the summary screen.
     <div className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black">
-      <div className="flex-1 px-6 pt-8 pb-6 sm:px-8 lg:px-10">
-        <div className="mx-auto w-full max-w-[560px] lg:max-w-[640px]">
+      <div className="flex-1 px-6 pt-8 pb-6 sm:px-8 xl:px-10">
+        <div className="mx-auto w-full max-w-[560px] xl:max-w-[640px]">
           <span className="font-mono text-[11px] tracking-[0.08em] text-nevo-navy">
             REVIEW ANSWERS
           </span>
-          <h1 className="mt-2.5 text-2xl font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[30px] lg:text-[32px]">
+          <h1 className="mt-2.5 text-2xl font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[30px] xl:text-[32px]">
             A look back at the check-in
           </h1>
           {/* The frame adds "Your progress is saved." This screen is its own
@@ -133,11 +134,28 @@ export function ReviewAnswersScreen({
 
           <div className="mt-6 flex flex-col gap-3">
             {questions.map((q, i) => {
-              const picked = answers.find(
-                (a) => a.questionIndex === i,
-              )?.selectedId;
+              const pick = answers.find((a) => a.questionIndex === i);
+              const picked = pick?.selectedId;
               const answered = picked != null;
-              const isCorrect = picked === q.correctId;
+              /*
+               * RIGHT OR WRONG IS THE SERVER'S (test 9): its mark on the
+               * stored answer. The lesson's own key decides only for a pick
+               * whose mark never came back - one held offline. One it could
+               * not mark is never wrong.
+               */
+              const isCorrect =
+                pick?.correct === undefined
+                  ? keyMark(picked, q.correctId) !== false
+                  : pick.correct !== false;
+              /*
+               * NO KEY, NO "THE IDEA" OR "THE ANSWER" (rule 5). A question read
+               * online carries no key - the server holds it (41c2f83) - so
+               * there is no right option here to name. A pick shows as the
+               * child's; a question they never answered shows its prompt
+               * alone.
+               */
+              const idea =
+                q.correctId === undefined ? undefined : labelFor(q, q.correctId);
               return (
                 <div
                   key={i}
@@ -157,19 +175,19 @@ export function ReviewAnswersScreen({
                           label="YOU CHOSE"
                           text={labelFor(q, picked)}
                         />
-                        <AnswerRow
-                          tone="check"
-                          label="THE IDEA"
-                          text={labelFor(q, q.correctId)}
-                        />
+                        {idea !== undefined && (
+                          <AnswerRow tone="check" label="THE IDEA" text={idea} />
+                        )}
                       </>
-                    ) : (
+                    ) : answered || idea !== undefined ? (
                       <AnswerRow
                         tone="check"
                         label={answered ? "YOUR ANSWER" : "THE ANSWER"}
-                        text={labelFor(q, q.correctId)}
+                        // Their own pick where they made one: what the
+                        // server marked, whichever option the key names.
+                        text={answered ? labelFor(q, picked) : idea}
                       />
-                    )}
+                    ) : null}
                   </div>
                 </div>
               );
@@ -179,8 +197,8 @@ export function ReviewAnswersScreen({
       </div>
 
       {/* Pinned at the foot, as the summary's are - see there. */}
-      <div className="sticky bottom-0 shrink-0 bg-nevo-cream px-6 pt-2 pb-8 shadow-[0_68px_0_0_var(--color-nevo-cream)] sm:px-8 md:shadow-[0_76px_0_0_var(--color-nevo-cream)] lg:px-10">
-        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 sm:flex-row sm:gap-3 lg:max-w-[640px]">
+      <div className="sticky bottom-0 shrink-0 bg-nevo-cream px-6 pt-2 pb-8 shadow-[0_68px_0_0_var(--color-nevo-cream)] sm:px-8 md:shadow-[0_76px_0_0_var(--color-nevo-cream)] xl:px-10">
+        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 sm:flex-row sm:gap-3 xl:max-w-[640px]">
           <Button
             className="w-full sm:flex-1"
             onClick={() => router.push(HOME_HREF)}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   lessonsOf,
   namedSegments,
@@ -10,8 +10,11 @@ import {
   type UploadSegment,
   type UploadStructure,
 } from "@/lib/api/uploads";
+import { QuestionsLeftOut } from "./QuestionsLeftOut";
 import { cn } from "@/lib/utils";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
+import { useKeptDraft } from "@/hooks/useKeptDraft";
+import { KeptDraftNotice } from "@/components/shared/KeptDraftNotice";
 
 /**
  * The SCRUM-101 module review (`Nevo Upload Module Step`) for a REAL upload.
@@ -118,6 +121,14 @@ export function LiveModuleReview({
   useUnsavedGuard(dirty, "lesson");
   const [saving, setSaving] = useState<Saving>("idle");
   const [error, setError] = useState("");
+  /*
+   * AND THEY SURVIVE A LAPSED SESSION OR LEAVING (SCRUM-246; backlog item 44),
+   * as the unit tree's do: kept for this upload on the device and offered
+   * back, never laid over the saved sections until the teacher says so. Its
+   * own key, since the tree keeps a different shape under `upload-structure:`.
+   */
+  const keptValue = useMemo(() => ({ lessons, setAside }), [lessons, setAside]);
+  const kept = useKeptDraft(`upload-sections:${uploadId}`, keptValue, dirty);
 
   const modules = lessons[0]?.modules ?? [];
   const flat = modules.length === 0 && setAside !== null;
@@ -363,7 +374,31 @@ export function LiveModuleReview({
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-[18px] xl:px-8 xl:py-[22px]">
         {/* The console's reading column: 820px, centred (design system, 8 Oct). */}
         <div className="mx-auto max-w-[820px]">
+          {/* The questions the parse left out, in the server's words. */}
+          <QuestionsLeftOut
+            notes={structure.reviewNotes}
+            className="mb-5"
+            segmentName={(key) =>
+              new Map(rows.map((r, i) => [r.key, r.title ?? `Segment ${i + 1}`])).get(key) ?? null
+            }
+          />
           {banner}
+
+          {kept.kept && (
+            <KeptDraftNotice
+              className="mb-3.5"
+              onRestore={() => {
+                const back = kept.restore();
+                if (!back) return;
+                setLessons(back.lessons);
+                setSetAside(back.setAside);
+                setDirty(true);
+                setSaving("idle");
+                setError("");
+              }}
+              onDiscard={kept.discard}
+            />
+          )}
 
           {flat && (
             <div className="flex flex-col gap-2.5">
@@ -394,8 +429,18 @@ export function LiveModuleReview({
                   Nevo didn&rsquo;t propose any sections for this lesson.
                 </div>
                 <p className="mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/66">
-                  It will play as one continuous flow. You can add sections
-                  yourself if you&rsquo;d like to give it named parts.
+                  {/*
+                   * SAY WHAT THE LIST BELOW IS (Olayinka, 8 Nov). "It will play
+                   * as one continuous flow" sat above "1 Density / 2 Floating
+                   * and sinking / 3 Summary" and read as a contradiction: one
+                   * flow, three parts. Both are true - no SECTION breaks, and
+                   * those are the segments that play - so the line now says so,
+                   * in the flat state's own words. A text-fallback lesson
+                   * (\`ai_parse_fallback\`) is the same shape and reads the same.
+                   */}
+                  {rows.length >= 2
+                    ? `It will play as one continuous flow, with no section breaks: these ${rows.length} segments, in this order. You can add sections yourself if you’d like to give it named parts.`
+                    : `It will play as one continuous flow, with no section breaks. You can add sections yourself if you’d like to give it named parts.`}
                 </p>
                 <button
                   type="button"
