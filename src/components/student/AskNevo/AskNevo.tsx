@@ -12,7 +12,6 @@ import { askNevoApi, asUuid } from "@/lib/api";
 import {
   allowanceSpent,
   roleRefused,
-  childBlockReason,
   safetyStop,
   type AnswerBlock,
   type SafetyStop,
@@ -119,24 +118,14 @@ const ALLOWANCE_SPENT =
  * cannot work.
  */
 const NOT_ON_THIS_ACCOUNT = "Ask Nevo is not available on this account.";
-
-/**
- * A CHILD'S BLOCK, BY ITS REASON (S2). The server's line - "Nevo can't help
- * with this one. Please talk to a trusted adult or your teacher." - is right
- * for a child in difficulty and wrong for one who typed a friend's name
- * (Lydia, 11 Nov: "reserved for the category it was written for"). So:
- * - "other": Lydia's 25 Nov line (L46), the one the individual learner route
- *   already has;
- * - "names_person": her 11 Nov line;
- * - anything else - "trusted_adult", no reason, a reason this build does not
- *   know - the server's line, unchanged (Hub ruling, 25 Nov). Today no block
- *   carries a reason, safeguard ones included, so today every block reads
- *   the server's line, as it did. See `childBlockReason`.
+/*
+ * AND IT STANDS ALONE (Lydia, 28 Nov, L95): "Take the prompts and the box
+ * away. The line alone, with the way back. Leaving the input in place invites
+ * a child to ask again and be refused again, which is the worst version of a
+ * refusal." So it takes the drawer's body, as the safety stop does, and
+ * nothing to ask with is drawn under it while the drawer is open. The way
+ * back is the drawer's own close.
  */
-const CHILD_BLOCK_LINES = {
-  other: "That one is outside what I can help with. Ask me about the lesson you are working on.",
-  names_person: "Nevo doesn't use people's names. Try asking without the name.",
-} as const;
 
 /**
  * Mock reply engine - calm, canned, and honest about its limits. The
@@ -213,7 +202,8 @@ export function AskNevo() {
   const { trackEvent } = useSignals(signalSession, undefined, "ask_nevo");
   const [open, setOpen] = useState(false);
   /*
-   * FIXED IN PLACE, NEVER DRAGGED (Lydia, 19 Nov, L6): "A draggable launcher
+   * FIXED IN PLACE, NEVER DRAGGED (Lydia, 19 Nov, L6; reconfirmed 28 Nov,
+   * L87, her 25 Nov "keep it draggable" withdrawn): "A draggable launcher
    * gets moved by accident, lands over content, and the child cannot find it
    * again. It also makes its position unpredictable for any instruction
    * anyone gives about it." The place a child once dragged it to was kept on
@@ -247,6 +237,8 @@ export function AskNevo() {
    * something new. See `StopScreen`.
    */
   const [stop, setStop] = useState<SafetyStop | null>(null);
+  /** This account may not ask (L55): the line alone, and nothing to ask with (L95). */
+  const [accountRefused, setAccountRefused] = useState(false);
   const signedIn = useHasSession();
   const history = useAskNevoHistory(open && signedIn);
   const kb = useNevoKeyboardDock();
@@ -323,8 +315,8 @@ export function AskNevo() {
         spent = allowanceSpent(cause);
         stopped = safetyStop(cause);
         refused = roleRefused(cause);
-        const reason = childBlockReason(cause);
-        if (stopped && reason) stopped = { message: CHILD_BLOCK_LINES[reason] };
+        // The server's line, for every reason (Lydia, 26 Nov; backend
+        // c1b775d): see `StopScreen`.
         return null;
       });
     /*
@@ -367,6 +359,13 @@ export function AskNevo() {
         setThinking(false);
         return;
       }
+      // L95: not a turn in the thread either - the line alone, in its place.
+      if (refused) {
+        setMessages((m) => m.filter((message) => message !== asked));
+        setAccountRefused(true);
+        setThinking(false);
+        return;
+      }
       // The server's own verdict, reported here rather than inside the state
       // update below, which React may run twice.
       if (res?.canHelp === false)
@@ -395,9 +394,7 @@ export function AskNevo() {
             }
           : spent
             ? { who: "nevo", text: ALLOWANCE_SPENT }
-            : refused
-              ? { who: "nevo", text: NOT_ON_THIS_ACCOUNT }
-              : signedIn
+            : signedIn
               ? { who: "nevo", text: COULD_NOT_ANSWER, failed: true }
               : // Say so. A visitor on the walkthrough cannot tell a canned
                 // reply from real tutoring either, and should not have to.
@@ -485,7 +482,7 @@ export function AskNevo() {
               open an empty list that looks like a child with no conversations
               rather than a visitor with no account.
             */}
-            {signedIn && view === "chat" && (
+            {signedIn && view === "chat" && !accountRefused && (
               <button
                 type="button"
                 aria-label="Past conversations"
@@ -518,6 +515,8 @@ export function AskNevo() {
                 />
               )}
             </div>
+          ) : accountRefused ? (
+            <StopScreen message={NOT_ON_THIS_ACCOUNT} />
           ) : stop ? (
             <StopScreen message={stop.message} />
           ) : (
@@ -641,6 +640,7 @@ export function AskNevo() {
             new", so history is somewhere to look rather than somewhere to be
             stuck. Typing from a transcript returns to the live thread.
           */}
+          {!accountRefused && (
           <div className="shrink-0 border-t border-nevo-near-black/8 px-4 py-3">
             <div
               className={cn(
@@ -685,8 +685,9 @@ export function AskNevo() {
               </button>
             </div>
           </div>
+          )}
 
-          {kb.open && (
+          {kb.open && !accountRefused && (
             <NevoKeyboard
               layout="qwerty"
               onKey={(c) => setInput((v) => v + c)}
@@ -707,6 +708,16 @@ export function AskNevo() {
 /**
  * THE SAFETY STOP'S OWN SCREEN (SCRUM-259): the server's words and nothing
  * else, in the drawer's body where the thread was.
+ *
+ * FOR EVERY REASON (Lydia, 26 Nov, shipped by the backend in c1b775d, live
+ * in 6c6b3fc). A child's block carries one of two reasons - names_person, or
+ * trusted_adult for everything else and anything in doubt - and its
+ * `message` is her line for that reason. "Three lines would hand a child a
+ * map of where the welfare threshold sits; two tells them only that names
+ * are treated specially." So the app has no line of its own for any reason:
+ * the 25 Nov override (L46's "other" line, and her 11 Nov names line) is
+ * gone, and a reason this build has never seen still reads the server's
+ * words.
  *
  * NO FRAME DRAWS THIS STATE. Frame 26's states are entry, conversation,
  * thinking, cannot-help and the three history views. The ticket allowed it to
