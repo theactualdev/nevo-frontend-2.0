@@ -546,3 +546,41 @@ describe("a copy the server no longer vouches for", () => {
     ).toBeVisible();
   });
 });
+
+/**
+ * SE-168 (audit 30 Nov): nothing set and nothing saved is the frame's empty
+ * state (Nevo Downloads Frame, 5 Nov) - its heading, its line and its one way
+ * on - and only once the list has answered.
+ */
+describe("with nothing set and nothing saved", () => {
+  it("says the frame's Nothing to save yet, its line, and goes to the lessons", () => {
+    lessons.mockReturnValue({ lessons: [], live: true, loading: false, failed: false });
+
+    render(<SavedLessons />);
+
+    expect(screen.getByRole("heading", { name: "Nothing to save yet" })).toBeVisible();
+    expect(
+      screen.getByText(
+        "When your teacher sets you lessons, they show up here to save. Then you can keep them for when you're not online.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("link", { name: "Go to my lessons" })).toHaveAttribute(
+      "href",
+      "/student/lessons",
+    );
+    expect(screen.queryByText("There are no lessons to save yet.")).toBeNull();
+    expect(screen.queryByText(/Save a lesson while you.re connected/)).toBeNull();
+    expect(screen.queryByText("Save all my lessons")).toBeNull();
+  });
+
+  it("is not said while the list is still being read, nor over a failed read", () => {
+    lessons.mockReturnValue({ lessons: [], live: false, loading: true, failed: false });
+    const { unmount } = render(<SavedLessons />);
+    expect(screen.queryByText("Nothing to save yet")).toBeNull();
+    unmount();
+
+    lessons.mockReturnValue({ lessons: [], live: true, loading: false, failed: true });
+    render(<SavedLessons />);
+    expect(screen.queryByText("Nothing to save yet")).toBeNull();
+  });
+});
