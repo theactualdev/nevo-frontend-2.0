@@ -179,3 +179,74 @@ describe("a lesson whose media could not be read", () => {
     );
   });
 });
+
+/*
+ * C06c, 7 Nov: "A withdrawal can be undone wherever the media is seen - on
+ * this visit or a later one - for as long as it stays restorable; once it is
+ * not, the reduced state stands alone, with no deadline or window shown."
+ * (audit, 30 Nov: the undo was lost the moment the teacher left.)
+ */
+describe("a picture taken out on an earlier visit", () => {
+  // Section 1's picture is gone: the lesson now has only its narration there.
+  const AFTER = [seg(1, { audioVariant: narration } as never), LIVE[1], LIVE[2]];
+  const withdrawn = (over: Record<string, unknown> = {}) => ({
+    id: "m-1",
+    segmentId: "s-1",
+    kind: "image",
+    status: "withdrawn",
+    createdAt: "2026-11-20T09:00:00Z",
+    withdrawnAt: "2026-11-28T09:00:00Z",
+    canUndo: true,
+    undoAvailableUntil: "2026-12-05T09:00:00Z",
+    ...over,
+  });
+
+  it("can still be undone while the server says it can - with its notice, and no deadline", async () => {
+    lessons.detail.mockResolvedValue(lesson(AFTER));
+    media.list.mockResolvedValue({ lessonId: "l-1", summary: {}, items: [withdrawn()] });
+    await open();
+
+    const first = screen.getByRole("region", { name: "What a leaf does" });
+    expect(within(first).getByText(/That picture is gone from this lesson/)).toBeInTheDocument();
+    expect(within(first).getByRole("button", { name: "Undo" })).toBeInTheDocument();
+    // The window is the server's, never drawn.
+    expect(first.textContent).not.toMatch(/5 December|until|days? left|expires/i);
+  });
+
+  it("is put back by its own item on that later visit", async () => {
+    lessons.detail.mockResolvedValueOnce(lesson(AFTER)).mockResolvedValue(lesson(LIVE));
+    media.list
+      .mockResolvedValueOnce({ lessonId: "l-1", summary: {}, items: [withdrawn()] })
+      .mockResolvedValue({ lessonId: "l-1", summary: {}, items: [{ ...withdrawn(), status: "approved", canUndo: false }] });
+    await open();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(media.restore).toHaveBeenCalledWith("l-1", "m-1"));
+    await waitFor(() => expect(screen.queryByText(/That picture is gone/)).toBeNull());
+  });
+
+  it("stands alone once it can no longer be undone - no notice, no Undo", async () => {
+    lessons.detail.mockResolvedValue(lesson(AFTER));
+    media.list.mockResolvedValue({ lessonId: "l-1", summary: {}, items: [withdrawn({ canUndo: false })] });
+    await open();
+
+    const first = screen.getByRole("region", { name: "What a leaf does" });
+    expect(within(first).queryByRole("button", { name: "Undo" })).toBeNull();
+    expect(within(first).queryByText(/That picture is gone/)).toBeNull();
+    expect(within(first).getByText("Children get narration and text.")).toBeInTheDocument();
+  });
+
+  it("offers no undo for a picture that is live in the section again", async () => {
+    lessons.detail.mockResolvedValue(lesson(LIVE));
+    media.list.mockResolvedValue({
+      lessonId: "l-1",
+      summary: {},
+      items: [withdrawn(), { id: "m-2", segmentId: "s-1", kind: "image", status: "approved" }],
+    });
+    await open();
+
+    const first = screen.getByRole("region", { name: "What a leaf does" });
+    expect(within(first).queryByText(/That picture is gone/)).toBeNull();
+    expect(within(first).queryByRole("button", { name: "Undo" })).toBeNull();
+  });
+});
