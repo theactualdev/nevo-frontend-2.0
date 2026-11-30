@@ -111,8 +111,9 @@ describe("the hint the engine sends", () => {
   });
 
   it("is shown beside an action this client does not draw", () => {
-    // `rechunk` and `offer_modality_shift` resolve to no instruction, and the
-    // hint they carry still reaches the child (23 Oct's sweep).
+    // `offer_modality_shift` (and `rechunk`, until 30 Nov) resolve to no
+    // instruction, and the hint they carry still reaches the child (23 Oct's
+    // sweep).
     render(<LessonPlayer lesson={LESSON} plan={plan({ hint: HINT })} />);
 
     expect(screen.getByText(HINT)).toBeInTheDocument();

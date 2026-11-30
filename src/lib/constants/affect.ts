@@ -61,6 +61,15 @@ export const ADJUSTMENT_ACTIONS = {
   OFFER_HINT: "offer_hint",
   /** CONTRACT. */
   SHOW_SOCRATIC_PANEL: "show_socratic_panel",
+  /**
+   * CONTRACT (in `ProactiveAction` since the 23 Oct gate; spec checked
+   * 30 Nov). 17d S4, re-chunking: the section's own server chunks one per
+   * screen, moved through with the ordinary forward chevron and never
+   * announced (`rechunkParts`). The server sends it after a miss where the
+   * re-teaching recommends smaller parts, and reshapes nothing itself - so,
+   * unread, the child met the same screen they had just not got.
+   */
+  RECHUNK: "rechunk",
 
   /**
    * Not in the enum. Kept because the absence of an instruction is a state the
