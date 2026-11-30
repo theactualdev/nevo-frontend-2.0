@@ -13,7 +13,7 @@ vi.mock("@/hooks/useCurrentUser", () => ({
 }));
 vi.mock("@/hooks/useTeacherSettings", () => ({
   useTeacherSettings: () => ({
-    values: { attention: true, messages: true, reports: true },
+    values: { attention: true, messages: true },
     ready: true,
     failed: false,
     set: vi.fn(),
