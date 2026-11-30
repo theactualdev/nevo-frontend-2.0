@@ -79,3 +79,21 @@ describe("a paused account", () => {
     expect(screen.queryByText(/talk to your teacher/i)).not.toBeInTheDocument();
   });
 });
+
+/*
+ * tc-020 (30 Nov): 28d Account Closed, the staff version. Terminal - no Sign
+ * in, no route back - and its own screen: a quiet ring, not the padlock.
+ */
+describe("a closed account", () => {
+  it("is 28d's staff screen, in its words, with no way back in", () => {
+    const { container } = render(<ConsoleSessionExpired signInHref="/auth/teacher" reason="closed" />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Your account is closed" })).toBeInTheDocument();
+    expect(screen.getByText("This account is closed and can no longer be used.")).toBeInTheDocument();
+    expect(screen.getByText("Your school can tell you more. Nevo cannot reopen it.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /sign in/i })).toBeNull();
+    expect(screen.queryByText(/session|inactivity|on pause/i)).toBeNull();
+    // The ring, not the padlock tile the session screens carry.
+    expect(container.querySelector("svg rect")).toBeNull();
+  });
+});

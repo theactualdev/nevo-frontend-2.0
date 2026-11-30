@@ -87,6 +87,37 @@ export function classifyLoginFailure(cause: unknown): LoginFailure {
  */
 export type LearnerLoginFailure = LoginFailure | "closed";
 
+/**
+ * THE STAFF DOORS READ `account_closed` TOO (tc-020, 30 Nov). Through
+ * `classifyLoginFailure` the code is unrecognised, so a teacher or
+ * administrator whose account was closed was told their password did not
+ * match - or, on the session screen, that their session had expired. Both
+ * untrue. The doors send them to 28d's staff screen instead.
+ *
+ * Only this code. `account_paused` stays "paused": the server sends it for a
+ * closed account today (S54), and reading it as closed would call a paused
+ * account closed. The staff doors' message maps keep `LoginFailure`, since
+ * "closed" is handled before them, by leaving the door.
+ */
+export type StaffLoginFailure = LoginFailure | "closed";
+
+export function classifyStaffLoginFailure(cause: unknown): StaffLoginFailure {
+  if (
+    cause instanceof ApiError &&
+    (cause.status === 401 || cause.status === 403) &&
+    apiErrorCode(cause.detail) === "account_closed"
+  ) {
+    return "closed";
+  }
+  return classifyLoginFailure(cause);
+}
+
+/** Where a staff door sends a closed account: its console's 28d screen. */
+export const STAFF_CLOSED_HREF = {
+  teacher: "/auth/teacher/session-expired?reason=account_closed",
+  admin: "/auth/admin/session-expired?reason=account_closed",
+} as const;
+
 export function classifyLearnerLoginFailure(
   cause: unknown,
 ): LearnerLoginFailure {

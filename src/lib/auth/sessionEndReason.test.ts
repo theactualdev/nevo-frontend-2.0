@@ -102,7 +102,7 @@ describe("a paused account", () => {
 
 describe("the house copy rule", () => {
   it("writes no dashes anywhere in any state", () => {
-    for (const r of ["expired", "revoked", "replaced", "paused"] as const) {
+    for (const r of ["expired", "revoked", "replaced", "paused", "closed"] as const) {
       const c = sessionEndCopy(r);
       const all = `${c.heading} ${c.body} ${c.note ?? ""}`;
       expect(all).not.toMatch(/[—–]|\s-\s/);
@@ -110,10 +110,25 @@ describe("the house copy rule", () => {
   });
 });
 
+/*
+ * tc-020 (30 Nov): 28d's staff version. It used to show the expired screen -
+ * "Your session has ended. Sign in again to continue" - over an account
+ * nothing can reopen.
+ */
 describe("a closed account on the staff screen", () => {
-  it("shows what it showed before the code had a name, because no staff frame draws it", () => {
-    // The learner ruling (D53) is the child's door. Changing what a teacher or
-    // an administrator reads is not something to do under it - raised instead.
-    expect(sessionEndCopy("closed")).toEqual(sessionEndCopy("expired"));
+  it("says 28d's staff words, and offers no Sign in", () => {
+    expect(sessionEndCopy("closed")).toEqual({
+      heading: "Your account is closed",
+      body: "This account is closed and can no longer be used.",
+      note: "Your school can tell you more. Nevo cannot reopen it.",
+      offersSignIn: false,
+    });
+  });
+
+  it("is never a pause, nor a session that ended", () => {
+    expect(sessionEndCopy("closed")).not.toEqual(sessionEndCopy("paused"));
+    expect(sessionEndCopy("closed")).not.toEqual(sessionEndCopy("expired"));
+    // And a pause is never read as a closure.
+    expect(sessionEndReason("account_paused")).toBe("paused");
   });
 });

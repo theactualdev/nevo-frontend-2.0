@@ -15,7 +15,11 @@ import {
   knownRole,
   type ConsoleDoor,
 } from "@/lib/auth/consoleDoor";
-import { classifyLoginFailure, type LoginFailure } from "@/lib/auth/loginFailure";
+import {
+  classifyStaffLoginFailure,
+  STAFF_CLOSED_HREF,
+  type LoginFailure,
+} from "@/lib/auth/loginFailure";
 import { cn } from "@/lib/utils";
 import { SupportEmailLink } from "../SupportEmail";
 
@@ -309,7 +313,14 @@ export function AdminSignIn() {
       .catch((err: unknown) => {
         // The timeout above rejects with a bare Error, which classifies as
         // "ours" - the same answer this branch used to give it by hand.
-        setFailure(classifyLoginFailure(err));
+        const failure = classifyStaffLoginFailure(err);
+        // A closed account (28d, tc-020): not a mismatch and not a retry -
+        // the door is left for the terminal screen.
+        if (failure === "closed") {
+          if (hereRef.current) router.replace(STAFF_CLOSED_HREF.admin);
+          return;
+        }
+        setFailure(failure);
         setPhase("error");
       });
   };
