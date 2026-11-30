@@ -27,6 +27,7 @@ import type { StudentProfileState } from "@/hooks/useStudentProfile";
 import { cn } from "@/lib/utils";
 import { MasteryDualTrack } from "./MasteryDualTrack";
 import { PhoneRosterBar } from "@/components/teacher/Shell/PhoneBackBar";
+import { LearningSupportSection } from "./FlaggedConcerns";
 
 /**
  * C08 Student Profile for a real student.
@@ -779,35 +780,16 @@ export function LiveStudentProfile({
           what is missing" - and its reads are never made.
 
           For a holder it carries the adaptation history C16c shows a class
-          teacher above.
-
-          Not drawn yet, each for a reason:
-          - "Flagged concerns" needs a teacher's read of escalations, which
-            is with backend (B-4).
-          - "Visible to you only" is with design: the line under it says an
-            administrator with the role sees the same record.
-          - So the line is C20's tablet one, which claims no concerns.
+          teacher above, and the flagged concerns about this child (tc-161) -
+          see `LearningSupportSection`, which alone reads them.
         */}
         {state.learningSupport && (
-          <section
-            aria-labelledby="learning-support-heading"
-            className="mt-[30px] border-t border-nevo-near-black/10 pt-[22px] xl:mt-10 xl:pt-7"
-          >
-            <h3
-              id="learning-support-heading"
-              className="text-[14px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase"
-            >
-              Learning support
-            </h3>
-            <p className="mt-2.5 max-w-[640px] text-[14px] leading-[1.55] text-nevo-near-black/60">
-              {`The same record an administrator with the role sees for ${first}.`}
-            </p>
-
-            <h4 className="mt-[26px] text-[13px] font-semibold tracking-[0.03em] text-nevo-near-black/50 uppercase">
-              Adaptation history
-            </h4>
-            {adaptationList}
-          </section>
+          <LearningSupportSection
+            studentId={studentId}
+            first={first}
+            failedLine={failedLine}
+            adaptations={adaptationList}
+          />
         )}
         </div>
 
