@@ -14,7 +14,9 @@ import { LessonContext } from "@/context/LessonContext";
  * claim about the child, hardcoded, and never overridden by any caller. Every
  * child was told two weeks whatever the truth was. It is now derived from the
  * progress row when there is one, and when there is not it says nothing about
- * timing rather than picking a number.
+ * timing rather than picking a number: the frame's second sentence alone,
+ * "Let's see what's stuck." (SL-022; Hub, 30 Nov). It had said "This one's
+ * come back around." there - a line of ours in no frame, ruling or copy pass.
  *
  * ASK NEVO IS DOCKED HERE (design D108, 6 Oct: "docked and reachable from
  * anywhere in the student app"). This is a landing, not lesson content - the
@@ -65,7 +67,7 @@ export function ReviewEntryScreen({
   const ago = lastWorkedAt ? agoPhrase(lastWorkedAt) : null;
   const note = ago
     ? `You worked on this ${ago}. Let's see what's stuck.`
-    : "This one's come back around. Let's see what's stuck.";
+    : "Let's see what's stuck.";
   return (
     <div className="flex flex-col items-center px-4 text-center text-nevo-near-black motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
       <span className="flex h-7 items-center rounded-[20px] bg-nevo-violet px-3 text-[11px] font-bold tracking-[0.16em] text-nevo-cream">
