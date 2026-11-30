@@ -3700,6 +3700,9 @@ export function LessonPlayer({
         onDone={() => exitTo(LESSONS_HREF)}
         heading={WITHDRAWN_ENDING.heading}
         note={WITHDRAWN_ENDING.note}
+        // 17i's one control and its mark (design handoff, 28 Nov).
+        doneLabel="Back to my lessons"
+        mark="rule"
         // No Ask Nevo over a lesson withdrawn for safety - see `LessonComplete`.
         askNevo={false}
       />

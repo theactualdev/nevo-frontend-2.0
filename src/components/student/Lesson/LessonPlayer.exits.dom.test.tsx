@@ -699,6 +699,13 @@ describe("a saved lesson withdrawn for safety while open", () => {
     expect(screen.getByText(NOTE)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Equivalence" })).toBeNull();
     expect(screen.queryByText(/lesson done/i)).toBeNull();
+    // 17i: one control, "Back to my lessons", under a plain rule - not the
+    // settling character of a lesson that ended (design handoff, 28 Nov).
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Back to my lessons",
+    ]);
+    expect(document.querySelector("[data-ended-mark]")).not.toBeNull();
+    expect(screen.queryByRole("img")).toBeNull();
   });
 
   it("is written as left at the part finished, never completed", () => {
@@ -768,7 +775,7 @@ describe("a saved lesson withdrawn for safety while open", () => {
   it("goes back to Lessons from its one button", () => {
     withdrawnOnSecond();
     next();
-    fireEvent.click(screen.getByRole("button", { name: "Back to lessons" }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to my lessons" }));
 
     expect(push).toHaveBeenCalledWith("/student/lessons");
   });

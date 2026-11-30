@@ -40,6 +40,7 @@ export function LessonComplete({
   saving = false,
   doneLabel = "Back to lessons",
   askNevo = true,
+  mark = "settle",
 }: {
   onDone: () => void;
   onSeeSummary?: () => void;
@@ -64,6 +65,13 @@ export function LessonComplete({
    * its copy was withdrawn for safety (L14): see the effect below.
    */
   askNevo?: boolean;
+  /**
+   * What sits above the heading. The settling character for a lesson that
+   * ended; for one taken back while open, 17i's mark: "a plain rule rather
+   * than a tick or a cross: nothing was achieved and nothing went wrong, the
+   * thing simply stopped" (`rule`).
+   */
+  mark?: "settle" | "rule";
 }) {
   const { slow } = useMarkWait(saving && !note ? 0 : null, null);
   const said = note ?? (saving && slow ? SAVING_LESSON_LINE : undefined);
@@ -102,18 +110,31 @@ export function LessonComplete({
   return (
     <div className="flex min-h-[calc(100dvh/var(--nevo-text-zoom,1))] flex-col items-center justify-center bg-nevo-cream px-6 text-center text-nevo-near-black">
       <div className="flex w-full max-w-[300px] flex-col items-center sm:max-w-[430px] xl:max-w-[460px]">
-        {!pictureFailed && (
-          <SettlingCharacter
-            priority
-            className="w-[200px] sm:w-[280px] xl:w-[300px]"
-            onError={() => setPictureFailed(true)}
-          />
+        {mark === "rule" ? (
+          <span
+            aria-hidden
+            data-ended-mark
+            className="flex size-[60px] items-center justify-center rounded-full bg-nevo-violet/22 text-nevo-navy"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12h14" />
+            </svg>
+          </span>
+        ) : (
+          !pictureFailed && (
+            <SettlingCharacter
+              priority
+              className="w-[200px] sm:w-[280px] xl:w-[300px]"
+              onError={() => setPictureFailed(true)}
+            />
+          )
         )}
 
         <h2
           aria-hidden={headingHeld || undefined}
           className={cn(
-            "mt-7 text-[23px] font-semibold leading-[1.35] tracking-[-0.01em] sm:text-[26px]",
+            "text-[23px] font-semibold leading-[1.35] tracking-[-0.01em] sm:text-[26px]",
+            mark === "rule" ? "mt-5" : "mt-7",
             headingHeld && "invisible",
           )}
         >
