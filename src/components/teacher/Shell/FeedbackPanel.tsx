@@ -62,9 +62,12 @@ export function FeedbackPanel({
   onClose: () => void;
   /**
    * The parent variant (D23, design 1397ec4): same panel, its own words.
-   * Its consent note ("a consent-like message is routed to SCRUM-80 with a
-   * plain explanation") is left out - the server only stores a note, so
-   * nothing routes it (raised, 5 Nov). Absent: the panel as it was.
+   * Its footer note is drawn only as far as it is true (audit 30 Nov,
+   * parent-71): "This is for product feedback. To change consent or manage
+   * your child's data, use your data controls." Its second half - "if a
+   * message reads like a consent request, we pass it there and explain
+   * plainly" - is left out: the server only stores a note, so nothing passes
+   * it anywhere (raised, 5 Nov; SCRUM-321). Absent: the panel as it was.
    */
   role?: "parent";
 }) {
@@ -329,6 +332,26 @@ export function FeedbackPanel({
               "Send Feedback"
             )}
           </button>
+          {parent && (
+            /* D23's parent footer note under Send, its true half (see
+               `role`). Its ink at /80, not the frame's /62: 3.5:1 on the
+               violet tint, under AA for 11.5px text. */
+            <div
+              data-parent-feedback-note
+              className="mt-4 flex items-start gap-[9px] rounded-[10px] bg-nevo-violet/16 px-[13px] py-3"
+            >
+              <span aria-hidden className="mt-px inline-flex shrink-0 text-nevo-navy">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v5M12 7.5v.5" />
+                </svg>
+              </span>
+              <p className="text-[11.5px] leading-[1.5] text-pretty text-nevo-near-black/80">
+                This is for product feedback. To change consent or manage
+                your child&apos;s data, use your data controls.
+              </p>
+            </div>
+          )}
         </div>
       )}
     </>

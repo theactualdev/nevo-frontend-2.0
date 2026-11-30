@@ -42,3 +42,26 @@ describe("a parent's feedback, once sent", () => {
     expect(done).toHaveTextContent("Thank you - that’s on its way");
   });
 });
+
+/**
+ * parent-71 (audit 30 Nov): D23's parent footer note, its true half only.
+ * Nothing passes a consent-like message anywhere, so that half stays out.
+ */
+describe("the parent panel's footer note", () => {
+  it("says it is for product feedback and where consent and data are managed, and claims no routing", () => {
+    render(<FeedbackPanel role="parent" onClose={vi.fn()} />);
+
+    const note = document.querySelector("[data-parent-feedback-note]");
+    expect(note).toHaveTextContent(
+      "This is for product feedback. To change consent or manage your child's data, use your data controls.",
+    );
+    expect(note?.textContent).not.toMatch(/pass it|explain plainly|consent request/i);
+  });
+
+  it("is not on the teacher's panel", () => {
+    render(<FeedbackPanel onClose={vi.fn()} />);
+
+    expect(document.querySelector("[data-parent-feedback-note]")).toBeNull();
+    expect(screen.queryByText(/This is for product feedback/)).toBeNull();
+  });
+});
