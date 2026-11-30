@@ -548,11 +548,11 @@ function LeakCard({
  * lavender box. The level shown is always the server's, from the review each
  * save returns.
  *
- * HELD (Hub, 28 Nov): today the server re-opens the checks sign-off on a
- * level change (set_check_level calls _invalidate_signoffs). SCRUM-308 rules
- * it must not - a level change on an assigned lesson would pull checks back
- * from children mid-lesson. This does not merge until the server keeps the
- * sign-off.
+ * THE SIGN-OFF STAYS (SCRUM-308; S39, backend 90772ae, live 30 Nov): a
+ * level change no longer re-opens the checks sign-off, so it cannot pull
+ * checks back from children on an assigned lesson. Until S39 the server
+ * re-opened it, and this was held for it. An edit to the question itself -
+ * its prompt or its answer - still re-opens it, as it should.
  */
 function LevelBlock({
   row,
