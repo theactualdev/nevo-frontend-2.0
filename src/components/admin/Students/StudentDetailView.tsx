@@ -813,19 +813,19 @@ export function StudentDetailView({
                       </p>
                     ) : null}
                   </div>
-                  <span
-                    className={cn(
-                      "inline-flex flex-none items-center gap-2 rounded-full px-3 py-1 text-[12.5px] font-semibold",
-                      g.accountCreated
-                        ? "bg-nevo-navy/12 text-nevo-navy"
-                        : "bg-nevo-near-black/[0.07] text-nevo-near-black/60",
-                    )}
-                  >
-                    {g.accountCreated ? (
-                      <span aria-hidden="true" className="size-[7px] rounded-full bg-nevo-navy" />
-                    ) : null}
-                    {g.accountCreated ? "Account active" : "No account yet"}
-                  </span>
+                  {/*
+                    * NO "ACCOUNT ACTIVE" (30 Nov audit, AO-226). `accountCreated`
+                    * is true for EVERY parent who consented - consent links a
+                    * parent row that is still INVITED until they set up - so it
+                    * cannot say the account is active. With it true, no pill,
+                    * until the server can say whether the parent is active
+                    * (Teslim, S36). "No account yet" stays: false is true.
+                    */}
+                  {g.accountCreated ? null : (
+                    <span className="inline-flex flex-none items-center gap-2 rounded-full bg-nevo-near-black/[0.07] px-3 py-1 text-[12.5px] font-semibold text-nevo-near-black/60">
+                      No account yet
+                    </span>
+                  )}
                 </div>
                 );
               })
