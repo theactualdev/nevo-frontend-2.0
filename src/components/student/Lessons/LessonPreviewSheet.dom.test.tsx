@@ -166,14 +166,15 @@ describe("the preview's Close (21)", () => {
       <LessonPreviewSheet lesson={LESSON} open onOpenChange={onOpenChange} />,
     );
 
-    const close = screen.getByRole("button", { name: "Close" });
+    // 21's own name for it.
+    const close = screen.getByRole("button", { name: "Close preview" });
     const title = screen.getByRole("heading", { name: "Adding Fractions" });
     expect(close).not.toHaveClass("absolute");
     expect(
       close.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // One Close, not the stock one as well.
-    expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Close/ })).toHaveLength(1);
 
     fireEvent.click(close);
     expect(onOpenChange).toHaveBeenCalledWith(false);

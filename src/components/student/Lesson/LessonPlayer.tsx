@@ -4884,10 +4884,14 @@ export function LessonPlayer({
           // a short screen that is the question staying in view.
           "[&:has(+[data-pad-dock]:not(:empty))]:py-0",
           secondaryDim(attentionOn),
-          // Held arrows are not drawn live: invisible, their room kept. Under
-          // a break in place too (on-screen pass, 26 Nov) - a navy Next the
-          // child could see and not press; 18b draws none.
-          (partsLeft || breakInPlace) && "invisible",
+          // Held arrows are not drawn live: invisible, their room kept.
+          partsLeft && !breakInPlace && "invisible",
+          // Under a break in place the row is not there at all (on-screen
+          // pass, 26 Nov: a navy Next the child could see and not press).
+          // 18b draws none, and the player frame drops the row while the
+          // break is in place (design handoff, 28 Nov): the card's own
+          // control is the way on.
+          breakInPlace && "hidden",
         )}
       >
         <ChevronButton
