@@ -479,7 +479,8 @@ export function ParentConsent({
         </div>
 
         <h1 className="mt-6 text-[22px] font-semibold leading-[1.3] tracking-[-0.01em] text-nevo-near-black">
-          Any question is welcome, and {child}&rsquo;s school can help.
+          {/* D01b's words (30 Nov audit, parent-08). */}
+          Any question is welcome &ndash; {child}&rsquo;s school can help.
         </h1>
         <p className={BODY}>
           Nothing happens until you&rsquo;re ready, and consent is never assumed.
