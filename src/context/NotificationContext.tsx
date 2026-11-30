@@ -137,7 +137,7 @@ const FOR_A_CHILD = new Map<string, NotificationKind>([
  *
  * - /student/messages is our Connect tab, /student/connect.
  * - /student/review has no screen of its own. Reviews due are offered on a
- *   subject's page ("Ready for another look"), which Progress leads to.
+ *   subject's page ("Ready to come back to."), which Progress leads to.
  *
  * Mapped here rather than with redirect pages, so nothing else in the app
  * learns the old spelling. The path is matched exactly; whatever follows it

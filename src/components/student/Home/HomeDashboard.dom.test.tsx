@@ -1366,7 +1366,7 @@ describe("a due review on Home (SCRUM-75)", () => {
       "/student/lessons/les-cells/review-session?concept=con-osmosis",
     );
     // A card, not a chip (Lydia, 31 Oct Q1).
-    expect(screen.queryByText("Ready for another look")).toBeNull();
+    expect(screen.queryByText("Ready to come back to.")).toBeNull();
   });
 
   /*
