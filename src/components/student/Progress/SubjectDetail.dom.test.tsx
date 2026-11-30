@@ -18,7 +18,7 @@ import { clearSession, setSession } from "@/lib/auth/session";
  * 1. THE SPACED-RETRIEVAL LOOP HAD NO ENTRANCE. The route
  *    (`/student/lessons/<id>/review-session`), the player variant behind it and
  *    the schedule read (`useDueReviews`) all existed and all worked. Nothing
- *    linked them: the "Ready for another look" concepts rendered as plain
+ *    linked them: the "Ready to come back to." concepts rendered as plain
  *    `<span>`s, and `useDueReviews.playable` - the hook's own map of which due
  *    concepts can actually be opened - had no reader anywhere in the tree. So a
  *    child was told a concept was ready and could not take another look at it.
@@ -664,5 +664,40 @@ describe("the review cards' buttons on a subject page", () => {
       expect(link.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
     }
     expect(new Set(links.map((l) => l.className)).size).toBe(1);
+  });
+});
+
+/**
+ * The design handoff, 28 Nov: 23b is the subject surface's `due` state, and
+ * its section opens with the frame's lead line, "Ready to come back to."
+ */
+describe("the due section's lead line", () => {
+  it("says the subject frame's words, with no count", async () => {
+    signIn();
+    const concepts = [
+      { conceptId: "c-1", name: "Adding fractions" },
+      { conceptId: "c-2", name: "Equivalent fractions" },
+    ];
+    hooks.useStudentProgress.mockReturnValue({
+      subjects: [{ slug: "Mathematics", name: "Mathematics", concepts }],
+      lessons: [],
+      reflection: null,
+      highlights: [],
+      loading: false,
+      failed: false,
+      live: true,
+    });
+    hooks.useDueReviews.mockReturnValue({
+      due: new Set(concepts.map((c) => c.conceptId)),
+      playable: new Map(concepts.map((c) => [c.conceptId, `lesson-${c.conceptId}`])),
+      loading: false,
+      failed: false,
+    });
+
+    render(<SubjectDetail subject={null} slug="Mathematics" />);
+
+    const lead = await screen.findByRole("heading", { name: "Ready to come back to." });
+    expect(lead.textContent).not.toMatch(/\d/);
+    expect(screen.queryByText(/ready for another look/i)).toBeNull();
   });
 });

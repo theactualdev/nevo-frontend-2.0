@@ -372,8 +372,11 @@ function LiveSubjectDetail({
 
       {ready.length > 0 && (
         <>
-          <h2 className="mt-7 text-base font-semibold text-nevo-near-black">
-            Ready for another look
+          {/* The subject frame's words and its lead line (design handoff,
+              28 Nov: 23b is the subject surface's `due` state). Still the
+              section's heading for a reader; drawn as the frame's lead. */}
+          <h2 className="mt-7 text-[15px] leading-[1.55] font-normal text-pretty text-nevo-near-black/70 sm:text-[16.5px]">
+            Ready to come back to.
           </h2>
           <div className="mt-3 flex flex-col gap-3.5">
             {shown.map((c, i) => (
