@@ -823,7 +823,15 @@ function ChunkedBody({
   if (pausing) {
     return (
       <div className="mt-6 flex flex-col items-center py-10 text-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500">
-        <p className="text-[17px] text-nevo-near-black/82">
+        {/* The frame's quiet ring above the line (37c's rest, in the player
+            since 28 Nov). Its ink stays at /82: the frame's /55 is 3.2:1 on
+            cream, under AA for the one sentence on the screen. */}
+        <span
+          aria-hidden
+          data-rest-ring
+          className="mb-6 size-10 rounded-full border-2 border-nevo-violet/40"
+        />
+        <p className="text-[17px] leading-[1.6] text-nevo-near-black/82">
           Take a breath. Ready when you are.
         </p>
         {/*
@@ -844,7 +852,7 @@ function ChunkedBody({
             setPart((p) => p + 1);
           }}
           className={cn(
-            "mt-7 flex h-12 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-8 text-[15px] font-medium text-nevo-cream transition-opacity duration-500",
+            "mt-7 flex h-12 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-7 text-[15px] font-semibold text-nevo-cream transition-opacity duration-500",
             pauseReady ? "opacity-100" : "pointer-events-none opacity-0",
           )}
         >
