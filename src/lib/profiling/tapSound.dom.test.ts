@@ -5,6 +5,7 @@ import {
   TAP_GAIN,
   TAP_HZ,
   TAP_SECONDS,
+  holdAmbientAudio,
 } from "./tapSound";
 
 /**
@@ -111,5 +112,42 @@ describe("the tap sound", () => {
       }),
     );
     expect(() => playTapSound()).not.toThrow();
+  });
+});
+
+/**
+ * The silent switch (Hub, 30 Nov): where the browser has the Audio Session
+ * API, the page's session is held at "ambient" and given back as it was.
+ */
+describe("holdAmbientAudio", () => {
+  afterEach(() => {
+    delete (navigator as unknown as Record<string, unknown>).audioSession;
+  });
+
+  it("holds the session at ambient, and gives back what it was", () => {
+    const session = { type: "auto" };
+    (navigator as unknown as { audioSession: unknown }).audioSession = session;
+
+    const release = holdAmbientAudio();
+    expect(session.type).toBe("ambient");
+
+    release();
+    expect(session.type).toBe("auto");
+  });
+
+  it("does nothing, and throws nothing, where the browser has no audio session", () => {
+    expect(() => holdAmbientAudio()()).not.toThrow();
+  });
+
+  it("swallows a session that refuses the type", () => {
+    (navigator as unknown as { audioSession: unknown }).audioSession = {
+      get type() {
+        return "auto";
+      },
+      set type(_: string) {
+        throw new Error("refused");
+      },
+    };
+    expect(() => holdAmbientAudio()()).not.toThrow();
   });
 });

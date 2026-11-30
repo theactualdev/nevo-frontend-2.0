@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { GridSpanConfig } from "@/lib/profiling/bands";
-import { playTapSound } from "@/lib/profiling/tapSound";
+import { holdAmbientAudio, playTapSound } from "@/lib/profiling/tapSound";
 import type { BaselineCapture } from "@/lib/profiling/capture";
 import { AvatarBubble, ProfilingShell } from "./ProfilingShell";
 
@@ -260,6 +260,10 @@ export function GridSpanModule({
     setStep("input");
     capture?.record("input_start", { length: sequence.length });
   };
+
+  // The page's audio session at "ambient" while the tap sound is in use, so a
+  // phone's silent switch mutes it; given back as it was (`holdAmbientAudio`).
+  useEffect(() => (tapSound ? holdAmbientAudio() : undefined), [tapSound]);
 
   const tapTile = (cell: number) => {
     if (step !== "input") return;

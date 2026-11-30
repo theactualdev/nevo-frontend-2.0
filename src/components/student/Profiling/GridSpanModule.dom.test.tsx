@@ -3,9 +3,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { GridSpanModule } from "./GridSpanModule";
 import { gridSpanConfig } from "@/lib/profiling/bands";
 import { BaselineCapture } from "@/lib/profiling/capture";
-import { playTapSound } from "@/lib/profiling/tapSound";
+import { holdAmbientAudio, playTapSound } from "@/lib/profiling/tapSound";
 
-vi.mock("@/lib/profiling/tapSound", () => ({ playTapSound: vi.fn() }));
+const { releaseAmbient } = vi.hoisted(() => ({ releaseAmbient: vi.fn() }));
+vi.mock("@/lib/profiling/tapSound", () => ({
+  playTapSound: vi.fn(),
+  holdAmbientAudio: vi.fn(() => releaseAmbient),
+}));
 
 /**
  * The SS band's dual task recorded which button was pressed and nothing about
@@ -315,6 +319,19 @@ describe("GridSpanModule - the tap sound", () => {
 
     // The same tap: nothing about which tile, or whether it was right.
     expect(vi.mocked(playTapSound).mock.calls).toEqual([[]]);
+  });
+
+  it("holds the audio session at ambient for Primary 1-3 only, and gives it back (Hub, 30 Nov)", () => {
+    vi.mocked(holdAmbientAudio).mockClear();
+    releaseAmbient.mockClear();
+    const { unmount } = render(<GridSpanModule config={gridSpanConfig("p13")} onComplete={() => {}} />);
+    expect(holdAmbientAudio).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(releaseAmbient).toHaveBeenCalledTimes(1);
+
+    vi.mocked(holdAmbientAudio).mockClear();
+    render(<GridSpanModule config={gridSpanConfig("jss")} onComplete={() => {}} />);
+    expect(holdAmbientAudio).not.toHaveBeenCalled();
   });
 
   it("plays nothing while the tiles are being shown", () => {

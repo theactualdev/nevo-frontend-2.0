@@ -12,6 +12,13 @@
  *
  * NEVER IN THE WAY. No audio on the device, a context the browser will not
  * start, anything at all: no sound, silently. The tap is recorded either way.
+ *
+ * THE DEVICE'S OWN SOUND SETTING DECIDES (D82, 6 Oct: "respecting the
+ * device's reduced-sound setting"; Hub, 30 Nov). On the web that setting is
+ * the device's volume and mute, which this obeys as any page sound does - so
+ * there is no app setting, and reduced MOTION does not silence it (motion is
+ * not sound). An iPhone's silent switch mutes it too where the browser has
+ * the Audio Session API (`holdAmbientAudio`).
  */
 
 /** Its loudness: low, well under the lesson's own audio. */
@@ -63,4 +70,40 @@ export function playTapSound(): void {
 /** For tests: forget the context, as a new page would. */
 export function resetTapSound(): void {
   context = null;
+}
+
+/** The Audio Session API's one part used here (Safari on iOS 16.4+). */
+type AudioSessionLike = { type: string };
+
+/**
+ * HOLD THE PAGE'S AUDIO SESSION AT "ambient" while the tap sound is in use,
+ * so a phone's silent switch mutes it, as it mutes other ambient sound. The
+ * Audio Session API is Safari on iOS from 16.4 (caniuse
+ * `mdn-api_audiosession_type`), which is our Safari floor; other browsers
+ * have no `navigator.audioSession`, and there nothing is done. Guarded
+ * throughout: a draft API that throws, or refuses a type, costs only this.
+ *
+ * The session is the PAGE's, so it is held only while Grid Span asks for it
+ * and given back as it was: lesson audio later in the same page must not
+ * follow the silent switch because a tap sound once did. Returns the release.
+ */
+export function holdAmbientAudio(): () => void {
+  let session: AudioSessionLike | undefined;
+  let before: string | undefined;
+  try {
+    session = (navigator as unknown as { audioSession?: AudioSessionLike })
+      .audioSession;
+    if (!session) return () => {};
+    before = session.type;
+    session.type = "ambient";
+  } catch {
+    return () => {};
+  }
+  return () => {
+    try {
+      if (session && before !== undefined) session.type = before;
+    } catch {
+      // Nothing to give back.
+    }
+  };
 }
