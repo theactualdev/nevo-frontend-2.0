@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { SubjectDetail } from "./SubjectDetail";
 import { SUBJECT_DETAIL } from "./progressData";
@@ -595,8 +596,9 @@ describe("several concepts due at once", () => {
     render(<SubjectDetail subject={null} slug="Mathematics" />);
 
     await screen.findByRole("link", { name: /take another look at Adding fractions/i });
-    expect(screen.getAllByRole("heading", { name: "A quick look back" })).toHaveLength(3);
-    expect(screen.getAllByText("Something from last week is ready for a quick review.")).toHaveLength(3);
+    // Home's card under the section's own lead line: no Home header row.
+    expect(screen.queryByText("A quick look back")).toBeNull();
+    expect(screen.getAllByText("Something from last week is ready for a quick review")).toHaveLength(3);
     expect(screen.getAllByRole("link", { name: /take another look at/i })).toHaveLength(3);
     expect(screen.queryByRole("link", { name: /take another look at Reading a number line/i })).toBeNull();
   });
@@ -659,11 +661,12 @@ describe("the review cards' buttons on a subject page", () => {
 
     const links = await screen.findAllByRole("link", { name: /take another look at/i });
     expect(links).toHaveLength(3);
-    for (const link of links) {
-      expect(link).toHaveClass("border-nevo-navy", "text-nevo-navy");
-      expect(link.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
+    const buttons = links.map((link) => within(link).getByText("Start a review"));
+    for (const button of buttons) {
+      expect(button).toHaveClass("border-nevo-navy", "text-nevo-navy");
+      expect(button.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
     }
-    expect(new Set(links.map((l) => l.className)).size).toBe(1);
+    expect(new Set(buttons.map((b) => b.className)).size).toBe(1);
   });
 });
 

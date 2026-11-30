@@ -402,6 +402,8 @@ function LiveSubjectDetail({
                   className=""
                   // Equal items, no primary among them (Lydia, 28 Nov, L94).
                   secondary
+                  // Under the section's own lead line: no Home header row.
+                  header={false}
                 />
               </div>
             ))}
