@@ -140,7 +140,7 @@ describe("a student the school never named", () => {
 
     // The header no longer writes a sentence around the name (D01c draws
     // "Enrolled by {school}"); the request's own control still does.
-    expect(screen.getByRole("button", { name: /^Request your child[’']s data$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Request your child[’']s Data$/ })).toBeInTheDocument();
   });
 
   it("does not mangle a real name", () => {
@@ -552,5 +552,21 @@ describe("Privacy & Terms from the data page", () => {
     render(<ParentDataManagement token={TOKEN} invitation={inv({ status: "withdrawn" })} />);
 
     expect(screen.getByRole("link", { name: "Privacy & Terms" })).toBeInTheDocument();
+  });
+});
+
+/**
+ * parent-22 (audit 30 Nov): D01c draws "Request My Child's Data" as a row -
+ * the card is the control, with a chevron, like the Object row - not a navy
+ * button inside a card.
+ */
+describe("the data request, as D01c's row", () => {
+  it("is the card itself, a chevron and no navy button, and one tap sends it", async () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+
+    const row = screen.getByRole("button", { name: /^Request Amara[’']s Data$/ });
+    expect(row.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
+    expect(row.className).toContain("after:absolute");
+    expect(row.closest("h3")?.querySelector("svg")).not.toBeNull();
   });
 });
