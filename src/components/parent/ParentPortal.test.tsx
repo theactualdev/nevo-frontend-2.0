@@ -1,18 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api/client";
 import type { ParentInvitation } from "@/lib/api/parent";
 
-const { getInvitation, completeConsent, exerciseRight } = vi.hoisted(() => ({
+const { getInvitation, completeConsent, exerciseRight, requestCode } = vi.hoisted(() => ({
   getInvitation: vi.fn(),
   completeConsent: vi.fn(),
   exerciseRight: vi.fn(),
+  requestCode: vi.fn(),
 }));
 
 // Replaced wholesale - see ParentDataManagement.test.tsx for why importOriginal
 // deadlocks the jsdom worker here.
 vi.mock("@/lib/api/parent", () => ({
-  parentApi: { getInvitation, completeConsent, exerciseRight },
+  parentApi: { getInvitation, completeConsent, exerciseRight, requestCode },
 }));
 
 import { ParentPortal } from "./ParentPortal";
@@ -56,6 +57,8 @@ beforeEach(() => {
   getInvitation.mockReset();
   completeConsent.mockReset();
   exerciseRight.mockReset();
+  requestCode.mockReset();
+  requestCode.mockResolvedValue({ sent: true, expiresAt: "2026-12-01T00:10:00Z" });
 });
 
 describe("before the record arrives", () => {
@@ -183,26 +186,116 @@ describe("when the link can't be read just now", () => {
 });
 
 /**
- * NO "WELCOME BACK" CARD (Lydia, 9 Nov, item 9). Back through the link with
- * consent recorded and the child held, the parent gets the data page as any
- * confirmed parent does - no "Welcome back", no Sign in, no account setup.
- * Offering setup here is the way back after Maybe later, which her part-three
- * hold keeps from shipping ahead of the rest of that flow.
+ * A CONFIRMED LINK OPENED AGAIN (L32, L101; S36 live 30 Nov). The server's
+ * `parentAccountReady` says whether this guardian can sign in today:
+ *  - not ready: D01e's "Welcome back" with setup, for ANY such parent, held
+ *    child or not (L101);
+ *  - ready: D01h, "You've already given consent for this";
+ *  - absent (an answer from before S36): the data page, as it was.
+ * "Not now" records nothing and the next open offers setup again (Lydia's
+ * condition on L101).
  */
-describe("a returning parent whose child is held", () => {
-  it("lands on the data page with no held card, sign-in or account setup", async () => {
+describe("a confirmed link, opened again", () => {
+  it("not ready: Welcome back, the setup offer and Not now - for a child who isn't held", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "confirmed", parentAccountReady: false, ageCheck: "matched" }));
+    render(<ParentPortal token={TOKEN} />);
+    expect(await screen.findByRole("heading", { name: "Welcome back." })).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(
+      /Amara’s consent is recorded and safe\. Whenever you’re ready, you can set up your parent account – it only takes a minute\./,
+    );
+    expect(screen.getByRole("button", { name: "Set up my account" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Not now" })).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/Any question is welcome – Amara’s school can help\./);
+    // Not held: no held card.
+    expect(screen.queryByText(/can.t start yet|confirm once more/)).toBeNull();
+    // Not the data page, and nothing asked of the server beyond the read.
+    expect(screen.queryByRole("heading", { name: /Amara.s Data on Nevo/ })).toBeNull();
+    expect(requestCode).not.toHaveBeenCalled();
+  });
+
+  it("not ready, child held: the same offer, with Lydia's held lines", async () => {
     getInvitation.mockResolvedValue(inv({ status: "confirmed", ageCheck: "mismatch", parentAccountReady: false }));
+    render(<ParentPortal token={TOKEN} />);
+    expect(await screen.findByRole("heading", { name: "Welcome back." })).toBeInTheDocument();
+    expect(screen.getByText("Amara can’t start yet.")).toBeInTheDocument();
+    // The space after the name is its own node ({" "}), never left to JSX
+    // text after an expression, which SWC drops in production.
+    expect(document.body.textContent).toMatch(/Amara can’t start yet\./);
+    expect(document.body.textContent).not.toMatch(/Amaracan/);
+    expect(screen.getByText("You’ll need to confirm once more, signed in to your account.")).toBeInTheDocument();
+    // The frame's "getting her class ready" is not a state the server has.
+    expect(document.body.textContent).not.toMatch(/class ready|isn.t learning just yet/);
+  });
+
+  it("Not now goes on to the data page, sends nothing, and the next open offers setup again", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "confirmed", parentAccountReady: false }));
+    const first = render(<ParentPortal token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+    expect(await screen.findByRole("heading", { name: /Amara.s Data on Nevo/ })).toBeInTheDocument();
+    expect(requestCode).not.toHaveBeenCalled();
+    expect(completeConsent).not.toHaveBeenCalled();
+    expect(exerciseRight).not.toHaveBeenCalled();
+    first.unmount();
+
+    // Opened again: asked again, with no limit on how often.
+    for (let i = 0; i < 2; i++) {
+      const again = render(<ParentPortal token={TOKEN} />);
+      expect(await screen.findByRole("heading", { name: "Welcome back." })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Not now" }));
+      await screen.findByRole("heading", { name: /Amara.s Data on Nevo/ });
+      again.unmount();
+    }
+    expect(requestCode).not.toHaveBeenCalled();
+  });
+
+  it("Set up my account opens the account setup, bound to the school's contact and this link", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "confirmed", parentAccountReady: false }));
+    render(<ParentPortal token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Set up my account" }));
+    expect(screen.getByText("ada.okoro@example.com")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(requestCode).toHaveBeenCalledWith("ada.okoro@example.com", TOKEN));
+  });
+
+  it("ready: D01h, the date on the record, and one route to the data page", async () => {
+    getInvitation.mockResolvedValue(
+      inv({ status: "confirmed", parentAccountReady: true, decidedAt: "2026-11-14T10:00:00Z" }),
+    );
+    render(<ParentPortal token={TOKEN} />);
+    expect(
+      await screen.findByRole("heading", { name: "You’ve already given consent for this." }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("It was recorded on 14 November 2026.")).toBeInTheDocument();
+    expect(
+      screen.getByText("You can see what Nevo holds, or change your mind, from your data page."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Set up my account" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Go to your data page" }));
+    expect(await screen.findByRole("heading", { name: /Amara.s Data on Nevo/ })).toBeInTheDocument();
+  });
+
+  it("ready with no readable date: no 'recorded on' sentence rather than a blank one", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "confirmed", parentAccountReady: true, decidedAt: null }));
+    render(<ParentPortal token={TOKEN} />);
+    await screen.findByRole("heading", { name: "You’ve already given consent for this." });
+    expect(document.body.textContent).not.toMatch(/recorded on/);
+  });
+
+  it("an answer from before S36, with no parentAccountReady: the data page, as it was", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "confirmed" }));
     render(<ParentPortal token={TOKEN} />);
     expect(await screen.findByRole("heading", { name: /Amara.s Data on Nevo/ })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Welcome back." })).toBeNull();
-    expect(screen.queryByText(/can.t start yet|confirm once more/)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Continue" })).toBeNull();
   });
 
-  it("with an account already, still no Sign in card", async () => {
-    getInvitation.mockResolvedValue(inv({ status: "confirmed", ageCheck: "mismatch", parentAccountReady: true }));
-    render(<ParentPortal token={TOKEN} />);
-    expect(await screen.findByRole("heading", { name: /Amara.s Data on Nevo/ })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+  it("a withdrawal is not 'already given': it opens the suspended data page, ready or not", async () => {
+    for (const ready of [true, false]) {
+      getInvitation.mockResolvedValue(inv({ status: "withdrawn", parentAccountReady: ready }));
+      const r = render(<ParentPortal token={TOKEN} />);
+      expect(await screen.findByText(/Amara[’']s account is suspended/)).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Welcome back." })).toBeNull();
+      expect(screen.queryByRole("heading", { name: /already given consent/ })).toBeNull();
+      r.unmount();
+    }
   });
 });

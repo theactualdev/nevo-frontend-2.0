@@ -96,8 +96,10 @@ export interface ParentInvitation {
   /** When the parent decided, null while they have not. */
   decidedAt: string | null;
   /**
-   * This guardian already has an account (Teslim's item 16, live 7 Nov): a
-   * returning parent is sent to sign in, not through setting one up again.
+   * This guardian can sign in today: the account is active and not
+   * deactivated (S36, live 30 Nov at backend 90772ae). Until then it was true
+   * for every parent who consented, since consent links an INVITED account
+   * with no way in. Ready -> D01h and sign-in; not ready -> D01e's setup offer.
    */
   parentAccountReady?: boolean;
   /**
