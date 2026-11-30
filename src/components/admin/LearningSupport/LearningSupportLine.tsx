@@ -54,9 +54,13 @@ export function grantedLine(held: LearningSupportHolder, me: string | null): str
   return null;
 }
 
-/** The refusal met by taking away the access of the school's only holder. */
+/**
+ * The refusal met by taking away the access of the school's only holder. Its
+ * "yet" is L100's (Lydia, 28 Nov), given to the administrator line and carried
+ * to this one: the same block, the same way through.
+ */
 export function lastHolderAccessLine(name: string): string {
-  return `${name} is the only person in your school with Learning Support, so their access can't be removed. Give Learning Support to someone else first, then remove their access.`;
+  return `${name} is the only person in your school with Learning Support, so their access can't be removed yet. Give Learning Support to someone else first, then remove their access.`;
 }
 
 export function LearningSupportLine({
