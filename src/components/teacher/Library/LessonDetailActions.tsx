@@ -126,8 +126,11 @@ export function LessonDetailActions({
   const [explained, setExplained] = useState(false);
   const refusal = assignRefusal(lessonId, outstandingSteps);
 
+  const said = blocked && !checking && explained;
+
   return (
-    // Under the title on tablet, so it reads from the left; beside it on desktop.
+    <>
+    {/* Under the title on tablet, so it reads from the left; beside it on desktop. */}
     <div className="flex flex-col items-start gap-2 xl:items-end">
       <div className="flex items-center gap-2.5">
         {variantsHref && (
@@ -177,7 +180,7 @@ export function LessonDetailActions({
           </Link>
         )}
       </div>
-      {blocked && !checking && explained && (
+      {said && !refusal.notice && (
         <div role="status" className="flex max-w-[420px] flex-col items-start gap-1 xl:items-end xl:text-right">
           <span className="text-[12.5px] font-medium text-nevo-navy xl:text-right xl:text-[13px]">
             {/* The step, where the server names one (SCRUM-307); otherwise
@@ -198,5 +201,34 @@ export function LessonDetailActions({
         </div>
       )}
     </div>
+    {/*
+      C06b's assign-refused notice (7 Nov), where the server names ONE step
+      and it is the pictures, the checks or the rewrites (see
+      `assignRefusal`). Under the whole header, across it: the header row
+      wraps at desktop and stacks on tablet, so this takes its own line.
+      Violet, a dot, nothing red - a teacher told what is left, not an error
+      they caused - and the way into that step one tap away.
+    */}
+    {said && refusal.notice && (
+      <div
+        role="status"
+        className="mt-0.5 box-border flex w-full items-start gap-3.5 rounded-[12px] bg-nevo-violet/16 px-[22px] py-5 xl:-mt-1.5 xl:basis-full"
+      >
+        <span aria-hidden className="mt-2 size-[9px] shrink-0 rounded-full bg-nevo-violet" />
+        <div className="min-w-0 flex-auto">
+          <h2 className="m-0 text-[16px] font-semibold text-nevo-near-black">{refusal.notice.heading}</h2>
+          <p className="mt-1.5 text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/72">
+            {refusal.notice.line}
+          </p>
+          <Link
+            href={refusal.href}
+            className="mt-3.5 inline-flex h-11 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] text-[14.5px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99]"
+          >
+            {refusal.label}
+          </Link>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { LessonDetailActions } from "./LessonDetailActions";
 
 /**
@@ -262,5 +262,57 @@ describe("the step that holds it", () => {
     press();
 
     expect(screen.queryByText(/still to sign off|still to check|Still being checked/)).toBeNull();
+  });
+});
+
+/*
+ * C06b's three assign-refused frames (7 Nov): a violet notice under the
+ * header, naming the one step left, with the way into it - where the server
+ * names exactly one, and it is the pictures, the checks or the rewrites.
+ */
+describe("C06b's notice when one step is left", () => {
+  const notice = () => screen.getByRole("status");
+
+  it.each([
+    ["media", "The pictures are still waiting for you", "Go to the pictures", "?step=1"],
+    ["checks", "The checks are still waiting for you", "Go to the checks", "?step=3"],
+    ["rewrites", "The rewrites are still waiting for you", "Go to the rewrites", "?step=4"],
+  ])("draws the frame's notice for %s, with the way into it", (step, heading, label, query) => {
+    render(<LessonDetailActions lessonId="l-1" ready={false} signedOff={false} outstandingSteps={[step]} />);
+    press();
+
+    expect(within(notice()).getByRole("heading", { name: heading })).toBeInTheDocument();
+    expect(notice()).toHaveTextContent(
+      "That is the last step left before this can go to a class. Nothing reaches your students until you have been through it.",
+    );
+    expect(within(notice()).getByRole("link", { name: label })).toHaveAttribute(
+      "href",
+      `/teacher/lessons/l-1/review${query}`,
+    );
+    // The one sentence, not two: the old line is not said as well.
+    expect(screen.queryByText(/still to sign off/)).toBeNull();
+    // Assign stays as it is anywhere else: pressable, never disabled.
+    expect(screen.getByRole("button", { name: "Assign to a class" })).toBeEnabled();
+  });
+
+  it("keeps the line where more than one step is left - neither is the last", () => {
+    render(<LessonDetailActions lessonId="l-1" ready={false} outstandingSteps={["checks", "rewrites"]} />);
+    press();
+
+    expect(screen.queryByRole("heading", { name: /still waiting for you/ })).toBeNull();
+    expect(screen.getByText(/checks and rewrites still to sign off/)).toBeInTheDocument();
+  });
+
+  it("keeps the line where a safety hold is left too", () => {
+    render(<LessonDetailActions lessonId="l-1" ready={false} outstandingSteps={["checks", "safety_hold"]} />);
+    press();
+
+    expect(screen.queryByText(/last step left/)).toBeNull();
+  });
+
+  it("says nothing until it is pressed", () => {
+    render(<LessonDetailActions lessonId="l-1" ready={false} outstandingSteps={["checks"]} />);
+
+    expect(screen.queryByText(/still waiting for you|last step left/)).toBeNull();
   });
 });
