@@ -24,7 +24,9 @@ vi.mock("@/components/ui/sheet", () => ({
   SheetContent: ({ children }: { children: ReactNode }) => (
     <div role="dialog">{children}</div>
   ),
-  SheetTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
+  SheetTitle: ({ children, className }: { children: ReactNode; className?: string }) => (
+    <h2 className={className}>{children}</h2>
+  ),
 }));
 
 afterEach(() => {
@@ -103,6 +105,8 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
     pickFirst("Oxygen");
 
     expect(screen.getByText(RETEACH_COPY.title)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: CHECK.question })).toHaveClass("text-nevo-near-black");
+    expect(screen.getByRole("heading", { name: CHECK.question })).not.toHaveClass("text-nevo-near-black/50");
     const steps = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(steps).toEqual([
       "1Picture a leaf out in the sunshine.",
@@ -119,6 +123,9 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
     pickFirst("Oxygen");
 
     expect(option("Oxygen").className).toContain("bg-nevo-cream-elevated");
+    // The sheet's own card, outlined while it is held (qc-reteach).
+    expect(option("Oxygen")).toHaveClass("border-2", "border-nevo-navy");
+    expect(option("Carbon dioxide")).toHaveClass("border-transparent");
     expect(option("Oxygen")).toHaveAttribute("aria-pressed", "false");
     expect(checkButton()).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(checkButton());
@@ -133,6 +140,12 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
     fireEvent.click(option("Carbon dioxide"));
 
     expect(option("Carbon dioxide")).toHaveAttribute("aria-pressed", "true");
+    // The new pick is OUTLINED, not filled navy, and the earlier one goes
+    // back to plain (design handoff, 28 Nov: qc-reteach-retry).
+    expect(option("Carbon dioxide")).toHaveClass("border-nevo-navy", "bg-nevo-cream-elevated");
+    expect(option("Carbon dioxide")).not.toHaveClass("bg-nevo-navy", "text-nevo-cream");
+    expect(option("Oxygen")).toHaveClass("border-transparent");
+    expect(option("Oxygen")).toBeEnabled();
     expect(checkButton()).toHaveAttribute("aria-disabled", "false");
     expect(checkButton().className).toContain("bg-nevo-navy");
     fireEvent.click(checkButton());
@@ -150,6 +163,8 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
     expect(screen.getByText(RETEACH_COPY.done)).toBeInTheDocument();
     expect(screen.getByText(EXPLANATION)).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).toBeNull();
+    // The question steps back once the retry is right (qc-reteach-done).
+    expect(screen.getByRole("heading", { name: CHECK.question })).toHaveClass("text-nevo-near-black/50");
     fireEvent.click(screen.getByRole("button", { name: RETEACH_COPY.keepGoing }));
     expect(props.onContinue).toHaveBeenCalledTimes(1);
   });
