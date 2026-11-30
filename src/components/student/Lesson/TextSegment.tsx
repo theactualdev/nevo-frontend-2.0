@@ -31,6 +31,15 @@ export type OnChunkSeen = (chunkId: string, action: ChunkAction) => void;
 const PAUSE_REVEAL_MS = 4_000;
 
 /**
+ * The line on Slower's pause card (17j, group C), approved and placed by
+ * design on 28 Nov, exactly as written: "Words rather than wordless,
+ * deliberately. A pause card holding only a dot and a button reads as
+ * something the child is waiting on, and this line tells them the pause
+ * belongs to them."
+ */
+export const SLOWER_PAUSE_LINE = "Take your time.";
+
+/**
  * Text modality (Lesson Player frame 17). One heading + a body that reshapes
  * with the active reading density — the SAME segment, not new content. Simplify
  * strips to the fewest words (+ "IN SHORT" callout); Expand adds depth and its
@@ -135,7 +144,8 @@ export function readingShape(
    * `pauseAfter` - not a pause after every chunk, 17e's rejected Candidate A.
    * NOT UNDER SLOWER: Slower is the child's own "less at a time" and stays one
    * chunk at a time (L7), and the child's own control outranks the engine
-   * (Lydia, 21 Oct). Its pause card waits on the break frames (L12).
+   * (Lydia, 21 Oct). Its pause card is 17j's, drawn since the 28 Nov handoff
+   * (L12 waited on it): see `SlowerPauseCard`.
    * Groups only where the chunks shown are the ones they group.
    */
   const groups =
@@ -279,6 +289,9 @@ export function TextSegment({
       chunks={chunks}
       className={bodyType}
       reading={reading}
+      // The child's own Slower: 17j's pause card between the parts, not the
+      // attention accommodation's rest.
+      slower={density === DENSITY.SLOWER && !steps}
       onReadProgress={onReadProgress}
       onChunkSeen={onChunkSeen}
     />
@@ -306,28 +319,7 @@ export function TextSegment({
       {bodyBlock}
 
       {steps && steps.length > 0 && (
-        <div className="mt-5 flex flex-col gap-3">
-          {steps.map((step, i) => (
-            <div
-              key={i}
-              className="flex items-start gap-3.5 rounded-[12px] bg-nevo-cream-elevated px-4.5 py-4 shadow-elevation-1"
-            >
-              <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-nevo-navy text-sm font-semibold text-nevo-cream">
-                {i + 1}
-              </span>
-              <p
-                className={cn(
-                  "text-base leading-[1.6] text-nevo-near-black/82 sm:text-[18px] xl:text-[19px]",
-                  // Frame 17 sizes a step like the body: the reading size,
-                  // never smaller, on the card's own 1.6 line height.
-                  reading && [BOX_READING, "leading-[1.6]"],
-                )}
-              >
-                {step}
-              </p>
-            </div>
-          ))}
-        </div>
+        <SlowerSteps key={steps.join("\u0000")} steps={steps} reading={reading} />
       )}
 
       {keyTerms && keyTerms.length > 0 && (
@@ -748,6 +740,92 @@ function GroupedBody({
 }
 
 /**
+ * SLOWER, ONE STEP AT A TIME (17j, in the player since 28 Nov). "One step
+ * holds the screen. The two that follow are not below it, so there is
+ * nothing to scroll past and nothing to skim ahead to." The numeral carries
+ * no total ("The numeral reads 2 and carries no total"), and the step before
+ * is gone rather than collapsed above it. The pause card beneath carries the
+ * way on to the next step; under the last there is none, and Next is the way
+ * on, as the arrows stay under Slower (that pace is the child's to leave).
+ */
+function SlowerSteps({
+  steps,
+  reading,
+}: {
+  steps: readonly string[];
+  reading: boolean;
+}) {
+  const [at, setAt] = useState(0);
+  const last = at === steps.length - 1;
+  return (
+    <>
+      <div className="mt-5 flex flex-col gap-3">
+        <div
+          key={at}
+          data-slower-step={at + 1}
+          className="flex items-start gap-3.5 rounded-[12px] bg-nevo-cream-elevated px-4.5 py-4 shadow-elevation-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
+        >
+          <span className="flex size-[26px] shrink-0 items-center justify-center rounded-full bg-nevo-navy text-sm font-semibold text-nevo-cream">
+            {at + 1}
+          </span>
+          <p
+            className={cn(
+              "text-base leading-[1.6] text-nevo-near-black/82 sm:text-[18px] xl:text-[19px]",
+              // Frame 17 sizes a step like the body: the reading size,
+              // never smaller, on the card's own 1.6 line height.
+              reading && [BOX_READING, "leading-[1.6]"],
+            )}
+          >
+            {steps[at]}
+          </p>
+        </div>
+      </div>
+      {!last && (
+        <SlowerPauseCard reading={reading} onKeepGoing={() => setAt((a) => a + 1)} />
+      )}
+    </>
+  );
+}
+
+/**
+ * 17j's pause card, under a step or a part the child is reading slower: a
+ * quiet dot, its one line (`SLOWER_PAUSE_LINE`) and Keep going - "no heading
+ * above it, no second control beside it", no countdown. The step above stays
+ * readable; this is the way on to the next.
+ */
+function SlowerPauseCard({
+  reading,
+  onKeepGoing,
+}: {
+  reading: boolean;
+  onKeepGoing: () => void;
+}) {
+  return (
+    <div
+      data-slower-pause
+      className="mt-5 flex flex-col items-center gap-4 rounded-[12px] bg-nevo-cream-elevated px-5 py-[22px] shadow-elevation-1 sm:mt-6 sm:gap-[18px] sm:px-6 sm:py-[26px]"
+    >
+      <span aria-hidden className="size-[9px] shrink-0 rounded-full bg-nevo-violet" />
+      <p
+        className={cn(
+          "max-w-[240px] text-center text-base leading-[1.6] text-nevo-near-black/82 sm:max-w-[300px] sm:text-[18px] xl:text-[19px]",
+          reading && [BOX_READING, "leading-[1.6]"],
+        )}
+      >
+        {SLOWER_PAUSE_LINE}
+      </p>
+      <button
+        type="button"
+        onClick={onKeepGoing}
+        className="h-[52px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-base font-medium text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99] sm:max-w-[320px]"
+      >
+        Keep going
+      </button>
+    </div>
+  );
+}
+
+/**
  * The chunked reading flow: one short part at a time behind a "Tap to
  * continue", with the calm 4-second breathing pause between parts. The
  * continue control simply surfaces when the pause is over - never a countdown,
@@ -755,7 +833,10 @@ function GroupedBody({
  *
  * TWO CALLERS, so it is not named for either: the `attention` accommodation
  * (37c), which the engine owns, and the child picking Slower, which the child
- * owns. The flow on screen is the same; what differs is who asked.
+ * owns. The parts are the same; what lies between them is not. The
+ * accommodation's is the rest above. Slower's is 17j's pause card (since
+ * the 28 Nov handoff): the part stays on screen, "Take your time." and Keep
+ * going beneath it, and no rest screen - `slower`.
  *
  * THE PARTS ARE THE SERVER'S CHUNKS (SCRUM-234), two or more of them - the
  * segment shows a body with fewer whole, and never splits one itself (B114).
@@ -771,12 +852,20 @@ function ChunkedBody({
   chunks,
   className,
   reading,
+  slower = false,
   onReadProgress,
   onChunkSeen,
 }: {
   chunks: readonly { id: string; text: string }[];
   className: string;
   reading: boolean;
+  /**
+   * The child asked for Slower (17j): the part stays on screen with the
+   * pause card beneath it, and Keep going shows the next - no "Tap to
+   * continue" and no rest screen between, which are the attention
+   * accommodation's (37c).
+   */
+  slower?: boolean;
   onReadProgress?: (pct: number) => void;
   onChunkSeen?: OnChunkSeen;
 }) {
@@ -867,7 +956,16 @@ function ChunkedBody({
       >
         <Paragraphs text={parts[part]} className={className} />
       </div>
-      {!last && (
+      {!last && slower && (
+        <SlowerPauseCard
+          reading={reading}
+          onKeepGoing={() => {
+            if (chunkId) markPassed(chunkId);
+            setPart((p) => p + 1);
+          }}
+        />
+      )}
+      {!last && !slower && (
         <button
           type="button"
           onClick={() => {
