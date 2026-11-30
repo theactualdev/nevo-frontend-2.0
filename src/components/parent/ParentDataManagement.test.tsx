@@ -72,9 +72,8 @@ describe("what the page names", () => {
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
 
     expect(screen.getByText(/Amara[’']s data on Nevo/i)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Brightgate Academy enrolled Amara/i),
-    ).toBeInTheDocument();
+    // D01c's own line under the title (backlog 112).
+    expect(screen.getByText("Enrolled by Brightgate Academy")).toBeInTheDocument();
   });
 });
 
@@ -119,7 +118,7 @@ describe("a student the school never named", () => {
     render(<ParentDataManagement token={TOKEN} invitation={NAMELESS} />);
 
     expect(
-      screen.getByRole("heading", { name: /^Your child[’']s data on Nevo$/ }),
+      screen.getByRole("heading", { name: /^Your child[’']s Data on Nevo$/ }),
     ).toBeInTheDocument();
   });
 
@@ -139,12 +138,14 @@ describe("a student the school never named", () => {
   it("leaves it lowercase mid-sentence, where capitals would be wrong", () => {
     render(<ParentDataManagement token={TOKEN} invitation={NAMELESS} />);
 
-    expect(screen.getByText(/enrolled your child on Nevo/)).toBeInTheDocument();
+    // The header no longer writes a sentence around the name (D01c draws
+    // "Enrolled by {school}"); the request's own control still does.
+    expect(screen.getByRole("button", { name: /^Request your child[’']s data$/ })).toBeInTheDocument();
   });
 
   it("does not mangle a real name", () => {
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
-    expect(screen.getByText(/Amara[’']s data on Nevo/)).toBeInTheDocument();
+    expect(screen.getByText(/Amara[’']s Data on Nevo/)).toBeInTheDocument();
   });
 });
 
@@ -192,25 +193,70 @@ describe("when the withdrawal happened", () => {
   });
 });
 
-describe("who the link is for", () => {
-  it("names the parent the school recorded, because a link can be forwarded", () => {
+// D01c draws no "This link was sent to {parent}." (backlog 112).
+describe("the page's header", () => {
+  it("says only what D01c draws, with the Nevo wordmark above it", () => {
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
-    expect(screen.getByText(/This link was sent to Ngozi Okafor\./)).toBeInTheDocument();
+
+    expect(screen.queryByText(/This link was sent to/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/This page explains what that means/)).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Nevo" })).toBeInTheDocument();
+  });
+
+  it("keeps the wordmark on a suspended account too", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv({ status: "withdrawn" })} />);
+
+    expect(screen.getByRole("img", { name: "Nevo" })).toBeInTheDocument();
   });
 });
 
+/** D01c's objection card opens on a tap (backlog 114). */
+const openObjection = () =>
+  fireEvent.click(screen.getByRole("button", { name: "Object to Processing" }));
+
 describe("objecting", () => {
-  it("offers a box for the concern, now that something receives it", () => {
+  it("opens the box for the concern on a tap, as D01c draws it", () => {
     // The textarea was deliberately withheld while `reason` was accepted and
     // dropped; it returns now that the contract persists it and confirms with
-    // `reasonRecorded`.
+    // `reasonRecorded`. It waits, closed, until the parent chooses to object.
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
-    expect(screen.getByRole("textbox")).toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Object to Processing" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+
+    openObjection();
+
+    expect(screen.getByRole("textbox")).toHaveFocus();
+    expect(screen.getByLabelText(/Describe your concern/)).toBeInTheDocument();
+    // Lydia, 25 Nov (L43): what happens, in L35's words - no review window.
+    expect(
+      screen.getByText(
+        "Tell us your concern. Your request goes to the school, and they will reply to you directly.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  // A screen reader hears a name, not its capitals: "Object to Processing"
+  // and "Object to processing" are the same button to it.
+  it("never offers two buttons by the same name", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    expect(screen.getAllByRole("button", { name: /^object to processing$/i })).toHaveLength(1);
+
+    openObjection();
+
+    const named = screen.getAllByRole("button", { name: /^object to processing$/i });
+    expect(named).toHaveLength(1);
+    expect(named[0]).toHaveTextContent("Object to processing");
+    expect(named[0]).not.toHaveAttribute("aria-expanded");
+    expect(screen.getByRole("heading", { name: "Object to Processing" })).toBeInTheDocument();
   });
 
   it("sends the parent's words with the objection", async () => {
     exerciseRight.mockResolvedValue(receipt({ reasonRecorded: true }));
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    openObjection();
 
     fireEvent.change(screen.getByRole("textbox"), {
       target: { value: "  I did not agree to profiling.  " },
@@ -222,7 +268,8 @@ describe("objecting", () => {
       "object",
       "  I did not agree to profiling.  ",
     );
-    expect(await screen.findByText(/within 48 hours/i)).toBeInTheDocument();
+    // Lydia, 19 Nov (L35): what happens, with no address and no window.
+    expect(await screen.findByText(/Your request has been recorded and sent to the school\. They will reply to you directly\./)).toBeInTheDocument();
   });
 
   it("admits it when the reason was NOT recorded", async () => {
@@ -231,20 +278,48 @@ describe("objecting", () => {
     // textarea was withheld for in the first place.
     exerciseRight.mockResolvedValue(receipt({ reasonRecorded: false }));
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    openObjection();
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "a concern" } });
     fireEvent.click(screen.getByRole("button", { name: /Object to processing/i }));
 
-    expect(await screen.findByText(/could not attach your note/i)).toBeInTheDocument();
+    // Lydia, 25 Nov (L44): the school replies, so "when they reply".
+    expect(
+      await screen.findByText(/We could not attach your note to this request, so please repeat it when they reply\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/when we contact you/)).toBeNull();
+  });
+
+  /*
+   * L43 (Lydia, 25 Nov): both cards carry L35's approved wording - the request
+   * is recorded and sent to the school, and the school replies directly. No
+   * copy promised to an address, no review window; and once sent, the
+   * confirmation replaces the card's line, so it never says both.
+   */
+  it("says on both cards what happens, before and after, with no address and no window", async () => {
+    exerciseRight.mockResolvedValue(receipt());
+    const { container } = render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    const text = () => container.textContent ?? "";
+    expect(text()).not.toMatch(/We will prepare a copy|email address your school has|48 hours/);
+    expect(
+      screen.getByText("Your request goes to the school, and they will reply to you directly."),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^Request .*data$/i }));
+    expect(
+      await screen.findByText(/Your request has been recorded and sent to the school\. They will reply to you directly\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Your request goes to the school, and they will reply to you directly.")).toBeNull();
   });
 
   it("does not claim a note failed when none was written", async () => {
     exerciseRight.mockResolvedValue(receipt({ reasonRecorded: false }));
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    openObjection();
 
     fireEvent.click(screen.getByRole("button", { name: /Object to processing/i }));
 
-    expect(await screen.findByText(/within 48 hours/i)).toBeInTheDocument();
+    // Lydia, 19 Nov (L35): what happens, with no address and no window.
+    expect(await screen.findByText(/Your request has been recorded and sent to the school\. They will reply to you directly\./)).toBeInTheDocument();
     expect(screen.queryByText(/could not attach your note/i)).not.toBeInTheDocument();
   });
 });
@@ -258,6 +333,22 @@ describe("withdrawing consent", () => {
 
     expect(exerciseRight).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: /Keep active/i })).toBeInTheDocument();
+  });
+
+  it("is D01c's row: the title opens it, with no second button beside it", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    const opener = screen.getByRole("button", { name: "Withdraw Consent" });
+    expect(opener).toHaveAttribute("aria-expanded", "false");
+    expect(screen.getAllByRole("button", { name: /Withdraw consent/i })).toHaveLength(1);
+
+    fireEvent.click(opener);
+    // Open, the title is a heading again; the only button by the name acts.
+    expect(screen.getByRole("heading", { name: "Withdraw Consent" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: /Withdraw consent/i })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Withdraw Consent" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /Keep active/i }));
+    expect(screen.getByRole("button", { name: "Withdraw Consent" })).toBeInTheDocument();
   });
 
   it("sends withdraw_consent only after confirming", async () => {
@@ -278,6 +369,7 @@ describe("when the request does not land", () => {
     // objection was received when nothing left the browser.
     exerciseRight.mockRejectedValueOnce(new Error("network"));
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    openObjection();
 
     fireEvent.click(screen.getByRole("button", { name: /Object to processing/i }));
 
@@ -288,6 +380,7 @@ describe("when the request does not land", () => {
   it("says nothing has changed, because nothing has", async () => {
     exerciseRight.mockRejectedValueOnce(new Error("network"));
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    openObjection();
 
     fireEvent.click(screen.getByRole("button", { name: /Object to processing/i }));
 
@@ -352,11 +445,112 @@ describe("what the page tells a parent", () => {
     expect(screen.getByText(/Standard Contractual Clauses/i)).toBeInTheDocument();
   });
 
+  /*
+   * THE FACTUAL HALF, KEPT TRUE (Lydia, 11 Nov, item 6; register row 11):
+   * where Nevo's own systems are today, the website "served from" Virginia in
+   * her words, with today's legal wording untouched and no location "to be
+   * confirmed". Since 16 Nov the database is in Frankfurt; the lessons'
+   * service is on Heroku in a region not yet known, so it is left out.
+   */
+  it("says where the database and the website are, with today's legal wording unchanged", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Where data is processed/i }));
+    expect(
+      screen.getByText(
+        "Some processing happens outside Nigeria. The database is in Germany (Frankfurt). The website is served from the United States (Virginia), which has no adequacy decision from the NDPC. Those transfers are made under Standard Contractual Clauses.",
+      ),
+    ).toBeInTheDocument();
+    // No old location, and no clause for a place nobody has confirmed.
+    expect(document.body.textContent).not.toMatch(
+      /to be confirmed|Ireland|Oregon|United Kingdom|London|service that runs the lessons/i,
+    );
+  });
+
   it("states plainly that Nevo stores no label or diagnosis, in the child's name", () => {
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
     fireEvent.click(screen.getByRole("button", { name: /How profiling works/i }));
 
     expect(screen.getByText(/never stores a label or a diagnosis/i)).toBeInTheDocument();
     expect(screen.getByText(/how Amara is learning/i)).toBeInTheDocument();
+  });
+});
+
+/**
+ * LYDIA'S D01c LINE (SCRUM-321 comment, 7 Nov). The page said only the school
+ * could restore access - the opposite of what is true. The parent who withdrew
+ * restores it from their own account; the school cannot.
+ */
+describe("restoring access is the parent's, never the school's", () => {
+  const LINE =
+    "If you change your mind, you can restore this yourself from your account. Your school cannot do it for you.";
+
+  it("says so on the suspended page, and sends no one to the school", () => {
+    const { container } = render(
+      <ParentDataManagement token={TOKEN} invitation={inv({ status: "withdrawn" })} />,
+    );
+    expect(screen.getByText(LINE)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/contact Brightgate|work with Nevo to reactivate|through your school/);
+    // The emailed link can't restore - the server keeps that to the account.
+    expect(screen.queryByRole("button", { name: /Restore consent/i })).toBeNull();
+  });
+
+  it("on the emailed link, offers a way to sign in - and no Restore (Lydia, 9 Nov, item 7)", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv({ status: "withdrawn" })} />);
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/parent-sign-in");
+    expect(screen.queryByRole("button", { name: /Restore consent/i })).toBeNull();
+  });
+
+  it("signed in, there's no sign-in link - Restore is right there", () => {
+    render(
+      <ParentDataManagement
+        invitation={inv({ status: "withdrawn" })}
+        act={vi.fn()}
+        restore={vi.fn()}
+      />,
+    );
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Restore consent" })).toBeInTheDocument();
+  });
+
+  it("before a withdrawal, says the parent can restore it themselves later - Lydia's copy-pass line", () => {
+    const { container } = render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Withdraw consent$/i }));
+    expect(
+      screen.getByText("This will suspend Amara’s access straight away. You can restore it yourself later from your account."),
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/through your school|To restore access later, contact|until consent is restored/);
+  });
+});
+
+/**
+ * THE RETENTION LINE, LYDIA'S WORDS (9 Nov, item 8; register row 1). Neither
+ * "the school decides what happens next" nor "in line with your school's data
+ * agreement" ships - both point at a retention control that doesn't exist.
+ */
+describe("how long data is kept", () => {
+  const LINE =
+    "If you withdraw consent, Amara’s access stops straight away. Their records are not deleted at once. They are kept for a limited period and then permanently deleted.";
+
+  it("says Lydia's line, and nothing about the school deciding or a data agreement", () => {
+    const { container } = render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    fireEvent.click(screen.getByRole("button", { name: /How long data is kept/ }));
+    expect(screen.getByText(LINE)).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/school decides|data agreement|For as long as/);
+  });
+});
+
+// The portal's persistent Privacy & Terms link (backlog 116).
+describe("Privacy & Terms from the data page", () => {
+  it("links to it, without the link's token", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+
+    const link = screen.getByRole("link", { name: "Privacy & Terms" });
+    expect(link).toHaveAttribute("href", "/legal/privacy?from=parent-data");
+  });
+
+  it("keeps it on a suspended account too", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv({ status: "withdrawn" })} />);
+
+    expect(screen.getByRole("link", { name: "Privacy & Terms" })).toBeInTheDocument();
   });
 });

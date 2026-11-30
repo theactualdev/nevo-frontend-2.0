@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import { useDoor } from "@/hooks/useDoor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,12 +11,23 @@ import { authApi } from "@/lib/api";
 import { usersApi } from "@/lib/api/users";
 import {
   classifyLearnerLoginFailure,
+  throttleEndsAt,
   type LearnerLoginFailure,
 } from "@/lib/auth/loginFailure";
 import { doorForRole, knownRole } from "@/lib/auth/consoleDoor";
 import { withNext } from "@/lib/auth/nextPath";
 import { SCHOOL_CODE_LENGTH, placeSchoolCode } from "@/lib/auth/schoolCode";
-import { closeRememberedChild } from "@/lib/auth/deviceRoster";
+import {
+  closeRememberedChild,
+  rememberLook,
+  rememberedChildren,
+} from "@/lib/auth/deviceRoster";
+import { StudentAvatar } from "@/components/shared/StudentAvatar";
+import {
+  avatarLook,
+  DEFAULT_AVATAR_LOOK,
+  type AvatarLook,
+} from "@/lib/profile/avatarLook";
 import { rememberProfile } from "@/lib/auth/session";
 import {
   clearSignInHandoff,
@@ -38,6 +50,7 @@ import {
   RAISED_FORGOT,
   THROTTLED_PAUSE_COPY,
   ThrottleNote,
+  useThrottleRelease,
 } from "./ThrottledPause";
 import {
   WrongDoorNote,
@@ -100,28 +113,6 @@ const USERNAME_MIN = 1;
 const USERNAME_MAX = 60;
 
 /**
- * Avatar initials from a USERNAME, which is not a name.
- *
- * Onboarding derives these from what a child typed about themselves - "Amara
- * Kalu" -> "AK" - and splits on whitespace. A server-issued identifier has no
- * whitespace in it: `amara.k` would give "AM" through that path, which is
- * nobody's initials. Splitting on the separators an identifier actually uses
- * gets back to "AK".
- *
- * It is a stand-in either way. Nothing on this path returns a display name, so
- * both this and the name itself are replaced the moment something reads
- * `users/me`.
- */
-function initialsFromUsername(identifier: string): string {
-  const parts = identifier.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
-  return identifier
-    .replace(/[^\p{L}\p{N}]/gu, "")
-    .slice(0, 2)
-    .toUpperCase();
-}
-
-/**
  * 00c's field shell, for the school code's cells and the Student ID alike:
  * 56px (60 from `sm`), a navy hairline at 40% on cream-elevated.
  */
@@ -148,6 +139,8 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
   // stored (19 Oct, `doorSession`).
   useDoor();
   const router = useRouter();
+  // A screen that has gone never navigates (see `useStillHere`).
+  const hereRef = useStillHere();
   const { signIn } = useAuth();
 
   // From 05, when it sent this child here; empty on any other arrival.
@@ -178,6 +171,16 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
   const [releasedTo, setReleasedTo] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<LearnerLoginFailure | null>(null);
+  /**
+   * When the server says D154's pause ends (`retryAt`, SCRUM-251), so the
+   * boxes open again here, on this screen. Null is no end.
+   */
+  const [pauseEnds, setPauseEnds] = useState<number | null>(null);
+  const endPause = useCallback(() => {
+    setError((was) => (was === "throttled" ? null : was));
+    setPauseEnds(null);
+  }, []);
+  useThrottleRelease(error === "throttled" ? pauseEnds : null, endPause);
   /** Whose account a non-student one is; see `studentDoorRefusal`. */
   const [wrongDoor, setWrongDoor] = useState<StudentDoorRefusal | null>(null);
   /**
@@ -203,6 +206,11 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
    * half a credential on a screen anyone in the room can read.
    */
   const [greetName, setGreetName] = useState<string | null>(null);
+  /**
+   * The child's own look on the welcome beat (SCRUM-324): what this device
+   * learnt of it before, then their account's, once `users/me` answers.
+   */
+  const [greetLook, setGreetLook] = useState<AvatarLook>(DEFAULT_AVATAR_LOOK);
   const alive = useRef(true);
   useEffect(
     () => () => {
@@ -332,15 +340,20 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
    */
   const goOn = useCallback(
     (destination: string): boolean => {
+      // Gone while the sign-in was answered: nowhere to go from, nothing to
+      // schedule - and nothing to set back, so it counts as leaving.
+      if (!hereRef.current) return true;
       if (skipsWelcomeBeat(destination)) {
         router.push(destination);
         return true;
       }
       setDone(true);
-      doneTimer.current = setTimeout(() => router.push(destination), DONE_MS);
+      doneTimer.current = setTimeout(() => {
+        if (hereRef.current) router.push(destination);
+      }, DONE_MS);
       return false;
     },
-    [router],
+    [router, hereRef],
   );
 
   const submit = useCallback(async () => {
@@ -392,12 +405,14 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
       rememberProfile({
         schoolCode: school,
         loginIdentifier: identifier,
-        // Two letters, not an identifier. Better than a blank circle, and it
-        // is replaced the moment the real name lands below.
-        initials: initialsFromUsername(identifier),
         // So a signed-in screen can find THIS child's entry on a shared tablet.
         userId: session.userId,
       });
+      setGreetLook(
+        avatarLook(
+          rememberedChildren().find((c) => c.userId === session.userId)?.look,
+        ),
+      );
       signIn({
         id: session.userId,
         // `name` is optional on AuthUser, and absent beats the username.
@@ -426,6 +441,11 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
       void usersApi
         .me()
         .then((me) => {
+          // Their look, as their account keeps it - on the beat, and on this
+          // device's picker from now on (28c).
+          const look = avatarLook(me.avatarTone);
+          rememberLook(session.userId, look.id);
+          if (alive.current) setGreetLook(look);
           // The name they chose for themselves first (`preferredName`), then
           // the school's record - what every signed-in screen calls them.
           const first =
@@ -437,7 +457,6 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
             schoolCode: school,
             loginIdentifier: identifier,
             displayName: first,
-            initials: first.slice(0, 2).toUpperCase(),
             userId: session.userId,
           });
           // And the greeting, if they are still looking at it.
@@ -479,6 +498,7 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
       if (failure === "closed") {
         closeRememberedChild({ schoolCode: school, loginIdentifier: identifier });
       }
+      setPauseEnds(failure === "throttled" ? throttleEndsAt(cause) : null);
       setError(failure);
     } finally {
       if (!leaving) setChecking(false);
@@ -518,14 +538,11 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
       <main className="flex min-h-[100dvh] w-full flex-col bg-nevo-cream text-nevo-near-black">
         <div className="flex min-h-0 flex-1 flex-col items-center justify-center px-7 pt-[52px] pb-6 text-center sm:px-12 sm:pt-14 sm:pb-8">
           <Wordmark size="form" />
-          <span
-            aria-hidden
-            className="mt-7 flex size-16 items-center justify-center rounded-full bg-nevo-navy motion-safe:animate-nevo-pop"
-          >
-            <svg viewBox="0 0 24 24" className="size-[46%] fill-nevo-cream">
-              <circle cx="12" cy="12" r="8.5" />
-            </svg>
-          </span>
+          <StudentAvatar
+            look={greetLook}
+            size={64}
+            className="mt-7 motion-safe:animate-nevo-pop"
+          />
           <h2 className="mt-5 text-2xl leading-[1.25] font-medium tracking-[-0.01em] sm:text-[28px]">
             {/*
               NEVER THE USERNAME. This read "Welcome back, amara.k" - the login
@@ -791,7 +808,9 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
             )}
           </div>
 
-          {throttled && <ThrottleNote className="mt-0 max-w-none" />}
+          {throttled && (
+            <ThrottleNote className="mt-0 max-w-none" until={pauseEnds} />
+          )}
 
           {/*
             00c's error: a soft violet box with an info mark, the fields kept

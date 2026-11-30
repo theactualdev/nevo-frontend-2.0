@@ -35,8 +35,10 @@ const PAUSE_REVEAL_MS = 4_000;
  * with the active reading density — the SAME segment, not new content. Simplify
  * strips to the fewest words (+ "IN SHORT" callout); Expand adds depth and its
  * own callout; Slower breaks the idea into small numbered step cards under a
- * lead line. The key-term chips and the equation boxes stay under every one of
- * them: a rewrite loses no content (Lydia, 17 Oct - see `keyTerms` below).
+ * lead line. The equation boxes stay under every one of them: a rewrite loses
+ * no content (Lydia, 17 Oct). The key-term chips stay under all but Simplify
+ * and Slower, whose text carries the terms itself (Lydia, 31 Oct - see
+ * `keyTerms` below).
  *
  * UDL accommodations (37c) adjust delivery, never diagnose:
  * - `reading`: the body sits on a softer card, larger and airier (18px,
@@ -70,6 +72,79 @@ const PAUSE_REVEAL_MS = 4_000;
  * The rule is decorative to a screen reader too. The tap-to-continue flow
  * above takes its parts from them as well. With none, the body is one block.
  */
+/**
+ * WHAT THE TEXT PART DRAWS ITS BODY AS, for these settings: the server's
+ * chunks of the body shown, whether it is read a part at a time, and the
+ * server's groups where those are what is read. Shared with the player,
+ * which holds Next for 17e's pause after the last group (`endPauseDue`).
+ */
+export function readingShape(
+  content: TextContent,
+  density: Density | null,
+  attention: boolean,
+): {
+  chunks: readonly { id: string; text: string }[] | undefined;
+  inParts: boolean;
+  groups: TextContent["readingGroups"];
+} {
+  const body = (density && content.body[density]) ?? content.body.default;
+  const steps = density === DENSITY.SLOWER ? content.slowerSteps : undefined;
+  /*
+   * The server's chunks are of the standard body, so they are asked of the
+   * text actually shown. A reshape, or any other text standing in for the
+   * standard body, reads whole and reports no chunk it is not showing.
+   */
+  const chunks = chunksForBody(body, content.readingChunks);
+  /*
+   * The authored numbered cards are the richer Slower and win where they
+   * exist; chunking is the form that needs no content. Never both, or the
+   * child reads the same idea twice and the second time in pieces.
+   */
+  const chunkedForSlower = density === DENSITY.SLOWER && !steps;
+  /*
+   * A PART AT A TIME ONLY WHERE THERE ARE PARTS. One chunk, or none, is the
+   * body whole, drawn as it is for every other child - not the flow with a
+   * single part. That flow tells the player its one part is all the body, so
+   * a long body arriving whole there was reported read the moment it opened,
+   * and the column's own scroll, the true reading, was kept quiet.
+   */
+  /*
+   * THE SERVER'S GROUPS ARE READ WHERE THE ENGINE ASKED FOR A PAUSE (Hub, 24
+   * Nov, rule 5): a group marked `pauseAfter` in this part, for any child.
+   * The engine sets it on purpose - for the attention accommodation, and for
+   * a sitting at lower depth (More support), with or without it
+   * (`session_delivery.delivery_snapshot`, backend 3877924). Deciding here
+   * that only attention earns it was the app deciding. Where no group is
+   * marked, the one passage with its silent rules, as for most children.
+   * Only where the chunks shown are the ones the groups group.
+   */
+  const pauseAsked =
+    !chunkedForSlower &&
+    chunks !== undefined &&
+    chunks === content.readingChunks &&
+    (content.readingGroups ?? []).some((g) => g.pauseAfter);
+  const inParts =
+    (attention || chunkedForSlower || pauseAsked) &&
+    chunks !== undefined &&
+    chunks.length > 1;
+  /*
+   * READ BY THE SERVER'S GROUPS (Lydia, 19 Nov, L7; 17e, kept) under the
+   * attention accommodation, and wherever the engine asked for a pause
+   * (above): a part is one reading group, its chunks with 17c's silent
+   * rules between, and a real pause only after a group the server marks
+   * `pauseAfter` - not a pause after every chunk, 17e's rejected Candidate A.
+   * NOT UNDER SLOWER: Slower is the child's own "less at a time" and stays one
+   * chunk at a time (L7), and the child's own control outranks the engine
+   * (Lydia, 21 Oct). Its pause card waits on the break frames (L12).
+   * Groups only where the chunks shown are the ones they group.
+   */
+  const groups =
+    inParts && !chunkedForSlower && chunks === content.readingChunks
+      ? content.readingGroups
+      : undefined;
+  return { chunks, inParts, groups };
+}
+
 export function TextSegment({
   content,
   density,
@@ -77,11 +152,25 @@ export function TextSegment({
   attention = false,
   onReadProgress,
   onChunkSeen,
+  readingResumeAt,
+  onReadingPause,
 }: {
   content: TextContent;
   density: Density | null;
   reading?: boolean;
   attention?: boolean;
+  /**
+   * The reading group to open on, where a pause or a break left the child
+   * (L7) - the pause screen and the break screen take the lesson's place, so
+   * the part shown would otherwise start again from the first.
+   */
+  readingResumeAt?: number;
+  /**
+   * A group the server marks `pauseAfter` was read and tapped on from: the
+   * player's own screen for 17e's pause, back at group `resumeAt` after it.
+   * See `ReadingPauseScreen`.
+   */
+  onReadingPause?: (resumeAt: number) => void;
   /**
    * How much of the body the child has actually been shown, 0-100.
    *
@@ -108,9 +197,10 @@ export function TextSegment({
    * KEY TERMS AND EQUATIONS ARE PART OF THE SEGMENT, "rather than a form of
    * support" (design, 9 Oct), so they sit beside the text under EVERY view:
    * the standard text in one block or in parts, Simplify, Expand, Slower's
-   * step cards or its parts, and a lower-depth session's simpler text. Drawn
-   * once, after the body and any steps, where the standard view and Expand
-   * put them - never once per step or part.
+   * step cards or its parts, and a lower-depth session's simpler text - the
+   * key terms all but Simplify and Slower (below). Drawn once, after the body
+   * and any steps, where the standard view and Expand put them - never once
+   * per step or part.
    *
    * A REWRITE LOSES NO CONTENT (Lydia, 17 Oct, order of work item 8): "A
    * rewrite must not be able to lose an equation. Simplify loses no content,
@@ -129,32 +219,26 @@ export function TextSegment({
    * rewritten text, and they stay beside it. AND UNDER SLOWER (Lydia, 26 Oct
    * #2): "Pace and content are separate, and a child who needs more time
    * should not get less support." They sit after the body there too, the
-   * parts and the step cards alike, as the terms and equations do.
+   * parts and the step cards alike, as the equations do.
+   *
+   * NO KEY-TERM CHIPS UNDER SIMPLIFY OR SLOWER (Lydia, 31 Oct): "If the key
+   * terms are in the text, the chips repeat them." The server makes that so,
+   * and nothing here searches the text for them (rule 3): a simplified
+   * rewrite missing a key term is never stored (6b5d496), and the rewrites
+   * stored before it are re-checked the same way. Slower is the standard
+   * text. The Lesson Player frame draws no chips under either view (S2 keeps
+   * the terms inline). Every form of Slower alike - its step cards and the
+   * server's parts. The equations stay: a rewrite still must not lose one. A
+   * lower-depth session's simpler text is not the child's Simplify, and
+   * keeps them.
    */
-  const keyTerms = content.keyTerms;
+  const keyTerms =
+    density === DENSITY.SIMPLIFY || density === DENSITY.SLOWER
+      ? undefined
+      : content.keyTerms;
   const equations = content.equations;
   const keyPoints = !expand ? content.keyPoints : undefined;
-  /*
-   * The server's chunks are of the standard body, so they are asked of the
-   * text actually shown. A reshape, or any other text standing in for the
-   * standard body, reads whole and reports no chunk it is not showing.
-   */
-  const chunks = chunksForBody(body, content.readingChunks);
-  /*
-   * The authored numbered cards are the richer Slower and win where they
-   * exist; chunking is the form that needs no content. Never both, or the
-   * child reads the same idea twice and the second time in pieces.
-   */
-  const chunkedForSlower = density === DENSITY.SLOWER && !steps;
-  /*
-   * A PART AT A TIME ONLY WHERE THERE ARE PARTS. One chunk, or none, is the
-   * body whole, drawn as it is for every other child - not the flow with a
-   * single part. That flow tells the player its one part is all the body, so
-   * a long body arriving whole there was reported read the moment it opened,
-   * and the column's own scroll, the true reading, was kept quiet.
-   */
-  const inParts =
-    (attention || chunkedForSlower) && chunks !== undefined && chunks.length > 1;
+  const { chunks, inParts, groups } = readingShape(content, density, attention);
 
   /*
    * Reading support is merged over the standard type, never put in its place:
@@ -163,11 +247,33 @@ export function TextSegment({
    * `Math.max(L.body, 18)` - see READING_BODY.
    */
   const bodyType = cn(
-    "text-base leading-[1.75] text-nevo-near-black/82 sm:text-[18px] lg:text-[19px]",
+    "text-base leading-[1.75] text-nevo-near-black/82 sm:text-[18px] xl:text-[19px]",
     reading && [READING_BODY, READING_INK],
   );
 
-  const bodyBlock = inParts ? (
+  const bodyBlock = groups && groups.length > 1 ? (
+    <GroupedBody
+      key={body}
+      chunks={chunks!}
+      groups={groups}
+      className={bodyType}
+      reading={reading}
+      startAt={readingResumeAt}
+      onReadProgress={onReadProgress}
+      onChunkSeen={onChunkSeen}
+      onPause={onReadingPause}
+    />
+  ) : groups ? (
+    // One group is the whole reading, read as one part (17e: "The whole
+    // reading · one part"). A pause after it is the player's, on Next - see
+    // `endPauseDue` there.
+    <ChunkedPassage
+      chunks={chunks!}
+      className={bodyType}
+      reading={reading}
+      onChunkSeen={onChunkSeen}
+    />
+  ) : inParts && chunks ? (
     <ChunkedBody
       key={body}
       chunks={chunks}
@@ -193,7 +299,7 @@ export function TextSegment({
 
   return (
     <article>
-      <h2 className="text-[22px] font-semibold leading-[1.3] tracking-[-0.01em] text-nevo-near-black sm:text-[26px] lg:text-[28px]">
+      <h2 className="text-[22px] font-semibold leading-[1.3] tracking-[-0.01em] text-nevo-near-black sm:text-[26px] xl:text-[28px]">
         {content.heading}
       </h2>
 
@@ -211,7 +317,7 @@ export function TextSegment({
               </span>
               <p
                 className={cn(
-                  "text-base leading-[1.6] text-nevo-near-black/82 sm:text-[18px] lg:text-[19px]",
+                  "text-base leading-[1.6] text-nevo-near-black/82 sm:text-[18px] xl:text-[19px]",
                   // Frame 17 sizes a step like the body: the reading size,
                   // never smaller, on the card's own 1.6 line height.
                   reading && [BOX_READING, "leading-[1.6]"],
@@ -240,7 +346,7 @@ export function TextSegment({
               )}
               <p
                 className={cn(
-                  "text-base leading-[1.7] font-medium text-nevo-near-black sm:text-[18px] lg:text-[19px]",
+                  "text-base leading-[1.7] font-medium text-nevo-near-black sm:text-[18px] xl:text-[19px]",
                   reading && BOX_READING,
                 )}
               >
@@ -258,7 +364,7 @@ export function TextSegment({
           </p>
           <p
             className={cn(
-              "mt-2.5 text-base leading-[1.7] font-medium text-nevo-near-black sm:text-[18px] lg:text-[19px]",
+              "mt-2.5 text-base leading-[1.7] font-medium text-nevo-near-black sm:text-[18px] xl:text-[19px]",
               reading && BOX_READING,
             )}
           >
@@ -282,7 +388,7 @@ export function TextSegment({
               <li
                 key={i}
                 className={cn(
-                  "text-base leading-[1.7] text-nevo-near-black/82 sm:text-[18px] lg:text-[19px]",
+                  "text-base leading-[1.7] text-nevo-near-black/82 sm:text-[18px] xl:text-[19px]",
                   reading && BOX_READING,
                 )}
               >
@@ -549,6 +655,99 @@ function useChunkViews(
 }
 
 /**
+ * THE ATTENTION ACCOMMODATION'S READING BY GROUPS (Lydia, 19 Nov, L7; 17e).
+ *
+ * One reading group at a time: its chunks together, 17c's silent rules
+ * between them, "Tap to continue" under it while groups are left. Where the
+ * server marks a group `pauseAfter`, tapping on from it hands the child to
+ * the player's pause screen (`onPause`), and they come back on the next
+ * group. After the last group there is no tap: the pause there is the
+ * player's, on Next. See `ReadingPauseScreen`.
+ *
+ * Read progress is the groups shown, as the chunk flow's is its parts - the
+ * player keeps Next back while groups are left (37c). Every chunk in a group
+ * reports as itself: `entered` as it shows, `passed` when the child taps on.
+ */
+function GroupedBody({
+  chunks,
+  groups,
+  className,
+  reading,
+  startAt,
+  onReadProgress,
+  onChunkSeen,
+  onPause,
+}: {
+  chunks: readonly { id: string; text: string }[];
+  groups: readonly { id: string; chunkIds: string[]; pauseAfter: boolean }[];
+  className: string;
+  reading: boolean;
+  startAt?: number;
+  onReadProgress?: (pct: number) => void;
+  onChunkSeen?: OnChunkSeen;
+  /** The pause after a `pauseAfter` group, coming back at `resumeAt`. */
+  onPause?: (resumeAt: number) => void;
+}) {
+  const total = groups.length;
+  const [part, setPart] = useState(() =>
+    Math.min(Math.max(startAt ?? 0, 0), total - 1),
+  );
+  const shown = useRef<HTMLElement>(null);
+  const group = groups[part];
+  const markPassed = useChunkViews(shown, onChunkSeen, group.id);
+
+  useEffect(() => {
+    onReadProgress?.(Math.round(((part + 1) / total) * 100));
+  }, [part, total, onReadProgress]);
+
+  const text = new Map(chunks.map((c) => [c.id, c.text]));
+  const last = part === total - 1;
+  return (
+    <div ref={shown as RefObject<HTMLDivElement | null>} className="mt-4">
+      <div
+        key={part}
+        className={cn(
+          reading && "rounded-[12px] bg-[#e5dfd3] px-5 py-4",
+          "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300",
+        )}
+      >
+        {group.chunkIds.map((id, i) => (
+          <Fragment key={id}>
+            {i > 0 && (
+              <div
+                aria-hidden="true"
+                className={cn(
+                  "h-px",
+                  reading
+                    ? "my-[30px] bg-nevo-near-black/16"
+                    : "my-[26px] bg-nevo-near-black/10",
+                )}
+              />
+            )}
+            <div data-chunk-id={id}>
+              <Paragraphs text={text.get(id) ?? ""} className={className} />
+            </div>
+          </Fragment>
+        ))}
+      </div>
+      {!last && (
+        <button
+          type="button"
+          onClick={() => {
+            group.chunkIds.forEach((id) => markPassed(id));
+            if (group.pauseAfter && onPause) onPause(part + 1);
+            else setPart((p) => p + 1);
+          }}
+          className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy/8 px-5 text-[14px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/12 active:scale-[0.99]"
+        >
+          Tap to continue
+        </button>
+      )}
+    </div>
+  );
+}
+
+/**
  * The chunked reading flow: one short part at a time behind a "Tap to
  * continue", with the calm 4-second breathing pause between parts. The
  * continue control simply surfaces when the pause is over - never a countdown,
@@ -624,7 +823,15 @@ function ChunkedBody({
   if (pausing) {
     return (
       <div className="mt-6 flex flex-col items-center py-10 text-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500">
-        <p className="text-[17px] text-nevo-near-black/82">
+        {/* The frame's quiet ring above the line (37c's rest, in the player
+            since 28 Nov). Its ink stays at /82: the frame's /55 is 3.2:1 on
+            cream, under AA for the one sentence on the screen. */}
+        <span
+          aria-hidden
+          data-rest-ring
+          className="mb-6 size-10 rounded-full border-2 border-nevo-violet/40"
+        />
+        <p className="text-[17px] leading-[1.6] text-nevo-near-black/82">
           Take a breath. Ready when you are.
         </p>
         {/*
@@ -645,7 +852,7 @@ function ChunkedBody({
             setPart((p) => p + 1);
           }}
           className={cn(
-            "mt-7 flex h-12 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-8 text-[15px] font-medium text-nevo-cream transition-opacity duration-500",
+            "mt-7 flex h-12 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-7 text-[15px] font-semibold text-nevo-cream transition-opacity duration-500",
             pauseReady ? "opacity-100" : "pointer-events-none opacity-0",
           )}
         >

@@ -179,3 +179,94 @@ describe("a rate limit that is not the allowance", () => {
     expect(screen.queryByText(/asked everything for today/)).toBeNull();
   });
 });
+
+/**
+ * L55 (Lydia, 25 Nov). An account that may not ask gets her line - never the
+ * server's message, which names a role, and never "try again in a moment",
+ * which cannot work.
+ */
+describe("a child on an account that may not ask Nevo", () => {
+  const refused = () =>
+    new ApiError(403, "Forbidden", {
+      detail: {
+        code: "ask_role_forbidden",
+        reason: "account_cannot_ask",
+        availableRoles: [],
+        message: "You cannot ask Nevo in that role.",
+      },
+    });
+
+  it("is told Ask Nevo is not available on this account", async () => {
+    ask.mockReset().mockRejectedValue(refused());
+
+    await askSomething("What is a fraction?");
+
+    expect(screen.getByText("Ask Nevo is not available on this account.")).toBeVisible();
+  });
+
+  it("never reads the server's role message, nor a failure to try again", async () => {
+    ask.mockReset().mockRejectedValue(refused());
+
+    await askSomething("What is a fraction?");
+
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/in that role|couldn.t answer|in a moment|on us/i);
+  });
+
+  it("keeps the ordinary failure for another learner's context, which is not this account", async () => {
+    ask.mockReset().mockRejectedValue(
+      new ApiError(403, "Forbidden", {
+        detail: { code: "student_context_forbidden", reason: "another_learners_context", message: "m" },
+      }),
+    );
+
+    await askSomething("What is a fraction?");
+
+    expect(screen.getByText(/couldn.t answer that just now/i)).toBeVisible();
+    expect(screen.queryByText(/not available on this account/)).toBeNull();
+  });
+});
+
+/**
+ * L95 (Lydia, 28 Nov): "Take the prompts and the box away. The line alone,
+ * with the way back." A refusal that leaves the input up invites a child to
+ * ask again and be refused again.
+ */
+describe("a child on an account that may not ask Nevo, the line alone", () => {
+  const refusedByRole = () =>
+    new ApiError(403, "Forbidden", {
+      detail: { code: "ask_role_forbidden", reason: "account_cannot_ask", availableRoles: [], message: "x" },
+    });
+
+  it("shows the line in the drawer's body, announced, with no prompts and nothing to ask with", async () => {
+    ask.mockReset().mockRejectedValue(refusedByRole());
+
+    await askSomething("What is a fraction?");
+
+    expect(screen.getByRole("status").textContent).toBe("Ask Nevo is not available on this account.");
+    expect(screen.queryByLabelText("Ask a question")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Send" })).toBeNull();
+    expect(screen.queryByText("What can I help with?")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Give me a hint" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Past conversations" })).toBeNull();
+    // The question is not left on screen as a turn that was refused.
+    expect(screen.queryByText("What is a fraction?")).toBeNull();
+  });
+
+  it("keeps the way back: the drawer's own close", async () => {
+    ask.mockReset().mockRejectedValue(refusedByRole());
+
+    await askSomething("What is a fraction?");
+
+    expect(screen.getByRole("button", { name: /close/i })).toBeInTheDocument();
+  });
+
+  it("leaves an ordinary failure as it was: the thread, the prompts and the box", async () => {
+    ask.mockReset().mockRejectedValue(new Error("offline"));
+
+    await askSomething("What is a fraction?");
+
+    expect(screen.getByLabelText("Ask a question")).toBeInTheDocument();
+    expect(screen.getByText("What can I help with?")).toBeInTheDocument();
+  });
+});

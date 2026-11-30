@@ -1,145 +1,84 @@
 import { describe, expect, it } from "vitest";
 import type { Invoice } from "@/lib/api/billing";
-import { formatMoney, sumMoney } from "@/lib/money";
-import {
-  PANEL_THRESHOLD_DAYS,
-  daysPastDue,
-  overdueHeadline,
-  overdueLine,
-  overduePanel,
-} from "./overdue";
+import { OVERDUE_LINE, overdueHeadline, overdueLine, overduePanel } from "./overdue";
 
 /**
- * D11.8, whose constraints are absolute rather than stylistic: no red, no
- * warning glyph, no countdown to suspension, and no copy anywhere that hints
- * at one - because "non-payment never affects a student's or a teacher's
- * access. Not at 60 days, not at 200, not ever."
+ * D11.8, whose constraints are absolute: no red, no warning glyph, no
+ * countdown - and, since the 2 Nov audit, no number worked out on this
+ * device. Since 4 Nov every figure here is the invoice read's own.
  */
 
-const NOW = Date.parse("2026-09-15T12:00:00Z");
-const daysAgo = (n: number) =>
-  new Date(NOW - n * 86_400_000).toISOString();
+const inv = (over: Partial<Invoice> = {}): Invoice => ({
+  id: "inv1",
+  invoiceNumber: "NEV-003",
+  issuedAt: "2026-01-01T00:00:00Z",
+  amount: "54825000.00",
+  status: "overdue",
+  dueAt: "2026-02-01",
+  paidAt: null,
+  pdfUrl: "/x.pdf",
+  currency: "NGN",
+  periodLabel: null,
+  studentCount: null,
+  perStudentRate: null,
+  totalBeforeVat: null,
+  vatAmount: null,
+  ...over,
+});
 
-const inv = (over: Partial<Invoice> = {}): Invoice =>
-  ({
-    id: Math.random().toString(36).slice(2),
-    invoiceNumber: "INV-003",
-    issuedAt: daysAgo(90),
-    currency: "NGN",
-    amount: "80625000",
-    status: "overdue",
-    dueAt: daysAgo(70),
-    paidAt: null,
-    pdfUrl: "https://example.test/i.pdf",
-    ...over,
-  }) as Invoice;
+const money = (a: string) => `N${a}`;
+const day = (iso: string) => iso.slice(0, 10);
 
-const money = (a: string) => formatMoney(a, "NGN");
-const issuedOn = () => "1 September";
-
-describe("daysPastDue", () => {
-  it("counts whole days late", () => {
-    expect(daysPastDue(daysAgo(12), NOW)).toBe(12);
+describe("the overdue row line", () => {
+  it("says the server's day count and that nothing has changed for the children", () => {
+    expect(overdueLine(12)).toBe("12 days past its due date. Nothing has changed for your students.");
+    expect(overdueLine(1)).toBe("1 day past its due date. Nothing has changed for your students.");
   });
 
-  it("is null before the date, so nothing reads '0 days past its due date'", () => {
-    expect(daysPastDue(new Date(NOW + 86_400_000).toISOString(), NOW)).toBeNull();
-    expect(daysPastDue(new Date(NOW).toISOString(), NOW)).toBeNull();
+  it("is the plain line when the server gives no count", () => {
+    expect(overdueLine(undefined)).toBe(OVERDUE_LINE);
+    expect(overdueLine(0)).toBe(OVERDUE_LINE);
+    expect(OVERDUE_LINE).toBe("Past its due date. Nothing has changed for your students.");
   });
 
-  it("is null for a date it cannot read, which licenses no claim", () => {
-    expect(daysPastDue("not a date", NOW)).toBeNull();
-    expect(daysPastDue(null, NOW)).toBeNull();
+  it("carries no consequence", () => {
+    for (const line of [overdueLine(200), OVERDUE_LINE]) {
+      expect(line).not.toMatch(/suspend|access|risk|lose|warning/i);
+    }
   });
 });
 
-describe("overdueLine", () => {
-  it("says how long, and that nothing has changed for the children", () => {
-    expect(overdueLine(12)).toBe(
-      "12 days past its due date. Nothing has changed for your students.",
-    );
-    expect(overdueLine(1)).toMatch(/^1 day past/);
+describe("the page panel", () => {
+  it("shows only on the server's word", () => {
+    expect(overduePanel([inv({ outstandingCount: 2, outstandingTotal: "1.00" })])).toBeNull();
+    expect(overduePanel([inv({ overduePanelApplies: false, outstandingCount: 2, outstandingTotal: "1.00" })])).toBeNull();
+    expect(overduePanel(null)).toBeNull();
   });
 
-  it("threatens nothing, because there is nothing to threaten", () => {
-    const line = overdueLine(200);
-    expect(line).not.toMatch(/suspend|risk|restrict|access|disable|cut off/i);
-  });
-});
-
-describe("overduePanel", () => {
-  it("stays away until the threshold", () => {
-    expect(PANEL_THRESHOLD_DAYS).toBe(60);
-    expect(overduePanel([inv({ dueAt: daysAgo(59) })], NOW)).toBeNull();
-    expect(overduePanel([inv({ dueAt: daysAgo(60) })], NOW)).not.toBeNull();
-  });
-
-  it("ignores invoices that are not overdue", () => {
-    expect(
-      overduePanel([inv({ status: "paid", dueAt: daysAgo(400) })], NOW),
-    ).toBeNull();
-    expect(
-      overduePanel([inv({ status: "pending", dueAt: daysAgo(400) })], NOW),
-    ).toBeNull();
-  });
-
-  it("never counts an invoice whose date it could not read", () => {
-    // A total a bursar reconciles against their own ledger must not include a
-    // row we do not actually understand.
-    const panel = overduePanel(
-      [inv({ dueAt: daysAgo(70) }), inv({ dueAt: "rubbish" })],
-      NOW,
-    );
-    expect(panel!.invoices).toHaveLength(1);
-  });
-
-  it("says nothing at all when the invoice list could not be read", () => {
-    expect(overduePanel(null, NOW)).toBeNull();
-  });
-});
-
-describe("overdueHeadline", () => {
-  it("names the single invoice it is about", () => {
-    const panel = overduePanel([inv({ dueAt: daysAgo(70) })], NOW)!;
-    expect(overdueHeadline(panel, money, issuedOn)).toBe(
-      "₦80,625,000 is outstanding from INV-003, issued 1 September.",
+  it("takes the count and total as given - nothing summed here", () => {
+    const rows = [
+      inv({ id: "a", overduePanelApplies: true, outstandingCount: 3, outstandingTotal: "164475000.00" }),
+      inv({ id: "b", overduePanelApplies: true, outstandingCount: 3, outstandingTotal: "164475000.00" }),
+    ];
+    const panel = overduePanel(rows)!;
+    expect(panel).toMatchObject({ count: 3, total: "164475000.00", only: null });
+    expect(overdueHeadline(panel, money, day)).toBe(
+      "3 invoices are outstanding, totalling N164475000.00.",
     );
   });
 
-  it("aggregates rather than repeating itself per invoice", () => {
-    const panel = overduePanel(
-      [
-        inv({ dueAt: daysAgo(70), amount: "80625000" }),
-        inv({ dueAt: daysAgo(65), amount: "80625000" }),
-      ],
-      NOW,
-    )!;
-    expect(overdueHeadline(panel, money, issuedOn)).toBe(
-      "2 invoices are outstanding, totalling ₦161,250,000.",
+  it("names the one invoice when there is exactly one", () => {
+    const one = inv({ overduePanelApplies: true, outstandingCount: 1, outstandingTotal: "54825000.00" });
+    const panel = overduePanel([one, inv({ id: "p", status: "paid", invoiceNumber: "NEV-002" })])!;
+    expect(overdueHeadline(panel, money, day)).toBe(
+      "N54825000.00 is outstanding from NEV-003, issued 2026-01-01.",
     );
   });
 
-  it("adds the figures exactly, never through a float", () => {
-    // `money.ts`: "Money, from the API's decimal STRINGS - never through a
-    // float." 0.1 + 0.2 is the reason.
-    expect(sumMoney(["0.1", "0.2"])).toBe("0.3");
-    expect(sumMoney(["80625000.55", "80625000.45"])).toBe("161250001.00");
-    expect(sumMoney(["9999999999999999999", "1"])).toBe("10000000000000000000");
-  });
-
-  it("gives no total rather than a wrong one", () => {
-    expect(sumMoney(["100", "not a number"])).toBeNull();
-    expect(sumMoney(["100", null])).toBeNull();
-    const panel = overduePanel(
-      [
-        inv({ dueAt: daysAgo(70), amount: "100" }),
-        inv({ dueAt: daysAgo(65), amount: "" }),
-      ],
-      NOW,
-    )!;
-    // The count still stands; only the figure is withheld.
-    expect(overdueHeadline(panel, money, issuedOn)).toBe(
-      "2 invoices are outstanding.",
-    );
+  it("says the server's total when the one unpaid invoice isn't in this list", () => {
+    const panel = overduePanel([
+      inv({ status: "paid", overduePanelApplies: true, outstandingCount: 1, outstandingTotal: "9.00" }),
+    ])!;
+    expect(overdueHeadline(panel, money, day)).toBe("N9.00 is outstanding.");
   });
 });

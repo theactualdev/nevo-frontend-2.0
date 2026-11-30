@@ -1,5 +1,6 @@
 "use client";
 
+import { MessageCircle } from "lucide-react";
 import { useState } from "react";
 // The shared feedback panel (SCRUM-68 `Nevo Feedback`). It lives in the teacher
 // shell because that console mounted it first; nothing in it is teacher-only.
@@ -7,6 +8,7 @@ import { FeedbackPanel } from "@/components/teacher/Shell/FeedbackPanel";
 import { usePermissions, useSetupGate } from "@/hooks";
 import { PERMISSION_SCOPES } from "@/lib/constants/permissions";
 import { cn } from "@/lib/utils";
+import { CheckIcon } from "../Roster/primitives";
 import { AccountSettings } from "./AccountSettings";
 import { SchoolSettings } from "./SchoolSettings";
 
@@ -56,7 +58,6 @@ import { SchoolSettings } from "./SchoolSettings";
  */
 export const SETTINGS_INDEX: { href: string; label: string; school: boolean }[] = [
   { href: "#settings-general", label: "General", school: true },
-  { href: "#settings-retention", label: "Data retention", school: true },
   { href: "#settings-academic-year", label: "Academic year", school: true },
   { href: "#settings-year-groups", label: "Year groups", school: true },
   { href: "#settings-promotion", label: "Moving up a year", school: true },
@@ -147,17 +148,40 @@ export function SettingsView() {
           * to a page with no feedback on it, and an admin without oversight
           * never saw it at all. It is every admin's now, and it opens the
           * shared feedback panel against the live `POST /api/v1/feedback`.
+          *
+          * D12'S FEEDBACK SECTION, AS DRAWN (backlog 103): a card row - the
+          * speech mark, "Share feedback", and "Tell us what's working, or
+          * request a feature" under it - where a sentence was. The line
+          * invites, and the row it sits on is the route: Share feedback, the
+          * one route Lydia names for anything a teacher or admin would tell
+          * us (11 Nov), so it is not the invitation-with-no-route her 10 Nov
+          * rule stops.
           */}
-        <p className="mt-8 text-[13px] text-nevo-near-black/55">
-          Something not working, or missing?{" "}
-          <button
-            type="button"
-            onClick={() => setFeedbackOpen(true)}
-            className="cursor-pointer font-semibold text-nevo-navy hover:opacity-75"
-          >
-            Share feedback
-          </button>
-        </p>
+        <SuperHeading id="settings-feedback">Feedback</SuperHeading>
+        <button
+          type="button"
+          aria-label="Share feedback"
+          aria-describedby="settings-feedback-line"
+          onClick={() => setFeedbackOpen(true)}
+          className="mt-3.5 flex w-full cursor-pointer items-center gap-3 rounded-xl bg-nevo-cream-elevated px-[22px] py-[18px] text-left shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-colors hover:bg-nevo-navy/[0.06]"
+        >
+          <MessageCircle
+            className="size-5 shrink-0 text-nevo-navy/75"
+            strokeWidth={1.9}
+            aria-hidden
+          />
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[15px] font-medium text-nevo-near-black">
+              Share feedback
+            </span>
+            <span
+              id="settings-feedback-line"
+              className="text-[13px] text-nevo-near-black/55"
+            >
+              Tell us what&apos;s working, or request a feature
+            </span>
+          </span>
+        </button>
       </div>
       {feedbackOpen ? <FeedbackPanel onClose={() => setFeedbackOpen(false)} /> : null}
     </div>
@@ -215,12 +239,20 @@ export function NotBuiltNote({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Save button plus its quiet confirmation. */
+/**
+ * Save button plus its quiet confirmation - D12's per-section pattern
+ * (backlog 68): a spinner while it saves, then the check and "Saved just now".
+ *
+ * D12 then settles on "Last saved 3 days ago". Neither the school's record nor
+ * the admin's carries when it was last saved (no `updatedAt`), so that line
+ * is absent rather than guessed (rule 5).
+ */
 export function SaveRow({
   phase,
   onSave,
   disabled,
-  savedLabel = "Saved",
+  savedLabel = "Saved just now",
+  savedNote,
   failureNote,
   dirty = false,
 }: {
@@ -228,6 +260,11 @@ export function SaveRow({
   onSave: () => void;
   disabled?: boolean;
   savedLabel?: string;
+  /**
+   * What the save changed beyond this section, said once it has landed -
+   * the taxonomy's "now live on every screen" (SCRUM-99, D12.4).
+   */
+  savedNote?: string;
   /**
    * Something in this section differs from what is saved. D12.1: "A quiet
    * inline line by the section's Save, not a browser dialog."
@@ -258,7 +295,17 @@ export function SaveRow({
         disabled={disabled || writesPaused || phase === "saving"}
         className="cursor-pointer rounded-[10px] bg-nevo-navy px-5 py-3 text-sm font-semibold text-nevo-cream transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:brightness-100"
       >
-        {phase === "saving" ? "Saving…" : "Save changes"}
+        {phase === "saving" ? (
+          <span className="inline-flex items-center gap-2">
+            <span
+              aria-hidden
+              className="size-3.5 rounded-full border-2 border-nevo-cream/35 border-t-nevo-cream motion-safe:animate-spin"
+            />
+            Saving…
+          </span>
+        ) : (
+          "Save changes"
+        )}
       </button>
       {writesPaused && note ? (
         <span className="text-[13px] text-nevo-near-black/55">{note}</span>
@@ -269,8 +316,17 @@ export function SaveRow({
         </span>
       ) : null}
       {phase === "saved" ? (
-        <span className="text-[13px] font-semibold text-nevo-navy motion-safe:animate-nevo-reveal">
+        <span role="status" className="inline-flex items-center gap-2 text-[13.5px] text-nevo-near-black/55">
+          <span
+            aria-hidden
+            className="flex size-[22px] flex-none items-center justify-center rounded-full bg-nevo-navy text-nevo-cream motion-safe:animate-nevo-pop"
+          >
+            <CheckIcon size={12} />
+          </span>
           {savedLabel}
+          {/* A space a screen reader hears; the gap draws it on screen. */}
+          {savedNote ? " " : null}
+          {savedNote ? <span className="text-nevo-near-black/62">{savedNote}</span> : null}
         </span>
       ) : null}
       {phase === "failed" ? (

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { TryAgain } from "./TryAgain";
 import { ApiError } from "@/lib/api/client";
 import { parentApi, type ParentInvitation } from "@/lib/api/parent";
 import { ParentConsent } from "./ParentConsent";
@@ -34,6 +35,8 @@ type Phase = "loading" | "ready" | "gone" | "failed";
 export function ParentPortal({ token }: { token: string }) {
   const [invitation, setInvitation] = useState<ParentInvitation | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
+  /** Bumped by Try again, to read the link again. */
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,7 +56,12 @@ export function ParentPortal({ token }: { token: string }) {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, attempt]);
+
+  const retry = () => {
+    setPhase("loading");
+    setAttempt((a) => a + 1);
+  };
 
   if (phase === "loading") {
     return (
@@ -71,16 +79,20 @@ export function ParentPortal({ token }: { token: string }) {
     return (
       <Shell>
         <div className="rounded-[14px] bg-nevo-cream-elevated px-[22px] py-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+          {/* A failed read, in Lydia's words (SCRUM-321): nothing about
+              whether consent is recorded - unread, the page doesn't know. */}
           <h1 className="text-[21px] font-semibold text-nevo-near-black">
             {phase === "failed"
-              ? "We couldn’t open this page"
+              ? "We couldn’t load this just now"
               : "This link is no longer active"}
           </h1>
-          <p className="mt-3 text-[15px] leading-[1.6] text-nevo-near-black/68">
-            {phase === "failed"
-              ? "Something went wrong at our end. Please try the link again in a moment."
-              : "It may have expired, been replaced by a newer one, or the school may have updated your details. Contact your child’s school and they can send you a fresh link."}
-          </p>
+          {phase === "failed" ? null : (
+            <p className="mt-3 text-[15px] leading-[1.6] text-nevo-near-black/68">
+              It may have expired, been replaced by a newer one, or the school may have updated
+              your details. Contact your child&rsquo;s school and they can send you a fresh link.
+            </p>
+          )}
+          {phase === "failed" ? <TryAgain onClick={retry} /> : null}
         </div>
       </Shell>
     );
@@ -92,6 +104,13 @@ export function ParentPortal({ token }: { token: string }) {
   const decided =
     invitation.status === "confirmed" || invitation.status === "withdrawn";
 
+  /*
+   * NO "WELCOME BACK" CARD FOR A HELD CHILD (Lydia, 9 Nov, item 9). D01e's
+   * return state - sign in, or set up an account from this link - is the way
+   * back after Maybe later, which her part-three hold keeps from shipping
+   * ahead of the rest of that flow. It comes back as part of that flow when
+   * she clears the hold, never as a card on its own.
+   */
   return decided ? (
     <ParentDataManagement token={token} invitation={invitation} />
   ) : (

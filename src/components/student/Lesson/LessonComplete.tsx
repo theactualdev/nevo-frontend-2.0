@@ -3,7 +3,9 @@
 import { useContext, useEffect, useState } from "react";
 import { Button, SettlingCharacter } from "@/components/shared";
 import { LessonContext } from "@/context/LessonContext";
+import { SAVING_LESSON_LINE } from "@/lib/lessons/verdict";
 import { cn } from "@/lib/utils";
+import { useMarkWait } from "./MarkWait";
 
 /**
  * Lesson Complete (Lesson Check frame) — the calm close of a lesson. A settling
@@ -35,7 +37,10 @@ export function LessonComplete({
   heading = "That's the lesson done.",
   headingHeld = false,
   note,
+  saving = false,
   doneLabel = "Back to lessons",
+  askNevo = true,
+  mark = "settle",
 }: {
   onDone: () => void;
   onSeeSummary?: () => void;
@@ -47,8 +52,29 @@ export function LessonComplete({
    */
   headingHeld?: boolean;
   note?: string;
+  /**
+   * The completion write is still on its way. Past about two seconds, and
+   * while no note has been handed in, Lydia's end-of-lesson wait takes the
+   * note's place: "Nevo is saving your lesson." (10 and 11 Nov). Never for a
+   * lesson that writes nothing - the caller says only what is in flight.
+   */
+  saving?: boolean;
   doneLabel?: string;
+  /**
+   * Whether Ask Nevo may sit over this ending. Off for a lesson closed because
+   * its copy was withdrawn for safety (L14): see the effect below.
+   */
+  askNevo?: boolean;
+  /**
+   * What sits above the heading. The settling character for a lesson that
+   * ended; for one taken back while open, 17i's mark: "a plain rule rather
+   * than a tick or a cross: nothing was achieved and nothing went wrong, the
+   * thing simply stopped" (`rule`).
+   */
+  mark?: "settle" | "rule";
 }) {
+  const { slow } = useMarkWait(saving && !note ? 0 : null, null);
+  const said = note ?? (saving && slow ? SAVING_LESSON_LINE : undefined);
   /*
    * THE FIRST SCREEN OF A LESSON ASK NEVO MAY SIT OVER. IA 31 keeps it off
    * active lesson content - the segments, a break, a module boundary, the
@@ -58,12 +84,21 @@ export function LessonComplete({
    * A tolerant read, like Ask Nevo's own: the player's own tests render this
    * with no provider at all, and there is then no drawer to allow.
    */
+  /*
+   * NOT OVER A LESSON WITHDRAWN FOR SAFETY (Hub, 24 Nov, on-screen QA). L14's
+   * close is the lesson stopped, not ended - written `exited` - and Ask
+   * Nevo's place after a lesson (Lydia, 17 Oct, item 29) is for one that
+   * ended. The drawer here is scoped to this lesson, and the server's lesson
+   * overview answers a child with every section's title, held ones included
+   * (raised as S11). Her 12 Nov ruling is that held content is revoked before
+   * any more of it is read; a launcher over this screen could read it back.
+   */
   const allowAskNevo = useContext(LessonContext)?.setAskNevoAllowed;
   useEffect(() => {
-    if (!allowAskNevo) return;
+    if (!allowAskNevo || !askNevo) return;
     allowAskNevo(true);
     return () => allowAskNevo(false);
-  }, [allowAskNevo]);
+  }, [allowAskNevo, askNevo]);
 
   /*
    * NO BROKEN BOX. The player fetched this picture while it had a connection
@@ -74,19 +109,32 @@ export function LessonComplete({
 
   return (
     <div className="flex min-h-[calc(100dvh/var(--nevo-text-zoom,1))] flex-col items-center justify-center bg-nevo-cream px-6 text-center text-nevo-near-black">
-      <div className="flex w-full max-w-[300px] flex-col items-center sm:max-w-[430px]">
-        {!pictureFailed && (
-          <SettlingCharacter
-            priority
-            className="w-[200px] sm:w-[280px] lg:w-[300px]"
-            onError={() => setPictureFailed(true)}
-          />
+      <div className="flex w-full max-w-[300px] flex-col items-center sm:max-w-[430px] xl:max-w-[460px]">
+        {mark === "rule" ? (
+          <span
+            aria-hidden
+            data-ended-mark
+            className="flex size-[60px] items-center justify-center rounded-full bg-nevo-violet/22 text-nevo-navy"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M5 12h14" />
+            </svg>
+          </span>
+        ) : (
+          !pictureFailed && (
+            <SettlingCharacter
+              priority
+              className="w-[200px] sm:w-[280px] xl:w-[300px]"
+              onError={() => setPictureFailed(true)}
+            />
+          )
         )}
 
         <h2
           aria-hidden={headingHeld || undefined}
           className={cn(
-            "mt-7 text-[23px] font-semibold leading-[1.35] tracking-[-0.01em] sm:text-[26px]",
+            "text-[23px] font-semibold leading-[1.35] tracking-[-0.01em] sm:text-[26px]",
+            mark === "rule" ? "mt-5" : "mt-7",
             headingHeld && "invisible",
           )}
         >
@@ -95,9 +143,12 @@ export function LessonComplete({
         {/* Live and always present, because the save can land a moment after
             the screen does and a screen reader should hear that it did. */}
         <div aria-live="polite">
-          {note && (
-            <p className="mt-2.5 text-base text-pretty text-nevo-near-black/70 sm:text-[17px]">
-              {note}
+          {said && (
+            <p
+              data-saving-lesson={said === SAVING_LESSON_LINE || undefined}
+              className="mt-2.5 text-base text-pretty text-nevo-near-black/70 sm:text-[17px]"
+            >
+              {said}
             </p>
           )}
         </div>

@@ -72,7 +72,6 @@ vi.mock("@/lib/auth/deviceRoster", () => ({
           schoolCode: "NEVO-1",
           loginIdentifier: "ada.o",
           displayName: roster.displayName,
-          initials: "AO",
           shapeIndex: 0,
           lastUsedAt: new Date().toISOString(),
           pinLength: 4,
@@ -583,6 +582,50 @@ describe("the door lines 28c draws", () => {
     );
   });
 
+  /*
+   * SCRUM-251 (Teslim 8a7199b): the throttle is a 429 with `retryAt`. A 429
+   * was read as "ours" - "Try again" - and the pause never showed; and a
+   * child who waited it out had to leave and come back.
+   */
+  it("pauses on the server's 429, and opens the PIN again here when its retryAt arrives", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const ends = Date.now() + 30_000;
+    loginPin.mockRejectedValue(
+      new ApiError(429, "Too Many Requests", {
+        detail: {
+          code: "too_many_attempts",
+          message: "slow",
+          retryAt: new Date(ends).toISOString(),
+        },
+      }),
+    );
+    await chooseAda();
+    await tap("1234");
+
+    expect(
+      await screen.findByRole("heading", { name: "Let's take a moment" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText("Something went wrong on our side. Try again."),
+    ).toBeNull();
+    // Nothing says when: D154 draws no how-long and no countdown.
+    expect(document.body.textContent).not.toMatch(/\d+\s*(s|sec|second|minute)/i);
+
+    await act(async () => {
+      vi.advanceTimersByTime(29_000);
+    });
+    expect(screen.getByText("Let's take a moment")).toBeInTheDocument();
+
+    await act(async () => {
+      vi.advanceTimersByTime(1_500);
+    });
+    expect(
+      await screen.findByText("Enter your PIN to keep going"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1" })).toBeInTheDocument();
+    vi.useRealTimers();
+  });
+
   it("opens the PIN again for a child who comes back from the picker", async () => {
     loginPin.mockRejectedValue(
       new ApiError(401, "Unauthorized", {
@@ -796,5 +839,32 @@ describe("the thirty-day clock", () => {
 
     await screen.findByText("That PIN didn't match. Have another go.");
     expect(roster.rememberChild).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * A DOOR THAT HAS GONE NEVER NAVIGATES (the hub, 8 Nov): Back while the PIN is
+ * answered, and the answer lands with the door already gone.
+ */
+describe("Back while the PIN is answered", () => {
+  it("moves nobody, then or after the beat, once the door has gone", async () => {
+    let land: (s: typeof SESSION) => void = () => {};
+    loginPin.mockReturnValue(
+      new Promise((resolve) => {
+        land = resolve;
+      }),
+    );
+    await chooseAda();
+    await tap("1234");
+
+    cleanup(); // Back: the door goes.
+    await act(async () => land(SESSION));
+    // Past the "Welcome back" beat (`DONE_MS`, 700).
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 900));
+    });
+
+    expect(router.push).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

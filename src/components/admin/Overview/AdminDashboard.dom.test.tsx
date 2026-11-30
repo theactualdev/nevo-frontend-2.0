@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
 import type { OnboardingState } from "@/lib/api/onboarding";
 import { AdminDashboard } from "./AdminDashboard";
@@ -13,6 +13,15 @@ import { AdminDashboard } from "./AdminDashboard";
 const gate = vi.fn();
 vi.mock("@/hooks", () => ({ useSetupGate: () => gate() }));
 vi.mock("./OverviewView", () => ({ OverviewView: () => <h2>Overview</h2> }));
+
+const resendLink = vi.fn();
+vi.mock("@/lib/api/emailConfirmation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/emailConfirmation")>();
+  return {
+    ...actual,
+    emailConfirmationApi: { ...actual.emailConfirmationApi, resend: () => resendLink() },
+  };
+});
 
 const subscription = vi.fn();
 vi.mock("@/lib/api/billing", async (importOriginal) => {
@@ -100,10 +109,33 @@ describe("AdminDashboard", () => {
 
     await waitFor(() => expect(visibleText(container)).toMatch(/₦54,825,000/));
     expect(visibleText(container)).toMatch(/for the 2026\/27 session/);
-    expect(visibleText(container)).toMatch(/340 students × ₦150,000/);
+    // D24 Moment C's line, with the school's own VAT rate (backlog 97).
+    expect(visibleText(container)).toMatch(/340 students × ₦150,000, incl\. 7\.5% VAT/);
     for (const name of [/Pay now/, /Pay by bank transfer/]) {
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", "/admin/activate");
     }
+  });
+
+  it("states the VAT the server states, and none it can't read", async () => {
+    const confirmed = state({
+      stage: "confirmed",
+      teacherCount: 18,
+      studentCount: 340,
+      amountDue: "51000000.00",
+      currency: "NGN",
+      periodLabel: "the 2026/27 session",
+    });
+    subscription.mockResolvedValue({ pricing: { ...PRICING, vatRate: "0.00" } });
+    open(confirmed);
+    const first = render(<AdminDashboard />);
+    await waitFor(() => expect(visibleText(first.container)).toMatch(/incl\. 0% VAT/));
+    first.unmount();
+
+    subscription.mockResolvedValue({ pricing: { ...PRICING, vatRate: "not a rate" } });
+    open(confirmed);
+    const second = render(<AdminDashboard />);
+    await waitFor(() => expect(visibleText(second.container)).toMatch(/340 students × ₦150,000/));
+    expect(visibleText(second.container)).not.toMatch(/VAT/);
   });
 
   it("never puts a provisional total on screen before the roster is confirmed", async () => {
@@ -142,17 +174,50 @@ describe("AdminDashboard", () => {
     expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
   });
 
-  it("lets an unconfirmed email come first", () => {
-    // D01b AC-05 owns that console, banner and all.
-    open(state(), "email_unconfirmed");
-    render(<AdminDashboard />);
-    expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
+  it("lets an unconfirmed email come first, with AC-05's console - never 'live on Nevo' (audit, launch)", async () => {
+    gate.mockReturnValue({
+      loading: false,
+      pause: "email_unconfirmed",
+      onboarding: state(),
+      email: "f.adebayo@brightgate.edu.ng",
+      refresh: vi.fn(),
+    });
+    const { container } = render(<AdminDashboard />);
+    expect(await screen.findByRole("heading", { name: "Brightgate Academy" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Add your roster" })).toBeInTheDocument();
+    // The first steps are there, and plainly paused.
+    expect(visibleText(container)).toMatch(/Create a class Paused until your email is confirmed\./);
+    expect(visibleText(container)).toMatch(/Invite teachers Paused until your email is confirmed\./);
+    expect(visibleText(container)).not.toMatch(/live on Nevo|Welcome to Nevo|school code/i);
   });
 
-  it("fails open to the Overview when the onboarding read failed", () => {
-    open(null, "not_active");
+  it("says why a roster can't be uploaded yet when asked, with the resend right there", async () => {
+    resendLink.mockResolvedValue(undefined);
+    gate.mockReturnValue({
+      loading: false,
+      pause: "email_unconfirmed",
+      onboarding: state(),
+      email: "f.adebayo@brightgate.edu.ng",
+      refresh: vi.fn(),
+    });
     render(<AdminDashboard />);
-    expect(screen.getByRole("heading", { name: "Overview" })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole("button", { name: "Upload a roster" }));
+    expect(
+      screen.getByText(/Confirm your email first - we sent a link to f\.adebayo@brightgate\.edu\.ng\./),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Resend it" }));
+    await waitFor(() => expect(resendLink).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/Sent\. It may take a minute to arrive\./)).toBeInTheDocument();
+  });
+
+  it("says the setup couldn't be read, and asks again - never 'live' on no evidence (audit, Lydia 4 Nov)", () => {
+    const refresh = vi.fn();
+    gate.mockReturnValue({ loading: false, pause: null, onboarding: null, refresh });
+    const { container } = render(<AdminDashboard />);
+    expect(visibleText(container)).toMatch(/We couldn.t read your school.s setup just now/);
+    expect(visibleText(container)).not.toMatch(/live on Nevo|Welcome to Nevo|active yet/i);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it("says nothing either way until the gate has read", () => {

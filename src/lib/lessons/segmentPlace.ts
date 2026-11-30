@@ -17,8 +17,15 @@
  * as the position, so nothing is read from a second source.
  *
  * NEVER A PERCENTAGE (rule 9). The fraction is drawn, and only drawn. What a
- * screen reader says is the position in words - "Segment 3 of 10" - the same
- * words the shared `ProgressBar` speaks in the player.
+ * screen reader says is the position in words - "Part 3 of 10".
+ *
+ * IN A CHILD'S WORD, WHICH IS "PART" (Lydia, 11 Nov addendum): "A child's
+ * screen says 'Part 3 of 10', in the player and on the cards. Section and
+ * segment are our words for a teacher looking at her own material." So the
+ * cards count "9 parts" and speak the place as "Part 3 of 10", and the
+ * player's line says the same of the same place (`positionLine`). The written
+ * and spoken labels still match what is counted (her 9 Nov rule); only the
+ * word changed, from the "section" of 10 Nov.
  *
  * NULL IS THE NOTHING-STATE (rule 5): no count, a count of 0 (the schema's
  * default, which no playable lesson has), or a position the count cannot hold.
@@ -27,7 +34,7 @@
 export interface SegmentPlace {
   /** `segmentPosition / segmentCount`, 0 to just under 1. Drawn, never printed. */
   fraction: number;
-  /** "Segment 3 of 10" - what a screen reader says instead of the fraction. */
+  /** "Part 3 of 10" - what a screen reader says instead of the fraction. */
   words: string;
 }
 
@@ -52,6 +59,6 @@ export function segmentPlace(
   }
   return {
     fraction: position / count,
-    words: `Segment ${position + 1} of ${count}`,
+    words: `Part ${position + 1} of ${count}`,
   };
 }

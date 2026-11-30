@@ -1,9 +1,10 @@
+import { chooseOption } from "@/test/nevoSelect";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
 import type { AdminClass, AssignedClass } from "@/lib/api/classes";
 import { MoveStudentSheet } from "./MoveStudentSheet";
-import { EraseRecordModal } from "./EraseRecordModal";
+import { ERASURE_LINE, EraseRecordModal } from "./EraseRecordModal";
 import { BulkClassSheet } from "../Classes/BulkClassSheet";
 import { RemoveAccessSheet } from "../Teachers/RemoveAccessSheet";
 
@@ -38,6 +39,16 @@ vi.mock("@/lib/api/classes", async (importOriginal) => {
       list: async () => [klass("c1", "JSS 1A", "jss1")],
       createMany: () => createMany(),
     },
+  };
+});
+// The subjects read Add several makes (SubjectPicker, BulkClassSheet) answers,
+// so the only failure on screen is the one this test means: unanswered in
+// jsdom, it put a second "Try again" beside the save's, depending on timing.
+vi.mock("@/lib/api/subjects", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/subjects")>();
+  return {
+    ...actual,
+    subjectsApi: { ...actual.subjectsApi, list: async () => [], canonical: async () => [] },
   };
 });
 vi.mock("@/lib/api/teachers", async (importOriginal) => {
@@ -102,7 +113,7 @@ describe("a failed write can be closed, not only retried", () => {
   it("moving a student", async () => {
     moveToClass.mockRejectedValue(new Error("500"));
     const onClose = vi.fn();
-    const { container } = render(
+    render(
       <MoveStudentSheet
         studentId="s1"
         studentName="Amara Obi"
@@ -112,7 +123,7 @@ describe("a failed write can be closed, not only retried", () => {
         onMoved={() => {}}
       />,
     );
-    fireEvent.change(container.querySelector("#move-dest")!, { target: { value: "c2" } });
+    await chooseOption(screen.getByRole("combobox", { name: "Move to" }), /^JSS 1B/);
     fireEvent.click(screen.getByRole("button", { name: "Move Amara" }));
     await closeAfterFailure(onClose);
   });
@@ -171,6 +182,30 @@ describe("the hand-over rows", () => {
       <RemoveAccessSheet teacher={TEACHER} held={HELD} onClose={() => {}} onRemoved={() => {}} />,
     );
     await waitFor(() => expect(visibleText(container)).toMatch(/JSS 2A/));
-    expect(visibleText(container)).not.toMatch(/students/);
+    // No "Year · N students" line - the notes line's "classes and students"
+    // is D06b's own sentence, not a class's meta.
+    expect(visibleText(container)).not.toMatch(/\d+ students?/);
+  });
+});
+
+/**
+ * Lydia, 4 Nov (answer 27): what erasing does, in her words, before the
+ * commit - not "everything identifying them" and a statutory period that
+ * said nothing of the seven days a copy can sit in the recovery backups.
+ */
+describe("the erase modal's statement", () => {
+  it("is Lydia's erasure wording, and still says it cannot be undone", () => {
+    const { container } = render(
+      <EraseRecordModal studentId="s1" studentName="Amara Obi" onClose={() => {}} onErased={() => {}} />,
+    );
+    const text = container.ownerDocument.body.textContent ?? "";
+    expect(text).toContain(`${ERASURE_LINE} This cannot be undone.`);
+    expect(text).not.toMatch(/everything identifying them|statutory period/);
+  });
+
+  it("is Lydia's wording word for word (4 Nov, answer 27; confirmed 5 Nov)", () => {
+    expect(ERASURE_LINE).toBe(
+      "When you ask us to delete a record it is removed from the live system straight away. A copy can remain in our recovery backups for up to seven more days, and if we ever restore from one we reapply your deletion before anyone can see the data again. Files are not held in those backups at all, so a deleted file is gone immediately.",
+    );
   });
 });

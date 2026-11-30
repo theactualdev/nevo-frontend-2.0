@@ -253,7 +253,7 @@ describe("PatternFlankerModule — a new trial paints clean", () => {
 });
 
 describe("PatternFlankerModule — where a tap landed", () => {
-  it("records the coordinates with the pick", () => {
+  it("records no coordinates with the pick (Lydia, 4 Nov)", () => {
     const capture = new BaselineCapture("fl-coords");
     render(
       <PatternFlankerModule
@@ -269,7 +269,10 @@ describe("PatternFlankerModule — where a tap landed", () => {
       clientY: 610,
     });
 
-    expect(picks(capture, "pattern")[0]).toMatchObject({ x: 33.5, y: 610 });
+    const pick = picks(capture, "pattern")[0];
+    expect(pick).toBeDefined();
+    expect(pick).not.toHaveProperty("x");
+    expect(pick).not.toHaveProperty("y");
   });
 });
 
@@ -357,6 +360,36 @@ describe("Word Conflict, after 2B, for SS alone", () => {
     fireEvent.click(screen.getByRole("button", { name: "Right" }));
 
     expect(document.body.textContent).not.toMatch(/correct|wrong|right!|try again|well done/i);
+  });
+
+  /*
+   * LYDIA, 7 NOV (copy pass, part four), reversing #1023: after a practice
+   * tap "the child sees NOTHING, right or wrong, and nothing judges it. The
+   * trial just moves to the next." The 29 Oct ruling stands: the device does
+   * not compute correctness, and it needs no words.
+   */
+  it("shows nothing after a practice tap, right or wrong, and says nothing about practice", () => {
+    render(<PatternFlankerModule band="ss" onComplete={() => {}} />);
+    toTheWords();
+    const before = document.body.textContent;
+
+    // One tap each way: one of them follows the word and one does not.
+    fireEvent.click(screen.getByRole("button", { name: "Left" }));
+    expect(document.body.textContent).toBe(before);
+    // The instruction is the only thing that speaks: no line after a tap.
+    expect(screen.getAllByRole("status").map((el) => el.textContent)).toEqual([
+      "Tap what the word says, not the way the arrow points.",
+    ]);
+    act(() => void vi.advanceTimersByTime(500));
+    fireEvent.click(screen.getByRole("button", { name: "Right" }));
+
+    // The instruction is the only thing that speaks: no line after a tap.
+    expect(screen.getAllByRole("status").map((el) => el.textContent)).toEqual([
+      "Tap what the word says, not the way the arrow points.",
+    ]);
+    expect(document.body.textContent).not.toMatch(
+      /practice|we help|went with the word|go by the word|that's the one/i,
+    );
   });
 
   it.each(["p13", "p46", "jss"] as const)("is not run for %s", (band) => {

@@ -72,6 +72,8 @@ describe("LiveClassInsights - telling the three states apart", () => {
     expect(
       screen.getByText(/This isn't about Year 7 Maths/),
     ).toBeInTheDocument();
+    // Backlog item 30: and something to press.
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("NEVER says it is still gathering when the reads failed", () => {
@@ -93,6 +95,21 @@ describe("LiveClassInsights - telling the three states apart", () => {
       screen.getByText(/Still gathering insights for Year 7 Maths/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/couldn’t load/i)).not.toBeInTheDocument();
+  });
+
+  // 4 Nov sweep: "gathering" is the narrative's word. A class with a child
+  // already flagged was told "anything worth a look will appear here".
+  it("shows the flags it has, rather than gathering over them", () => {
+    useClassInsights.mockReturnValue(
+      state({
+        gathering: true,
+        flags: [{ id: "f1", name: "Amara", studentId: "s-1", note: "Stopped halfway", isSudden: false }],
+      }),
+    );
+    render(<LiveClassInsights {...CLASS} />);
+
+    expect(screen.getByText("Stopped halfway")).toBeInTheDocument();
+    expect(screen.queryByText(/Still gathering/)).not.toBeInTheDocument();
   });
 
   it("A SETTLED WEEK IS NOT A NEW CLASS, and no longer reads as one", () => {
@@ -263,6 +280,29 @@ describe("LiveClassInsights - with something to say", () => {
     expect(screen.queryByText(/Still gathering/)).not.toBeInTheDocument();
     expect(screen.queryByText(/couldn’t load/i)).not.toBeInTheDocument();
   });
+
+  it("says 'Not enough yet to show this.' for a track with no estimate - never an empty bar", () => {
+    // Hub, 25 Nov: the student profile's nothing-state, on C09's panel too.
+    useClassInsights.mockReturnValue(
+      state({
+        concepts: [
+          { conceptId: "k1", name: "Equivalent fractions", understanding: null, reading: 52, studentCount: 18 },
+          { conceptId: "k2", name: "Ratio", understanding: null, reading: null, studentCount: 18 },
+        ],
+      }),
+    );
+    render(<LiveClassInsights {...CLASS} />);
+
+    expect(
+      screen.queryByRole("progressbar", { name: "Equivalent fractions - understanding" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("progressbar", { name: "Equivalent fractions - reading level" }),
+    ).toHaveAttribute("aria-valuenow", "52");
+    expect(screen.queryByRole("progressbar", { name: /^Ratio/ })).not.toBeInTheDocument();
+    // One for the fractions' understanding, one for Ratio as a whole.
+    expect(screen.getAllByText("Not enough yet to show this.")).toHaveLength(2);
+  });
 });
 
 /**
@@ -321,7 +361,12 @@ describe("a flag card in Flags", () => {
     );
     render(<LiveClassInsights {...CLASS} />);
 
-    expect(screen.getByRole("link", { name: /Ada Obi/ })).toHaveAttribute("href", "/teacher/students/s-7");
+    // With the class, so the profile shows what Nevo has noticed and its way
+    // back to this roster (backlog item 9).
+    expect(screen.getByRole("link", { name: /Ada Obi/ })).toHaveAttribute(
+      "href",
+      "/teacher/students/s-7?class=c9",
+    );
   });
 });
 

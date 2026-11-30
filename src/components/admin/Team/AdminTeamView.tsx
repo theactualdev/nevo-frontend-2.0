@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { feedbackApi } from "@/lib/api/feedback";
 import { CheckIcon, CloseIcon, PausedNote } from "../Roster/primitives";
 import { useSetupGate } from "@/hooks";
+import { useStillHere } from "@/hooks/useStillHere";
 import { schoolApi } from "@/lib/api/school";
 import { NoAccess, failureKind } from "../NoAccess";
 import { getSession } from "@/lib/auth/session";
@@ -29,7 +30,12 @@ import {
   LearningSupportLine,
   lastHolderAccessLine,
 } from "../LearningSupport/LearningSupportLine";
-import { LAST_LEARNING_SUPPORT_HOLDER, refusedWith } from "@/lib/api/learningSupport";
+import {
+  LAST_LEARNING_SUPPORT_HOLDER,
+  lastAdminHolder,
+  lastAdminHolderAccessLine,
+  refusedWith,
+} from "@/lib/api/learningSupport";
 import {
   FOUNDING_LOCK_LINE,
   seatWords,
@@ -130,15 +136,25 @@ export function AdminTeamView() {
   /** D03 names the school - "can administer Brightgate Academy". */
   const [school, setSchool] = useState<string | null>(null);
   /** Who holds Learning Support; null asserts nothing about anyone. */
-  const { holders: ls, setHolders: setLs } = useLearningSupport();
+  const {
+    holders: ls,
+    setHolders: setLs,
+    failed: lsFailed,
+    retry: retryLs,
+  } = useLearningSupport();
   const [me] = useState(() => getSession()?.userId ?? null);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   useEffect(() => {
     schoolApi
       .get()
-      .then((sc) => setSchool(sc.name?.trim() || null))
-      .catch(() => setSchool(null));
-  }, []);
+      .then((sc) => {
+        if (mounted.current) setSchool(sc.name?.trim() || null);
+      })
+      .catch(() => {
+        if (mounted.current) setSchool(null);
+      });
+  }, [mounted]);
 
   // No synchronous setState in the effect body (react-hooks/set-state-in-effect):
   // "loading" is already the initial state, so only a retry has to reset it.
@@ -146,12 +162,15 @@ export function AdminTeamView() {
     teamApi
       .list()
       .then(({ members, ...seats }) => {
+        if (!mounted.current) return;
         setTeam(members);
         setSeatInfo(seats);
         setPhase("ready");
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, []);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(failureKind(err));
+      });
+  }, [mounted]);
 
   useEffect(() => {
     fetchTeam();
@@ -240,6 +259,8 @@ export function AdminTeamView() {
           member={editing}
           name={displayName(editing)}
           ls={ls}
+          lsFailed={lsFailed}
+          onLsRetry={retryLs}
           // The viewer's own level, from the same team read - the server's
           // word, and the server refuses anyone else (403) regardless.
           viewerSenior={team.some((m) => m.userId === me && m.accessLevel === "senior")}
@@ -471,6 +492,14 @@ function MemberRow({
         <button
           type="button"
           onClick={() => {
+            // L86: the school's only administrator holding Learning Support
+            // keeps their access - said now, never asked to confirm first.
+            // (The only holder at all is refused by the server, in its words.)
+            if (ls && ls.holders.length > 1 && lastAdminHolder(ls, m.userId)) {
+              setConfirming(false);
+              setRefusal(lastAdminHolderAccessLine(name));
+              return;
+            }
             setRefusal(null);
             setConfirming((c) => !c);
           }}
@@ -817,6 +846,22 @@ function InvitePanel({
         // The server's refusal past the allowance is not a fault to retry.
         if (err instanceof ApiError && apiErrorCode(err.detail) === SEAT_LIMIT_REACHED) {
           setError(limitLine(seatLimit));
+          return;
+        }
+        /*
+         * A REFUSAL IS NOT A FAULT TO RETRY (the 2 Nov audit). The server says
+         * why in plain words - "A user with this email already belongs to the
+         * platform." (409 `team_member_exists`), "Student accounts cannot be
+         * added to the admin team." (400 `invalid_admin_role`) - and trying
+         * again would be refused the same way, so it says that instead.
+         */
+        if (
+          err instanceof ApiError &&
+          (err.status === 400 || err.status === 409) &&
+          apiErrorCode(err.detail) &&
+          apiErrorMessage(err.detail)
+        ) {
+          setError(apiErrorMessage(err.detail) as string);
           return;
         }
         /*

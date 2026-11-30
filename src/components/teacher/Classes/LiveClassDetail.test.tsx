@@ -2,11 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ClassStudent } from "@/lib/api/classes";
 
-const { useClassRoster, useTeacherFlags, useClassLessons, clearPin } = vi.hoisted(() => ({
+const { useClassRoster, useTeacherFlags, useClassLessons, clearPin, useEscalated } = vi.hoisted(() => ({
   useClassRoster: vi.fn(),
   useTeacherFlags: vi.fn(),
   useClassLessons: vi.fn(),
   clearPin: vi.fn(),
+  // Flagged, the person-raised kind (backlog item 7). Read and empty unless
+  // a test says otherwise.
+  useEscalated: vi.fn(() => ({ students: new Set<string>(), known: true })),
 }));
 
 vi.mock("@/lib/api/students", async (importOriginal) => {
@@ -22,6 +25,7 @@ vi.mock("@/hooks/useClassRoster", async (importOriginal) => ({
 }));
 vi.mock("@/hooks/useTeacherFlags", () => ({ useTeacherFlags }));
 vi.mock("@/hooks/useClassLessons", () => ({ useClassLessons }));
+vi.mock("@/hooks/useEscalated", () => ({ useEscalated }));
 
 import { LiveClassDetail } from "./LiveClassDetail";
 
@@ -69,6 +73,7 @@ const klass = {
 beforeEach(() => {
   useClassRoster.mockReset();
   useTeacherFlags.mockReset();
+  useEscalated.mockReset().mockReturnValue({ students: new Set<string>(), known: true });
   useTeacherFlags.mockReturnValue({ flags: [], live: true, failed: false });
   useClassLessons.mockReset();
   useClassLessons.mockReturnValue({ lessons: [], loading: false, failed: false });
@@ -92,7 +97,11 @@ describe("observation chips", () => {
     expect(screen.queryByText(/revisited_content/)).not.toBeInTheDocument();
   });
 
-  it("says how many times, when it was told", async () => {
+  it("leaves the count out until the roster declares its window (S22)", async () => {
+    // The server counts the last 30 days and the contract does not say so, so
+    // "3 lessons" beside a child read as a total (Hub, 25 Nov). The title
+    // stays; the count returns with its window once one is declared.
+    const { OBSERVATION_COPY } = await import("@/lib/constants/observations");
     useClassRoster.mockReturnValue({
       students: [seg({ observations: [{ pattern: "completed_lessons", count: 3 }] })],
       loading: false,
@@ -101,7 +110,10 @@ describe("observation chips", () => {
 
     render(<LiveClassDetail klass={klass} />);
 
-    expect(screen.getByText(/3 lessons/)).toBeInTheDocument();
+    expect(
+      screen.getByText(new RegExp(OBSERVATION_COPY.completed_lessons.title, "i")),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/3 lessons/)).not.toBeInTheDocument();
   });
 
   it("says nothing about a count it was not given", () => {
@@ -171,6 +183,22 @@ describe("the two markers", () => {
     // alone excludes anyone who cannot separate the two.
     useTeacherFlags.mockReturnValue({
       flags: [{ id: "f-1", studentId: "s-1", name: "Amara", context: null, note: "", generatedAt: "", isSudden: false }],
+      live: true,
+      failed: false,
+    });
+
+    render(<LiveClassDetail klass={klass} />);
+
+    expect(screen.getByText("Worth a glance")).toBeInTheDocument();
+  });
+
+  // Lydia, copy pass, 7 Nov: "the roster keeps a seen marker for Learning
+  // Support". Seeing a flag doesn't close it, so its row keeps the marker.
+  it("keeps the marker of a flag learning support has seen", () => {
+    useTeacherFlags.mockReturnValue({
+      flags: [
+        { id: "f-1", studentId: "s-1", name: "Amara", context: null, note: "", generatedAt: "", isSudden: false, acknowledged: true },
+      ],
       live: true,
       failed: false,
     });
@@ -285,6 +313,31 @@ describe("the class header's counts", () => {
     expect(screen.getByText("2 worth a glance")).toBeInTheDocument();
     expect(screen.getByText("1 flagged")).toBeInTheDocument();
     expect(screen.getByText("2 can’t sign in")).toBeInTheDocument();
+  });
+
+  // Backlog item 7: someone raised the child for learning support and it is
+  // still open - Flagged, on the row and in the header's count.
+  it("marks and counts a child with an open escalation as Flagged", () => {
+    useClassRoster.mockReturnValue({
+      students: [seg({ studentId: "s-1" }), seg({ studentId: "s-2" })],
+      loading: false,
+      failed: false,
+    });
+    useTeacherFlags.mockReturnValue({ flags: [flag("s-2", false)], live: true, failed: false, complete: true });
+    useEscalated.mockReturnValue({ students: new Set(["s-1"]), known: true });
+    render(<LiveClassDetail klass={klass} />);
+
+    expect(screen.getByText("1 flagged")).toBeInTheDocument();
+    expect(screen.getByText("1 worth a glance")).toBeInTheDocument();
+    expect(screen.getByText("Flagged")).toBeInTheDocument();
+  });
+
+  it("says no flagged count until the escalations read has answered", () => {
+    useTeacherFlags.mockReturnValue({ flags: [flag("s-1", true)], live: true, failed: false, complete: true });
+    useEscalated.mockReturnValue({ students: new Set<string>(), known: false });
+    render(<LiveClassDetail klass={klass} />);
+
+    expect(screen.queryByText(/flagged$/)).not.toBeInTheDocument();
   });
 
   it("leaves out a state with nobody in it", () => {
@@ -784,5 +837,34 @@ describe("what a row says about a child, in order", () => {
 
     expect(screen.getByText(/PIN cleared · new one not chosen yet/)).toBeInTheDocument();
     expect(screen.queryByText("Worth a glance")).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * SCRUM-317 on the roster (C05, 928cf30): each child by the avatar they chose,
+ * beside their name - never their initials. The look is on the roster row.
+ */
+describe("the roster's avatars", () => {
+  const looks = (el: HTMLElement) =>
+    [...el.querySelectorAll("[data-avatar-look]")].map((n) => n.getAttribute("data-avatar-look"));
+
+  it("draws each child's own look, from their roster row", () => {
+    useClassRoster.mockReturnValue({
+      students: [
+        seg({ studentId: "s-1", avatarTone: "star-near_black" }),
+        seg({ studentId: "s-2", firstName: "Bayo", avatarShape: "triangle", avatarColourway: "cream_elevated" }),
+      ],
+      loading: false,
+      failed: false,
+    });
+    const { container } = render(<LiveClassDetail klass={klass} />);
+
+    expect(looks(container)).toEqual(["star-near_black", "triangle-cream_elevated"]);
+  });
+
+  it("draws the nothing-chosen look for a child who hasn't chosen one", () => {
+    const { container } = render(<LiveClassDetail klass={klass} />);
+
+    expect(looks(container)).toEqual(["circle-navy"]);
   });
 });

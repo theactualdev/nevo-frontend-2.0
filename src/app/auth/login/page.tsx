@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import { useDoor } from "@/hooks/useDoor";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +11,7 @@ import { Wordmark } from "@/components/shared/BrandMarks";
 import { authApi } from "@/lib/api";
 import {
   classifyLearnerLoginFailure,
+  throttleEndsAt,
   type LearnerLoginFailure,
 } from "@/lib/auth/loginFailure";
 import { doorForRole, knownRole } from "@/lib/auth/consoleDoor";
@@ -30,7 +32,8 @@ import {
   type PickerEntry,
   type RememberedChild,
 } from "@/lib/auth/deviceRoster";
-import { ChildAvatar } from "@/components/student/Auth/ChildAvatar";
+import { StudentAvatar } from "@/components/shared/StudentAvatar";
+import { avatarLook } from "@/lib/profile/avatarLook";
 import { PinBox } from "@/components/student/Auth/PinBox";
 import { ProfilePicker } from "@/components/student/Auth/ProfilePicker";
 import { useAuth } from "@/hooks";
@@ -45,6 +48,7 @@ import {
   RAISED_FORGOT,
   THROTTLED_PAUSE_COPY,
   ThrottleNote,
+  useThrottleRelease,
 } from "@/components/student/Auth/ThrottledPause";
 import { STUDENT_PIN_LENGTH } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -130,6 +134,8 @@ export default function LoginPage() {
   // stored (19 Oct, `doorSession`).
   useDoor();
   const router = useRouter();
+  // A screen that has gone never navigates (see `useStillHere`).
+  const hereRef = useStillHere();
   const { signIn } = useAuth();
   /** Null until the client has read localStorage - never during SSR. */
   const [entries, setEntries] = useState<PickerEntry[] | null>(null);
@@ -162,6 +168,16 @@ export default function LoginPage() {
    * document at all - so this must never assume it has seen them all.
    */
   const [error, setError] = useState<LearnerLoginFailure | null>(null);
+  /**
+   * When the server says D154's pause ends (`retryAt`, SCRUM-251), so the
+   * boxes open again here, on this screen. Null is no end.
+   */
+  const [pauseEnds, setPauseEnds] = useState<number | null>(null);
+  const endPause = useCallback(() => {
+    setError((was) => (was === "throttled" ? null : was));
+    setPauseEnds(null);
+  }, []);
+  useThrottleRelease(error === "throttled" ? pauseEnds : null, endPause);
   const [checking, setChecking] = useState(false);
   const [done, setDone] = useState(false);
   /**
@@ -241,15 +257,20 @@ export default function LoginPage() {
    */
   const goOn = useCallback(
     (destination: string): boolean => {
+      // Gone while the sign-in was answered: nowhere to go from, nothing to
+      // schedule - and nothing to set back, so it counts as leaving.
+      if (!hereRef.current) return true;
       if (skipsWelcomeBeat(destination)) {
         router.push(destination);
         return true;
       }
       setDone(true);
-      doneTimer.current = setTimeout(() => router.push(destination), DONE_MS);
+      doneTimer.current = setTimeout(() => {
+        if (hereRef.current) router.push(destination);
+      }, DONE_MS);
       return false;
     },
-    [router],
+    [router, hereRef],
   );
 
   const submit = useCallback(
@@ -326,6 +347,7 @@ export default function LoginPage() {
         // D178: told once, on 28d, and their tile leaves the picker now
         // rather than sitting there for thirty days leading back to it.
         if (failure === "closed") closeRememberedChild({ id: remembered.id });
+        setPauseEnds(failure === "throttled" ? throttleEndsAt(cause) : null);
         setError(failure);
       } finally {
         if (!leaving) setChecking(false);
@@ -591,8 +613,8 @@ export default function LoginPage() {
             in the room can see name a child to a stranger just as well as a
             face does.
           */}
-          <ChildAvatar
-            shapeIndex={chosen.shapeIndex}
+          <StudentAvatar
+            look={avatarLook(chosen.look)}
             className="size-[104px] sm:size-[120px] lg:landscape:size-[132px] max-lg:[@media(max-height:800px)]:size-14"
           />
           <h2
@@ -623,7 +645,7 @@ export default function LoginPage() {
               boxClassName="size-12 sm:size-[58px]"
               className="mt-8 sm:mt-[34px] sm:gap-4 lg:landscape:mt-0 max-lg:[@media(max-height:800px)]:mt-4"
             />
-            <ThrottleNote />
+            <ThrottleNote until={pauseEnds} />
             <button
               type="button"
               onClick={(e) => {

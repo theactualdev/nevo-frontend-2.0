@@ -50,12 +50,29 @@ export type UploadStatus =
  * ladder back to "Receiving the file" - both for the longest part of the
  * wait, which is the exact reading of "the product has hung" that LU-01
  * exists to prevent. Observed on a live upload, not reasoned about.
+ *
+ * The four older names are kept for a deployment that still sends them, and
+ * `scripts/enum-check.mjs` reports them as that rather than as drift.
+ * @legacy lessons structure adaptations complete
  */
 export type UploadStage =
   | "lessons"
   | "structure"
   | "adaptations"
-  | "complete";
+  | "complete"
+  /*
+   * THE SERVER'S NAMES NOW (live spec and the upload worker at 3901b87: "The
+   * five real processing phases shown by the upload console"). The four
+   * above are kept for a deployment that still sends them - the client works
+   * with both (deploy order, Lydia 31 Oct). Every one of these fell through
+   * to "Reading the document" on the single ladder, and off the block ladder
+   * altogether, for the whole wait.
+   */
+  | "receiving_file"
+  | "reading_document"
+  | "finding_sections"
+  | "preparing_adaptations"
+  | "ready_to_assign";
 
 export interface StructureModule {
   title: string;
@@ -114,8 +131,18 @@ export interface UploadStructure {
    */
   lessonId: string | null;
   modules: StructureModule[];
-  /** Free-form in the contract; not rendered. */
+  /**
+   * Free-form in the contract. Only `question_unusable` notes are rendered -
+   * the server's sentence and the questions it left out (`QuestionsLeftOut`);
+   * the rest are technical notes and stay off the page.
+   */
   reviewNotes?: unknown[];
+  /**
+   * How many pages the source file has (Teslim T11, live 21 Nov). NULL for
+   * pasted text - "a source that was never paginated has no page count, and
+   * '1 of 1' would be a fiction". Absent on an older deployment.
+   */
+  pageTotal?: number | null;
 }
 
 /**
@@ -136,6 +163,30 @@ export interface UploadSegment {
   estimatedMinutes: number;
   needsReview: boolean;
 }
+
+/** `UploadReasonCode`, the server's closed list of why an upload stopped. */
+export type UploadReasonCode =
+  | "file_too_large"
+  | "unsupported_file_type"
+  | "unreadable_file"
+  | "no_readable_text"
+  | "preparation_timeout"
+  | "service_busy"
+  | "save_failed"
+  | "output_limit"
+  | "partial_reading"
+  /** A safety check refused the lesson's own text (86f8e10). It refuses again. */
+  | "safety_held"
+  /** The safety check could not run. Trying again shortly works. */
+  | "safety_check_unavailable"
+  | "unclassifiable_question"
+  | "unknown";
+
+/** The two that mean the file held nothing Nevo could read. */
+export const UNREADABLE_REASONS: ReadonlySet<UploadReasonCode> = new Set([
+  "unreadable_file",
+  "no_readable_text",
+]);
 
 export interface UploadStatusResponse {
   id: string;
@@ -190,6 +241,13 @@ export interface UploadStatusResponse {
    */
   failureReason?: string | null;
   /**
+   * WHY, AS A CODE (`UploadReasonCode`), for a failed parse - or
+   * `partial_reading` for one that finished with pages unread. The two that
+   * mean "there was nothing in this file to read" are `unreadable_file` and
+   * `no_readable_text`; trying the same file again cannot change either.
+   */
+  reasonCode?: UploadReasonCode | null;
+  /**
    * The backend's reference for this failure, now on the JOB rather than only
    * on a 500's body.
    *
@@ -214,6 +272,13 @@ export interface UploadCreated {
   uploadId: string;
   status: UploadStatus;
   stage: UploadStage;
+  /**
+   * The server handed back an upload this teacher already made of the same
+   * file, scope and school (`find_reusable_upload`) - one still processing,
+   * or one already `ready` with its lesson prepared. Not new work.
+   */
+  reused?: boolean;
+  reviewReady?: boolean;
 }
 
 /** One file's outcome inside a batch. */

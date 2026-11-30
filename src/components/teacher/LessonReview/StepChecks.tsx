@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import type { CheckAnswerKey, CheckOption, GuidedCheckStep } from "@/lib/api/lessons";
+import type {
+  CalculationPartsReviewItem,
+  CheckAnswerKey,
+  CheckOption,
+  GuidedCheckStep,
+} from "@/lib/api/lessons";
 import { cn } from "@/lib/utils";
 import { answerText, type CheckRow, type ChecksView } from "./reviewModel";
 
@@ -74,25 +79,54 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
+/**
+ * The words for the calculation reveal parts (8c4ccef). Lydia approved the
+ * group (2 Nov, Q10: "Yes, build it, and unapproved pieces are not served");
+ * the words are ours and in copy-for-lydia.md. One place, so hers replace
+ * these and nothing else.
+ */
+export const PARTS_COPY = {
+  label: "When a child slows down, these steps arrive in pieces",
+  waiting: "A child gets these pieces only once you accept them. Until then, each step arrives whole.",
+  accepted: "Accepted. A child who slows down gets these pieces in this order.",
+  press: "Accept the pieces",
+  pressing: "Accepting…",
+} as const;
+
 export function StepChecks({
   view,
   signed,
   readLeaks,
   onReadLeak,
+  parts = [],
+  onAcceptParts,
+  acceptingParts = false,
+  partsRefusal = null,
 }: {
   view: ChecksView;
   /** Nothing in this step waits for a sign-off any more. */
   signed: boolean;
   readLeaks: ReadonlySet<string>;
   onReadLeak: (key: string) => void;
+  /** A calculation step's reveal parts, waiting or accepted (8c4ccef). */
+  parts?: CalculationPartsReviewItem[];
+  onAcceptParts?: () => void;
+  acceptingParts?: boolean;
+  partsRefusal?: string | null;
 }) {
   const hasGuided = [...view.toSign, ...view.reviewed, ...view.guidedOnly].some((r) => r.guided);
   const sub = !view.exists
     ? "This lesson has no checks, so there is nothing to accept here."
     : !signed
       ? hasGuided
-        ? "Each check shows the answer Nevo marks it against, and the guiding questions it asks a child who misses it. Read any you like - Accept keeps them all."
-        : "Each check shows the answer Nevo marks it against. Read any you like - Accept keeps them all."
+        ? view.hasLevels
+          ? "Each check shows the answer Nevo will mark against, the level it asks for, and the guiding questions it asks a child who misses it. Read any you like - Accept keeps them all."
+          : "Each check shows the answer Nevo marks it against, and the guiding questions it asks a child who misses it. Read any you like - Accept keeps them all."
+        : view.hasLevels
+          ? // Lydia, 5 Nov: "will mark against" tells the teacher what accepting does.
+            // 7 Nov (6a): "Each check shows ...", her final words.
+            "Each check shows the answer Nevo will mark against and the level it asks for. Read any you like - Accept keeps them all."
+          : "Each check shows the answer Nevo marks it against. Read any you like - Accept keeps them all."
       : view.signoff
         ? "Accepted. Open any to read it again."
         : "Every check here came with its answer in your file, so there is nothing to accept.";
@@ -121,7 +155,16 @@ export function StepChecks({
       )}
 
       {view.toSign.length > 0 && (
-        <CheckList label="Answers Nevo wrote - yours to accept" rows={view.toSign} />
+        <CheckList
+          label={
+            /* A check can carry its answer from the file and a level Nevo
+               inferred, and the press accepts that level (backend
+               _checks_material). "Answers Nevo wrote" is untrue for it.
+               Lydia's words, 5 Nov. */
+            view.levelsToSign ? "What Nevo wrote, yours to accept" : "Answers Nevo wrote - yours to accept"
+          }
+          rows={view.toSign}
+        />
       )}
       {view.reviewed.length > 0 && (
         <CheckList
@@ -154,6 +197,76 @@ export function StepChecks({
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {parts.length > 0 && (
+        <RevealParts
+          items={parts}
+          onAccept={onAcceptParts}
+          accepting={acceptingParts}
+          refusal={partsRefusal}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * A calculation step's reveal parts (8c4ccef), with their own press.
+ *
+ * ITS OWN PRESS, not the checks'. Since SCRUM-307 (7 Nov) waiting pieces DO
+ * hold back Assign - the last step names them ("Accept the pieces", from
+ * `outstandingReviewSteps`), and Lydia confirmed it is intended. ALL OR NONE, because
+ * the server has no per-step route - a teacher who disagrees with one step
+ * cannot accept the rest (raised with Lydia, 29 Oct; she approved it as is,
+ * 2 Nov).
+ */
+function RevealParts({
+  items,
+  onAccept,
+  accepting,
+  refusal,
+}: {
+  items: CalculationPartsReviewItem[];
+  onAccept?: () => void;
+  accepting: boolean;
+  refusal: string | null;
+}) {
+  const waiting = items.some((item) => item.reviewStatus === "pending_review");
+  return (
+    <div className="mt-6">
+      <span className={SECTION_LABEL}>{PARTS_COPY.label}</span>
+      <p className={cn(SUB, "mt-1.5")}>{waiting ? PARTS_COPY.waiting : PARTS_COPY.accepted}</p>
+      <div className="mt-3 flex flex-col gap-2.5">
+        {items.map((item) => (
+          <div key={`${item.segmentId}:${item.stepId}`} className={cn(CARD, "px-[17px] py-[15px]")}>
+            {item.segmentTitle && (
+              <span className="block text-[12px] text-nevo-near-black/50">{item.segmentTitle}</span>
+            )}
+            <p className={cn(ROW_TEXT, "mt-0.5")}>{item.prompt}</p>
+            <ol className="mt-2.5 flex list-none flex-col gap-1.5 p-0">
+              {item.parts.map((part, i) => (
+                <li key={i} className={cn(DETAIL, "flex gap-2.5")}>
+                  <span className="w-4 shrink-0 text-right font-semibold text-nevo-navy">{i + 1}</span>
+                  <span className="min-w-0">{part}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        ))}
+      </div>
+      {waiting && onAccept && (
+        <div className="mt-3.5 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={onAccept}
+            disabled={accepting}
+            className={cn(MINI_PRIMARY, accepting ? "cursor-wait opacity-70" : "cursor-pointer")}
+          >
+            {accepting ? PARTS_COPY.pressing : PARTS_COPY.press}
+          </button>
+          {refusal && <span className="text-[13px] leading-[1.5] text-nevo-violet-text">{refusal}</span>}
         </div>
       )}
     </div>
@@ -221,6 +334,17 @@ function CheckList({ label, rows }: { label: string; rows: CheckRow[] }) {
                     <p className={cn(ROW_TEXT, "mt-0.5 leading-[1.5]")}>{row.prompt}</p>
                   </div>
                   {row.type && <Answer type={row.type} options={row.options} answerKey={row.answerKey} />}
+                  {/* C24 (1397ec4): the level, under the answer. Shown only,
+                      not changed: no route writes a check's level, and the
+                      one press accepts it with the answer - and always will:
+                      Lydia, 5 Nov, no separate level sign-off. "Change level"
+                      is ruled in, as an edit, and waits on Teslim's route. */}
+                  {row.level && (
+                    <div>
+                      <span className={TAG}>The level</span>
+                      <p className={cn(DETAIL, "mt-1 font-semibold text-nevo-near-black")}>{row.level}</p>
+                    </div>
+                  )}
                   {row.guided && row.guided.steps.length > 0 && (
                     <div>
                       <span className={TAG}>If a child misses it, Nevo asks</span>

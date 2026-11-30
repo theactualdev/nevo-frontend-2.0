@@ -1,9 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
+import { legalHref, markLegalOpenedFrom } from "@/lib/legal/returns";
+import { useStillHere } from "@/hooks/useStillHere";
+import { CONFIRM_ONCE_MORE, ChildHeldLines, LINK_LIFETIME_LINE, isHeld } from "./childHeld";
 import { ApiError, apiErrorCode } from "@/lib/api/client";
 import { setSession } from "@/lib/auth/session";
+import { cn } from "@/lib/utils";
 import {
   parentApi,
   type ParentContactMethod,
@@ -112,13 +117,43 @@ const POINTS = [
   {
     key: "control",
     title: () => "You stay in control",
+    // "...progress is always saved" overclaimed (Lydia, 5 Nov). Her line is
+    // "Her progress carries between lessons, terms and devices." - with the
+    // child's name for "Her", because this page names the child and uses no
+    // pronouns (see the pronoun test).
     body: (c: string) =>
-      `You can withdraw any time. ${sentenceCase(c)}’s progress is always saved.`,
+      `You can withdraw any time. ${sentenceCase(c)}’s progress carries between lessons, terms and devices.`,
     icon: (
       <path d="M12 20s-6.5-4.2-9-8.2C1.5 9 3 5.5 6.2 5.5c2 0 3.2 1.2 3.8 2.3.6-1.1 1.8-2.3 3.8-2.3C21 5.5 22.5 9 21 11.8c-2.5 4-9 8.2-9 8.2z" />
     ),
   },
 ];
+
+/**
+ * "2013-03-12" from three typed boxes, or null while they don't make a real
+ * calendar date. Built and read back, so 31 February fails rather than rolling
+ * over into March. Nothing about the child's age is judged here - whether the
+ * date fits is the server's check against the school's record.
+ */
+export function childBirthDate(day: string, month: string, year: string): string | null {
+  if (!/^\d{1,2}$/.test(day) || !/^\d{1,2}$/.test(month) || !/^\d{4}$/.test(year)) return null;
+  const d = Number(day);
+  const m = Number(month);
+  const y = Number(year);
+  const date = new Date(y, m - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${y}-${pad(m)}-${pad(d)}`;
+}
+
+/**
+ * D01b's date boxes: DD / MM / YYYY. `w-full min-w-0` so each takes its grid
+ * track: an input keeps a browser width of about twenty characters, and the
+ * three of them pushed the row past the card - and the screen, on a tablet -
+ * at every width (24 Nov QA).
+ */
+const DOB_BOX =
+  "h-[52px] w-full min-w-0 rounded-[10px] border-[1.5px] border-nevo-near-black/18 bg-nevo-cream-elevated px-3 text-center text-[16px] text-nevo-near-black outline-none focus:border-nevo-navy";
 
 export function ParentConsent({
   token,
@@ -137,6 +172,22 @@ export function ParentConsent({
    * finishing it - not "set up an account" from nothing.
    */
   const [accountCreated, setAccountCreated] = useState(false);
+  /** Whether the server says nothing holds the child now (`ageCheck`). */
+  const [startsNow, setStartsNow] = useState(false);
+  /** The server's date-of-birth check holds the child (D01e). */
+  const [held, setHeld] = useState(false);
+  /*
+   * THE CHILD'S DATE OF BIRTH, before consent (D01b R1-R4). Empty, the consent
+   * waits on it (R1). Started, pressing Yes answers in place rather than
+   * sitting greyed out: a missing year gets R4's line, anything that isn't a
+   * real date R3's. The words are the frame's, with the child's name for
+   * "her" - this page uses no pronouns.
+   */
+  const [dobDay, setDobDay] = useState("");
+  const [dobMonth, setDobMonth] = useState("");
+  const [dobYear, setDobYear] = useState("");
+  const [dobNote, setDobNote] = useState<"year" | "impossible" | null>(null);
+  const dobEmpty = !dobDay.trim() && !dobMonth.trim() && !dobYear.trim();
 
   // The API sends the LITERAL string "your child" when the school entered no
   // first name - it is a real row, not a hypothetical - so the name has to be
@@ -171,7 +222,18 @@ export function ParentConsent({
    */
   const asksTooMuch = invitation.consentTypes.length > 1;
 
-  async function consent() {
+  /** "Yes": the date first, then the consent itself. */
+  function pressYes() {
+    const iso = childBirthDate(dobDay.trim(), dobMonth.trim(), dobYear.trim());
+    if (iso) {
+      setDobNote(null);
+      void consent(iso);
+      return;
+    }
+    setDobNote(dobDay.trim() && dobMonth.trim() && !dobYear.trim() ? "year" : "impossible");
+  }
+
+  async function consent(childDateOfBirth: string) {
     setPhase("sending");
     try {
       /*
@@ -195,9 +257,13 @@ export function ParentConsent({
        * separately asked for. Needs a design ruling before that happens, not
        * after.
        */
-      const res = await parentApi.completeConsent(token, invitation.consentTypes);
+      const res = await parentApi.completeConsent(token, invitation.consentTypes, childDateOfBirth);
       setReceipt(res.receiptSentTo);
       setAccountCreated(res.parentAccountCreated === true);
+      // "Can start learning" only on the server's word that nothing holds
+      // the child (Lydia, 4 Nov: an untrue state is worse than a missing one).
+      setStartsNow(res.ageCheck === "matched" || res.ageCheck === "resolved");
+      setHeld(isHeld(res.ageCheck));
       setPhase("done");
     } catch (e) {
       // 404 covers unknown, revoked and expired - the same dead end, and the
@@ -276,22 +342,36 @@ export function ParentConsent({
             </svg>
           </span>
           <h1 className="mt-6 text-[23px] font-semibold leading-[1.3] tracking-[-0.01em] text-nevo-near-black">
-            Thank you. That&rsquo;s all we needed.
+            {/* Held, "that's all we needed" isn't true: there's one more
+                confirmation to come. Lydia's thank-you for a held child
+                (copy pass, 7 Nov), then what's left (SCRUM-321). */}
+            {held ? (
+              <>
+                Thank you. {childLead}{" "}can&rsquo;t start just yet, and we&rsquo;ll tell you as
+                soon as that changes.
+              </>
+            ) : (
+              <>Thank you. That&rsquo;s all we needed.</>
+            )}
           </h1>
+          {held ? (
+            <p className="mt-3 mb-0 max-w-[320px] text-[15px] font-medium leading-[1.6] text-nevo-near-black/80">
+              {CONFIRM_ONCE_MORE}
+            </p>
+          ) : null}
           <p className="mt-3 max-w-[320px] text-[15px] leading-[1.6] text-nevo-near-black/68">
             {/* D01b "Consent given · account created", without the frame's
                 "she": no gender is sent. */}
+            {startsNow ? <>{childLead} can start learning with their class. </> : null}
             {accountCreated ? (
               <>
-                {childLead} can start learning with their class. We&rsquo;ve set
-                up a parent account so you can follow how they&rsquo;re getting
-                on, whenever you like.
+                We&rsquo;ve set up a parent account so you can follow how
+                they&rsquo;re getting on, whenever you like.
               </>
             ) : (
               <>
-                {childLead} can start learning with their class. Set up an
-                account and you can follow how they&rsquo;re getting on,
-                whenever you like.
+                Set up an account and you can follow how they&rsquo;re getting
+                on, whenever you like.
               </>
             )}
           </p>
@@ -311,6 +391,11 @@ export function ParentConsent({
               A copy of your consent has been sent to you.
             </p>
           )}
+          {held ? (
+            <p className="mt-2 text-center text-[12px] leading-[1.5] text-nevo-near-black/50">
+              {LINK_LIFETIME_LINE}
+            </p>
+          ) : null}
         </div>
       </Shell>
     );
@@ -323,17 +408,33 @@ export function ParentConsent({
           <h1 className="text-[23px] font-semibold leading-[1.3] tracking-[-0.01em] text-nevo-near-black">
             All done. Thank you.
           </h1>
-          <p className="mt-3 max-w-[320px] text-[15px] leading-[1.6] text-nevo-near-black/68">
-            {childLead} can start learning with their class.{" "}
-            {accountCreated
-              ? "You can finish setting up your account later from the same link."
-              : "You can set up an account later from the same link."}
-          </p>
+          {/* NO PROMISE OF "LATER FROM THE SAME LINK": re-opening it shows the
+              data page, which offers no account setup, so the promise was a
+              dead end (2 Nov audit). Words for a real way back are Lydia's to
+              give. And "can start learning" only on the server's word. */}
+          {startsNow ? (
+            <p className="mt-3 max-w-[320px] text-[15px] leading-[1.6] text-nevo-near-black/68">
+              {childLead} can start learning with their class.
+            </p>
+          ) : null}
+          {held ? (
+            <ChildHeldLines
+              child={childLead}
+              className="mt-3 mb-0 max-w-[320px] text-[15px] leading-[1.6] text-nevo-near-black/68"
+            />
+          ) : null}
           {receipt && (
             <p className="mt-6 text-[12px] leading-[1.5] text-nevo-near-black/50">
               A copy of your consent has been sent to you.
             </p>
           )}
+          {/* D01e: "Maybe later" is never a dead end - the link brings them
+              back to set up their account, for as long as it works. */}
+          {held ? (
+            <p className="mt-2 text-[12px] leading-[1.5] text-nevo-near-black/50">
+              {LINK_LIFETIME_LINE}
+            </p>
+          ) : null}
         </div>
       </Shell>
     );
@@ -485,11 +586,60 @@ export function ParentConsent({
         ))}
       </div>
 
+      <fieldset className="mt-[22px] flex min-w-0 flex-col border-0 p-0">
+        <legend className="p-0 text-[14.5px] font-semibold text-nevo-near-black">
+          {childLead}&rsquo;s date of birth
+        </legend>
+        <div className="mt-2.5 grid grid-cols-[1fr_1fr_1.6fr] gap-2.5">
+          {(
+            [
+              ["Day", "DD", dobDay, setDobDay, 2],
+              ["Month", "MM", dobMonth, setDobMonth, 2],
+              ["Year", "YYYY", dobYear, setDobYear, 4],
+            ] as const
+          ).map(([label, hint, value, set, max]) => (
+            <input
+              key={label}
+              aria-label={label}
+              placeholder={hint}
+              inputMode="numeric"
+              autoComplete="off"
+              maxLength={max}
+              value={value}
+              disabled={phase === "sending"}
+              aria-invalid={dobNote !== null || undefined}
+              aria-describedby="dob-line"
+              onChange={(e) => {
+                set(e.target.value.replace(/\D/g, ""));
+                setDobNote(null);
+              }}
+              className={DOB_BOX}
+            />
+          ))}
+        </div>
+        <p
+          id="dob-line"
+          role={dobNote ? "alert" : undefined}
+          className={cn(
+            "mt-2 mb-0 text-[13px] leading-[1.5]",
+            dobNote ? "text-nevo-navy" : "text-nevo-near-black/58",
+          )}
+        >
+          {dobNote === "year"
+            ? `Add ${child}’s year of birth, then you can give your consent.`
+            : dobNote === "impossible"
+              ? "That date doesn’t look right. Please check the day and month."
+              : // L80 (Lydia, 25 Nov): the main frames' longer line, which says why
+                // the date comes first. The frame's "her" is the child's name.
+                `Day, month and year. We ask this so Nevo stays right for ${child}’s age, and we need it before you give consent.`}
+        </p>
+      </fieldset>
+
       <button
         type="button"
         className={PRIMARY}
-        disabled={phase === "sending"}
-        onClick={() => void consent()}
+        disabled={phase === "sending" || dobEmpty}
+        onClick={pressYes}
       >
         {phase === "sending" ? "Recording…" : "Yes, I give my consent"}
       </button>
@@ -530,6 +680,16 @@ export function ParentConsent({
         <br />
         Your details are never sold or shared beyond the school.
       </p>
+      {/* Entry 2 of Privacy & Terms ("from parent consent"). D01b draws no
+          link, so it is the destination frame's own name, as quietly as the
+          lines above it. */}
+      <Link
+        href={legalHref("privacy", "consent")}
+        onClick={() => markLegalOpenedFrom("consent")}
+        className="mt-1.5 cursor-pointer self-center text-[12px] font-medium text-nevo-navy underline underline-offset-2"
+      >
+        Privacy &amp; Terms
+      </Link>
     </Shell>
   );
 }
@@ -593,6 +753,10 @@ function AccountSetup({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  // A screen that has gone never navigates (see `useStillHere`): leaving the
+  // page while the code is checked - Back, or the route unmounting it - must
+  // not end on the portal anyway.
+  const hereRef = useStillHere();
 
   const code = digits.join("");
 
@@ -627,8 +791,10 @@ function AccountSetup({
         role: session.role,
       });
       // A hard navigation, not a router push: the session and its mirror cookie
-      // must have settled before the portal is asked for.
-      window.location.assign("/parent-portal");
+      // must have settled before the portal is asked for. Not from a screen
+      // the parent has already left; the session stays, since the server did
+      // sign them in.
+      if (hereRef.current) window.location.assign("/parent-portal");
     } catch (e) {
       setBusy(false);
       setDigits(["", "", "", ""]);
@@ -739,7 +905,9 @@ function AccountSetup({
         disabled={busy}
         onClick={() => void send(true)}
       >
-        Resend code
+        {/* Lydia, 19 Nov (L34): "Send it again", on both screens - the word
+            code is already on screen, and ParentSignIn says the same. */}
+        Send it again
       </button>
 
       {(error || resent) && (

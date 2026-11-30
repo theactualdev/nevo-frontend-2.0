@@ -69,13 +69,31 @@ const enter = (day: string, month: string, year: string) => {
   fireEvent.change(screen.getByLabelText("Year"), { target: { value: year } });
 };
 
+describe("when the parent never gave a date (holdReasons: date_missing)", () => {
+  it("doesn't say the dates don't match - there was nothing to match - and still asks", async () => {
+    parentChecks.mockResolvedValue([
+      check({ schoolRecheckedAt: "2026-10-21T09:00:00Z", holdReasons: ["date_missing"] }),
+    ]);
+    const { container } = render(<ParentDateCheck />);
+    expect(
+      await screen.findByRole("heading", { name: "Can you confirm Amara’s date of birth?" }),
+    ).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/don’t quite match/);
+    expect(screen.getByRole("button", { name: "Confirm date of birth" })).toBeInTheDocument();
+  });
+});
+
 describe("the ask", () => {
   it("asks for one date, plainly, and never shows the school's", async () => {
     const { container } = render(<ParentDateCheck />);
     expect(
       await screen.findByRole("heading", { name: "Can you confirm Amara’s date of birth?" }),
     ).toBeInTheDocument();
-    expect(container.textContent).toMatch(/Amara’s account isn’t active yet\. Once the two dates agree, Amara can get started\./);
+    // Lydia's 13b for the parent (7 Nov), with the name for "her" (parent-38).
+    expect(container.textContent).toMatch(
+      /Amara’s account isn’t active yet\. The hold can clear once Amara’s school’s record and yours line up closely enough\./,
+    );
+    expect(container.textContent).not.toMatch(/two dates agree/);
     // Not the school's date, in any form; and no proof is asked for.
     expect(container.textContent).not.toMatch(/14 March 2013|2013-03-14|March 2013/);
     expect(container.textContent).not.toMatch(/document|identity|passport|certificate|proof/i);
@@ -150,5 +168,19 @@ describe("isoFrom", () => {
     expect(isoFrom("", "September", "2014")).toBeNull();
     expect(isoFrom("3", "", "2014")).toBeNull();
     expect(isoFrom("3", "September", "14")).toBeNull();
+  });
+});
+
+/** Backlog 60: the date check's failed read had nothing to press. */
+describe("when the check can't be read", () => {
+  it("offers Try again, and asks again when pressed", async () => {
+    parentChecks.mockRejectedValueOnce(new Error("down"));
+    render(<ParentDateCheck />);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("heading", { name: "Can you confirm Amara’s date of birth?" }),
+    ).toBeInTheDocument();
+    expect(parentChecks).toHaveBeenCalledTimes(2);
   });
 });

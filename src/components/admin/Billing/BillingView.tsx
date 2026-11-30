@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import {
   billingApi,
   latestReportByInvoice,
@@ -16,18 +17,15 @@ import {
 } from "@/lib/api/billing";
 import { formatMoney } from "@/lib/money";
 import { NextCharge } from "./NextCharge";
-import {
-  daysPastDue,
-  overdueHeadline,
-  overduePanel,
-  overdueLine,
-} from "./overdue";
+import { overdueHeadline, overdueLine, overduePanel } from "./overdue";
+import { SupportEmailLink } from "../SupportEmail";
 import { cn } from "@/lib/utils";
 import { ReadFailed } from "../ReadFailed";
-import { BillingContactSheet } from "./BillingContactSheet";
+import { BillingContacts } from "./BillingContacts";
 import { CostSheet } from "./CostSheet";
 import { PlanOptions } from "./PlanOptions";
 import { HowToPayPanel } from "./HowToPayPanel";
+import { YourArrangement } from "./YourArrangement";
 import { InvoicePdfLink } from "./InvoicePdfLink";
 import { NoAccess, failureKind } from "../NoAccess";
 
@@ -109,15 +107,8 @@ export function BillingView() {
   const [invoicesFailed, setInvoicesFailed] = useState(false);
   const [upcoming, setUpcoming] = useState<UpcomingCharge | null>(null);
   const [upcomingFailed, setUpcomingFailed] = useState(false);
-  /**
-   * The instant every due date is judged against, captured once when the read
-   * lands. Not `Date.now()` during render - React purity, and the better
-   * reason underneath it: every row on this page should be measured against
-   * the same moment, not against whenever each happened to be evaluated.
-   */
-  const [now, setNow] = useState(0);
+  /** The PRIMARY billing contact, for the list's pill. */
   const [contact, setContact] = useState<BillingContact | null>(null);
-  const [editing, setEditing] = useState(false);
   const [account, setAccount] = useState<ReceivingAccount | null>(null);
   /** The owed invoice's own account and reference, when that read answers. */
   const [payDetails, setPayDetails] = useState<InvoiceTransferDetails | null>(
@@ -132,6 +123,17 @@ export function BillingView() {
    * which is never wrong, only less complete.
    */
   const [reports, setReports] = useState<Record<string, TransferReport>>({});
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
+
+  /** Adding or removing a contact can move the primary; read it again. */
+  const rereadPrimary = useCallback(() => {
+    billingApi
+      .subscription()
+      .then((s) => {
+        if (mounted.current) setContact(s.billingContact);
+      })
+      .catch(() => undefined);
+  }, [mounted]);
 
   const load = useCallback(() => {
     // The subscription read owns the page - it carries the school name and the
@@ -140,15 +142,16 @@ export function BillingView() {
     billingApi
       .subscription()
       .then((s) => {
+        if (!mounted.current) return;
         setSubscription(s);
         setContact(s.billingContact);
-        setNow(Date.now());
         setPhase("ready");
 
         setInvoicesFailed(false);
         billingApi
           .invoices()
           .then((rows) => {
+            if (!mounted.current) return;
             // Newest first; the endpoint does not promise an order.
             setInvoices(
               [...rows].sort(
@@ -160,6 +163,7 @@ export function BillingView() {
             setInvoicesFailed(false);
           })
           .catch(() => {
+            if (!mounted.current) return;
             setInvoices([]);
             setInvoicesFailed(true);
           });
@@ -168,32 +172,49 @@ export function BillingView() {
         // fails, How to pay says the details aren't available, not "try again".
         billingApi
           .receivingAccount()
-          .then(setAccount)
-          .catch(() => setAccount(null));
+          .then((v) => {
+            if (mounted.current) setAccount(v);
+          })
+          .catch(() => {
+            if (mounted.current) setAccount(null);
+          });
 
         billingApi
           .transferReports()
-          .then((rows) => setReports(latestReportByInvoice(rows)))
-          .catch(() => setReports({}));
+          .then((rows) => {
+            if (mounted.current) setReports(latestReportByInvoice(rows));
+          })
+          .catch(() => {
+            if (mounted.current) setReports({});
+          });
 
         setUpcomingFailed(false);
         billingApi
           .upcoming()
           .then((u) => {
+            if (!mounted.current) return;
             setUpcoming(u);
             setUpcomingFailed(false);
             setPayDetails(null);
             if (u.invoiceId && u.status !== "paid") {
               billingApi
                 .invoiceTransferDetails(u.invoiceId)
-                .then(setPayDetails)
-                .catch(() => setPayDetails(null));
+                .then((v) => {
+                  if (mounted.current) setPayDetails(v);
+                })
+                .catch(() => {
+                  if (mounted.current) setPayDetails(null);
+                });
             }
           })
-          .catch(() => setUpcomingFailed(true));
+          .catch(() => {
+            if (mounted.current) setUpcomingFailed(true);
+          });
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, []);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(failureKind(err));
+      });
+  }, [mounted]);
 
   useEffect(() => {
     load();
@@ -288,24 +309,22 @@ export function BillingView() {
           </div>
 
           {/*
-            * D11.8's page-level panel, past 60 days only. Everything about its
+            * D11.8's page-level panel, back on the server's own figures (4
+            * Nov): whether it shows, the count and the total are all the
+            * invoice read's - nothing is worked out here (rule 3, L1). Its
             * treatment is fixed by the spec and none of it is decoration:
             * violet tint, not alarm; the bank details inline "so paying needs
-            * no navigation"; and NOTHING about access, ever - "no red, no
-            * warning glyph, no 'account at risk', no countdown to suspension,
-            * and no automated dunning tone". Several overdue invoices
-            * aggregate into ONE panel rather than repeating it per invoice.
+            * no navigation"; and NOTHING about access, ever.
             */}
           {(() => {
-            const panel = overduePanel(invoices, now);
+            const panel = overduePanel(invoices);
             if (!panel) return null;
             return (
               <div className="mt-8 rounded-xl bg-nevo-violet/[0.18] px-6 py-5">
                 <p className="m-0 text-sm leading-[1.6] text-nevo-navy">
                   {overdueHeadline(
                     panel,
-                    (amount) =>
-                      formatMoney(amount, subscription.pricing.currency),
+                    (amount) => formatMoney(amount, subscription.pricing.currency),
                     longDate,
                   )}{" "}
                   Our bank details are below, and our billing team can help if
@@ -335,6 +354,17 @@ export function BillingView() {
                     our billing team has them.
                   </p>
                 )}
+                {/*
+                  * D11b's "Contact billing support" (design 928cf30), where the
+                  * frame puts it: the foot of the overdue panel, a navy text
+                  * action. It writes to Nevo's published support address -
+                  * the one every other support link uses (`SupportEmail`),
+                  * read live with the published fallback. It promises nothing
+                  * about when or what happens next; the frame states nothing.
+                  */}
+                <SupportEmailLink className="mt-2.5 inline-block cursor-pointer text-[13.5px] font-semibold text-nevo-navy hover:underline">
+                  Contact billing support
+                </SupportEmailLink>
               </div>
             );
           })()}
@@ -407,7 +437,7 @@ export function BillingView() {
                         : `due ${longDate(inv.dueAt)}`}
                     </span>
                   </span>
-                  {inv.status === "overdue" && daysPastDue(inv.dueAt, now) ? (
+                  {inv.status === "overdue" ? (
                     /* D11.8's row line, and the whole of it. "How many days,
                        and that nothing has changed for the school's students.
                        No consequence threats, because there are none at this
@@ -415,7 +445,7 @@ export function BillingView() {
                        affected by non-payment, at any number of days - so
                        there is deliberately nothing further to say. */
                     <span className="order-last w-full text-[13px] leading-[1.5] text-nevo-near-black/66">
-                      {overdueLine(daysPastDue(inv.dueAt, now)!)}
+                      {overdueLine(inv.daysOverdue)}
                     </span>
                   ) : null}
                   {reports[inv.id] && inv.status !== "paid" ? (
@@ -434,53 +464,9 @@ export function BillingView() {
             )}
           </div>
 
-          <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
-            Billing contact
-          </h2>
-          <div className={cn(CARD, "mt-3 px-6 py-[22px]")}>
-            {contact ? (
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0 text-[14px] leading-[1.6] text-nevo-near-black/78">
-                  <p className="m-0 font-semibold text-nevo-near-black">
-                    {contact.email}
-                  </p>
-                  {contact.phone && <p className="m-0">{contact.phone}</p>}
-                  <p className="m-0 mt-1.5">
-                    {[
-                      contact.addressLine1,
-                      contact.addressLine2,
-                      contact.city,
-                      contact.region,
-                      contact.postalCode,
-                      contact.country,
-                    ]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  className="shrink-0 cursor-pointer text-[13.5px] font-semibold text-nevo-navy hover:underline"
-                >
-                  Edit
-                </button>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <p className="m-0 text-[14.5px] text-nevo-near-black/62">
-                  No billing contact on file.
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setEditing(true)}
-                  className="shrink-0 cursor-pointer text-[13.5px] font-semibold text-nevo-navy hover:underline"
-                >
-                  Add one
-                </button>
-              </div>
-            )}
-          </div>
+          {/* D11b "Who gets the invoices": several contacts, each emailed every
+              invoice and reminder (e8b70bd). See `BillingContacts`. */}
+          <BillingContacts primaryId={contact?.id ?? null} onChanged={rereadPrimary} />
 
           {/*
             * ONLY WHEN SOMETHING IS OWED. This rendered whatever the upcoming
@@ -512,6 +498,10 @@ export function BillingView() {
           />
           ) : null}
 
+          {/* D11b's "Your arrangement" (backlog 106): always, not only
+              when something is owed - it is a fact about the account. */}
+          <YourArrangement pricing={subscription.pricing} className="mt-8" />
+
           {/* D11d's plans (Lydia, 7 Oct: "D11d wins. The plan choice
               exists."). This was a line naming the hole: "Plan options and
               switching aren't here yet." */}
@@ -522,16 +512,6 @@ export function BillingView() {
         </>
       )}
 
-      {editing && (
-        <BillingContactSheet
-          contact={contact}
-          onClose={() => setEditing(false)}
-          onSaved={(next) => {
-            setContact(next);
-            setEditing(false);
-          }}
-        />
-      )}
     </div>
   );
 }

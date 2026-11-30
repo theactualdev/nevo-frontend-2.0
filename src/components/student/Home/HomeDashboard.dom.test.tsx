@@ -38,6 +38,18 @@ import { markWarmUpDone } from "@/lib/profiling/warmUpDone";
 
 const dashboard = vi.hoisted(() => ({ useStudentDashboard: vi.fn() }));
 vi.mock("@/hooks/useStudentDashboard", () => dashboard);
+// Today's warm-up as the engine names it: a task, so Home offers it. The card
+// is offered only for a run that can happen (Lydia, 4 Nov), and a read that
+// fails offers none - tested in `HomeDashboard.warmup.dom.test.tsx`.
+const warmUp = vi.hoisted(() => ({ prompt: vi.fn() }));
+vi.mock("@/lib/api/baseline", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/baseline")>();
+  return {
+    ...actual,
+    baselineApi: { ...actual.baselineApi, recalibratePrompt: warmUp.prompt },
+  };
+});
+
 
 // The child's full assignment list, finished ones included - which the
 // dashboard leaves out. Unread (failed) unless a test says otherwise.
@@ -68,6 +80,7 @@ beforeEach(() => {
   // Every other hook on this screen reads the network; none of them decides
   // the mark. Failing fast keeps them in their catch instead of pending.
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("no network")));
+  warmUp.prompt.mockReset().mockResolvedValue({ dimension: "wmc" });
   dashboard.useStudentDashboard.mockReset();
   assignments.list.mockReset();
   assignments.list.mockRejectedValue(new Error("no network"));
@@ -118,12 +131,14 @@ describe("HomeDashboard sample marking", () => {
       expect(container.querySelector(`[${SAMPLE_ATTR}]`)).not.toBeNull(),
     );
     const pickup = screen.getByRole("region", {
-      name: /Pick up where you left off/,
+      name: /Here when you.re ready/,
     });
     expect(pickup.textContent).not.toMatch(
       /almost there|halfway|getting started|nearly/i,
     );
-    expect(pickup.querySelectorAll("[data-pickup-ring]")).toHaveLength(3);
+    // One card, the frame's (L1): no longer the three-card list.
+    expect(pickup.querySelectorAll("[data-pickup-ring]")).toHaveLength(1);
+    expect(within(pickup).getByText("Adding Fractions")).toBeInTheDocument();
   });
 
   it("marks the signed-out walkthrough, which is a fictional child's week", async () => {
@@ -146,8 +161,8 @@ describe("HomeDashboard sample marking", () => {
   it("shows no note in the walkthrough while its lessons are part-way", async () => {
     /*
      * Design D98, 6 Oct: Home draws no note while work is outstanding. The
-     * walkthrough is what a real child's Home looks like, so its three
-     * part-way lessons leave the note out, as a real child's would.
+     * walkthrough is what a real child's Home looks like, so its part-way
+     * lesson leaves the note out, as a real child's would.
      */
     dashboard.useStudentDashboard.mockReturnValue({
       data: null,
@@ -161,7 +176,7 @@ describe("HomeDashboard sample marking", () => {
       expect(container.querySelector(`[${SAMPLE_ATTR}]`)).not.toBeNull(),
     );
     expect(
-      screen.getByRole("region", { name: /Pick up where you left off/ }),
+      screen.getByRole("region", { name: /Here when you.re ready/ }),
     ).toBeInTheDocument();
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/showing up this week/);
@@ -241,7 +256,7 @@ describe("Home does not offer work a teacher called off", () => {
     expect(queryByText("Ordinary Fractions")).not.toBeNull();
   });
 
-  it("does not promote a cancelled lesson onto Pick up where you left off", async () => {
+  it("does not promote a cancelled lesson onto the in-progress card", async () => {
     /*
      * THE ONE THAT CATCHES A HALF-FIX. The child had started this lesson before
      * the teacher cancelled it, so it has a progress row — which is exactly
@@ -385,9 +400,11 @@ describe("the daily warm-up card", () => {
 });
 
 /**
- * SCRUM-146: Today's lessons carries only work not yet started; unfinished
- * lessons move to "Pick up where you left off" (up to five, lesson + subject +
- * how far in, never a date); finished ones leave Home altogether.
+ * SCRUM-146: Today's lessons carries only work not yet started; an unfinished
+ * lesson moves to the frame's in-progress card, "Here when you're ready" -
+ * the most recently worked on, lesson + subject + how far in, never a date
+ * (Lydia, 19 Nov, L1, in place of the five-card "Pick up where you left off");
+ * finished ones leave Home altogether.
  *
  * The screen it replaced drew one "Pick back up" card ABOVE Today, kept
  * finished lessons in Today and counted them in "N ready" (it believed
@@ -469,7 +486,7 @@ describe("Home's two lists", () => {
     expect(screen.getByText("1 ready")).toBeInTheDocument();
   });
 
-  it("moves a started lesson from Today to Pick up where you left off", async () => {
+  it("moves a started lesson from Today to the in-progress card", async () => {
     signIn();
     live(
       [
@@ -483,7 +500,7 @@ describe("Home's two lists", () => {
     await settled(container);
 
     const today = section(/Today's lessons/);
-    const pickup = section(/Pick up where you left off/);
+    const pickup = section(/Here when you.re ready/);
     expect(within(today).queryByText("Halfway Fractions")).toBeNull();
     expect(within(pickup).getByText("Halfway Fractions")).toBeInTheDocument();
     // Lesson and subject, as the frame draws it.
@@ -500,7 +517,7 @@ describe("Home's two lists", () => {
     await settled(container);
 
     expect(
-      within(section(/Pick up where you left off/)).getByText("Left Fractions"),
+      within(section(/Here when you.re ready/)).getByText("Left Fractions"),
     ).toBeInTheDocument();
   });
 
@@ -510,7 +527,7 @@ describe("Home's two lists", () => {
    * here as unfinished work to pick up (RUN21 finding 3). It leaves the list,
    * and nothing more: where finished work goes is SCRUM-146's.
    */
-  it("leaves a finished lesson off Pick up where you left off, though its row says in progress", async () => {
+  it("leaves a finished lesson off the in-progress card, though its row says in progress", async () => {
     signIn();
     live(
       [
@@ -526,7 +543,7 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const pickup = section(/Pick up where you left off/);
+    const pickup = section(/Here when you.re ready/);
     expect(within(pickup).getByText("Halfway Fractions")).toBeInTheDocument();
     expect(screen.queryByText("Finished Fractions")).toBeNull();
   });
@@ -561,7 +578,7 @@ describe("Home's two lists", () => {
     await settled(container);
 
     expect(
-      within(section(/Pick up where you left off/)).getByText(
+      within(section(/Here when you.re ready/)).getByText(
         "Halfway Fractions",
       ),
     ).toBeInTheDocument();
@@ -572,7 +589,7 @@ describe("Home's two lists", () => {
    * production run, Chidi on Photosynthesis). The shell flushes as Home first
    * reads, so that first answer can be older than the server already is.
    */
-  it("reads again once held progress lands, so a lesson finished by it leaves Pick up", async () => {
+  it("reads again once held progress lands, so a lesson finished by it leaves the card", async () => {
     signIn();
     const before = {
       assignments: [assignment("photo", "Photosynthesis")],
@@ -604,7 +621,7 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
     expect(
-      within(section(/Pick up where you left off/)).getByText("Photosynthesis"),
+      within(section(/Here when you.re ready/)).getByText("Photosynthesis"),
     ).toBeInTheDocument();
 
     await act(() => flushPendingProgress());
@@ -629,24 +646,51 @@ describe("Home's two lists", () => {
     expect(screen.queryByText(/your first lesson/)).toBeNull();
   });
 
-  it("shows at most five, the most recently touched first", async () => {
+  /*
+   * L1 (Lydia, 19 Nov): "the most recently worked on. A child's mental model
+   * is the thing they were just doing, not the oldest and not the nearest to
+   * finishing."
+   */
+  it("shows one lesson, the most recently worked on, whichever is nearest done", async () => {
     signIn();
     const ids = ["a", "b", "c", "d", "e", "f"];
     live(
       ids.map((id) => assignment(id, `Lesson ${id.toUpperCase()}`)),
-      // "a" is the oldest, "f" the newest.
-      ids.map((id, i) => row(id, "in_progress", 60 - i)),
+      // "a" is the oldest and the furthest in; "f" the newest.
+      ids.map((id, i) =>
+        row(id, "in_progress", 60 - i, id === "a" ? 3 : 0, { segmentCount: 4 }),
+      ),
     );
 
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const titles = within(section(/Pick up where you left off/))
+    const titles = within(section(/Here when you.re ready/))
       .getAllByRole("link")
       .map((a) => a.textContent ?? "");
-    expect(titles).toHaveLength(5);
+    expect(titles).toHaveLength(1);
     expect(titles[0]).toMatch(/Lesson F/);
-    expect(titles.join(" ")).not.toMatch(/Lesson A/);
+  });
+
+  it("is the frame's card: its heading and line, before Today's lessons", async () => {
+    signIn();
+    live(
+      [assignment("mid", "Halfway Fractions"), assignment("new", "New Decimals")],
+      [row("mid", "in_progress")],
+    );
+
+    const { container } = render(<HomeDashboard />);
+    await settled(container);
+
+    const card = section(/Here when you.re ready/);
+    expect(
+      within(card).getByText("It\u2019s right where you left it. There\u2019s no rush."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Pick up where you left off/)).toBeNull();
+    const today = section(/Today's lessons/);
+    expect(
+      card.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("goes straight back in, with the assignment riding the link", async () => {
@@ -657,7 +701,7 @@ describe("Home's two lists", () => {
     await settled(container);
 
     expect(
-      within(section(/Pick up where you left off/))
+      within(section(/Here when you.re ready/))
         .getByRole("link")
         .getAttribute("href"),
     ).toBe("/student/lessons/mid?assignment=as-mid");
@@ -679,7 +723,7 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const pickup = section(/Pick up where you left off/);
+    const pickup = section(/Here when you.re ready/);
     expect(within(pickup).getByRole("link").getAttribute("href")).toBe(
       "/student/lessons/chk?assignment=as-chk",
     );
@@ -702,7 +746,7 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const text = section(/Pick up where you left off/).textContent ?? "";
+    const text = section(/Here when you.re ready/).textContent ?? "";
     expect(text).toMatch(/Adding Fractions/);
     expect(text).not.toMatch(/almost there|halfway|getting started|nearly/i);
     expect(text).not.toMatch(/\d/);
@@ -724,8 +768,8 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const pickup = section(/Pick up where you left off/);
-    const ring = within(pickup).getByRole("img", { name: "Segment 3 of 10" });
+    const pickup = section(/Here when you.re ready/);
+    const ring = within(pickup).getByRole("img", { name: "Part 3 of 10" });
     const arc = ring.querySelectorAll("circle")[1];
     const length = 2 * Math.PI * 24;
     expect(Number(arc.getAttribute("stroke-dashoffset"))).toBeCloseTo(
@@ -735,7 +779,7 @@ describe("Home's two lists", () => {
     expect(pickup.textContent).not.toMatch(/%|\d/);
   });
 
-  it("draws two lessons at two places as two different rings", async () => {
+  it("draws the ring at the shown lesson's own place, not another's", async () => {
     signIn();
     live(
       [assignment("early", "Early Fractions"), assignment("late", "Late Fractions")],
@@ -748,9 +792,10 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const pickup = section(/Pick up where you left off/);
-    expect(within(pickup).getByRole("img", { name: "Segment 2 of 4" })).toBeInTheDocument();
-    expect(within(pickup).getByRole("img", { name: "Segment 4 of 4" })).toBeInTheDocument();
+    const pickup = section(/Here when you.re ready/);
+    expect(within(pickup).getByText("Early Fractions")).toBeInTheDocument();
+    expect(within(pickup).getByRole("img", { name: "Part 2 of 4" })).toBeInTheDocument();
+    expect(within(pickup).queryByRole("img", { name: "Part 4 of 4" })).toBeNull();
   });
 
   it("never subtracts the segments flagged for review from the count", async () => {
@@ -766,8 +811,8 @@ describe("Home's two lists", () => {
     await settled(container);
 
     expect(
-      within(section(/Pick up where you left off/)).getByRole("img", {
-        name: "Segment 3 of 10",
+      within(section(/Here when you.re ready/)).getByRole("img", {
+        name: "Part 3 of 10",
       }),
     ).toBeInTheDocument();
   });
@@ -790,10 +835,9 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const pickup = section(/Pick up where you left off/);
+    const pickup = section(/Here when you.re ready/);
     const marks = [...pickup.querySelectorAll("[data-pickup-mark]")];
-    expect(marks).toHaveLength(2);
-    expect(marks[0].outerHTML).toBe(marks[1].outerHTML);
+    expect(marks).toHaveLength(1);
     expect(pickup.innerHTML).not.toMatch(/stroke-dashoffset|conic-gradient/);
   });
 
@@ -807,7 +851,7 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const pickup = section(/Pick up where you left off/);
+    const pickup = section(/Here when you.re ready/);
     expect(pickup.querySelector("[data-pickup-ring]")).toBeNull();
     expect(pickup.querySelector("[data-pickup-mark]")).not.toBeNull();
   });
@@ -835,18 +879,34 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const pickup = section(/Pick up where you left off/);
+    const pickup = section(/Here when you.re ready/);
     const links = within(pickup).getAllByRole("link");
-    // Newest first, whichever door it came in by.
+    // The most recent, whichever door it came in by.
+    expect(links).toHaveLength(1);
     expect(links[0].textContent).toMatch(/Volcanoes/);
     expect(links[0].getAttribute("href")).toBe("/student/lessons/lib");
     expect(within(pickup).getByText("Geography")).toBeInTheDocument();
     expect(
-      within(pickup).getByRole("img", { name: "Segment 2 of 5" }),
+      within(pickup).getByRole("img", { name: "Part 2 of 5" }),
     ).toBeInTheDocument();
-    expect(links[1].getAttribute("href")).toBe(
-      "/student/lessons/set?assignment=as-set",
+  });
+
+  it("shows a set lesson over a library one worked on before it", async () => {
+    signIn();
+    live(
+      [assignment("set", "Set Fractions")],
+      [
+        row("set", "in_progress", 2),
+        row("lib", "in_progress", 10, 1, { title: "Volcanoes", segmentCount: 5 }),
+      ],
     );
+
+    const { container } = render(<HomeDashboard />);
+    await settled(container);
+
+    const link = within(section(/Here when you.re ready/)).getByRole("link");
+    expect(link.textContent).toMatch(/Set Fractions/);
+    expect(link.getAttribute("href")).toBe("/student/lessons/set?assignment=as-set");
   });
 
   it("leaves off a library lesson the row gives no title", async () => {
@@ -856,7 +916,7 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    expect(screen.queryByText("Pick up where you left off")).toBeNull();
+    expect(screen.queryByText(/Here when you.re ready/)).toBeNull();
   });
 
   it("does not bring a cancelled lesson back in as a library one", async () => {
@@ -899,9 +959,9 @@ describe("Home's two lists", () => {
     await settled(container);
 
     expect(screen.queryByText(/Today's lessons/)).toBeNull();
-    expect(screen.queryByText("Your lessons will show up here soon")).toBeNull();
+    expect(screen.queryByText("When your teacher sets your first lesson, you'll find it right here.")).toBeNull();
     expect(screen.queryByText(/your first lesson/)).toBeNull();
-    const pickUp = section(/Pick up where you left off/);
+    const pickUp = section(/Here when you.re ready/);
     expect(within(pickUp).getByText("Halfway Fractions")).toBeInTheDocument();
     expect(screen.queryByText(/caught up/)).toBeNull();
   });
@@ -917,7 +977,7 @@ describe("Home's two lists", () => {
     await settled(container);
 
     expect(section(/Today's lessons/)).toBeInTheDocument();
-    expect(screen.queryByText("Your lessons will show up here soon")).toBeNull();
+    expect(screen.queryByText("When your teacher sets your first lesson, you'll find it right here.")).toBeNull();
     // New and part-way work both waiting: D98's no-note state.
     expect(screen.queryByText(/caught up/)).toBeNull();
   });
@@ -951,7 +1011,7 @@ describe("Home's two lists", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    expect(screen.queryByText("Pick up where you left off")).toBeNull();
+    expect(screen.queryByText(/Here when you.re ready/)).toBeNull();
   });
 
   it("dates nothing on Today's cards and says the time instead", async () => {
@@ -1058,7 +1118,7 @@ describe("what Home says when there is nothing, or nothing left", () => {
     await settled(container);
 
     expect(
-      screen.getByText("Your teacher is setting up your first lesson"),
+      screen.getByText("When your teacher sets your first lesson, you'll find it right here."),
     ).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/Nice work/);
   });
@@ -1076,7 +1136,7 @@ describe("what Home says when there is nothing, or nothing left", () => {
 
   /*
    * 22 OCT PRODUCTION RUN: AMINA FINISHED OSMOSIS, HER ONLY LESSON, and Home
-   * told her "Your teacher is setting up your first lesson". The dashboard
+   * told her "When your teacher sets your first lesson, you'll find it right here.". The dashboard
    * leaves completed assignments out, so it had none to show. Her row said
    * `completed` with a `completedAt`, and `GET /api/v1/assignments` listed
    * the assignment completed. Home draws no lesson area for her and says
@@ -1095,7 +1155,7 @@ describe("what Home says when there is nothing, or nothing left", () => {
     const noLessonArea = () => {
       expect(screen.queryByText(/your first lesson/)).toBeNull();
       expect(screen.queryByText(/Today's lessons/)).toBeNull();
-      expect(screen.queryByText("Pick up where you left off")).toBeNull();
+      expect(screen.queryByText(/Here when you.re ready/)).toBeNull();
       expect(screen.queryByText("Osmosis")).toBeNull();
     };
 
@@ -1153,7 +1213,7 @@ describe("what Home says when there is nothing, or nothing left", () => {
       });
 
       expect(
-        screen.getByText("Your teacher is setting up your first lesson"),
+        screen.getByText("When your teacher sets your first lesson, you'll find it right here."),
       ).toBeInTheDocument();
     });
   });
@@ -1173,7 +1233,7 @@ describe("what Home says when there is nothing, or nothing left", () => {
     expect(
       screen.getByRole("region", { name: /Today's lessons/ }),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Pick up where you left off")).toBeNull();
+    expect(screen.queryByText(/Here when you.re ready/)).toBeNull();
     expect(screen.queryByText(/caught up/)).toBeNull();
   });
 
@@ -1210,7 +1270,7 @@ describe("what Home says when there is nothing, or nothing left", () => {
     await settled(container);
 
     expect(screen.queryByText(/Today's lessons/)).toBeNull();
-    expect(screen.queryByText("Pick up where you left off")).toBeNull();
+    expect(screen.queryByText(/Here when you.re ready/)).toBeNull();
     expect(screen.queryByText(/caught up/)).toBeNull();
   });
 
@@ -1289,22 +1349,61 @@ describe("a due review on Home (SCRUM-75)", () => {
   const settled = async (container: HTMLElement) =>
     waitFor(() => expect(container.querySelector(".animate-pulse")).toBeNull());
 
-  it("shows the review the engine puts first, as a way into its review session", async () => {
+  it("shows the review the engine puts first as the Home frame's card, a way into its review session", async () => {
     signIn();
     live(work());
 
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const due = screen.getByRole("region", { name: "Ready for another look" });
-    const link = within(due).getByRole("link", {
-      name: "Take another look at Osmosis",
-    });
-    expect(link).toHaveTextContent("Osmosis");
-    expect(link).toHaveAttribute(
+    // The Home frame's `review` "one" state (design handoff, 28 Nov): a
+    // header row, then one card that is the way in.
+    const due = screen.getByRole("region", { name: "Review" });
+    expect(within(due).getByRole("heading", { name: "Review" })).toBeInTheDocument();
+    expect(within(due).getByText("A quick look back")).toBeInTheDocument();
+    const start = within(due).getByRole("link", { name: /Start a review/ });
+    // Named, never a bare count: the concept the engine sent, in the card.
+    expect(within(start).getByText("Osmosis")).toBeInTheDocument();
+    expect(start.textContent).not.toMatch(/\d/);
+    expect(start).toHaveAttribute(
       "href",
       "/student/lessons/les-cells/review-session?concept=con-osmosis",
     );
+    // Home's one card keeps its navy primary.
+    expect(within(start).getByText("Start a review")).toHaveClass("bg-nevo-navy");
+    // A card, not a chip (Lydia, 31 Oct Q1).
+    expect(screen.queryByText("Ready to come back to.")).toBeNull();
+  });
+
+  /*
+   * L9 (Lydia, 19 Nov, settled): 19b's sentence reworded for the one item the
+   * engine sends. Its plural first sentence and its second stay out.
+   */
+  it("says the frame's line for one item, and not the plural one", async () => {
+    signIn();
+    live(work());
+
+    const { container } = render(<HomeDashboard />);
+    await settled(container);
+
+    const due = screen.getByRole("region", { name: "Review" });
+    expect(
+      within(due).getByText("Something from last week is ready for a quick review"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/A few things from last week/)).toBeNull();
+    expect(screen.queryByText(/what makes them stick/)).toBeNull();
+  });
+
+  it("draws no empty card when nothing is due: the list is the page (Lydia, 2 Nov Q7)", async () => {
+    signIn();
+    live(null);
+
+    const { container } = render(<HomeDashboard />);
+    await settled(container);
+
+    expect(screen.queryByText("Nothing to look back on just yet")).toBeNull();
+    expect(screen.queryByText(/Nothing to do for now/)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Review" })).toBeNull();
   });
 
   it("puts it before Today's lessons", async () => {
@@ -1314,7 +1413,7 @@ describe("a due review on Home (SCRUM-75)", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const due = screen.getByRole("region", { name: "Ready for another look" });
+    const due = screen.getByRole("region", { name: "Review" });
     const today = screen.getByRole("region", { name: "Today's lessons" });
     expect(
       due.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING,
@@ -1340,7 +1439,7 @@ describe("a due review on Home (SCRUM-75)", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    expect(screen.queryByText("Ready for another look")).toBeNull();
+    expect(screen.queryByText("A quick look back")).toBeNull();
     expect(screen.queryByText("Osmosis")).toBeNull();
   });
 
@@ -1351,7 +1450,7 @@ describe("a due review on Home (SCRUM-75)", () => {
       const { container, unmount } = render(<HomeDashboard />);
       await settled(container);
 
-      expect(screen.queryByText("Ready for another look")).toBeNull();
+      expect(screen.queryByText("A quick look back")).toBeNull();
       unmount();
     }
   });
@@ -1368,7 +1467,7 @@ describe("a due review on Home (SCRUM-75)", () => {
       expect(container.querySelector(`[${SAMPLE_ATTR}]`)).not.toBeNull(),
     );
 
-    expect(screen.queryByText("Ready for another look")).toBeNull();
+    expect(screen.queryByText("A quick look back")).toBeNull();
   });
 });
 
@@ -1438,7 +1537,12 @@ describe("Home with nothing set, on a short screen", () => {
    * box is a size container and the figure hides under that height.
    * jsdom lays nothing out, so the chain is pinned here.
    */
-  it("lets the figure shrink so the line stays on screen", async () => {
+  it("says nothing about the teacher, as the Home frame's quiet note (Lydia, 4 Nov)", async () => {
+    /*
+     * 29 Empty States drew a figure over "Your teacher is setting up your
+     * first lesson", which nobody had said. The newer Home frame (52e3ae3)
+     * draws a violet note, its dot and one line, and no figure.
+     */
     signIn();
     dashboard.useStudentDashboard.mockReturnValue({
       data: { assignments: [], recentProgress: [] },
@@ -1446,38 +1550,16 @@ describe("Home with nothing set, on a short screen", () => {
       loading: false,
     });
 
-    const { container } = render(<HomeDashboard />);
+    render(<HomeDashboard />);
     const line = await screen.findByText(
-      "Your teacher is setting up your first lesson",
+      "When your teacher sets your first lesson, you'll find it right here.",
     );
 
-    const block = line.parentElement!;
-    const figure = block.querySelector("img")!;
-    const art = figure.parentElement!;
-    expect(art.parentElement).toBe(block);
-    expect(art).toHaveClass(
-      "min-h-0",
-      "[container-type:size]",
-      "h-[190px]",
-      "md:h-[300px]",
-      "lg:h-[250px]",
-    );
-    expect(art).not.toHaveClass("shrink-0");
-    expect(figure).toHaveClass(
-      "size-full",
-      "object-contain",
-      "[@container(max-height:80px)]:hidden",
-    );
-    expect(line).toHaveClass("shrink-0");
-    // Every box from the figure's block up to the page is the screen's
-    // height, not its content's.
-    for (
-      let box: HTMLElement | null = block;
-      box && box !== container;
-      box = box.parentElement
-    ) {
-      expect(box).toHaveClass("min-h-0", "basis-0", "flex-1");
-    }
+    const note = line.parentElement!;
+    expect(note).toHaveClass("bg-nevo-violet/14", "rounded-[12px]");
+    expect(note.querySelector("span.rounded-full")).not.toBeNull();
+    expect(note.querySelector("img")).toBeNull();
+    expect(screen.queryByText(/setting up/i)).toBeNull();
   });
 });
 

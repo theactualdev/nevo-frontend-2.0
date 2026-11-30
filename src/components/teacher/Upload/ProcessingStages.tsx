@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
  * | Reading the document       | `stage: "lessons"`                    |
  * | Finding the sections       | `stage: "structure"`                  |
  * | Preparing the adaptations  | `stage: "adaptations"`                |
- * | Ready to assign            | `stage: "complete"`, `status: ready`  |
+ * | Ready to review            | `stage: "complete"`, `status: ready`  |
  *
  * **THE FIFTH RUNG TOOK THREE RULINGS TO GET HERE, and the record is worth
  * keeping because it is an argument about evidence rather than taste.**
@@ -70,7 +70,9 @@ export const PROCESSING_STAGES: { key: StageKey; label: string }[] = [
   { key: "sections", label: "Finding the sections" },
   // The frame's own words for it, kept rather than renamed.
   { key: "adapting", label: "Preparing the adaptations" },
-  { key: "ready", label: "Ready to assign" },
+  // C07j, 1397ec4: a freshly built lesson goes to review, never straight to
+  // Assign, so the last rung says so. Upload flow only.
+  { key: "ready", label: "Ready to review" },
 ];
 
 /**
@@ -106,12 +108,19 @@ export function stageOf(
   status: UploadStatus | null,
 ): StageKey {
   if (uploadId === null) return "receiving";
-  if (status === "ready" || status === "confirmed" || stage === "complete") {
+  if (
+    status === "ready" ||
+    status === "confirmed" ||
+    stage === "complete" ||
+    stage === "ready_to_assign"
+  ) {
     return "ready";
   }
-  if (stage === "adaptations") return "adapting";
-  if (stage === "structure") return "sections";
-  if (stage === "lessons") return "reading";
+  // Each rung by the server's current name and the one before it.
+  if (stage === "adaptations" || stage === "preparing_adaptations") return "adapting";
+  if (stage === "structure" || stage === "finding_sections") return "sections";
+  if (stage === "lessons" || stage === "reading_document") return "reading";
+  if (stage === "receiving_file") return "receiving";
   // No stage at all is the gap between the POST resolving and the first poll
   // answering, and there the file really has only been received.
   return stage === null ? "receiving" : "reading";
@@ -150,6 +159,18 @@ const Mark = ({ state }: { state: "done" | "running" | "waiting" }) => {
  * The wizard had routed there since 18 Sep and never passed the prop, so the
  * frozen ladder was code nothing reached. It is gone, so nothing can.
  */
+
+/**
+ * LU-01's headline: the running stage in the present tense, "Finding the
+ * sections…" (backlog item 35). The stage's own rung label, so it can never
+ * name a stage the ladder doesn't; at the last rung there is nothing still
+ * running, so no ellipsis.
+ */
+export function headlineFor(current: StageKey): string {
+  const label = PROCESSING_STAGES.find((s) => s.key === current)?.label ?? "";
+  return current === "ready" ? label : `${label}…`;
+}
+
 export function ProcessingStages({
   lessonName,
   current,
@@ -165,6 +186,16 @@ export function ProcessingStages({
           uploaded three things needs to know which one this is. */}
       <p className="text-[13px] font-medium text-nevo-near-black/55">
         {lessonName}
+      </p>
+      {/* The headline under it, as LU-01 draws it. A polite live region, so
+          a screen reader hears the stage move on; the ladder below only
+          shows it. */}
+      <p
+        role="status"
+        aria-live="polite"
+        className="mt-1.5 text-[21px] font-semibold tracking-[-0.012em] text-nevo-near-black xl:text-[23px]"
+      >
+        {headlineFor(current)}
       </p>
 
       <ul className="mt-4 flex list-none flex-col gap-[18px] p-0">

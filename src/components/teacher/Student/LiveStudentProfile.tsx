@@ -1,18 +1,24 @@
 "use client";
 
 import Link from "next/link";
+import { PublishAskNevoRecord } from "@/components/teacher/Shell/PublishAskNevoRecord";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useSystemMessages } from "@/components/shared/SystemMessages";
 import { useStudentFlags } from "@/hooks/useStudentFlags";
+import { useEscalated } from "@/hooks/useEscalated";
 import { SummaryChip } from "@/components/teacher/shared/SummaryChip";
 import { profileChip } from "@/components/teacher/shared/summaryState";
+import { seenLine } from "@/components/teacher/shared/seenLine";
 import { useStudentSessions } from "@/hooks/useStudentSessions";
 import { useTeacherClasses } from "@/hooks/useTeacherClasses";
 import { useRosterObservations } from "@/hooks/useRosterObservations";
+import { useStudentDirectory } from "@/hooks/useStudentDirectory";
+import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import {
   OBSERVATION_COPY,
-  observationCount,
+  DECLARED_OBSERVATION_WINDOW_DAYS,
+  observationCountWithin,
 } from "@/lib/constants/observations";
 import { LiveSessionPanel } from "./LiveSessionPanel";
 import { LiveRecommendSheet } from "./LiveRecommendSheet";
@@ -89,12 +95,6 @@ const SESSION_NOTE: Record<string, string> = {
   exited: "Left partway through",
 };
 
-function initialsOf(first: string | null, last: string | null): string {
-  const a = first?.trim()?.[0] ?? "";
-  const b = last?.trim()?.[0] ?? "";
-  return (a + b).toUpperCase() || "?";
-}
-
 export function LiveStudentProfile({
   state,
   studentId,
@@ -130,11 +130,22 @@ export function LiveStudentProfile({
   } = useStudentSessions(studentId);
   /* The noticing banner's source. Like the sessions list, it needs the id
      before `profile` is destructured. */
-  const { noticed } = useStudentFlags(studentId);
+  const {
+    noticed,
+    loading: flagsLoading,
+    failed: flagsFailed,
+  } = useStudentFlags(studentId);
   // C08's one chip, in design's precedence (12 Oct). Read from the open
   // flags only: a read that failed or is in flight is no chip, not "nothing
   // to see" - the noticing section below says which.
-  const chip = profileChip(noticed);
+  // Flagged: someone raised this child for learning support and it is still
+  // open - the server's own filter (backlog item 7).
+  const escalated = useEscalated({ studentId });
+  const chip = profileChip(noticed, escalated.students.has(studentId));
+  /* The child's avatar (SCRUM-317), from their row on this teacher's own
+     class rosters: the single-student read carries none. */
+  const { students: directory, loading: directoryLoading } = useStudentDirectory();
+  const look = directory.find((s) => s.studentId === studentId)?.look ?? null;
   /* C08's "What Nevo has noticed", from the class this profile was opened
      from. Also before the guard below. */
   const observations = useRosterObservations(classId, studentId);
@@ -187,10 +198,19 @@ export function LiveStudentProfile({
    * on to have answered. It was drawn over in-flight and failed reads alike,
    * for a child with weeks of history: absence of an answer read as absence
    * of a profile.
+   *
+   * AND THE FLAGS (4 Nov sweep). With the flags read failed or in flight,
+   * "Still getting a picture" sat beside "2 things are worth your attention"
+   * for the same child - the contradiction the note above the card rules
+   * out. A child with an open flag is not early either, however few
+   * sessions they have.
    */
   const early =
     read("learnerProfile") === "ready" &&
     read("mastery") === "ready" &&
+    !flagsLoading &&
+    !flagsFailed &&
+    openFlagCount === 0 &&
     !observed &&
     concepts.length === 0;
   /**
@@ -207,12 +227,51 @@ export function LiveStudentProfile({
   const first = student.firstName?.trim() || name.split(" ")[0] || "them";
   /** The sessions section's own failure line, for any section that failed. */
   const failedLine = `We couldn${"’"}t load these just now. Nothing has changed for ${student.firstName ?? "them"}, so you can try again in a moment.`;
+  /** What Nevo changed in this child's lessons: C16c's list, and C20's. */
+  const adaptationList =
+    adaptations.length > 0 ? (
+      <div className="mt-3.5 overflow-hidden rounded-[12px] bg-nevo-cream-elevated shadow-elevation-1">
+        {adaptations.map((entry, i) => (
+          <div
+            key={entry.id}
+            className={cn(
+              "flex items-start gap-3.5 px-[18px] py-[15px] xl:gap-4 xl:px-[22px] xl:py-4",
+              i < adaptations.length - 1 && "border-b border-nevo-near-black/7",
+            )}
+          >
+            <span className="w-[112px] shrink-0 pt-px text-[13px] text-nevo-near-black/55">
+              {new Date(entry.timestamp).toLocaleDateString("en-GB", {
+                day: "numeric",
+                month: "long",
+              })}
+            </span>
+            {/* Nevo's own sentence for what it changed, as C20 rows
+                carry it - never assembled here. */}
+            <p className="min-w-0 flex-1 text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/82">
+              {entry.adaptation}
+            </p>
+          </div>
+        ))}
+      </div>
+    ) : read("adaptations") === "failed" ? (
+      <p className="mt-3 text-[14px] leading-[1.55] text-nevo-near-black/68">
+        {failedLine}
+      </p>
+    ) : read("adaptations") === "ready" ? (
+      <p className="mt-3 text-[14px] leading-[1.55] text-nevo-near-black/60">
+        {`Nevo hasn’t changed anything in ${first}’s lessons yet.`}
+      </p>
+    ) : (
+      <div aria-busy="true" className="mt-3.5 h-[104px] animate-pulse rounded-[12px] bg-nevo-cream-elevated" />
+    );
 
   return (
     /* C19 B2 on a phone: the back bar in place of the menu, 18px edges, and
        only what B2 draws - who this is, what Nevo noticed, and Recommend. */
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] max-md:px-[18px] max-md:pt-0 max-md:pb-[22px] xl:px-[52px] xl:py-11">
       <div className="mx-auto xl:max-w-[900px]">
+        {/* Ask Nevo names this child, from this page's own read (item 32). */}
+        <PublishAskNevoRecord kind="student" id={student.id} name={name} firstName={student.firstName ?? null} />
         <PhoneRosterBar classId={classId} />
         <Link
           href={classHref ?? "/teacher/classes"}
@@ -234,9 +293,15 @@ export function LiveStudentProfile({
         */}
         <div className="mt-3.5 flex flex-col items-start gap-4 xl:mt-4 xl:flex-row xl:flex-wrap xl:justify-between xl:gap-6">
           <div className="flex items-center gap-3.5 xl:gap-4">
-            <span className="flex size-[50px] shrink-0 items-center justify-center rounded-full bg-nevo-navy text-[17px] font-semibold text-nevo-cream xl:size-14 xl:text-[19px]">
-              {initialsOf(student.firstName, student.lastName)}
-            </span>
+            {/* The avatar the child chose, never their initials (SCRUM-317),
+                with their name beside it: a pulse while the rosters are read,
+                and nothing for a child who is not on this teacher's rosters
+                rather than a look they did not choose. */}
+            {look ? (
+              <StudentAvatar look={look} className="size-[50px] xl:size-14" glyphClassName="size-[46%]" />
+            ) : directoryLoading ? (
+              <span aria-hidden className="size-[50px] shrink-0 animate-pulse rounded-full bg-nevo-cream-elevated xl:size-14" />
+            ) : null}
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-[9px] gap-y-1 xl:gap-x-2.5">
                 <h1 className="text-[22px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:text-[27px]">
@@ -326,7 +391,16 @@ export function LiveStudentProfile({
                       month: "short",
                     })}
                   </span>
-                  <span className="min-w-0">{n.note}</span>
+                  <span className="min-w-0">
+                    {n.note}
+                    {/* No chip, no badge, no colour - the frame's own words
+                        for this line. */}
+                    {n.seen && (
+                      <span className="mt-1 block text-[13px] text-nevo-near-black/60 xl:text-[13.5px]">
+                        {seenLine(n.seen)}
+                      </span>
+                    )}
+                  </span>
                 </p>
               ))}
             </div>
@@ -410,7 +484,13 @@ export function LiveStudentProfile({
               )}
             >
               {observations.map((o) => {
-                const chip = observationCount(o.pattern, o.count);
+                // Only with a declared window - none yet (S22): the server
+                // counts 30 days and the contract doesn't say.
+                const chip = observationCountWithin(
+                  o.pattern,
+                  o.count,
+                  DECLARED_OBSERVATION_WINDOW_DAYS,
+                );
                 return (
                   <div
                     key={o.pattern}
@@ -649,14 +729,57 @@ export function LiveStudentProfile({
         )}
 
         {/*
+          C16c, "How Nevo has adapted for this student", below the lesson
+          history, for a teacher WITHOUT the role (Lydia, 14 Oct, P1: a class
+          teacher reaches their own pupils' adaptation history with no role).
+          A holder sees the same list inside C20's section below, so it is
+          never drawn twice.
+
+          THE FRAME'S INTRO IS NOT DRAWN WHOLE. "Nevo quietly adjusts lessons
+          based on how each student learns" is the learning-styles framing
+          Lydia ruled off the product (SCRUM-253, 17 Oct; architecture rule 1)
+          - the same reason the review's last step drops "suits how they
+          learn". And "recently" dates rows the read does not window.
+
+          LYDIA'S LINE, REDUCED (copy pass, 7 Nov; Hub, 8 Nov): she gave
+          "Here is what has changed for {first}, and why." Each row is the
+          server's `adaptation` - what changed - and nothing says why: the
+          only reason on the row is `trigger`, the engine's own signal names,
+          which stay off the page (Zero-Tag). So "and why" waits until the
+          server writes a plain reason per row (asked of Teslim).
+        */}
+        {!state.learningSupport && (
+          <section aria-labelledby="adapted-heading">
+            <h3 id="adapted-heading" className={cn(SECTION_H, "mt-[26px] xl:mt-9")}>
+              How Nevo has adapted for this student
+            </h3>
+            {adaptations.length > 0 && (
+              <p className="mt-2 max-w-[640px] text-[14px] leading-[1.55] text-nevo-near-black/60">
+                {`Here is what has changed for ${first}.`}
+              </p>
+            )}
+            {adaptationList}
+            {adaptations.length > 0 && (
+              <p className="mt-3.5 max-w-[640px] text-[13.5px] leading-[1.55] text-nevo-near-black/55">
+                You do not need to act on any of these. Nevo handles the
+                adaptations for you.
+                <span className="hidden xl:inline">
+                  {" "}They are shown here so you can see how the platform is
+                  supporting each student.
+                </span>
+              </p>
+            )}
+          </section>
+        )}
+
+        {/*
           C20's LEARNING SUPPORT SECTION (design, 12 Oct), for a viewer who
           holds the role, below the teaching views. Without the role it is
           absent - "no locked panel, no greyed section, no line explaining
           what is missing" - and its reads are never made.
 
-          It takes over C16c, "How Nevo has adapted for this student", which
-          every teacher saw from the same route: C20 makes adaptation history
-          holders-only, and the server refuses everyone else since ab78139.
+          For a holder it carries the adaptation history C16c shows a class
+          teacher above.
 
           Not drawn yet, each for a reason:
           - "Flagged concerns" needs a teacher's read of escalations, which
@@ -683,41 +806,7 @@ export function LiveStudentProfile({
             <h4 className="mt-[26px] text-[13px] font-semibold tracking-[0.03em] text-nevo-near-black/50 uppercase">
               Adaptation history
             </h4>
-            {adaptations.length > 0 ? (
-              <div className="mt-3.5 overflow-hidden rounded-[12px] bg-nevo-cream-elevated shadow-elevation-1">
-                {adaptations.map((entry, i) => (
-                  <div
-                    key={entry.id}
-                    className={cn(
-                      "flex items-start gap-3.5 px-[18px] py-[15px] xl:gap-4 xl:px-[22px] xl:py-4",
-                      i < adaptations.length - 1 && "border-b border-nevo-near-black/7",
-                    )}
-                  >
-                    <span className="w-[112px] shrink-0 pt-px text-[13px] text-nevo-near-black/55">
-                      {new Date(entry.timestamp).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "long",
-                      })}
-                    </span>
-                    {/* Nevo's own sentence for what it changed, as C20 rows
-                        carry it - never assembled here. */}
-                    <p className="min-w-0 flex-1 text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/82">
-                      {entry.adaptation}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            ) : read("adaptations") === "failed" ? (
-              <p className="mt-3 text-[14px] leading-[1.55] text-nevo-near-black/68">
-                {failedLine}
-              </p>
-            ) : read("adaptations") === "ready" ? (
-              <p className="mt-3 text-[14px] leading-[1.55] text-nevo-near-black/60">
-                {`Nevo hasn’t changed anything in ${first}’s lessons yet.`}
-              </p>
-            ) : (
-              <div aria-busy="true" className="mt-3.5 h-[104px] animate-pulse rounded-[12px] bg-nevo-cream-elevated" />
-            )}
+            {adaptationList}
           </section>
         )}
         </div>
@@ -762,12 +851,18 @@ export function LiveStudentProfile({
             onCancel={() => setSharing(false)}
             /* C14 B5, and every part of it waits on a stored escalation: the
                sheet dismisses, the bar confirms, the quiet note settles. */
-            onSent={() => {
+            onSent={(sent) => {
               setSharing(false);
+              // SCRUM-305: one that went to an administrator was confirmed in
+              // the sheet, by name ("Sent to {name}, {date}"). Neither the bar
+              // nor the quiet note may call that Learning Support.
+              if (sent.to === "school_admin") return;
               setShared(true);
               say.show({
                 kind: "confirm",
-                message: `Sent to Learning Support. They${"’"}ll take it from here.`,
+                // Not "They'll take it from here": nothing confirms anyone
+                // holds Learning Support (Hub, 4 Nov; Teslim item 26).
+                message: "Sent to Learning Support.",
               });
             }}
           />

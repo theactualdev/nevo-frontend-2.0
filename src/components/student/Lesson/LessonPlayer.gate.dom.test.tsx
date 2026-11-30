@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  within,
   act,
   cleanup,
   fireEvent,
@@ -8,7 +9,11 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { LessonPlayer } from "./LessonPlayer";
-import { GIVES_WAY_AFTER_MS, RECOVERY_LINE } from "./QuickCheckSheet";
+import {
+  GIVES_WAY_AFTER_MS,
+  RECOVERY_LINE,
+  RETEACH_COPY,
+} from "./QuickCheckSheet";
 import { clearSession, setSession } from "@/lib/auth/session";
 import type { CalculationVariant } from "@/lib/api/variants";
 import { calculationFromVariant } from "@/lib/lessons/fromContent";
@@ -145,7 +150,9 @@ const RETEACHING = {
   ],
   recommendedRoute: route("format", "visual"),
   presentation: { density: "low", itemsPerScreen: 1, pacing: "slow" },
-  screens: [],
+  // A re-teaching the box can show: it opens only with a step to work
+  // through (12 Nov dry run, rule 5 - see "with no steps to show" below).
+  screens: ["Look at the number on top."],
 };
 const GATE_ON = { required: true, canAdvance: false, segmentId: SEG_1 };
 const GATE_OFF = { required: false, canAdvance: true };
@@ -196,6 +203,17 @@ const missAndWait = async () => {
   await act(async () => {});
 };
 
+/**
+ * A miss the server re-teaches opens the re-teach box (17f) in the sheet, in
+ * place of giving way; the child taps out of it, back to the section, where
+ * its ways in wait.
+ */
+const outOfTheBox = async () => {
+  await screen.findByText(RETEACH_COPY.title);
+  fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+};
+
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
@@ -228,16 +246,14 @@ describe("on every check, whatever the server's gate", () => {
     expect(api.comprehension).toHaveBeenCalledWith("lesson-1", SESSION);
   });
 
-  it("holds a miss, gives way, and offers the ways in the miss's own reply names - the gate off", async () => {
+  it("opens the re-teach box on a miss the reply re-teaches, its ways in waiting behind it - the gate off", async () => {
     api.saveAttempt.mockResolvedValue(reply(false, GATE_OFF, RETEACHING));
     await open();
     await missAndWait();
 
-    expect(screen.getByRole("status").textContent).toBe(RECOVERY_LINE);
+    expect(await screen.findByText(RETEACH_COPY.title)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
-      timeout: GIVES_WAY_AFTER_MS + 2000,
-    });
+    await outOfTheBox();
     expect(card()).toBeInTheDocument();
     expect(ways().map((b) => b.getAttribute("aria-label"))).toEqual([
       "See it as a picture",
@@ -259,12 +275,36 @@ describe("on every check, whatever the server's gate", () => {
     );
     await open();
     await missAndWait();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
-      timeout: GIVES_WAY_AFTER_MS + 2000,
-    });
+    await outOfTheBox();
 
     // The reply's three ways, not the gate's one.
     expect(ways()).toHaveLength(3);
+  });
+
+  /*
+   * 12 Nov dry run, Heat Transfer: a re-teaching with NO STEPS opened the box
+   * on "Let's work through it together" over nothing, while the section's
+   * ways in waited unseen behind the sheet. No box now: the miss is held and
+   * gives way to them, as a miss with no re-teaching does (rule 5).
+   */
+  it("opens no box over a re-teaching with no steps to show, and gives way to the ways in", async () => {
+    api.saveAttempt.mockResolvedValue(
+      reply(false, GATE_OFF, { ...RETEACHING, screens: [] }),
+    );
+    await open();
+    await missAndWait();
+
+    expect(screen.queryByText(RETEACH_COPY.title)).toBeNull();
+    expect(screen.getByRole("status").textContent).toBe(RECOVERY_LINE);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
+      timeout: GIVES_WAY_AFTER_MS + 2000,
+    });
+    expect(card()).toBeInTheDocument();
+    expect(ways().map((b) => b.getAttribute("aria-label"))).toEqual([
+      "See it as a picture",
+      "A simpler version",
+      "One step at a time",
+    ]);
   });
 
   it("holds the miss and draws no card when the reply names no ways in (rule 5)", async () => {
@@ -295,11 +335,15 @@ describe("on every check, whatever the server's gate", () => {
     });
     await open();
     await missAndWait();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
-      timeout: GIVES_WAY_AFTER_MS + 2000,
-    });
 
+    // Never a miss (test 9): the sheet offers its way on, with nothing said
+    // about the answer, and no re-teaching - in the sheet or behind it.
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Continue" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("status")).toBeNull();
     expect(card()).toBeNull();
+    expect(ways()).toEqual([]);
   });
 
   /*
@@ -316,9 +360,7 @@ describe("on every check, whatever the server's gate", () => {
       await screen.findByRole("img", { name: "Picture of a fraction" }),
     ).toBeInTheDocument();
     await missAndWait();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
-      timeout: GIVES_WAY_AFTER_MS + 2000,
-    });
+    await outOfTheBox();
 
     expect(ways().map((b) => b.getAttribute("aria-label"))).toEqual([
       "See it as a picture",
@@ -350,9 +392,7 @@ describe("on every check, whatever the server's gate", () => {
     fireEvent.click(screen.getByRole("button", { name: "Picture" }));
     await screen.findByRole("img", { name: "Picture of a fraction" });
     await missAndWait();
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
-      timeout: GIVES_WAY_AFTER_MS + 2000,
-    });
+    await outOfTheBox();
 
     fireEvent.click(screen.getByRole("button", { name: "Try it as text" }));
 
@@ -369,6 +409,61 @@ describe("on every check, whatever the server's gate", () => {
   });
 });
 
+/*
+ * THE RE-TEACH BOX THROUGH THE PLAYER (17f; Lydia, 4 Nov). The server's own
+ * steps over the same check, the retry answered and sent as any answer is,
+ * the explanation only after it is right, and the ways in after a second miss.
+ */
+describe("the re-teach box, in the player", () => {
+  const STEPS = ["Look at the fraction.", "Which number sits on top?"];
+  const WITH_STEPS = { ...RETEACHING, screens: STEPS };
+
+  it("asks the check again under the server's steps, and moves on after a right retry", async () => {
+    api.saveAttempt
+      .mockResolvedValueOnce(reply(false, GATE_OFF, WITH_STEPS))
+      .mockResolvedValue(reply(true, GATE_OFF));
+    await open();
+    await missAndWait();
+
+    expect(await screen.findByText(RETEACH_COPY.title)).toBeInTheDocument();
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      "1Look at the fraction.",
+      "2Which number sits on top?",
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "The numerator" }));
+    fireEvent.click(screen.getByRole("button", { name: RETEACH_COPY.check }));
+    await act(async () => {});
+
+    expect(api.saveAttempt).toHaveBeenCalledTimes(2);
+    expect(api.saveAttempt.mock.calls[1][1]).toMatchObject({ answer: "a" });
+    expect(screen.getByText(RETEACH_COPY.done)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: RETEACH_COPY.keepGoing }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByText("Below the line.")).toBeInTheDocument();
+  });
+
+  it("takes a way from the box after a second miss, closing the sheet for it", async () => {
+    api.saveAttempt.mockResolvedValue(reply(false, GATE_OFF, WITH_STEPS));
+    await open();
+    await missAndWait();
+    await screen.findByText(RETEACH_COPY.title);
+    fireEvent.click(screen.getByRole("button", { name: "The denominator" }));
+    fireEvent.click(screen.getByRole("button", { name: RETEACH_COPY.check }));
+    await act(async () => {});
+
+    expect(screen.getByText(RETEACH_COPY.again)).toBeInTheDocument();
+    // Of the server's ways, 17f's that this section can serve: no recording.
+    expect(screen.queryByRole("button", { name: "Listen to it" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "As a picture" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(
+      await screen.findByRole("img", { name: "Picture of a fraction" }),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("with the gate on", () => {
   beforeEach(() => {
     api.comprehension.mockResolvedValue(GATE_ON);
@@ -377,16 +472,14 @@ describe("with the gate on", () => {
     );
   });
 
-  it("holds a miss without a verdict, then gives way to the ways in, in place", async () => {
+  it("opens the re-teach box on a miss, without a verdict, and the ways in wait in place", async () => {
     await open();
     await missAndWait();
 
-    expect(screen.getByRole("status").textContent).toBe(RECOVERY_LINE);
+    expect(await screen.findByText(RETEACH_COPY.title)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
-      timeout: GIVES_WAY_AFTER_MS + 2000,
-    });
+    await outOfTheBox();
     expect(card()).toBeInTheDocument();
     // Only what this section can serve, in the frame's words: no recording,
     // and nothing named for re-chunking or the panel.
@@ -407,9 +500,7 @@ describe("with the gate on", () => {
     await missAndWait();
     // The card is there behind the held miss; it is reachable once the sheet
     // has given way.
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull(), {
-      timeout: GIVES_WAY_AFTER_MS + 2000,
-    });
+    await outOfTheBox();
 
     fireEvent.click(screen.getByRole("button", { name: "A simpler version" }));
     expect(await screen.findByText("The top number.")).toBeInTheDocument();

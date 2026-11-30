@@ -1,12 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ClipboardCheck } from "lucide-react";
+import { Check, ChevronLeft, ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/shared";
 import type { ResultState } from "@/lib/api/lessons";
 import type { CheckOutcome } from "@/lib/lessons/checkOutcome";
 import type { Assessment } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import {
+  SAVING_LESSON_LINE,
+  SEND_AGAIN,
+  keyMark,
+  onVerdict,
+  type VerdictReply,
+} from "@/lib/lessons/verdict";
+import { MarkWait, useMarkWait } from "./MarkWait";
 import {
   AnswerDot,
   AnswerOption,
@@ -45,6 +53,21 @@ const DEFAULT_RECOVERY =
  * AND BACK IN WHERE THEY LEFT (B49). `onLeave` is told the place in the list
  * - the next question to ask - and `resumeAt` reopens there, past the intro,
  * which a child who has already started does not need again.
+ *
+ * A BREAK AND A TAP OUT ON EVERY QUESTION, NOT OPTIONAL (Lydia, 16 Nov). She
+ * ruled holding on a dropped connection right "because the child is held on
+ * the answer rather than trapped in the lesson" - Break, tap out and Exit
+ * lesson staying open is what makes it acceptable - and this check had only
+ * the exit. So, as on a quick check:
+ * - "Take a break" (`onTakeBreak`), across from the way out, in the quick
+ *   check's own words and place (Lesson Check frame, `breakBtn`): the child's
+ *   own break, and back to this same question after it.
+ * - A tap out (`onTapOut`), the player's own Previous chevron beside Next:
+ *   back to the lesson's last part, the place in the check kept - told the
+ *   next question to ask, as `onLeave` is - and the check asked afresh from
+ *   there when the child moves on again. Nothing is passed by it. No frame
+ *   draws a tap out on a full-screen check; the chevron is the player's.
+ * Both stay pressable while a mark is on its way (SCRUM-315).
  */
 export function AfterLessonAssessment({
   assessment,
@@ -62,9 +85,18 @@ export function AfterLessonAssessment({
   outcome,
   reading = false,
   onAudioBusy,
+  onTakeBreak,
+  onTapOut,
 }: {
   assessment: Assessment;
   onFinish: () => void;
+  /** "Take a break" on every question: the child's own (Lydia, 16 Nov). */
+  onTakeBreak?: () => void;
+  /**
+   * Out to the lesson's last part, the place kept (Lydia, 16 Nov): told the
+   * next question to ask, as `onLeave` is.
+   */
+  onTapOut?: (checkPosition: number) => void;
   /**
    * Leave the check part way (D36). Absent, no exit is drawn. Given the next
    * question to ask once the questions have begun; nothing from the intro,
@@ -92,7 +124,7 @@ export function AfterLessonAssessment({
    * `onBackToLessons`, the result is design's "couldn't load" screen instead.
    */
   resultUnread?: boolean;
-  /** Read the result again: send the completion again (D183's Try again). */
+  /** Read the result again: send the completion again (D183's Send again). */
   onReread?: () => void;
   /** D183's Back to my lessons. */
   onBackToLessons?: () => void;
@@ -106,14 +138,19 @@ export function AfterLessonAssessment({
   reading?: boolean;
   /** `system_busy` bracket while a spoken question plays (B16). */
   onAudioBusy?: (phase: "start" | "end") => void;
-  /** Reports each confirmed answer (comprehension_response signal + review). */
+  /**
+   * Reports each confirmed answer (comprehension_response signal + review),
+   * and GIVES BACK ITS MARK, which the question moves on (test 9): the
+   * server's, from the answer's reply, online; the package's offline. While
+   * it is on its way the pick is held, quietly - see `Verdict`. Without a
+   * host there is no reply, and the package's key marks it.
+   */
   onAnswer?: (result: {
     questionIndex: number;
     selectedId: string;
-    correct: boolean;
     /** From the question appearing to the confirm, monotonic (rule 4). */
     responseTimeMs?: number;
-  }) => void;
+  }) => VerdictReply;
   /** "Review answers" on the result → the Review Answers screen (A5). */
   onReviewAnswers?: () => void;
 }) {
@@ -132,6 +169,15 @@ export function AfterLessonAssessment({
   const [selected, setSelected] = useState<string | null>(null);
   // A wrong confirm flips the question into its recovery state (violet, locked).
   const [revealed, setRevealed] = useState(false);
+  /** A confirmed answer whose mark is on its way: held, nothing said. */
+  const [marking, setMarking] = useState(false);
+  /**
+   * The reply on its way, and the holds started, which the wait's line is
+   * timed from (SCRUM-315, `MarkWait`): her one neutral line past about two
+   * seconds, and "Send again" only on a real failure.
+   */
+  const [pending, setPending] = useState<VerdictReply | null>(null);
+  const [hold, setHold] = useState(0);
   // When the current question was put in front of the child.
   const shownAt = useRef<number | null>(null);
   useEffect(() => {
@@ -188,19 +234,30 @@ export function AfterLessonAssessment({
   };
 
   const confirm = () => {
-    if (!selected) return;
-    const correct = selected === question.correctId;
+    if (!selected || marking) return;
     const asked = shownAt.current;
-    onAnswer?.({
+    const result = {
       questionIndex: qIndex,
       selectedId: selected,
-      correct,
       ...(asked === null
         ? {}
         : { responseTimeMs: Math.max(0, Math.round(performance.now() - asked)) }),
+    };
+    const reply = onAnswer
+      ? onAnswer(result)
+      : keyMark(selected, question.correctId);
+    if (reply instanceof Promise) {
+      setMarking(true);
+      setPending(reply);
+      setHold((h) => h + 1);
+    }
+    // Moved on by its mark: a miss to its recovery note, anything else on -
+    // an answer the server could not mark is never wrong.
+    onVerdict(reply, (mark) => {
+      setMarking(false);
+      if (mark === false) setRevealed(true);
+      else advance();
     });
-    if (correct) advance();
-    else setRevealed(true);
   };
 
   const tone = (id: string): AnswerTone => {
@@ -213,21 +270,36 @@ export function AfterLessonAssessment({
       {/* D36: the player's exit, where the player draws it. An answer
           already confirmed is behind the child, so the place to come back
           to is the question after it. */}
-      {onLeave && (
-        <div className="flex shrink-0 px-3.5 pt-2.5">
-          <LeaveButton
-            onLeave={() => onLeave(revealed ? qIndex + 1 : qIndex)}
-          />
+      {(onLeave || onTakeBreak) && (
+        <div className="flex shrink-0 items-center justify-between gap-3 px-3.5 pt-2.5">
+          {onLeave ? (
+            <LeaveButton
+              onLeave={() => onLeave(revealed ? qIndex + 1 : qIndex)}
+            />
+          ) : (
+            <span />
+          )}
+          {/* The quick check's own break, in its words and place (Lesson
+              Check frame), across from the way out (Lydia, 16 Nov). */}
+          {onTakeBreak && (
+            <button
+              type="button"
+              onClick={onTakeBreak}
+              className="shrink-0 cursor-pointer rounded-md px-2 py-[11px] text-[13px] font-medium text-nevo-navy outline-none focus-visible:ring-2 focus-visible:ring-nevo-navy motion-safe:transition-transform motion-safe:duration-[120ms] motion-safe:active:scale-[0.98]"
+            >
+              Take a break
+            </button>
+          )}
         </div>
       )}
       {/* Calm progress — position, never a score */}
       <div
         className={cn(
-          "shrink-0 px-6 pt-5 sm:px-8 lg:px-10",
-          onLeave && "pt-1",
+          "shrink-0 px-6 pt-5 sm:px-8 xl:px-10",
+          (onLeave || onTakeBreak) && "pt-1",
         )}
       >
-        <div className="mx-auto w-full max-w-[600px] lg:max-w-[640px]">
+        <div className="mx-auto w-full max-w-[600px] xl:max-w-[640px]">
           <div className="mb-3 flex items-center justify-between">
             <span className="text-[13px] font-medium text-nevo-near-black/60">
               Question {qIndex + 1} of {total}
@@ -252,8 +324,8 @@ export function AfterLessonAssessment({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-7 sm:px-8 lg:px-10">
-        <div className="mx-auto w-full max-w-[600px] lg:max-w-[640px]">
+      <div className="min-h-0 flex-1 overflow-y-auto px-6 py-7 sm:px-8 xl:px-10">
+        <div className="mx-auto w-full max-w-[600px] xl:max-w-[640px]">
           {/* B16: a spoken question, keyed so each one is said on arrival. */}
           {question.promptAudio && (
             <div className="mb-4">
@@ -263,6 +335,24 @@ export function AfterLessonAssessment({
                 onBusy={onAudioBusy}
               />
             </div>
+          )}
+          {/*
+            A TRANSFER ITEM'S SITUATION, above its question (Lydia's test 5:
+            "the same concept appears in two unlike situations, followed by a
+            question asking what the two have in common"). The server's words,
+            in a quiet card and with no label: no frame draws it, so nothing
+            here names what kind of item it is, or any level (test 4).
+          */}
+          {question.context && (
+            <p
+              data-transfer-context
+              className={cn(
+                "mb-5 rounded-[12px] bg-nevo-cream-elevated px-[18px] py-4 text-[15.5px] leading-[1.55] text-nevo-near-black/85 sm:text-base",
+                reading && READING_BODY,
+              )}
+            >
+              {question.context}
+            </p>
           )}
           <h2
             className={cn(
@@ -284,7 +374,9 @@ export function AfterLessonAssessment({
                 // revealed the tone and the dot say which was picked.
                 selected={revealed ? undefined : option.id === selected}
                 className="py-4"
-                trailing={
+                // Pressable while its mark is on its way (SCRUM-315).
+              pressable={marking}
+              trailing={
                   revealed ? (
                     option.id === selected ? (
                       <AnswerDot />
@@ -293,7 +385,9 @@ export function AfterLessonAssessment({
                     <AnswerRadio selected={option.id === selected} />
                   )
                 }
-                onSelect={() => setSelected(option.id)}
+                onSelect={() => {
+                  if (!marking) setSelected(option.id);
+                }}
               />
             ))}
           </div>
@@ -318,15 +412,36 @@ export function AfterLessonAssessment({
         </div>
       </div>
 
-      <div className="shrink-0 px-6 pt-3 pb-6 sm:px-8 lg:px-10">
-        <div className="mx-auto w-full max-w-[600px] lg:max-w-[640px]">
-          <Button
-            className="w-full"
-            disabled={!selected}
-            onClick={revealed ? advance : confirm}
-          >
-            {revealed ? "Next question" : "Next"}
-          </Button>
+      <div className="shrink-0 px-6 pt-3 pb-6 sm:px-8 xl:px-10">
+        <div className="mx-auto w-full max-w-[600px] xl:max-w-[640px]">
+          {/* Above the way on, which it never replaces. */}
+          <MarkWait
+            hold={marking ? hold : null}
+            reply={pending}
+            onSentAgain={() => setHold((h) => h + 1)}
+            className="mb-3"
+          />
+          <div className="flex items-center gap-3">
+            {/* The tap out (Lydia, 16 Nov): the player's own Previous, back to
+                the lesson's last part with the place kept. */}
+            {onTapOut && (
+              <button
+                type="button"
+                aria-label="Previous"
+                onClick={() => onTapOut(revealed ? qIndex + 1 : qIndex)}
+                className="flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full text-nevo-navy transition-colors hover:bg-nevo-navy/[0.06] active:bg-nevo-navy/[0.12]"
+              >
+                <ChevronLeft className="size-6" strokeWidth={2} />
+              </button>
+            )}
+            <Button
+              className="w-full"
+              disabled={!selected}
+              onClick={revealed ? advance : confirm}
+            >
+              {revealed ? "Next question" : "Next"}
+            </Button>
+          </div>
         </div>
       </div>
     </div>
@@ -358,7 +473,7 @@ function Intro({
           <LeaveButton onLeave={onLeave} />
         </div>
       )}
-      <div className="flex w-full max-w-[300px] flex-col items-center sm:max-w-[430px]">
+      <div className="flex w-full max-w-[300px] flex-col items-center sm:max-w-[430px] xl:max-w-[460px]">
         <span className="flex size-[88px] items-center justify-center rounded-full bg-nevo-violet/20">
           <ClipboardCheck className="size-10 text-nevo-navy" strokeWidth={2} />
         </span>
@@ -396,9 +511,14 @@ function Intro({
  * Nevo - offline, or failed - there is nothing to show. The result screen
  * drew its Continue alone over a blank, which said nothing at all. Lydia's
  * words now, and only them: "No claim about what was or was not saved,
- * because we cannot confirm it." Try again sends the completion again, whose
- * answer is the only read of the result there is; it holds its place while
- * that is on its way.
+ * because we cannot confirm it." Send again sends the completion again,
+ * whose answer is the only read of the result there is; it holds its place
+ * while that is on its way.
+ *
+ * "SEND AGAIN", NOT "TRY AGAIN" (Lydia, 10 and 11 Nov: "The retry button:
+ * 'Send again', appearing only on a real failure rather than on a timer").
+ * Her 13 Oct "Try again" was the label before the waits had their words; this
+ * screen already shows only on a real failure, so only the label moved.
  *
  * NOT DRAWN: design's frame for this state is not pushed yet, so it takes the
  * result's own column and type, with no mark - a mark here would say how the
@@ -417,7 +537,7 @@ function ResultUnread({
 }) {
   return (
     <div className="flex min-h-[calc(100dvh/var(--nevo-text-zoom,1))] flex-col justify-center bg-nevo-cream px-6 text-nevo-near-black">
-      <div className="mx-auto w-full max-w-[300px] sm:max-w-[430px]">
+      <div className="mx-auto w-full max-w-[300px] sm:max-w-[430px] xl:max-w-[460px]">
         <h2
           className={cn(
             "text-center text-[23px] font-semibold tracking-[-0.01em] text-pretty sm:text-[26px]",
@@ -427,7 +547,7 @@ function ResultUnread({
           We couldn&apos;t load your result just now.
         </h2>
         <Button className="mt-7 w-full" loading={rereading} onClick={onReread}>
-          Try again
+          {SEND_AGAIN}
         </Button>
         <Button
           variant="ghost"
@@ -486,6 +606,26 @@ function ResultUnread({
  * ready for it". It is D40's promise in other words - a return the scheduler
  * was never asked for - and design ruled that kind of line renders only with
  * a next-review signal behind it.
+ *
+ * THE SENTENCE IS THE SERVER'S, NOTHING LANDED INCLUDED (Lydia, 11 Nov
+ * addendum). `resultNote` is her sentence, written by the server
+ * (`_result_note`): "Today you worked on {concepts}." and what is to come back
+ * to. "When nothing landed, my sentence replaces theirs" - so the app's own
+ * line there, "This one didn't land yet, and that's completely fine.", is
+ * gone, and the server's sentence is drawn in its place as it is everywhere
+ * else. Its "come back to" is hers and the server's to say; this screen adds
+ * no promise of its own (D96 above). Only ever the SERVER's sentence when
+ * nothing landed: a lesson's authored note says what the child showed, and is
+ * never drawn over a "nothing landed". With no sentence, nothing is put in
+ * its place (rule 5).
+ *
+ * THE ROWS GO WHERE THE SENTENCE NAMES THEM (same addendum): "Drop the list
+ * below the sentence when the sentence already names them." The server's
+ * sentence names every concept the check covered and caps none, so wherever
+ * it sent one the rows are not drawn, and where it sent none they are, as
+ * sent. Whether a sentence holds "too many" is never decided here (rule 3):
+ * a sentence the server capped would have to say so. The walkthrough's
+ * authored note was written beside its rows (the frame), and keeps them.
  */
 function GrowthResult({
   verdict,
@@ -502,9 +642,8 @@ function GrowthResult({
    */
   verdict: ResultState | null | undefined;
   /**
-   * The verdict is still on its way. The mark and heading keep their place
-   * unseen until it lands, rather than one being swapped for the other in
-   * front of the child.
+   * The verdict is still on its way, with the completion write. THE WHOLE
+   * RESULT keeps its place unseen until it lands - see the column below.
    */
   held: boolean;
   /** The server's outcome (B26); absent, the lesson's own lists. */
@@ -522,6 +661,8 @@ function GrowthResult({
     "text-[15px] font-medium",
     reading && [READING_BODY, READING_INK],
   );
+  // Her end-of-lesson wait, past about two seconds of a result still held.
+  const { slow: savingSlow } = useMarkWait(held ? 0 : null, null);
   const nothingLanded = verdict === "nothing_landed";
   // The frame's screen: where the server says something landed, and in the
   // walkthrough. While the verdict is on its way it holds that place, unseen.
@@ -535,22 +676,70 @@ function GrowthResult({
    * B26: THE SERVER'S LISTS WHERE IT SENT THEM. A live lesson carries none of
    * its own, so before the completion write answers - or when it fails - the
    * section is simply not drawn. The authored walkthrough keeps its own.
+   *
+   * And not under a sentence of the server's, which already names every one
+   * of them (Lydia, 11 Nov addendum - see above).
    */
-  const mastered = outcome
-    ? outcome.mastered
-    : (assessment.masteredConcepts ?? []);
-  const revisit = outcome
-    ? outcome.revisit
-    : (assessment.revisitConcepts ?? []);
-  const resultNote = outcome ? outcome.note : assessment.resultNote;
+  const namedInSentence = Boolean(outcome?.note);
+  const mastered = namedInSentence
+    ? []
+    : outcome
+      ? outcome.mastered
+      : (assessment.masteredConcepts ?? []);
+  const revisit = namedInSentence
+    ? []
+    : outcome
+      ? outcome.revisit
+      : (assessment.revisitConcepts ?? []);
+  // Nothing landed: the server's sentence or none, never the authored note.
+  const sentence = nothingLanded
+    ? (outcome?.note ?? "")
+    : outcome
+      ? outcome.note
+      : (assessment.resultNote ?? "");
 
   return (
-    <div className="flex min-h-[calc(100dvh/var(--nevo-text-zoom,1))] flex-col justify-center bg-nevo-cream px-6 text-nevo-near-black">
-      <div className="mx-auto w-full max-w-[300px] sm:max-w-[430px]">
-        <div
-          aria-hidden={held || undefined}
-          className={cn(held && "invisible")}
-        >
+    <div className="relative flex min-h-[calc(100dvh/var(--nevo-text-zoom,1))] flex-col justify-center bg-nevo-cream px-6 text-nevo-near-black">
+      {/*
+        THE WAIT, SAID (Lydia, 10 and 11 Nov). The cream page alone for about
+        two seconds, then her one line in the middle of it, over the result's
+        held place: about the system, never the answer, and no spinner. It
+        goes as the result lands. A polite live region, there from the start,
+        so the line is read out when it arrives.
+      */}
+      <div
+        aria-live="polite"
+        className="pointer-events-none absolute inset-x-6 top-1/2 -translate-y-1/2 text-center"
+      >
+        {held && savingSlow && (
+          <p
+            data-saving-lesson
+            className="text-[13.5px] leading-[1.5] text-nevo-near-black/70"
+          >
+            {SAVING_LESSON_LINE}
+          </p>
+        )}
+      </div>
+      {/*
+        RULE 8: THE RESULT LANDS ONCE (the hub, 9 Nov). Only the mark and the
+        heading were held for the completion write, so the screen landed in
+        two steps: "Continue" and "Review answers" first, and the heading
+        about two seconds later, when the write answered (9 Nov live check,
+        Density: 2.3 s, then 4.5 s) - with the server's two lists after it.
+        So all of it - mark, heading, note, lists and both buttons - is held
+        unseen, and lands together on the write's reply. The wait is the cream
+        page and nothing else (SCRUM-315: no spinner), as the review session's
+        completion already holds while its write is in flight
+        (`reviewCompletionCopy`). A write that fails is `ResultUnread`.
+      */}
+      <div
+        aria-hidden={held || undefined}
+        className={cn(
+          "mx-auto w-full max-w-[300px] sm:max-w-[430px] xl:max-w-[460px]",
+          held && "invisible",
+        )}
+      >
+        <div>
           {/* Success mark: navy circle + cream check, one-shot pop (DS state pattern) */}
           {nothingLanded ? (
             // The frame's own revisit mark, not the success check.
@@ -577,15 +766,13 @@ function GrowthResult({
               You&apos;re getting the hang of this
             </h2>
           )}
-          {/* The authored note says what the child SHOWED, so it is held back
-              when they showed none of it. */}
-          {nothingLanded && (
-            <p className={cn(note, "mt-[26px]")}>
-              This one didn&apos;t land yet, and that&apos;s completely fine.
+          {/* The server's sentence (Lydia, 11 Nov addendum), nothing landed
+              included - with no heading above it there, it keeps the
+              heading's space under the mark. */}
+          {sentence && (
+            <p className={cn(note, nothingLanded && "mt-[26px]")}>
+              {sentence}
             </p>
-          )}
-          {!nothingLanded && resultNote && (
-            <p className={note}>{resultNote}</p>
           )}
         </div>
 

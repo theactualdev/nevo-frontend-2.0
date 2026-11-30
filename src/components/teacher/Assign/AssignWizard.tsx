@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Fragment, useState } from "react";
+import { Fragment, useRef, useState } from "react";
 import { ApiError, apiErrorCode, apiErrorMessage } from "@/lib/api/client";
 import { assignmentsApi } from "@/lib/api/assignments";
 import { useLessonLibrary } from "@/hooks/useLessonLibrary";
@@ -19,6 +19,13 @@ import {
   notReviewedTail,
   reviewHrefFor,
   UNREVIEWED_LEFT_OFF,
+} from "@/lib/lessons/signOff";
+import { TryAgain } from "@/components/teacher/shared/ReadFailed";
+import {
+  assignRefusal,
+  REVIEW_STEPS_LEFT,
+  REVIEW_STEPS_LEFT_SEVERAL,
+  reviewStepsLeftOf,
 } from "@/lib/lessons/signOff";
 
 /**
@@ -233,6 +240,44 @@ function withNextStep(message: string): string {
   return `${stopped} Open them from your Library and check them.`;
 }
 
+/**
+ * WHY A SEND FAILED, AND WHETHER TRYING AGAIN CAN HELP (live, 8 Nov). Food
+ * Chains to SS 3 Sciences answered 422 and the wizard said "try again" -
+ * untrue for a refusal (Lydia, 4 Nov). The route's own 422 is
+ * `{detail: "At least one student is required"}` (a class with nobody
+ * enrolled); FastAPI's validation 422 is `{detail: {code: "validation_error",
+ * message: "Request validation failed."}}`. Neither changes on a retry.
+ *
+ * - Retryable: no answer at all (the network), a 5xx, 408 or 429.
+ * - A refusal: any other 4xx - with the server's own sentence where it sends
+ *   one for a person to read. "Request validation failed." is not one: that
+ *   is this side's request to fix, never the teacher's.
+ */
+export type SendFailure = { retryable: true } | { retryable: false; sentence: string | null };
+
+export function sendFailure(reason: unknown): SendFailure {
+  if (!(reason instanceof ApiError)) return { retryable: true };
+  const s = reason.status;
+  if (s >= 500 || s === 408 || s === 429 || s === 0) return { retryable: true };
+  const inner =
+    reason.detail && typeof reason.detail === "object"
+      ? (reason.detail as { detail?: unknown }).detail
+      : undefined;
+  const said =
+    typeof inner === "string"
+      ? inner.trim()
+      : apiErrorCode(reason.detail) === "validation_error"
+        ? ""
+        : (apiErrorMessage(reason.detail) ?? "").trim();
+  return {
+    retryable: false,
+    sentence: said ? (/[.!?]$/.test(said) ? said : `${said}.`) : null,
+  };
+}
+
+/** Ours, for a refusal that carries no sentence a teacher can act on. */
+export const CANNOT_ASSIGN_AS_IT_IS = "This couldn’t be assigned as it is.";
+
 export function AssignWizard({
   preselect,
   preselectClass,
@@ -306,8 +351,12 @@ export function AssignWizard({
   /** The earliest day the date picker offers - today, as of choosing "later". */
   const [minDay, setMinDay] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  /** A send is under way or has landed: set at once, before any re-render. */
+  const inFlight = useRef(false);
   const signedIn = useHasSession();
-  const [error, setError] = useState("");
+  const [error, setErrorText] = useState("");
+  /** The choices `error` was said about - see `selectionKey`. */
+  const [errorFor, setErrorFor] = useState("");
   // Past the first step there are choices a teacher would have to remake.
   useUnsavedGuard(step > 1);
   /**
@@ -318,6 +367,8 @@ export function AssignWizard({
    * that names a destination makes it reachable in one click.
    */
   const [errorHref, setErrorHref] = useState("");
+  /** SCRUM-319: what the way back is called - the step, where one is named. */
+  const [errorLink, setErrorLink] = useState("Open the lesson and check them");
   /*
    * THE SAME HOLE AS THE CLASS LIST, IN THE LIST BESIDE IT. QA, 22 Sep:
    * "fodder lessons flash before the real ones."
@@ -395,20 +446,52 @@ export function AssignWizard({
   /** The fixtures stand in for the walkthrough only, never a failed read. */
   const offeredClasses = signedIn && classesSample ? [] : myClasses;
   /*
-   * THE CLASS SELECTOR'S DEFAULT (ruled 14 Sep, CONSOLE_INVENTORY item 9; C07i
-   * draws step 2 with its first class ticked): the class the teacher came from,
-   * else the first alphabetically. It holds only until they touch the list -
-   * from then on the choice is theirs, none included. Derived, not seeded, so
-   * a list that arrives after the first render gets its default too.
+   * NO CLASS IS CHOSEN FOR THE TEACHER, except the one they came from (Hub,
+   * 9 Nov, from a live assign test).
+   *
+   * This ticked the first class alphabetically whenever the flow was not
+   * opened from a class (ruled 14 Sep, CONSOLE_INVENTORY item 9; C07i draws
+   * step 2 with its first class ticked). Live, a teacher who picked SS 1B
+   * found JSS 2B already ticked beside it: picking ADDS to the list, so the
+   * lesson was on its way to a class nobody chose. A class is ticked here only
+   * when the teacher arrived from it (`?class=`), and only while it is theirs.
+   *
+   * It holds until they touch the list - from then on the choice is theirs,
+   * none included. Derived, not seeded, so a list that arrives after the first
+   * render still ticks the class they came from.
    */
   const firstClass =
     preselectClass && offeredClasses.some((c) => c.id === preselectClass)
       ? preselectClass
-      : [...offeredClasses].sort((a, b) =>
-          a.name.localeCompare(b.name, "en-GB", { numeric: true }),
-        )[0]?.id;
+      : undefined;
   const classes = classChoice ?? new Set(firstClass ? [firstClass] : []);
   const picked = [...chosen].filter((id) => offered.has(id));
+  /*
+   * A LINE IS ABOUT THE CHOICES IT WAS SAID ABOUT (Hub, 9 Nov, from a live
+   * assign test). "Those 3 students already have this lesson, so nothing was
+   * sent again." was said about Heat Transfer and SS 1B - and it was still
+   * there after the teacher went back and picked Osmosis, on Osmosis's confirm
+   * step, where it was untrue. The line lived until the next Confirm cleared
+   * it.
+   *
+   * So each line remembers what was chosen when it was said, and shows only
+   * while that is still what is chosen: change the lessons, the classes, the
+   * students or the time, and it goes. A refusal that still applies is said
+   * again, about the new choices, on the next Confirm.
+   */
+  const selectionKey = JSON.stringify([
+    [...chosen].sort(),
+    who,
+    [...classes].sort(),
+    [...students].sort(),
+    when,
+    date,
+    time,
+  ]);
+  const setError = (line: string) => {
+    setErrorText(line);
+    setErrorFor(selectionKey);
+  };
   /*
    * ASSIGN WAITS FOR THE LESSON-WIDE SIGN-OFF (Lydia, 25 Oct), at this door
    * too. The lesson page holds Assign until the server's `reviewComplete`,
@@ -554,11 +637,16 @@ export function AssignWizard({
       availableFrom = at.toISOString();
     }
 
+    // A second tap before React has re-rendered "Assigning…" would start a
+    // second set of POSTs; there is no idempotency key on this endpoint.
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSubmitting(true);
     setError("");
     setErrorHref("");
     const held = await awaitingSignOff(picked);
     if (held.size > 0) {
+      inFlight.current = false;
       setSubmitting(false);
       setUnreviewed([...held]);
       setStep(1);
@@ -590,13 +678,23 @@ export function AssignWizard({
         assignmentsApi.create({ lessonIds, ...t, availableFrom }),
       ),
     );
-    setSubmitting(false);
 
     const failed = targets.filter((_, i) => results[i].status === "rejected");
     const created = results.reduce(
       (n, r) => n + (r.status === "fulfilled" ? r.value.createdCount : 0),
       0,
     );
+    /*
+     * HELD FROM THE 201 UNTIL THE PAGE MOVES ON (live test, 8 Nov). The button
+     * was released the moment the requests settled, so between the 201 and
+     * the library opening it read "Confirm assignment" again, and a second tap
+     * assigned the lesson twice. Only a send that stays on this page - one
+     * that failed, partly or wholly, or created nothing - gives it back.
+     */
+    if (failed.length > 0 || created === 0) {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
     /*
      * The other reason nothing was created. Absent is not zero: an older
      * deployment that does not send the field must not be read as "and none
@@ -656,6 +754,22 @@ export function AssignWizard({
       refusal && refusal.status === "rejected"
         ? apiErrorMessage((refusal.reason as ApiError).detail)
         : null;
+    /*
+     * REFUSED, NOT FAILED: every failed request was declined in a way a retry
+     * cannot change (`sendFailure`). Then "try again" is untrue, so the line
+     * is the server's own reason - each distinct one once - or ours where it
+     * sent none a teacher can read.
+     */
+    const failures = results
+      .filter((r): r is PromiseRejectedResult => r.status === "rejected")
+      .map((r) => sendFailure(r.reason));
+    const refusedEveryTime = failures.length > 0 && failures.every((f) => !f.retryable);
+    const refusedLine =
+      [
+        ...new Set(
+          failures.map((f) => (!f.retryable && f.sentence) || CANNOT_ASSIGN_AS_IT_IS),
+        ),
+      ].join(" ");
 
     if (failed.length === targets.length) {
       /*
@@ -669,7 +783,25 @@ export function AssignWizard({
        * than picking a lesson for them.
        */
       const single = lessonIds.length === 1 ? lessonIds[0] : null;
-      setErrorHref(notApproved && single ? `/teacher/lessons/${single}` : "");
+      /*
+       * SCRUM-319: back to the STEP that holds it. The 409 names each
+       * lesson's outstanding steps (SCRUM-307, `lessons[].outstandingReviewSteps`);
+       * with none named, the lesson page, as before.
+       */
+      /* The lessons the 409 held back (SCRUM-307): the steps for one, and the
+         count for several (Lydia, 16 Nov). */
+      const refusedLessons =
+        refusal && refusal.status === "rejected"
+          ? (((refusal.reason as ApiError).detail as {
+              detail?: { lessons?: { lessonId?: string; outstandingReviewSteps?: string[] }[] };
+            } | undefined)?.detail?.lessons ?? null)
+          : null;
+      const refusedSteps =
+        refusedLessons?.find((l) => l.lessonId === single)?.outstandingReviewSteps ?? [];
+      const back = single ? assignRefusal(single, refusedSteps) : null;
+      const stepNamed = Boolean(back && refusedSteps.length > 0);
+      setErrorHref(notApproved && single ? (stepNamed && back ? back.href : `/teacher/lessons/${single}`) : "");
+      setErrorLink(stepNamed && back ? back.label : "Open the lesson and check them");
       setError(
         notApproved
           ? named
@@ -682,9 +814,13 @@ export function AssignWizard({
               ? named
               : withNextStep(named)
             : single
-              ? "This lesson still has sections waiting for you, so it cannot go to students yet."
-              : "One of these lessons still has sections waiting for you, so it cannot go to students yet. Open it from your Library and check them."
-          : "We couldn’t assign that just now. Nothing has been sent - try again.",
+              ? REVIEW_STEPS_LEFT
+              : refusedLessons?.length
+                ? reviewStepsLeftOf(refusedLessons.length)
+                : REVIEW_STEPS_LEFT_SEVERAL
+          : refusedEveryTime
+            ? `${refusedLine} Nothing has been sent.`
+            : "We couldn’t assign that just now. Nothing has been sent - try again.",
       );
       return;
     }
@@ -702,7 +838,10 @@ export function AssignWizard({
         )
         .join(", ");
       setError(
-        `Assigned to the other classes, but ${names} didn’t go through. Don’t redo the whole thing - reopen this for ${names} only.`,
+        refusedEveryTime
+          ? // Reopening for a class the server refused would be refused again.
+            `Assigned to the other classes. ${names} didn’t go through: ${refusedLine}`
+          : `Assigned to the other classes, but ${names} didn’t go through. Don’t redo the whole thing - reopen this for ${names} only.`,
       );
       return;
     }
@@ -913,7 +1052,11 @@ export function AssignWizard({
                   <p className="text-[14px] leading-[1.55] text-nevo-near-black/68">
                     We couldn&rsquo;t load your lessons, so we can&rsquo;t
                     assign them. Nothing has been sent - reopen this from your
-                    library and try again.
+                    library and try again.{" "}
+                    {/* Backlog item 45: the advice to reopen was the only way
+                        forward; nothing has been chosen yet at this step, so
+                        a reload loses nothing. */}
+                    <TryAgain />
                   </p>
                 )}
                 {/* An empty library had no nothing-state: the heading over
@@ -1216,7 +1359,7 @@ export function AssignWizard({
 
       {/* A failed assignment owns the footer: the teacher must not leave this
           screen believing work was sent when it was not. */}
-      {error && (
+      {error && errorFor === selectionKey && (
         <div className="shrink-0 px-7 pb-3 xl:px-8">
           <p className="mx-auto max-w-[560px] rounded-[10px] bg-nevo-violet/14 px-[14px] py-3 text-[13.5px] leading-[1.5] text-nevo-near-black/78">
             {error}
@@ -1227,7 +1370,7 @@ export function AssignWizard({
                   href={errorHref}
                   className="font-semibold text-nevo-navy underline-offset-2 hover:underline"
                 >
-                  Open the lesson and check them
+                  {errorLink}
                 </Link>
               </>
             )}

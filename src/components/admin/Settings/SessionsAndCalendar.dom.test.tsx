@@ -58,9 +58,10 @@ vi.mock("@/lib/api/users", async (importOriginal) => {
   };
 });
 
-const session = (id: string, current: boolean) => ({
+const session = (id: string, current: boolean, active = true) => ({
   id,
   current,
+  active,
   lastSeenAt: "2026-09-15T09:00:00Z",
 });
 
@@ -85,10 +86,11 @@ describe("signing a device out", () => {
     await waitFor(() => expect(visibleText(container)).toMatch(/Another device/));
 
     fireEvent.click(button(container, "End it")!);
+    // SCRUM-99's END ONE line, word for word (backlog 23).
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/will be signed out/),
+      expect(visibleText(container)).toMatch(/Whoever is using that device will be asked to sign in again\./),
     );
-    expect(visibleText(container)).toMatch(/Nothing of theirs is lost/);
+    expect(visibleText(container)).not.toMatch(/Nothing of theirs is lost/);
     // Nothing has happened yet.
     expect(endSession).not.toHaveBeenCalled();
   });
@@ -124,17 +126,30 @@ describe("a single session", () => {
     sessions.mockResolvedValue([session("s1", true)]);
     const { container } = render(<AccountSettings />);
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/only device signed in as you/),
+      expect(visibleText(container)).toMatch(/You.re only signed in on this device\./),
     );
+    // D12c's words, both lines (backlog 71).
+    expect(visibleText(container)).toMatch(/Anything else you sign in on will appear here\./);
+    expect(visibleText(container)).not.toMatch(/last active/i);
     expect(visibleText(container)).not.toMatch(/This device/);
     expect(button(container, "Sign out everywhere else")).toBeUndefined();
+  });
+
+  it("leaves out a device that has been signed out (audit, 2 Nov)", async () => {
+    // The read returns revoked sessions too, as `active: false`.
+    sessions.mockResolvedValue([session("s1", true), session("s2", false, false)]);
+    const { container } = render(<AccountSettings />);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/You.re only signed in on this device\./),
+    );
+    expect(button(container, "End it")).toBeUndefined();
   });
 
   it("still lists them once there is more than one", async () => {
     sessions.mockResolvedValue([session("s1", true), session("s2", false)]);
     const { container } = render(<AccountSettings />);
     await waitFor(() => expect(visibleText(container)).toMatch(/This device/));
-    expect(visibleText(container)).not.toMatch(/only device signed in as you/);
+    expect(visibleText(container)).not.toMatch(/You.re only signed in on this device\./);
   });
 
   it("does not claim a single session when the read failed", async () => {
@@ -144,7 +159,7 @@ describe("a single session", () => {
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/couldn't read where you're signed in/),
     );
-    expect(visibleText(container)).not.toMatch(/only device signed in as you/);
+    expect(visibleText(container)).not.toMatch(/You.re only signed in on this device\./);
   });
 
   it("offers a retry when the read fails, and says nothing while it is out", async () => {
@@ -158,7 +173,7 @@ describe("a single session", () => {
     await waitFor(() => expect(visibleText(container)).toMatch(/couldn't read where you're signed in/));
     sessions.mockResolvedValue([session("s1", true)]);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(visibleText(container)).toMatch(/only device signed in as you/));
+    await waitFor(() => expect(visibleText(container)).toMatch(/You.re only signed in on this device\./));
   });
 });
 
@@ -192,12 +207,39 @@ describe("when signing a device out does not go through", () => {
 
   it("says this device stayed signed in when everywhere else is done", async () => {
     sessions.mockResolvedValueOnce([session("s1", true), session("s2", false)]);
-    sessions.mockResolvedValue([session("s1", true)]);
+    // The re-read still returns the ended session, signed out.
+    sessions.mockResolvedValue([session("s1", true), session("s2", false, false)]);
     const { container } = render(<AccountSettings />);
     await waitFor(() => expect(button(container, "Sign out everywhere else")).toBeTruthy());
     fireEvent.click(button(container, "Sign out everywhere else")!);
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/Every other session is signed out. You.re still signed in here/),
     );
+    // And the ended row doesn't come back with its button.
+    expect(button(container, "Sign out everywhere else")).toBeUndefined();
+    expect(button(container, "End it")).toBeUndefined();
+  });
+});
+
+/*
+ * D12c (backlog 2): "This device" first, the rest in the server's order, and
+ * the frame's own line under them - not a paraphrase.
+ */
+describe("where you're signed in, as D12c draws it", () => {
+  it("lists this device first, whatever order the server sends", async () => {
+    sessions.mockResolvedValue([session("s2", false), session("s1", true), session("s3", false)]);
+    const { container } = render(<AccountSettings />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/This device/));
+    const rows = visibleText(container).match(/This device|Another device/g);
+    expect(rows).toEqual(["This device", "Another device", "Another device"]);
+  });
+
+  it("says D12c's line under the rows, in its words", async () => {
+    sessions.mockResolvedValue([session("s1", true), session("s2", false)]);
+    const { container } = render(<AccountSettings />);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/Don.t recognise one\? End it here, then change your password\./),
+    );
+    expect(visibleText(container)).not.toMatch(/not what device it is on/);
   });
 });

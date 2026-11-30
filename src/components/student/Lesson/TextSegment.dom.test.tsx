@@ -355,22 +355,23 @@ describe("the payload's boxes, where the frame draws them (SCRUM-224, D24)", () 
     expect(screen.getByText("6CO2 + 6H2O → C6H12O6 + 6O2")).toBeInTheDocument();
   });
 
-  it("keeps the key terms and equations under Simplify, beside IN SHORT", () => {
+  it("keeps the equations under Simplify, beside IN SHORT, and no key-term chips", () => {
     // Lydia, 17 Oct: "A rewrite must not be able to lose an equation.
     // Simplify loses no content, which is the whole rule." The frame's
-    // Simplify view drew neither, and this followed it.
+    // Simplify view drew neither, and this followed it. Lydia, 31 Oct, of the
+    // chips: "If the key terms are in the text, the chips repeat them."
     render(<TextSegment content={boxes} density={DENSITY.SIMPLIFY} />);
 
     expect(screen.getByText("Plants feed themselves on light.")).toBeInTheDocument();
     expect(screen.getByText("IN SHORT")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "chlorophyll" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "glucose" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "chlorophyll" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "glucose" })).toBeNull();
     expect(screen.getByText("Word equation")).toBeInTheDocument();
     expect(screen.getByText("Carbon dioxide + Water → Glucose + Oxygen")).toBeInTheDocument();
     expect(screen.getByText("6CO2 + 6H2O → C6H12O6 + 6O2")).toBeInTheDocument();
   });
 
-  it("keeps them under Slower's authored step cards, once and not per step", () => {
+  it("keeps the equations under Slower's authored step cards, once and not per step", () => {
     // Checklist 15, Slower: "Failure: Content is cut to make it shorter."
     // An authored Slower has its own lead line in the body's place.
     const stepped = {
@@ -381,14 +382,14 @@ describe("the payload's boxes, where the frame draws them (SCRUM-224, D24)", () 
     render(<TextSegment content={stepped} density={DENSITY.SLOWER} />);
 
     expect(screen.getByText("It makes sugar.")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "chlorophyll" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "chlorophyll" })).toBeNull();
     expect(screen.getAllByText("6CO2 + 6H2O → C6H12O6 + 6O2")).toHaveLength(1);
     expect(screen.getAllByText("Word equation")).toHaveLength(1);
     // After the last step, where the standard view puts them after the body.
     const lastStep = screen.getByText("It makes sugar.");
-    const chip = screen.getByRole("button", { name: "chlorophyll" });
     expect(
-      lastStep.compareDocumentPosition(chip) & Node.DOCUMENT_POSITION_FOLLOWING,
+      lastStep.compareDocumentPosition(screen.getByText("Word equation")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // IN SHORT with them, once, after the steps (Lydia, 26 Oct #2).
     expect(screen.getAllByText("IN SHORT")).toHaveLength(1);
@@ -398,21 +399,27 @@ describe("the payload's boxes, where the frame draws them (SCRUM-224, D24)", () 
     ).toBeTruthy();
   });
 
-  it("keeps them under every view, each drawn once", () => {
+  it("keeps the equations under every view, and the chips under all but Simplify and Slower, each drawn once", () => {
     const stepped = {
       ...boxes,
       body: { ...boxes.body, [DENSITY.SLOWER]: "One small step at a time." },
       slowerSteps: ["A leaf catches light.", "It makes sugar."],
     };
     const views = [
-      { name: "standard", content: boxes, density: null },
-      { name: "Simplify", content: boxes, density: DENSITY.SIMPLIFY },
-      { name: "Expand", content: boxes, density: DENSITY.EXPAND },
-      { name: "Slower, authored steps", content: stepped, density: DENSITY.SLOWER },
+      { name: "standard", content: boxes, density: null, chips: 1 },
+      { name: "Simplify", content: boxes, density: DENSITY.SIMPLIFY, chips: 0 },
+      { name: "Expand", content: boxes, density: DENSITY.EXPAND, chips: 1 },
+      {
+        name: "Slower, authored steps",
+        content: stepped,
+        density: DENSITY.SLOWER,
+        chips: 0,
+      },
       {
         name: "Slower, the server's chunks",
         content: { ...boxes, readingChunks: CHUNKS },
         density: DENSITY.SLOWER,
+        chips: 0,
       },
     ] as const;
     for (const view of views) {
@@ -421,7 +428,9 @@ describe("the payload's boxes, where the frame draws them (SCRUM-224, D24)", () 
       );
 
       for (const term of ["chlorophyll", "glucose"])
-        expect(screen.getAllByRole("button", { name: term }), view.name).toHaveLength(1);
+        expect(screen.queryAllByRole("button", { name: term }), view.name).toHaveLength(
+          view.chips,
+        );
       for (const equation of [
         "Carbon dioxide + Water → Glucose + Oxygen",
         "6CO2 + 6H2O → C6H12O6 + 6O2",
@@ -431,7 +440,7 @@ describe("the payload's boxes, where the frame draws them (SCRUM-224, D24)", () 
     }
   });
 
-  it("keeps them once while Slower takes the server's chunks a part at a time", () => {
+  it("keeps the equations once while Slower takes the server's chunks a part at a time", () => {
     render(
       <TextSegment
         content={{ ...boxes, readingChunks: CHUNKS }}
@@ -441,7 +450,7 @@ describe("the payload's boxes, where the frame draws them (SCRUM-224, D24)", () 
     expect(screen.getByRole("button", { name: "Tap to continue" })).toBeInTheDocument();
     expect(screen.queryByText(CHUNKS[1].text)).toBeNull();
 
-    expect(screen.getAllByRole("button", { name: "chlorophyll" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "chlorophyll" })).toBeNull();
     expect(screen.getAllByText("6CO2 + 6H2O → C6H12O6 + 6O2")).toHaveLength(1);
     expect(screen.getAllByText("IN SHORT")).toHaveLength(1);
   });
@@ -463,14 +472,14 @@ describe("the payload's boxes, where the frame draws them (SCRUM-224, D24)", () 
     expect(visibleText(unlabelled)).toBe("6CO2 + 6H2O → C6H12O6 + 6O2");
   });
 
-  it("draws the key points under Slower too, with the terms and equations (Lydia, 26 Oct #2)", () => {
+  it("draws the key points under Slower too, with the equations (Lydia, 26 Oct #2)", () => {
     // "Pace and content are separate, and a child who needs more time should
     // not get less support."
     render(<TextSegment content={boxes} density={DENSITY.SLOWER} />);
 
     const box = screen.getByText("IN SHORT").parentElement!;
     expect(visibleText(box)).toBe("IN SHORT Plants feed themselves. Light is the fuel.");
-    expect(screen.getByText("chlorophyll")).toBeInTheDocument();
+    expect(screen.queryByText("chlorophyll")).toBeNull();
     expect(screen.getByText("6CO2 + 6H2O → C6H12O6 + 6O2")).toBeInTheDocument();
   });
 
@@ -740,7 +749,7 @@ describe("reading support in the boxes (frame 17, UDL · reading)", () => {
       const line = screen.getByText(words).className;
       expect(line).toMatch(/(^|\s)text-\[18px\]/);
       expect(line).toMatch(/(^|\s)sm:text-\[18px\]/);
-      expect(line).toMatch(/(^|\s)lg:text-\[19px\]/);
+      expect(line).toMatch(/(^|\s)xl:text-\[19px\]/);
     }
   });
 
@@ -750,7 +759,7 @@ describe("reading support in the boxes (frame 17, UDL · reading)", () => {
 
     const step = screen.getByText("A plant makes its own food.").className;
     expect(step).toMatch(/(^|\s)text-\[18px\]/);
-    expect(step).toMatch(/(^|\s)lg:text-\[19px\]/);
+    expect(step).toMatch(/(^|\s)xl:text-\[19px\]/);
     expect(step).toMatch(/tracking-\[0\.02em\]/);
     // The card's own line height, as the frame keeps it.
     expect(step).toMatch(/(^|\s)leading-\[1\.6\]/);
@@ -765,7 +774,7 @@ describe("reading support in the boxes (frame 17, UDL · reading)", () => {
   });
 });
 
-describe("a key term under Simplify still behaves as it does beside the standard text", () => {
+describe("under Simplify, the terms are in the text (Lydia, 31 Oct)", () => {
   const simpler = content({
     body: { default: BODY, [DENSITY.SIMPLIFY]: "Plants feed themselves on light." },
     keyTerms: [
@@ -774,29 +783,19 @@ describe("a key term under Simplify still behaves as it does beside the standard
     ],
     equations: [{ equation: "Carbon dioxide + Water → Glucose + Oxygen" }],
   });
-  const chip = (name: string) => screen.getByRole("button", { name });
 
-  it("opens one definition at a time, and closes it on a second tap", () => {
+  it("draws no key-term chip and no definition to open", () => {
+    // "If the key terms are in the text, the chips repeat them."
     render(<TextSegment content={simpler} density={DENSITY.SIMPLIFY} />);
 
-    fireEvent.click(chip("chlorophyll"));
-    expect(screen.getByText("The green colour in a leaf.")).toBeInTheDocument();
-    fireEvent.click(chip("glucose"));
+    expect(screen.queryByRole("button", { name: "chlorophyll" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "glucose" })).toBeNull();
     expect(screen.queryByText("The green colour in a leaf.")).toBeNull();
-    expect(screen.getByText("The sugar a plant makes.")).toBeInTheDocument();
-    expect(chip("chlorophyll")).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(chip("glucose"));
-    expect(screen.queryByText("The sugar a plant makes.")).toBeNull();
   });
 
-  it("takes reading support in the definition and the equation", () => {
+  it("still gives the equation reading support", () => {
     render(<TextSegment content={simpler} density={DENSITY.SIMPLIFY} reading />);
 
-    fireEvent.click(chip("glucose"));
-
-    const definition = screen.getByText("The sugar a plant makes.").className;
-    expect(definition).toMatch(/(^|\s)text-\[18px\]/);
-    expect(definition).toMatch(/(^|\s)leading-\[2\]/);
     const equation = screen.getByText("Carbon dioxide + Water → Glucose + Oxygen").className;
     expect(equation).toMatch(/(^|\s)text-\[18px\]/);
     expect(equation).toMatch(/tracking-\[0\.02em\]/);
@@ -868,5 +867,117 @@ describe("an authored callout, under a view with or without its own", () => {
       expect(screen.getAllByText(RULE.text), String(density)).toHaveLength(1);
       unmount();
     }
+  });
+});
+
+/**
+ * L7 (Lydia, 19 Nov; 17e, kept): UNDER THE ATTENTION ACCOMMODATION A PART IS
+ * ONE OF THE SERVER'S READING GROUPS, with a pause only after a group it
+ * marks `pauseAfter` - the player's own screen since 24 Nov (Hub), so the
+ * reading hands it up. Slower stays one chunk at a time.
+ */
+describe("the attention accommodation's reading groups", () => {
+  const GROUPS = [
+    { id: "g1", chunkIds: ["c1", "c2"], pauseAfter: true },
+    { id: "g2", chunkIds: ["c3"], pauseAfter: false },
+  ];
+  const grouped = (over: Partial<TextContent> = {}) =>
+    content({ readingChunks: CHUNKS, readingGroups: GROUPS, ...over });
+
+  it("shows a whole group as one part, its chunks together", () => {
+    render(<TextSegment content={grouped()} density={null} attention />);
+
+    expect(screen.getByText("Plants make their own food.")).toBeInTheDocument();
+    expect(screen.getByText("They use sunlight to do it.")).toBeInTheDocument();
+    expect(screen.queryByText("Oxygen is what they give out.")).toBeNull();
+  });
+
+  it("hands a group marked pauseAfter to the player's pause, back on the next group", () => {
+    const onReadingPause = vi.fn();
+    render(
+      <TextSegment content={grouped()} density={null} attention onReadingPause={onReadingPause} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+
+    expect(onReadingPause).toHaveBeenCalledWith(1);
+    // No card in the reading: 17e draws the pause as its own screen.
+    expect(screen.queryByRole("heading", { name: "A good place to pause" })).toBeNull();
+    // Not the chunk flow's breathing pause.
+    expect(screen.queryByText(/Take a breath/)).toBeNull();
+  });
+
+  it("goes straight on where the group is not marked", () => {
+    const onReadingPause = vi.fn();
+    render(
+      <TextSegment
+        content={grouped({
+          readingGroups: [
+            { id: "g1", chunkIds: ["c1"], pauseAfter: false },
+            { id: "g2", chunkIds: ["c2", "c3"], pauseAfter: false },
+          ],
+        })}
+        density={null}
+        attention
+        onReadingPause={onReadingPause}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+
+    expect(onReadingPause).not.toHaveBeenCalled();
+    expect(screen.getByText("Oxygen is what they give out.")).toBeInTheDocument();
+  });
+
+  it("opens on the group a pause or a break came back to", () => {
+    render(<TextSegment content={grouped()} density={null} attention readingResumeAt={1} />);
+
+    expect(screen.getByText("Oxygen is what they give out.")).toBeInTheDocument();
+    expect(screen.queryByText("Plants make their own food.")).toBeNull();
+  });
+
+  it("keeps Slower one chunk at a time, whatever the groups (L7)", () => {
+    render(<TextSegment content={grouped()} density={DENSITY.SLOWER} attention />);
+
+    expect(screen.getByText("Plants make their own food.")).toBeInTheDocument();
+    expect(screen.queryByText("They use sunlight to do it.")).toBeNull();
+  });
+
+  /*
+   * Hub, 24 Nov (rule 5): the engine marks `pauseAfter` for the attention
+   * accommodation AND for a sitting at lower depth, with or without it. A
+   * marked group is read by groups for any child; with none marked, the one
+   * passage, as before.
+   */
+  it("reads a child without the accommodation by group where the server marks a pause", () => {
+    const onReadingPause = vi.fn();
+    render(<TextSegment content={grouped()} density={null} onReadingPause={onReadingPause} />);
+
+    expect(screen.getByText("Plants make their own food.")).toBeInTheDocument();
+    expect(screen.queryByText("Oxygen is what they give out.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+    expect(onReadingPause).toHaveBeenCalledWith(1);
+  });
+
+  it("leaves a child without the accommodation the one passage where no group is marked", () => {
+    render(
+      <TextSegment
+        content={grouped({
+          readingGroups: [
+            { id: "g1", chunkIds: ["c1", "c2"], pauseAfter: false },
+            { id: "g2", chunkIds: ["c3"], pauseAfter: false },
+          ],
+        })}
+        density={null}
+      />,
+    );
+
+    expect(screen.getByText("Oxygen is what they give out.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tap to continue" })).toBeNull();
+  });
+
+  it("keeps Slower one chunk at a time where the server marks a pause, too", () => {
+    render(<TextSegment content={grouped()} density={DENSITY.SLOWER} />);
+
+    expect(screen.getByText("Plants make their own food.")).toBeInTheDocument();
+    expect(screen.queryByText("They use sunlight to do it.")).toBeNull();
   });
 });

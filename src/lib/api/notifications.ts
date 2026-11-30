@@ -52,7 +52,17 @@ export type NotificationType =
   | "lesson_assigned"
   | "review_due"
   | "teacher_replied"
-  | "sign_in_changed";
+  | "sign_in_changed"
+  // In the deployed enum (found by scripts/enum-check.mjs, 5 Nov).
+  | "concept_support_needed"
+  /** "Payment received", to billing admins (category billing). */
+  | "payment_cleared"
+  /**
+   * "A teacher needs help with a learner account", linking to the deactivated
+   * child's record. Category `messages`, to roster-scope admins - or to every
+   * admin when none holds roster (Teslim's item 20, live 7 Nov).
+   */
+  | "deactivated_student_support_requested";
 
 export interface Notification {
   notificationId: string;

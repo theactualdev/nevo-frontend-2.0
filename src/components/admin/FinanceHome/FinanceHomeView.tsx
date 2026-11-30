@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import {
   billingApi,
   type Invoice,
@@ -12,7 +13,7 @@ import { formatMoney, formatVatRate, isAmount } from "@/lib/money";
 import { longDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { NoAccess, failureKind } from "../NoAccess";
-import { financeHomeRows, overdueCount } from "./financeHomeRows";
+import { financeHomeRows, overdueCount, unpaidCount } from "./financeHomeRows";
 
 /**
  * D18 Finance Home - where a finance administrator lands.
@@ -73,26 +74,38 @@ export function FinanceHomeView() {
   const [upcoming, setUpcoming] = useState<UpcomingCharge | null>(null);
   /** Null is "we did not find out", which is NOT "nothing is overdue". */
   const [invoices, setInvoices] = useState<Invoice[] | null>(null);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   const load = useCallback(() => {
     billingApi
       .subscription()
       .then((s) => {
+        if (!mounted.current) return;
         setSubscription(s);
         setPhase("ready");
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(failureKind(err));
+      });
 
     billingApi
       .upcoming()
-      .then(setUpcoming)
-      .catch(() => setUpcoming(null));
+      .then((v) => {
+        if (mounted.current) setUpcoming(v);
+      })
+      .catch(() => {
+        if (mounted.current) setUpcoming(null);
+      });
 
     billingApi
       .invoices()
-      .then(setInvoices)
-      .catch(() => setInvoices(null));
-  }, []);
+      .then((v) => {
+        if (mounted.current) setInvoices(v);
+      })
+      .catch(() => {
+        if (mounted.current) setInvoices(null);
+      });
+  }, [mounted]);
 
   useEffect(() => {
     load();
@@ -100,6 +113,7 @@ export function FinanceHomeView() {
 
   const rows = financeHomeRows(subscription, upcoming, invoices);
   const overdue = overdueCount(invoices);
+  const unpaid = unpaidCount(invoices);
 
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
@@ -163,26 +177,30 @@ export function FinanceHomeView() {
                   We couldn&rsquo;t read your invoice history just now, so this
                   doesn&rsquo;t say whether anything is outstanding.
                 </p>
-              ) : (
+              ) : overdue || unpaid === 0 ? (
+                /*
+                 * SETTLED ONLY WHEN NOTHING IS UNPAID. An invoice that is
+                 * issued and not yet due (`pending`) is neither overdue nor
+                 * settled, and D18 draws no line for it - so none is drawn
+                 * (rule 5) and "Worth a glance" says when it is due.
+                 */
                 <div className="mt-3 flex items-center gap-2.5">
                   <span
                     aria-hidden="true"
                     className={cn(
                       "size-[10px] shrink-0 rounded-full",
-                      overdue && overdue > 0
-                        ? "bg-nevo-violet"
-                        : "bg-nevo-near-black/28",
+                      overdue ? "bg-nevo-violet" : "bg-nevo-near-black/28",
                     )}
                   />
                   <span className="text-[15px] text-nevo-near-black/72">
-                    {overdue && overdue > 0
+                    {overdue
                       ? overdue === 1
                         ? "One invoice hasn't been settled yet"
                         : `${overdue} invoices haven't been settled yet`
                       : "Your subscription is settled and up to date"}
                   </span>
                 </div>
-              )}
+              ) : null}
 
               <p className="mt-3 max-w-[62ch] text-[14.5px] leading-[1.55] text-nevo-near-black/62">
                 {`Billed on ${subscription.pricing.studentCount} student${subscription.pricing.studentCount === 1 ? "" : "s"} at ${formatMoney(subscription.pricing.perStudentRate, subscription.pricing.currency)} each, before VAT.`}
@@ -262,7 +280,7 @@ export function FinanceHomeView() {
                         </span>
                       </span>
                       <span className="shrink-0 text-[13.5px] font-semibold text-nevo-navy">
-                        {r.action} &rarr;
+                        {r.action}{" "}&rarr;
                       </span>
                     </Link>
                   ))}

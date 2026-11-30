@@ -64,15 +64,15 @@ describe("what the preview says about where a child is", () => {
         lesson={{
           ...LESSON,
           status: "in_progress",
-          place: { fraction: 0.2, words: "Segment 3 of 10" },
+          place: { fraction: 0.2, words: "Part 3 of 10" },
         }}
         open
         onOpenChange={() => {}}
       />,
     );
 
-    const bar = screen.getByRole("progressbar", { name: "Segment 3 of 10" });
-    expect(bar).toHaveAttribute("aria-valuetext", "Segment 3 of 10");
+    const bar = screen.getByRole("progressbar", { name: "Part 3 of 10" });
+    expect(bar).toHaveAttribute("aria-valuetext", "Part 3 of 10");
     expect(
       screen.getByText("You're partway through this one"),
     ).toBeInTheDocument();
@@ -166,14 +166,15 @@ describe("the preview's Close (21)", () => {
       <LessonPreviewSheet lesson={LESSON} open onOpenChange={onOpenChange} />,
     );
 
-    const close = screen.getByRole("button", { name: "Close" });
+    // 21's own name for it.
+    const close = screen.getByRole("button", { name: "Close preview" });
     const title = screen.getByRole("heading", { name: "Adding Fractions" });
     expect(close).not.toHaveClass("absolute");
     expect(
       close.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     // One Close, not the stock one as well.
-    expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Close/ })).toHaveLength(1);
 
     fireEvent.click(close);
     expect(onOpenChange).toHaveBeenCalledWith(false);

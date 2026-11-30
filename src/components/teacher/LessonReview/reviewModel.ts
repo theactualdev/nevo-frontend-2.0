@@ -59,9 +59,9 @@ export function rowResolved(row: AttentionRow): boolean {
   return row.kind === "flag" ? row.resolved !== false : row.decided !== null;
 }
 
-/** "Fractions of a whole", or the section's place when the parse gave no title. */
+/** "Fractions of a whole", or the segment's place when the parse gave no title. */
 export function segmentLabel(segment: LessonSegment | undefined, index: number): string {
-  return segment?.title?.trim() || `Section ${index + 1}`;
+  return segment?.title?.trim() || `Segment ${index + 1}`;
 }
 
 /**
@@ -176,10 +176,33 @@ export function onDay(iso: string): string {
 }
 
 /** "Approved by Ms. Adeyemi · 19 October", C07k's live-step record. */
-export function signoffLine(record: ReviewSignoff, what?: string): string {
+export function signoffLine(
+  record: Pick<ReviewSignoff, "approvedByName" | "approvedAt">,
+  what?: string,
+): string {
   const day = onDay(record.approvedAt);
   const who = `${what ? `${what} approved` : "Approved"} by ${record.approvedByName}`;
   return day ? `${who} · ${day}` : who;
+}
+
+/**
+ * Who approved the lesson's pictures and narration, from each item's own
+ * record (SCRUM-286: "The approval record names who approved, as with
+ * rewrites"). Every approved item carries `approvedByName` and `approvedAt`,
+ * and no screen showed them. One record per person, at their latest approval:
+ * step 1's one press makes that a single record in the ordinary case, and two
+ * people who each approved some are both named rather than folded into one.
+ */
+export function mediaApprovals(
+  review: LessonReview,
+): Pick<ReviewSignoff, "approvedByName" | "approvedAt">[] {
+  const latest = new Map<string, string>();
+  for (const m of review.media?.items ?? []) {
+    if (m.status !== "approved" || !m.approvedByName || !m.approvedAt) continue;
+    const seen = latest.get(m.approvedByName);
+    if (!seen || Date.parse(m.approvedAt) > Date.parse(seen)) latest.set(m.approvedByName, m.approvedAt);
+  }
+  return [...latest].map(([approvedByName, approvedAt]) => ({ approvedByName, approvedAt }));
 }
 
 /**
@@ -189,17 +212,22 @@ export function signoffLine(record: ReviewSignoff, what?: string): string {
  * ordinary case and what C07k draws. Two when they differ, because folding a
  * second teacher's sign-off into the first one's name would misstate who
  * decided. A lesson with no rewrites has only the key points to sign.
+ *
+ * The pictures and narration are a part like any other (SCRUM-286).
  */
 export function approvalLines(review: LessonReview): string[] {
   // The checks step signs the checks, or only their guiding questions where
   // every check came with its answer; either is that step's record.
-  const parts = (
-    [
-      ["Key points", review.keyPointApproval],
-      ["Checks", review.checksApproval?.current ? review.checksApproval : review.guidedStepsApproval],
-      ["Rewrites", review.rewriteApproval],
-    ] as const
-  ).flatMap(([what, record]) => (record?.current ? [{ what, record }] : []));
+  const parts: { what: string; record: Pick<ReviewSignoff, "approvedByName" | "approvedAt"> }[] = [
+    ...mediaApprovals(review).map((record) => ({ what: "Pictures and narration", record })),
+    ...(
+      [
+        ["Key points", review.keyPointApproval],
+        ["Checks", review.checksApproval?.current ? review.checksApproval : review.guidedStepsApproval],
+        ["Rewrites", review.rewriteApproval],
+      ] as const
+    ).flatMap(([what, record]) => (record?.current ? [{ what, record }] : [])),
+  ];
   if (parts.length === 0) return [];
   const first = parts[0].record;
   const same = parts.every(
@@ -319,6 +347,13 @@ export function answerText(
 export interface CheckRow {
   /** `${segmentId}:${questionId}`, the pair the server keys a check by. */
   key: string;
+  /**
+   * The level the check asks for, in the frame's words (C24, 1397ec4), or
+   * null when the server sent none - and then nothing is drawn.
+   */
+  level?: string | null;
+  /** Nevo inferred the level, so the checks sign-off accepts it. */
+  levelByNevo?: boolean;
   segmentId: string;
   /** The section it sits in. */
   label: string;
@@ -348,6 +383,13 @@ export interface ChecksView {
   leaks: { key: string; row: CheckRow; step: GuidedCheckStep }[];
   /** The server needs the checks sign-off. */
   checksPending: boolean;
+  /** Any check carries a level, so the step says it shows one. */
+  hasLevels: boolean;
+  /**
+   * A check waiting on the sign-off carries a level Nevo inferred. Its answer
+   * may have come from the file, so "Answers Nevo wrote" would be untrue.
+   */
+  levelsToSign: boolean;
   /** The server needs the guiding questions' sign-off. */
   guidedPending: boolean;
   /** This step's current sign-off, for the footer and the live step. */
@@ -378,6 +420,8 @@ export function checksView(review: LessonReview, segments: LessonSegment[]): Che
   );
   const rows = (review.checks ?? []).map((c, i): CheckRow & { check: CheckReviewItem } => ({
     key: `${c.segmentId}:${c.questionId}`,
+    level: levelWords(c.masteryLevel),
+    levelByNevo: !!levelWords(c.masteryLevel) && c.masteryLevelAuthoredBy !== "person",
     segmentId: c.segmentId,
     label: labelOf(c.segmentId, c.segmentTitle),
     prompt: c.questionPrompt,
@@ -418,16 +462,113 @@ export function checksView(review: LessonReview, segments: LessonSegment[]): Che
     : review.guidedStepsApproval?.current
       ? review.guidedStepsApproval
       : null;
+  const toSign = sorted.filter((r) => r.check.markable && !r.check.teacherReviewed);
   return {
     exists: rows.length > 0 || guidedOnly.length > 0,
-    toSign: sorted.filter((r) => r.check.markable && !r.check.teacherReviewed),
+    toSign,
     reviewed: sorted.filter((r) => r.check.markable && r.check.teacherReviewed),
     unmarkable: sorted.filter((r) => !r.check.markable),
     guidedOnly,
     leaks,
     checksPending,
+    hasLevels: rows.some((r) => !!r.level),
+    levelsToSign: toSign.some((r) => r.levelByNevo),
     guidedPending,
     signoff,
+  };
+}
+
+/**
+ * C24's words for the three levels (1397ec4), and nothing for anything else.
+ * Teacher-facing only: a level is never named to a child (test 4).
+ */
+const LEVEL_WORDS: Record<string, string> = {
+  knowledge: "Knowing & understanding",
+  application: "Application",
+  analysis: "Analysis & evaluation",
+};
+
+export function levelWords(level: string | null | undefined): string | null {
+  return (level && LEVEL_WORDS[level]) || null;
+}
+
+/** C07k's five steps, in order. The review's step bar and C07j LU-04b draw these. */
+export const REVIEW_STEPS = ["What I made", "Key points", "Checks", "Rewrites", "Live"] as const;
+
+/**
+ * C07j LU-04 / 04b / 04c: where a freshly uploaded lesson's review stands,
+ * from the SERVER's sign-offs alone - the finish screen has no visit of its
+ * own to go on.
+ *
+ * - `unstarted`: nothing signed yet (LU-04, "ready for your review").
+ * - `partway`: something signed, not complete (LU-04b).
+ * - `reviewed`: the server's `reviewComplete` (LU-04c).
+ *
+ * A step is done when the server holds what it needs: no picture or
+ * recording waiting for approval; the key points signed; no checks or
+ * guiding questions waiting; the rewrites signed, or none; the review
+ * complete. `next` is the first step that isn't, which "Continue review"
+ * opens.
+ */
+export interface FinishView {
+  stage: "unstarted" | "partway" | "reviewed";
+  done: boolean[];
+  next: number;
+  /**
+   * C07j LU-04b's step line (design ac1e61c), only where it is exactly so:
+   * "You've been through the overview and are on the key points.", then "...
+   * approved the key points and are on the checks.", then "... approved the
+   * checks and are on the rewrites." Anything it cannot name falls back to
+   * "You're part-way through reviewing this." - "naming the wrong step is
+   * worse than naming none".
+   */
+  stepLine: string;
+  /** "Reviewed by Ms. Adeyemi · 4 November", from the sign-offs on record. */
+  reviewedBy: string | null;
+}
+
+export function finishView(review: LessonReview, segments: LessonSegment[]): FinishView {
+  const checks = checksView(review, segments);
+  const media = mediaView(review, segments);
+  const noRewrites = (review.rewriteCount ?? rewriteRows(segments).length) === 0;
+  const complete = review.reviewComplete === true;
+  const done = [
+    media.awaiting.length === 0,
+    review.keyPointApproval?.current === true,
+    !checks.checksPending && !checks.guidedPending,
+    review.rewriteApproval?.current === true || noRewrites,
+    complete,
+  ];
+  const records: Pick<ReviewSignoff, "approvedByName" | "approvedAt">[] = [
+    ...mediaApprovals(review),
+    ...[
+      review.keyPointApproval,
+      review.checksApproval,
+      review.guidedStepsApproval,
+      review.rewriteApproval,
+    ].filter((r): r is ReviewSignoff => r?.current === true),
+  ].sort((a, b) => Date.parse(a.approvedAt) - Date.parse(b.approvedAt));
+  const open = done.findIndex((d) => !d);
+  const next = open < 0 ? REVIEW_STEPS.length : open + 1;
+  const stage = complete ? "reviewed" : records.length > 0 ? "partway" : "unstarted";
+  const names = [...new Set(records.map((r) => r.approvedByName).filter(Boolean))];
+  const day = records.length > 0 ? onDay(records[records.length - 1].approvedAt) : "";
+  return {
+    stage,
+    done,
+    next,
+    stepLine:
+      next === 2 && done[0]
+        ? "You’ve been through the overview and are on the key points."
+        : next === 3 && done[1]
+          ? "You’ve approved the key points and are on the checks."
+          : // A lesson with no checks approved nothing at step 3, so this line
+            // needs the checks sign-off itself, not only nothing pending.
+            next === 4 && done[2] && review.checksApproval?.current === true
+            ? "You’ve approved the checks and are on the rewrites."
+            : "You’re part-way through reviewing this.",
+    reviewedBy:
+      names.length > 0 ? [`Reviewed by ${listed(names)}`, day].filter(Boolean).join(" · ") : null,
   };
 }
 

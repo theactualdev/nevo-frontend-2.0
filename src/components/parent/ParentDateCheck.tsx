@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { TryAgain } from "./TryAgain";
 import {
   AGE_CHECK_EXPIRED,
   AGE_CHECK_NOT_PENDING,
@@ -84,6 +85,8 @@ export function ParentDateCheck() {
   const [sending, setSending] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [waiting, setWaiting] = useState(false);
+  /** Bumped by Try again, to read the child and the check again. */
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -100,7 +103,7 @@ export function ParentDateCheck() {
     return () => {
       alive = false;
     };
-  }, [wanted]);
+  }, [wanted, attempt]);
 
   if (read.kind === "loading") {
     return <main className="min-h-dvh bg-nevo-cream" aria-busy="true" />;
@@ -134,7 +137,15 @@ export function ParentDateCheck() {
   let body: React.ReactNode;
   if (read.kind === "failed") {
     body = (
-      <Message title="We couldn’t load this just now" text="Nothing has changed. Try again in a moment." />
+      <>
+        <Message title="We couldn’t load this just now" text="Nothing has changed. Try again in a moment." />
+        <TryAgain
+          onClick={() => {
+            setRead({ kind: "loading" });
+            setAttempt((a) => a + 1);
+          }}
+        />
+      </>
     );
   } else if (outcome === "closed") {
     body = (
@@ -185,10 +196,17 @@ export function ParentDateCheck() {
         <h1 className="m-0 mt-3 text-[26px] font-semibold leading-[1.25] tracking-[-0.015em] text-nevo-near-black md:text-[30px]">
           Can you confirm {first}&rsquo;s date of birth?
         </h1>
-        <p className="m-0 mt-3 text-[15.5px] leading-[1.6] text-nevo-near-black/70">
-          The date of birth on {first}&rsquo;s school record and the one we have don&rsquo;t quite
-          match. It&rsquo;s a common mix-up. Entering it again lets us line the two up.
-        </p>
+        {/* NOT WHEN NO DATE WAS GIVEN. "Don't quite match" is false when the
+            server's own reason is `date_missing` - the parent never gave a
+            date at consent, so there's nothing to match. No words are drawn
+            for that case yet (asked of Lydia), so it says nothing rather than
+            something false (rule 5; the Hub, 2 Nov). The ask itself stands. */}
+        {check?.holdReasons?.includes("date_missing") ? null : (
+          <p className="m-0 mt-3 text-[15.5px] leading-[1.6] text-nevo-near-black/70">
+            The date of birth on {first}&rsquo;s school record and the one we have don&rsquo;t quite
+            match. It&rsquo;s a common mix-up. Entering it again lets us line the two up.
+          </p>
+        )}
         <form
           className="mt-6"
           onSubmit={(e) => {
@@ -240,9 +258,16 @@ export function ParentDateCheck() {
               <path d="M12 11v5" />
               <circle cx="12" cy="7.6" r="0.6" fill="currentColor" />
             </svg>
+            {/*
+              * Lydia's 13b, for the PARENT'S page (7 Nov: "On the parent's
+              * date-check page it stays as I gave it"), with the child's name
+              * for "her", as everywhere here. "Once the two dates agree" was
+              * not the rule: the hold clears when the records line up closely
+              * enough, which is the server's call (30 Nov audit, parent-38).
+              */}
             <span>
-              {first}&rsquo;s account isn&rsquo;t active yet. Once the two dates agree, {first} can get
-              started.
+              {first}&rsquo;s account isn&rsquo;t active yet. The hold can clear once {first}&rsquo;s
+              school&rsquo;s record and yours line up closely enough.
             </span>
           </p>
           {outcome === "failed" ? (

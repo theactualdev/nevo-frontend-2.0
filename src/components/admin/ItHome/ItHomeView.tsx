@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import { ApiError } from "@/lib/api/client";
 import { schoolApi, type School } from "@/lib/api/school";
 import {
@@ -73,6 +74,7 @@ export function ItHomeView() {
   const [history, setHistory] = useState<RosterSyncHistory | null>(null);
   /** Distinct from `history === null`, which is also the not-yet-loaded state. */
   const [historyFailed, setHistoryFailed] = useState(false);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   const load = useCallback(() => {
     /*
@@ -82,23 +84,31 @@ export function ItHomeView() {
      */
     schoolApi
       .get()
-      .then(setSchool)
-      .catch(() => setSchool(null));
+      .then((v) => {
+        if (mounted.current) setSchool(v);
+      })
+      .catch(() => {
+        if (mounted.current) setSchool(null);
+      });
 
     ssoApi
       .status()
       .then((s) => {
-        setStatus(s);
-        setPhase("ready");
+        if (mounted.current) setStatus(s);
+        if (mounted.current) setPhase("ready");
         return ssoApi
           .syncHistory()
           .then((h) => {
+            if (!mounted.current) return;
             setHistory(h);
             setHistoryFailed(false);
           })
-          .catch(() => setHistoryFailed(true));
+          .catch(() => {
+            if (mounted.current) setHistoryFailed(true);
+          });
       })
       .catch((err: unknown) => {
+        if (!mounted.current) return;
         // A school that never connected a provider gets a 404. That is the
         // ordinary "nothing connected yet" state, not a failure.
         if (err instanceof ApiError && err.status === 404) {
@@ -108,7 +118,7 @@ export function ItHomeView() {
         }
         setPhase(failureKind(err));
       });
-  }, []);
+  }, [mounted]);
 
   useEffect(() => {
     load();
@@ -122,11 +132,16 @@ export function ItHomeView() {
 
   const hero = (() => {
     if (!status) {
+      /*
+       * NEVER CONNECTED, so nothing "stays as it is" - that is D10b's line for
+       * a school that disconnected a provider, and it says something happened
+       * that didn't (the 2 Nov audit; Lydia, 4 Nov). D10's own line instead.
+       */
       return {
         title: "No sign-in provider is connected",
         body: school?.code
-          ? `Everyone signs in with your school code, ${school.code}. Every account, class and piece of work stays exactly as it is.`
-          : "Everyone signs in with your school code. Every account, class and piece of work stays exactly as it is.",
+          ? `Your school code ${school.code} works right now - no setup needed.`
+          : "Your school code works right now - no setup needed.",
       };
     }
     if (status.status === "needs_attention") {
@@ -293,7 +308,7 @@ export function ItHomeView() {
                         </span>
                       </span>
                       <span className="shrink-0 text-[13.5px] font-semibold text-nevo-navy">
-                        {r.action} &rarr;
+                        {r.action}{" "}&rarr;
                       </span>
                     </Link>
                   ))}

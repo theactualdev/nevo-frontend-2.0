@@ -1,9 +1,11 @@
 "use client";
 
+import { NevoSelect } from "@/components/shared/NevoSelect";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import {
   classesApi,
   type AdminClass,
@@ -135,11 +137,13 @@ export function ClassesView() {
    * - which is most of them. It must never hold the list.
    */
   const [sso, setSso] = useState<SsoStatus | null>(null);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   const load = useCallback((includeArchived: boolean) => {
     classesApi
       .list(includeArchived)
       .then((rows) => {
+        if (!mounted.current) return;
         setClasses(rows);
         setPhase("ready");
         /*
@@ -152,8 +156,10 @@ export function ClassesView() {
          * produces the count.
          */
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, []);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(failureKind(err));
+      });
+  }, [mounted]);
 
   useEffect(() => {
     load(showArchived);
@@ -162,9 +168,13 @@ export function ClassesView() {
   useEffect(() => {
     ssoApi
       .status()
-      .then(setSso)
-      .catch(() => setSso(null));
-  }, []);
+      .then((v) => {
+        if (mounted.current) setSso(v);
+      })
+      .catch(() => {
+        if (mounted.current) setSso(null);
+      });
+  }, [mounted]);
 
   /** The check badge is a one-shot, per SCRUM-40's "then rest". */
   useEffect(() => {
@@ -206,10 +216,25 @@ export function ClassesView() {
     activeClasses.length > 0 &&
     activeClasses.every((c) => c.source === "roster_sync");
 
+  /*
+   * THE SCHOOL'S OWN YEAR GROUPS, NEVER ALL SEVENTEEN (Hub, 24 Nov; whether
+   * the filter stays at all is L78 - D05 draws none). It offered every year
+   * group Nevo knows, so a school running two could pick fifteen that only
+   * ever returned nothing. Now: the year groups the classes on this list use,
+   * in the enum's order - the same source as Learning Support's filter, and
+   * like it, no filter at all with only one to choose.
+   */
+  const years = useMemo(() => {
+    const seen = new Set(classes.map((c) => c.yearGroup).filter((y): y is string => Boolean(y)));
+    return yearGroupOptions().filter((o) => seen.has(o.value));
+  }, [classes]);
+  /** A chosen year the list no longer holds (archived hidden again) is all years. */
+  const yearFilter = years.some((o) => o.value === year) ? year : "";
+
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return classes
-      .filter((c) => (year ? c.yearGroup === year : true))
+      .filter((c) => (yearFilter ? c.yearGroup === yearFilter : true))
       .filter((c) =>
         needle
           ? c.name.toLowerCase().includes(needle) ||
@@ -221,9 +246,9 @@ export function ClassesView() {
           yearGroupOrder(a.yearGroup) - yearGroupOrder(b.yearGroup) ||
           a.name.localeCompare(b.name),
       );
-  }, [classes, search, year]);
+  }, [classes, search, yearFilter]);
 
-  const filtering = Boolean(search.trim() || year);
+  const filtering = Boolean(search.trim() || yearFilter);
 
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
@@ -256,21 +281,19 @@ export function ClassesView() {
             * back. Introduced by the fix that narrowed `ssoSourced`.
             */}
           {phase === "ready" && activeClasses.length > 0 && !ssoSourced ? (
-            <>
-              {/*
-                * CL-04 sits BESIDE create, behind the same `!ssoSourced` guard.
-                * A school whose classes come from the directory must not be
-                * offered either door (SCRUM-97), and a bulk one would be the
-                * worse of the two to leave standing - it makes a dozen at once.
-                */}
-              <button
-                type="button"
-                onClick={() => setBulking(true)}
-                disabled={writesPaused}
-                className={GHOST_BTN}
-              >
-                Add several
-              </button>
+            /*
+             * CL-04 sits BESIDE create, behind the same `!ssoSourced` guard.
+             * A school whose classes come from the directory must not be
+             * offered either door (SCRUM-97), and a bulk one would be the
+             * worse of the two to leave standing - it makes a dozen at once.
+             *
+             * ONE GROUP, AS D05 DRAWS IT (Olayinka, 23 Nov: "a world of
+             * space" between them). The two buttons were the header's own
+             * flex children, so `justify-between` pushed "Add several" into
+             * the middle of the row. D05: "Add a class" then "Add several",
+             * 10 apart on desktop and 8 on the tablet frame.
+             */
+            <div data-class-actions className="flex flex-none items-center gap-2 xl:gap-2.5">
               <button
                 type="button"
                 onClick={() => setCreating(true)}
@@ -280,7 +303,15 @@ export function ClassesView() {
                 <PlusIcon />
                 Add a class
               </button>
-            </>
+              <button
+                type="button"
+                onClick={() => setBulking(true)}
+                disabled={writesPaused}
+                className={GHOST_BTN}
+              >
+                Add several
+              </button>
+            </div>
           ) : null}
         </div>
 
@@ -362,21 +393,15 @@ export function ClassesView() {
                 />
               </label>
 
-              <label className={cn(FILTER_PILL, "relative")}>
-                <span className="sr-only">Filter by year group</span>
-                <select
-                  value={year}
-                  onChange={(e) => setYear(e.target.value)}
-                  className="cursor-pointer appearance-none bg-transparent pr-1 outline-none"
-                >
-                  <option value="">All years</option>
-                  {yearGroupOptions().map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              {years.length > 1 ? (
+                <NevoSelect
+                  aria-label="Filter by year group"
+                  value={yearFilter}
+                  onValueChange={setYear}
+                  options={[{ value: "", label: "All years" }, ...years]}
+                  triggerClassName={FILTER_PILL}
+                />
+              ) : null}
 
               <button
                 type="button"
@@ -472,6 +497,7 @@ export function ClassesView() {
                     >
                       <button
                         type="button"
+                        data-class-link
                         onClick={() => router.push(`/admin/classes/${c.id}`)}
                         className="min-w-0 cursor-pointer text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-nevo-navy/40"
                       >

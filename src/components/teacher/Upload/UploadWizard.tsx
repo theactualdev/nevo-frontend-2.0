@@ -6,20 +6,30 @@ import { useEffect, useRef, useState } from "react";
 import { lessonsApi, type LessonDetailResponse } from "@/lib/api/lessons";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useStagedUpload } from "@/hooks/useStagedUpload";
-import { getToken } from "@/lib/auth/session";
+import { getSession, getToken } from "@/lib/auth/session";
+import {
+  followUpload,
+  followedUploads,
+  unfollowUpload,
+} from "@/lib/uploads/followedUploads";
 import { cn } from "@/lib/utils";
 import {
+  BackToLibrary,
   FALLBACK_HEADINGS,
   IncidentLine,
+  SAFETY_UNAVAILABLE_LINE,
   ParseFallback,
+  SAFETY_HELD_LINE,
   type FallbackKind,
 } from "./ParseFallback";
 import { LiveModuleReview } from "./LiveModuleReview";
-import { lessonsOf } from "@/lib/api/uploads";
+import { lessonsOf, UNREADABLE_REASONS } from "@/lib/api/uploads";
 import { PARSE_STAGES, ParseProgress, rungFor } from "./ParseProgress";
 import { LONGEST_STAGE, ProcessingStages, stageOf } from "./ProcessingStages";
 import { SectionReview } from "./SectionReview";
 import { LiveStructureTree } from "./LiveStructureTree";
+import { pageList } from "./pageList";
+import { sourceHeldPages, type SourceHolds } from "./QuestionsLeftOut";
 import { StructureTree } from "./StructureTree";
 import { UploadResult } from "./UploadResult";
 import { MaybeSample, SampleRegion } from "@/components/shared/SampleRegion";
@@ -85,29 +95,155 @@ import { MaybeSample, SampleRegion } from "@/components/shared/SampleRegion";
  */
 export function faintPagesLine(pages: number[]): string {
   const many = pages.length > 1;
-  /*
-   * A run of three or more pages in a row is said as a range: "Pages 1 to
-   * 27", not twenty-seven numbers (upload test, 15 Oct). Only runs the server
-   * sent in order are joined - these are its page numbers, not ours to sort.
-   */
-  const items: string[] = [];
-  for (let i = 0; i < pages.length; ) {
-    let j = i;
-    while (j + 1 < pages.length && pages[j + 1] === pages[j] + 1) j += 1;
-    if (j - i >= 2) {
-      items.push(`${pages[i]} to ${pages[j]}`);
-    } else {
-      for (let k = i; k <= j; k += 1) items.push(String(pages[k]));
-    }
-    i = j + 1;
-  }
-  const list =
-    items.length > 1
-      ? `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`
-      : (items[0] ?? "");
   return (
-    `${many ? "Pages" : "Page"} ${list} didn\u2019t come through clearly, ` +
+    `${many ? "Pages" : "Page"} ${pageList(pages)} didn\u2019t come through clearly, ` +
     `so nothing from ${many ? "them" : "it"} is in what you see below.`
+  );
+}
+
+/**
+ * C07f's "Pages 1-14 parsed cleanly." (backlog item 38), now the server says
+ * how many pages the file has (`pageTotal`, Teslim T11). The clean pages are
+ * every page of the file the server did not list as failed - its two facts,
+ * set side by side, nothing judged. No total (pasted text, an older server)
+ * or no clean page: no line.
+ *
+ * NEVER VOUCHING FOR A HELD PAGE (Hub ruling, 25 Nov, under Lydia's 4 Nov
+ * rule): a page of the teacher's own file a safety check held is left out of
+ * the clean pages, and where a hold did not say which pages, there is no line
+ * at all. The hold's own words wait on the 23 Nov ask, so none are added.
+ */
+export function cleanPagesLine(
+  pageTotal: number | null | undefined,
+  failed: number[],
+  held: SourceHolds = { pages: [], unknown: false },
+): string | null {
+  if (!pageTotal || !Number.isInteger(pageTotal)) return null;
+  if (held.unknown) return null;
+  const missed = new Set([...failed, ...held.pages]);
+  const clean = Array.from({ length: pageTotal }, (_, i) => i + 1).filter((p) => !missed.has(p));
+  if (!clean.length) return null;
+  return `${clean.length > 1 ? "Pages" : "Page"} ${pageList(clean)} parsed cleanly.`;
+}
+
+/**
+ * C07f's retry, naming the pages it retries: "Retry page 4", "Retry pages 15
+ * and 16", "Retry pages 1 to 27" (backlog item 38). The pages are the
+ * server's, in the order it sent them, as the line above says them.
+ */
+export function retryPagesLabel(pages: number[]): string {
+  return `Retry ${pages.length > 1 ? "pages" : "page"} ${pageList(pages)}`;
+}
+
+/**
+ * A RE-UPLOAD, SAID (Lydia, 9 Nov, item 16). The server hands back the upload
+ * this teacher already made of the same file (`reused` on the create
+ * response), so what follows is what Nevo made of it before - and without a
+ * word the teacher "cannot tell whether her new upload was read or ignored".
+ * Lydia's words, shown above the review the upload opens on.
+ */
+export const REUPLOAD_LINE =
+  "You have uploaded this file before, so Nevo has brought back what it made of it.";
+
+/*
+  C07f'S CARD (Hub ruling, 26 Nov). No frame draws this notice, and it sits
+  in the review's banner beside the partly-read notice and the held-back
+  notes, which both take C07f's card - so it does too, and the banner reads
+  as one kind of thing: 14% violet with no rule down the side, 15/17, the
+  words at 13.5px and .7, no wider than 600. No icon: C07f's page glyph
+  speaks for the partly-read notice alone.
+*/
+function ReuploadNotice() {
+  return (
+    <p className="mb-5 w-full max-w-[600px] rounded-[12px] bg-nevo-violet/14 px-[17px] py-[15px] text-[13.5px] leading-[1.55] text-pretty text-nevo-near-black/70">
+      {REUPLOAD_LINE}
+    </p>
+  );
+}
+
+/**
+ * C07f's partly-read file, as far as the contract can say it (backlog item
+ * 38). The upload's status names the pages that didn't come through
+ * (`failedPages`) and nothing else about the file, so:
+ *
+ * - KEPT FROM C07f: "Nothing you did is lost - you can retry just those
+ *   pages.", the retry named by its pages ("Retry pages 15-16", said as the
+ *   line says them), and "Retrying…".
+ * - SAID SINCE T11: "Pages 1 to 14 parsed cleanly." from the server's
+ *   `pageTotal` - see `cleanPagesLine`.
+ * - NOT SAID: "We read most of this, but a few pages didn't come through" -
+ *   "most" and "a few" are a judgement over the counts, which is the
+ *   server's to make, not this screen's - and "too faint to read", a cause
+ *   the server doesn't give. Our line names exactly the pages it sent.
+ * - NOT DRAWN: "Continue with what we have". The review sits right below this
+ *   notice, so continuing is already what the page does.
+ *
+ * One notice for both paths (the single lesson's review and the unit's tree),
+ * where there used to be two copies of the same card.
+ */
+function PartialReadNotice({
+  pages,
+  pageTotal,
+  notes,
+  retrying,
+  onRetry,
+}: {
+  pages: number[];
+  /** The file's page count, when the server sends one. */
+  pageTotal?: number | null;
+  /** The upload's review notes, for the pages a safety check held. */
+  notes?: readonly unknown[] | null;
+  retrying: boolean;
+  onRetry: () => void;
+}) {
+  const clean = cleanPagesLine(pageTotal, pages, sourceHeldPages(notes));
+  return (
+    /*
+      C07f's PARTIAL card, as drawn (Hub, 25 Nov): 14% violet, no rule down
+      the side, 15/17, the frame's page icon, the body at 13.5px and .7, no
+      wider than 600. One size: C07f draws this card once, for every width.
+    */
+    <div className="mb-5 flex w-full max-w-[600px] items-start gap-3 rounded-[12px] bg-nevo-violet/14 px-[17px] py-[15px]">
+      <svg
+        aria-hidden="true"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="mt-px shrink-0 text-nevo-navy"
+      >
+        <path d="M6 3h9l5 5v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+        <path d="M14 3v6h6" />
+      </svg>
+      <div className="min-w-0 flex-1">
+        <p className="text-[13.5px] leading-[1.55] text-pretty text-nevo-near-black/70">
+          {clean ? `${clean} ` : ""}
+          {faintPagesLine(pages)}{" "}
+          {pages.length > 1
+            ? "Nothing you did is lost - you can retry just those pages."
+            : "Nothing you did is lost - you can retry just that page."}
+        </p>
+        {/*
+          A GHOST, NOT C07f's NAVY primaryBtnSm (Hub, 25 Nov, on Lydia's
+          one-navy-primary rule). This notice only ever shows on the live
+          review, whose commit bar holds the screen's navy primary - "Looks
+          right, continue" or "Looks right - add to my library" - on screen
+          beside it at every width.
+        */}
+        <button
+          type="button"
+          onClick={onRetry}
+          disabled={retrying}
+          className="mt-3 inline-flex h-[42px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 bg-nevo-cream-elevated px-[18px] text-[14px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/6 disabled:cursor-default disabled:opacity-55"
+        >
+          {retrying ? "Retrying…" : retryPagesLabel(pages)}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -324,6 +460,32 @@ export function UploadWizard() {
       : null;
 
   /**
+   * A SAFETY CHECK STOPPED THE PARSE (`safety_held`, backend 86f8e10). Lydia's
+   * line replaces the server's sentence on both paths (9 Nov, item 6). Before
+   * that code existed a held file came back as a plain failure, and a teacher
+   * concluded their file was the problem.
+   */
+  const heldBySafety =
+    staged.failed && staged.failureKind === "parse" && staged.reasonCode === "safety_held";
+  /**
+   * "TRY ANOTHER FILE" ONLY WHERE THE FILE IS THE CAUSE - the single lesson's
+   * rule (`ParseFallback`: it "belongs to the UNREADABLE screen"), now the
+   * unit card's too (Hub, 9 Nov). That is a file the server refused, or one it
+   * found nothing in to read (`UNREADABLE_REASONS`).
+   *
+   * Every other stopped parse - a safety check that could not run, a timeout, a
+   * fault of ours, a stop with no code - sends the same file again, as "Try
+   * this file again". Lydia, 9 Nov, item 6: a stop that is not the file's fault
+   * must not teach a teacher to distrust their own material. The card offered
+   * "Try another file" for every stopped parse until now.
+   */
+  const anotherFile =
+    staged.failureKind === "file" ||
+    (staged.failureKind === "parse" &&
+      staged.reasonCode != null &&
+      UNREADABLE_REASONS.has(staged.reasonCode));
+
+  /**
    * The fallback screen, and which failure it is about, from either source.
    *
    * The demo beats set a phase; a staged parse reports its failure through a
@@ -344,8 +506,20 @@ export function UploadWizard() {
           // A refused file goes back to the file step (T65), not here.
           staged.failureKind !== "file"
         ? {
+            /*
+             * A parse that stopped because the file held nothing to read
+             * (`reasonCode` unreadable_file / no_readable_text) is C07f's
+             * unreadable state - another file, not this one again. It used
+             * to land on "Try this file again", which cannot help.
+             */
             kind:
-              staged.failureKind === "request" ? "unreachable" : "parseFailed",
+              staged.failureKind === "request"
+                ? "unreachable"
+                : heldBySafety
+                  ? "safetyHeld"
+                  : staged.reasonCode && UNREADABLE_REASONS.has(staged.reasonCode)
+                    ? "unreadable"
+                    : "parseFailed",
           }
         : null;
   const stepTotal = scope === null ? "N" : scope === "single" ? 3 : 5;
@@ -373,6 +547,56 @@ export function UploadWizard() {
   }[fallback ? "fallback" : phase];
 
   const blockName = fileName.replace(/\.[^.]+$/, "");
+
+  /*
+   * THE UPLOAD FOLLOWS THE TEACHER (C07j LU-02 and LU-03; backlog 17, 18, 20).
+   * Every upload staged here is remembered on this device, by its id, so the
+   * marker in the corner can ask the server about it after they leave, and
+   * "Tap to view" can bring them back to it. It is let go when they start
+   * over, and once the server says it is confirmed.
+   */
+  useEffect(() => {
+    if (!staged.uploadId || !scope) return;
+    followUpload(getSession()?.userId, {
+      uploadId: staged.uploadId,
+      name: fileName || "Your upload",
+      scope,
+      startedAt: new Date().toISOString(),
+    });
+    // Only when a new upload id arrives; the name and scope are set before it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [staged.uploadId]);
+
+  /*
+   * BACK TO AN UPLOAD THE MARKER OFFERED (`?upload=`). Only one this device
+   * followed - the scope and file name are ours to remember, the server's
+   * status has neither - and its stage comes from the server's first poll, so
+   * it reopens at its review step when the reading is done (backlog 20).
+   */
+  const adopted = useRef(false);
+  useEffect(() => {
+    if (adopted.current || !getToken()) return;
+    adopted.current = true;
+    let id: string | null = null;
+    try {
+      id = new URLSearchParams(window.location.search).get("upload");
+    } catch {
+      id = null;
+    }
+    if (!id) return;
+    const entry = followedUploads(getSession()?.userId).find((u) => u.uploadId === id);
+    if (!entry) return;
+    // Scheduled, not set in the effect body (react-hooks/set-state-in-effect).
+    const t = setTimeout(() => {
+      setScope(entry.scope);
+      setFileName(entry.name);
+      setPhase("processing");
+      staged.adopt(entry.uploadId);
+    }, 0);
+    return () => clearTimeout(t);
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const heading = {
     scope: "What are you uploading?",
     // C07e's dedicated screen: "Breaking down '<block>'" supersedes the
@@ -397,6 +621,8 @@ export function UploadWizard() {
 
   const startFile = (file: File) => {
     stopTimer();
+    // A new file replaces the upload this wizard was holding.
+    if (staged.uploadId) unfollowUpload(getSession()?.userId, staged.uploadId);
     lastFile.current = file;
     setFileName(file.name);
     setSample(false);
@@ -443,9 +669,22 @@ export function UploadWizard() {
       void staged
         .start(file, scope === "single" ? "lesson" : scope, subject || undefined)
         .then((outcome) => {
-          // The server's answer about the file belongs where the file was
-          // chosen, as C07 draws it - not on the could-not-read screen.
-          if (outcome !== "refused" || isBlock) return;
+          if (isBlock) return;
+          /*
+           * READ, AND NOTHING IN IT (400). A scan, or a file with no text:
+           * C07f's "We couldn't read this file", with another file and the
+           * supported formats - not the file step's "larger than 25 MB, or
+           * not a format we read", offering this same file again.
+           */
+          if (outcome === "unreadable") {
+            staged.reset();
+            setFallbackKind("unreadable");
+            setPhase("fallback");
+            return;
+          }
+          // Any other refusal (too large, a bad request) belongs where the
+          // file was chosen, as C07 draws it.
+          if (outcome !== "refused") return;
           staged.reset();
           setRefused(true);
           setPhase("file");
@@ -509,6 +748,7 @@ export function UploadWizard() {
 
   const reset = () => {
     stopTimer();
+    if (staged.uploadId) unfollowUpload(getSession()?.userId, staged.uploadId);
     staged.reset();
     setRefused(false);
     setPhase("scope");
@@ -572,6 +812,9 @@ export function UploadWizard() {
                row in the library. That is the whole point of regenerate over
                re-upload. */
           onRegenerated={setParsed}
+          /* The questions the parse left out live on the upload's structure,
+             not on the lesson read. */
+          reviewNotes={staged.structure?.reviewNotes}
         />
       )}
 
@@ -593,25 +836,18 @@ export function UploadWizard() {
           structure={staged.structure}
           segments={staged.segments}
           banner={
-            staged.failedPages.length > 0 ? (
-              <div className="mb-5 w-full rounded-[12px] border-l-[3px] border-nevo-violet bg-nevo-violet/16 px-[18px] py-4">
-                <p className="text-[14.5px] leading-[1.55] text-nevo-near-black/82">
-                  {faintPagesLine(staged.failedPages)}
-                </p>
-                <button
-                  type="button"
-                  onClick={staged.retryFailedPages}
-                  disabled={staged.retrying}
-                  className="mt-3 inline-flex h-[42px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 bg-nevo-cream-elevated px-[18px] text-[14px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/6 disabled:cursor-default disabled:opacity-55"
-                >
-                  {staged.retrying
-                    ? "Reading them again…"
-                    : staged.failedPages.length === 1
-                      ? "Read that page again"
-                      : "Read those pages again"}
-                </button>
-              </div>
-            ) : null
+            <>
+              {staged.reused && <ReuploadNotice />}
+              {staged.failedPages.length > 0 ? (
+                <PartialReadNotice
+                  pages={staged.failedPages}
+                  pageTotal={staged.structure?.pageTotal}
+                  notes={staged.structure?.reviewNotes}
+                  retrying={staged.retrying}
+                  onRetry={staged.retryFailedPages}
+                />
+              ) : null}
+            </>
           }
           onBack={() => {
             staged.reset();
@@ -664,31 +900,22 @@ export function UploadWizard() {
               and had nothing to ask for, because the page numbers
               only exist in the field nobody was reading.
 
-              NOT DRAWN BY DESIGN. C07f covers a parse that failed
-              outright, not one that came back with holes in it, so
-              this is the honest minimum - what is missing, and the
-              one action that fixes it - and it is raised rather than
-              invented further.
+              C07f now draws a partly-read file too, and the notice
+              takes the words of it the contract can make true - see
+              `PartialReadNotice` (backlog item 38).
             */
-            staged.failedPages.length > 0 ? (
-              <div className="mb-5 w-full rounded-[12px] border-l-[3px] border-nevo-violet bg-nevo-violet/16 px-[18px] py-4">
-                <p className="text-[14.5px] leading-[1.55] text-nevo-near-black/82">
-                  {faintPagesLine(staged.failedPages)}
-                </p>
-                <button
-                  type="button"
-                  onClick={staged.retryFailedPages}
-                  disabled={staged.retrying}
-                  className="mt-3 inline-flex h-[42px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 bg-nevo-cream-elevated px-[18px] text-[14px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/6 disabled:cursor-default disabled:opacity-55"
-                >
-                  {staged.retrying
-                    ? "Reading them again…"
-                    : staged.failedPages.length === 1
-                      ? "Read that page again"
-                      : "Read those pages again"}
-                </button>
-              </div>
-            ) : null
+            <>
+              {staged.reused && <ReuploadNotice />}
+              {staged.failedPages.length > 0 ? (
+                <PartialReadNotice
+                  pages={staged.failedPages}
+                  pageTotal={staged.structure?.pageTotal}
+                  notes={staged.structure?.reviewNotes}
+                  retrying={staged.retrying}
+                  onRetry={staged.retryFailedPages}
+                />
+              ) : null}
+            </>
           }
         />
       )}
@@ -697,7 +924,13 @@ export function UploadWizard() {
         <MaybeSample showing={sample} kind="teacher:upload-demo-fallback">
         <ParseFallback
           kind={fallback.kind}
-          failureReason={staged.failureReason}
+          failureReason={
+            /* The check could not run: Lydia's line (11 Nov, item 7), not the
+               server's sentence. */
+            staged.reasonCode === "safety_check_unavailable"
+              ? SAFETY_UNAVAILABLE_LINE
+              : staged.failureReason
+          }
           incident={staged.incident}
           blockName={blockName}
           onBack={() => setPhase("file")}
@@ -980,7 +1213,19 @@ export function UploadWizard() {
                to the ladder's own height, and only the signed-out demo (one
                level up, no wrapper) was ever centred. */
             <div className="flex min-h-full w-full flex-col">
-              {staged.failed ? (
+              {heldBySafety ? (
+                /* The unit's card for a safety stop: Lydia's line, the
+                   reference beneath it (11 Nov, item 7), and the way back to
+                   the library, as on the single lesson's screen. No "Try
+                   another file". */
+                <div className="w-full rounded-[16px] bg-nevo-cream-elevated p-8 shadow-elevation-1">
+                  <p className="text-[15px] leading-[1.6] text-nevo-near-black">{SAFETY_HELD_LINE}</p>
+                  <IncidentLine id={staged.incident} />
+                  <div className="mt-5">
+                    <BackToLibrary />
+                  </div>
+                </div>
+              ) : staged.failed ? (
                 /*
                   TWO FAILURES, TWO SENTENCES.
 
@@ -1009,7 +1254,10 @@ export function UploadWizard() {
                         promises prose, added 24 Sep because this screen asked
                         for one. Ours stands where the server gave none, which
                         is every failure that is not the parse's own. */}
-                    {staged.failureReason ??
+                    {/* The check could not run: Lydia's line (11 Nov). */}
+                    {(staged.reasonCode === "safety_check_unavailable"
+                      ? SAFETY_UNAVAILABLE_LINE
+                      : staged.failureReason) ??
                       (staged.failureKind === "request"
                         ? "Nothing is wrong with your file, and nothing you did is lost. Try again in a moment."
                         : staged.failureKind === "file"
@@ -1024,7 +1272,7 @@ export function UploadWizard() {
                   <button
                     type="button"
                     onClick={() => {
-                      if (staged.failureKind === "request") {
+                      if (!anotherFile) {
                         tryAgain();
                         return;
                       }
@@ -1034,11 +1282,15 @@ export function UploadWizard() {
                     className="mt-5 h-[46px] cursor-pointer rounded-[10px] bg-nevo-navy px-5 text-sm font-semibold text-nevo-cream transition-[filter] hover:brightness-93"
                   >
                     {/* Sending the same file again is the right move when
-                        the call failed; a different one is only worth
-                        suggesting when this file could not be read. */}
+                        the call failed or the parse stopped for a reason of
+                        ours; a different one is only worth suggesting when
+                        this file could not be read. The labels are the single
+                        lesson's. */}
                     {staged.failureKind === "request"
                       ? "Try again"
-                      : "Try another file"}
+                      : anotherFile
+                        ? "Try another file"
+                        : "Try this file again"}
                   </button>
                 </div>
               ) : rungFor(staged.stage) >= 0 ? (
@@ -1089,19 +1341,12 @@ export function UploadWizard() {
               <ProcessingStages lessonName={blockName} current={singleStage} />
               <p className="mt-6 max-w-[440px] text-[14.5px] leading-[1.5] text-nevo-near-black/60">
                 {/* The leave-and-return promise, in the frame's own words.
-                    It is TRUE and has been since the single path moved to
-                    the staged pipeline: the job has its own id server-side
-                    and nothing stops when this tab does.
-
-                    LU-02's action and LU-03's persistent indicator are what
-                    make it usable rather than merely true - a teacher who
-                    leaves today has no way back to this screen. Both are
-                    raised on the ticket; this sentence is deliberately a
-                    statement about the work rather than an invitation to go,
-                    until there is somewhere to come back from. */}
-                {/* C07j's own line, with its hyphen: no em dashes in
-                    rendered copy (D1). */}
-                Carry on - we&rsquo;ll tell you when it&rsquo;s ready.
+                    TRUE now, and usable: the job has its own id server-side
+                    and nothing stops when this tab does, and the marker in
+                    the corner (LU-03) tells them, and takes them back. Its
+                    hyphen, not an em dash, in rendered copy (D1). */}
+                You&rsquo;re free to carry on elsewhere - we&rsquo;ll let you
+                know when it&rsquo;s ready.
                 {/*
                   WHAT THE WAIT IS, SAID ON THE RUNG THAT IS LONG.
 
@@ -1132,6 +1377,16 @@ export function UploadWizard() {
                 {staged.slow &&
                   " This one is taking a while. It hasn’t stalled."}
               </p>
+              {/* LU-02: "Takes them back to their lessons. The work keeps
+                  running; nothing here stops." */}
+              {staged.uploadId && (
+                <Link
+                  href="/teacher/lessons"
+                  className="mt-5 inline-flex h-[46px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-5 text-[14.5px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/6"
+                >
+                  Carry on - we&rsquo;ll tell you when it&rsquo;s ready
+                </Link>
+              )}
             </div>
           )}
 

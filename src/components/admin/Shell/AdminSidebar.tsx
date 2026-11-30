@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { useHasSession } from "@/hooks/useHasSession";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
@@ -49,6 +50,16 @@ const GLYPH = {
   strokeLinecap: "round" as const,
   strokeLinejoin: "round" as const,
 };
+
+/** D17 lights this glyph on the IT admin's home; IT & SSO keeps it too. */
+const IT_GLYPH = (
+  <svg {...GLYPH} aria-hidden>
+    <circle cx="8" cy="15" r="4" />
+    <path d="M10.8 12.2L19 4" />
+    <path d="M16 5l3 3" />
+    <path d="M14 7l2.4 2.4" />
+  </svg>
+);
 
 const ICONS: Record<string, React.ReactNode> = {
   Overview: (
@@ -119,14 +130,8 @@ const ICONS: Record<string, React.ReactNode> = {
       <path d="M6 14.5h4" />
     </svg>
   ),
-  "IT & SSO": (
-    <svg {...GLYPH} aria-hidden>
-      <circle cx="8" cy="15" r="4" />
-      <path d="M10.8 12.2L19 4" />
-      <path d="M16 5l3 3" />
-      <path d="M14 7l2.4 2.4" />
-    </svg>
-  ),
+  "Systems overview": IT_GLYPH,
+  "IT & SSO": IT_GLYPH,
   Settings: (
     <svg {...GLYPH} aria-hidden>
       <circle cx="12" cy="12" r="3" />
@@ -136,6 +141,42 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 /** 38px square, navy-filled when the row is the current one. */
+/**
+ * A COLLAPSED ROW'S LABEL, ON HOVER (SCRUM-39 spec, "Collapsed (tablet)":
+ * "Labels appear on hover as a quiet tooltip, cream on navy" - backlog 90).
+ * It was the browser's own `title`. Drawn through a portal, so the rail's
+ * scrolling nav cannot clip it; on keyboard focus too. Expanded, the label
+ * is on the row and nothing is added.
+ */
+/** The access retry's words, expanded or collapsed. */
+const RETRY_ACCESS = "Try loading your access again";
+
+function RailTip({
+  label,
+  show,
+  children,
+}: {
+  label: string;
+  show: boolean;
+  children: React.ReactElement;
+}) {
+  if (!show) return children;
+  return (
+    <TooltipPrimitive.Root delayDuration={250}>
+      <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
+      <TooltipPrimitive.Portal>
+        <TooltipPrimitive.Content
+          side="right"
+          sideOffset={10}
+          className="z-50 rounded-[7px] bg-nevo-navy px-2.5 py-1.5 text-[12.5px] font-medium whitespace-nowrap text-nevo-cream shadow-[0_4px_12px_rgba(0,0,0,0.12)]"
+        >
+          {label}
+        </TooltipPrimitive.Content>
+      </TooltipPrimitive.Portal>
+    </TooltipPrimitive.Root>
+  );
+}
+
 function IconWrap({ on, children }: { on: boolean; children: React.ReactNode }) {
   return (
     <span
@@ -148,6 +189,9 @@ function IconWrap({ on, children }: { on: boolean; children: React.ReactNode }) 
     </span>
   );
 }
+
+/** Desktop, where the rail is wide: the `xl` breakpoint, in its own unit. */
+export const WIDE_RAIL = "(min-width: 80rem)";
 
 export function AdminSidebar() {
   const pathname = usePathname();
@@ -176,8 +220,15 @@ export function AdminSidebar() {
    * teacher rail - a second behaviour here would be a second thing to learn.
    */
   const [expanded, setExpanded] = useState(true);
+  /*
+   * THE SAME QUESTION THE CSS ASKS (SCRUM-347; the teacher rail's fbececfc).
+   * Tailwind 4 writes `xl:` as `80rem`, and a media query reads rem against
+   * the browser's own font size, not this page's. Asked in px, an admin whose
+   * browser text is set larger got the wide rail beside pages still drawn in
+   * their tablet form - or the other way round.
+   */
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1280px)");
+    const mq = window.matchMedia(WIDE_RAIL);
     const sync = () => setExpanded(mq.matches);
     sync();
     mq.addEventListener("change", sync);
@@ -231,17 +282,27 @@ export function AdminSidebar() {
 
   const active = activeNavLabel(pathname);
   /** Whether this admin holds Learning Support - Safeguarding is theirs alone. */
-  const { holders: ls } = useLearningSupport();
+  const { holders: ls, failed: lsFailed } = useLearningSupport();
+  /*
+   * A FAILED HOLDERS READ IS NOT "YOU DON'T HOLD IT" (Hub, 25 Nov, TO-DO 13).
+   * Safeguarding used to vanish from the rail whenever that read failed, even
+   * for a holder - a failure dressed as an answer about them. Unanswered,
+   * the item stays, and the page answers from its own read: the list for a
+   * holder, the server's refusal for anyone else. Only a read that ANSWERED
+   * "not a holder" takes it away.
+   */
+  const lsItem = ls ? ls.viewerHoldsIt === true : lsFailed;
   // Until scopes land there is nothing truthful to filter by, so the rail
   // shows its chrome and no rows rather than a nav that rearranges itself
   // under the reader a moment later.
-  const items = resolved ? navForScopes(scopes, ls?.viewerHoldsIt === true) : [];
+  const items = resolved ? navForScopes(scopes, lsItem) : [];
   // A failed read is not an answer about this admin's access, so the footer
   // offers a retry instead of `scopeSummary`'s "No access yet" - which was a
   // claim about them produced by a broken GET.
   const scopesFailed = status === "failed";
 
   return (
+    <TooltipPrimitive.Provider delayDuration={250}>
     <aside
       aria-label="Admin"
       className={cn(
@@ -321,10 +382,12 @@ export function AdminSidebar() {
                     className="mx-2 my-2 h-px shrink-0 bg-nevo-near-black/9"
                   />
                 ))}
+              <RailTip label={item.label} show={!expanded}>
               <Link
                 href={item.href}
                 aria-current={on ? "page" : undefined}
-                title={expanded ? undefined : item.label}
+                // Named for a screen reader while only the icon shows.
+                aria-label={expanded ? undefined : item.label}
                 className={cn(
                   "relative flex h-11 shrink-0 cursor-pointer items-center gap-[13px] rounded-[10px] transition-colors duration-[130ms] ease-out",
                   expanded ? "px-3" : "justify-center",
@@ -351,17 +414,18 @@ export function AdminSidebar() {
                   </span>
                 )}
               </Link>
+              </RailTip>
             </div>
           );
         })}
       </nav>
 
+      <RailTip label="Notifications" show={!expanded}>
       <button
         type="button"
         data-notification-toggle
         aria-label="Notifications"
         aria-expanded={panelOpen}
-        title={expanded ? undefined : "Notifications"}
         onClick={() => setPanelOpen((v) => !v)}
         className={cn(
           "relative mt-2 flex h-11 shrink-0 cursor-pointer items-center gap-[13px] rounded-[10px] transition-colors duration-[130ms] ease-out hover:bg-nevo-navy/5",
@@ -399,6 +463,7 @@ export function AdminSidebar() {
           />
         ) : null}
       </button>
+      </RailTip>
 
       {panelOpen ? (
         <NotificationsPanel
@@ -522,7 +587,11 @@ export function AdminSidebar() {
                       : "text-sm font-semibold text-nevo-near-black",
                   )}
                 >
-                  {scopesFailed ? "Couldn't load your access" : scopeSummary(scopes)}
+                  {/* Nothing until the access read answers: an empty list
+                      before then is "not known yet", and `scopeSummary` would
+                      call it "No access yet" - under every admin's name, on
+                      every load (24 Nov QA). */}
+                  {scopesFailed ? "Couldn't load your access" : resolved ? scopeSummary(scopes) : null}
                 </span>
               </span>
             ) : null}
@@ -543,11 +612,36 @@ export function AdminSidebar() {
             "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nevo-navy",
           )}
         >
-          Try loading your access again
+          {RETRY_ACCESS}
         </button>
+      )}
+      {/*
+        AND ON THE COLLAPSED RAIL (backlog 90). It rendered only expanded, so
+        a rail collapsed below 1280 with a failed permissions read offered no
+        way to ask again. The same words, as the control's name and its
+        tooltip, on a glyph that fits the 64px rail.
+      */}
+      {signedIn && scopesFailed && !expanded && (
+        <RailTip label={RETRY_ACCESS} show>
+          <button
+            type="button"
+            aria-label={RETRY_ACCESS}
+            onClick={refresh}
+            className={cn(
+              "mx-auto mt-1 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full text-nevo-navy transition-colors hover:bg-nevo-navy/6",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nevo-navy",
+            )}
+          >
+            <svg {...GLYPH} width={17} height={17} strokeWidth={2} aria-hidden>
+              <path d="M21 12a9 9 0 1 1-3-6.7L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
+          </button>
+        </RailTip>
       )}
 
       {signOutOpen && <AdminSignOutModal onStay={() => setSignOutOpen(false)} />}
     </aside>
+    </TooltipPrimitive.Provider>
   );
 }

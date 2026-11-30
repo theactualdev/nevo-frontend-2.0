@@ -1,7 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { TryAgain } from "./TryAgain";
+import { ApiError, apiErrorCode } from "@/lib/api/client";
 import {
   parentApi,
   type ChildConsents,
@@ -9,6 +12,7 @@ import {
   type ParentRightType,
 } from "@/lib/api/parent";
 import { ParentDataManagement, type DataSubject } from "./ParentDataManagement";
+import { holdsEveryConsent } from "./consentHolder";
 
 /**
  * D01c for a SIGNED-IN parent (Lydia, 14 Oct, L6): "a signed-in parent
@@ -36,6 +40,7 @@ export function subjectFor(child: ParentChild, consents: ChildConsents | null): 
   const held = consents?.consents ?? [];
   // Suspended on arrival, as on the link: a consent withdrawn that stops access.
   const withdrawn = held.find((c) => c.status === "withdrawn" && c.stopsAccess);
+  const withdrawnAll = held.filter((c) => c.status === "withdrawn");
   return {
     studentFirstName: child.firstName?.trim() || consents?.studentFirstName?.trim() || "your child",
     schoolName: child.schoolName,
@@ -44,6 +49,10 @@ export function subjectFor(child: ParentChild, consents: ChildConsents | null): 
     parentName: null,
     status: withdrawn ? "withdrawn" : "confirmed",
     decidedAt: withdrawn?.decidedAt ?? null,
+    // SCRUM-306, and the same rule Settings asks (see `holdsEveryConsent`).
+    canWithdraw: holdsEveryConsent(held),
+    // The restore route asks the same question of the withdrawn ones.
+    canRestore: holdsEveryConsent(withdrawnAll),
   };
 }
 
@@ -51,6 +60,10 @@ export function ParentMyData() {
   const params = useSearchParams();
   const wanted = params.get("child");
   const [read, setRead] = useState<Read>({ kind: "loading" });
+  /** Bumped by Try again, to read the children and consents again. */
+  const [attempt, setAttempt] = useState(0);
+  /** The server's words after a restore, shown once on the page read again. */
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -74,7 +87,7 @@ export function ParentMyData() {
     return () => {
       alive = false;
     };
-  }, [wanted]);
+  }, [wanted, attempt]);
 
   if (read.kind === "loading") {
     return <main className="min-h-dvh bg-nevo-cream" aria-busy="true" />;
@@ -91,6 +104,21 @@ export function ParentMyData() {
               ? "Your child’s school can link your account to them."
               : "Nothing has changed. Try again in a moment."}
           </p>
+          {read.kind === "failed" ? (
+            <TryAgain
+              onClick={() => {
+                setRead({ kind: "loading" });
+                setAttempt((a) => a + 1);
+              }}
+            />
+          ) : null}
+          {/* The way home this screen didn't have (backlog 59). */}
+          <Link
+            href="/parent-portal"
+            className="mt-4 block w-fit cursor-pointer text-[14.5px] font-semibold text-nevo-navy hover:underline"
+          >
+            Back to home
+          </Link>
         </div>
       </main>
     );
@@ -110,10 +138,29 @@ export function ParentMyData() {
     return { requestId: res.requestId, reasonRecorded: Boolean(note) };
   };
 
+  /*
+   * The way back (SCRUM-321): the parent's own, from their account. The page
+   * is then read again from the server, so what it shows is what is now true
+   * - not a state this page decided.
+   */
+  const restore = async () => {
+    try {
+      const res = await parentApi.myRestore(studentId);
+      setNotice(res.effect);
+    } catch (e) {
+      // Nothing withdrawn to give back: the page was out of date. Read it again.
+      if (!(e instanceof ApiError && apiErrorCode(e.detail) === "nothing_to_restore")) throw e;
+    }
+    setRead({ kind: "loading" });
+    setAttempt((a) => a + 1);
+  };
+
   return (
     <ParentDataManagement
       invitation={subjectFor(read.child, read.consents)}
       act={act}
+      restore={restore}
+      notice={notice}
     />
   );
 }

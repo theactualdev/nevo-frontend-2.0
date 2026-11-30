@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { REVIEW_TO_ASSIGN } from "@/lib/lessons/signOff";
+import { useState } from "react";
+import { assignRefusal, REVIEW_TO_ASSIGN } from "@/lib/lessons/signOff";
 
 /**
  * The line under an Assign that cannot go yet: what is left, from the
@@ -10,16 +13,22 @@ import { REVIEW_TO_ASSIGN } from "@/lib/lessons/signOff";
  * left, that is the one thing holding the lesson, and "Still being checked."
  * would be a sentence about Nevo when it is the teacher's review that waits.
  */
+/**
+ * What is still to check, in the units the counts are: key points, and
+ * SEGMENTS - `useSegmentReview`'s outstanding list is flagged segments, and
+ * it said "1 section still to check" over one (Hub, 8 Nov). "Segment" is the
+ * teacher-facing word for that unit ("3 sections · 7 segments").
+ */
 export function stillToCheck(
   keyPoints: number,
-  sections: number,
+  segments: number,
   awaitingReview = false,
 ): string {
   const plural = (n: number, one: string, many: string) =>
     `${n} ${n === 1 ? one : many}`;
   const left = [
     ...(keyPoints > 0 ? [plural(keyPoints, "key point", "key points")] : []),
-    ...(sections > 0 ? [plural(sections, "section", "sections")] : []),
+    ...(segments > 0 ? [plural(segments, "segment", "segments")] : []),
   ].join(" and ");
   if (left) return `${left} still to check`;
   return awaitingReview ? REVIEW_TO_ASSIGN : "Still being checked.";
@@ -51,24 +60,25 @@ export function stillToCheck(
  * HERE, beside `ready`, for the reason above: a gate ANDed together by the
  * caller is one this component's tests cannot see.
  *
- * EDIT IS GONE, and this is the part to put back first. LR-06 wants it to
- * open the lesson itself - title, key points, how Nevo should treat it - and
- * there is no endpoint that edits any of those. What it did instead was
- * route into the upload flow and ask the teacher for a different file, which
- * is the defect SCRUM-153 reports as item 4. A control that does the wrong
- * thing is worse than an absent one, so it waits for the endpoint. Design
- * draws Assign and Edit as a pair; that pair returns with LR-06.
+ * EDIT IS BACK, as C06b draws it beside Assign (backlog item 15), and goes to
+ * the committed lesson's structure page (C07d, #899): its title, its sections'
+ * names and their order. It was withdrawn because it routed into the upload
+ * flow and asked the teacher for a different file (SCRUM-153 item 4); the
+ * page it opens now edits this lesson. LR-06's "how Nevo should treat it"
+ * still has no endpoint, and the key points are edited in the review.
  */
 export function LessonDetailActions({
   lessonId,
   variantsHref,
   mediaHref,
+  editHref,
   compact = false,
   ready = true,
   signedOff = null,
   checking = false,
   outstandingKeyPoints = 0,
   outstandingSections = 0,
+  outstandingSteps = [],
 }: {
   lessonId: string;
   variantsHref?: string;
@@ -78,6 +88,8 @@ export function LessonDetailActions({
    * where the lesson has live media to look at.
    */
   mediaHref?: string;
+  /** C06b's "Edit the lesson": the lesson's structure page, where it has one. */
+  editHref?: string;
   compact?: boolean;
   /**
    * The SERVER's verdict on whether this lesson can go to a class.
@@ -103,11 +115,16 @@ export function LessonDetailActions({
   outstandingKeyPoints?: number;
   /** Flagged sections nobody has approved. */
   outstandingSections?: number;
+  /** SCRUM-307: the review steps still holding Assign, by the server's names. */
+  outstandingSteps?: string[];
 }) {
   // C06b's tablet draws 42px / 14px buttons; desktop 44px / 14.5px.
   const h = compact ? "h-[42px] text-sm" : "h-[42px] text-sm xl:h-11 xl:text-[14.5px]";
   const awaitingReview = signedOff === false;
   const blocked = !ready || awaitingReview || checking;
+  /* SCRUM-319: pressed while held, it explains - never a disabled button. */
+  const [explained, setExplained] = useState(false);
+  const refusal = assignRefusal(lessonId, outstandingSteps);
 
   return (
     // Under the title on tablet, so it reads from the left; beside it on desktop.
@@ -122,18 +139,33 @@ export function LessonDetailActions({
           </Link>
         )}
         {blocked ? (
-          <span
-            aria-disabled="true"
-            className={`inline-flex items-center rounded-[10px] bg-nevo-navy/30 px-[18px] font-semibold text-nevo-cream xl:px-5 ${h}`}
+          /* SCRUM-319 (Lydia, 7 Nov): the control stays pressable and the
+             refusal is explained after the tap, naming the step, with the
+             way back to it. While the verdict is on its way there is nothing
+             to explain yet, so the tap waits for it. */
+          <button
+            type="button"
+            onClick={() => setExplained(true)}
+            aria-expanded={explained}
+            className={`inline-flex cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99] xl:px-5 ${h}`}
           >
             Assign to a class
-          </span>
+          </button>
         ) : (
           <Link
             href={`/teacher/lessons/assign?lesson=${lessonId}`}
             className={`inline-flex cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99] xl:px-5 ${h}`}
           >
             Assign to a class
+          </Link>
+        )}
+        {/* C06b's outlined pair to Assign. */}
+        {editHref && (
+          <Link
+            href={editHref}
+            className={`inline-flex cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-[18px] font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
+          >
+            Edit the lesson
           </Link>
         )}
         {mediaHref && (
@@ -145,15 +177,25 @@ export function LessonDetailActions({
           </Link>
         )}
       </div>
-      {blocked && !checking && (
-        <span className="text-[12.5px] font-medium text-nevo-navy xl:text-right xl:text-[13px]">
-          {/* The server says it is not ready and we do not always know why -
-              a refusal we cannot itemise still has to say something true. */}
-          {/* C06b: "2 key points still to check". The "below" this used to
-              carry was true on the lesson page and false everywhere else
-              this component is drawn. */}
-          {stillToCheck(outstandingKeyPoints, outstandingSections, awaitingReview)}
-        </span>
+      {blocked && !checking && explained && (
+        <div role="status" className="flex max-w-[420px] flex-col items-start gap-1 xl:items-end xl:text-right">
+          <span className="text-[12.5px] font-medium text-nevo-navy xl:text-right xl:text-[13px]">
+            {/* The step, where the server names one (SCRUM-307); otherwise
+                C06b's counts, or the one true thing when it can't be
+                itemised. */}
+            {refusal.line ?? stillToCheck(outstandingKeyPoints, outstandingSections, awaitingReview)}
+          </span>
+          {/* The route back to a NAMED step; with none named, the page's own
+              way into the review stands. */}
+          {refusal.line && (
+            <Link
+              href={refusal.href}
+              className="text-[12.5px] font-semibold text-nevo-navy underline underline-offset-2 xl:text-[13px]"
+            >
+              {refusal.label}
+            </Link>
+          )}
+        </div>
       )}
     </div>
   );

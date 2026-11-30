@@ -131,6 +131,29 @@ describe("SentenceDotModule — P1-3 is actually asked something", () => {
     expect(spoken).toEqual(["The bus is full of people."]);
   });
 
+  /*
+   * L4 (Lydia, 19 Nov; generated, Olayinka 23 Nov): the frame's listening
+   * head - the speaker mark and "Listen carefully" - where the play button
+   * was. Not its caption: P1-3 has nothing to read (D81).
+   */
+  it("shows the frame's speaker mark and Listen carefully, and never the sentence in writing", () => {
+    giveJsdomAVoice();
+    const { container } = render(
+      <SentenceDotModule
+        band="p13"
+        capture={undefined}
+        onComplete={() => {}}
+      />,
+    );
+
+    expect(screen.getByText("Listen carefully")).toBeVisible();
+    expect(document.body.textContent).not.toMatch(/The bus is full of people/);
+    const mark = screen.getByLabelText("Play the sentence again");
+    expect(mark.querySelector("path")?.getAttribute("d")).toBe("M4 9v6h4l5 4V5L8 9z");
+    // The navy play disc is gone.
+    expect(container.querySelector(".bg-nevo-navy")).toBeNull();
+  });
+
   it("says it again when a child presses play", () => {
     giveJsdomAVoice();
     render(
@@ -770,5 +793,49 @@ describe("SentenceDotModule — a read trial says how many words it showed", () 
     const [dots] = baselineTrials(capture).filter((t) => t.dimension === "ans");
     expect(dots.responseTimeMs).not.toBeNull();
     expect(dots).not.toHaveProperty("readingWordCount");
+  });
+});
+
+/**
+ * L8 (Lydia, 25 Nov: keep "Not sure", drawn as 09f). A decline is not an
+ * answer, so it is not drawn like one; and D174's Violet-Ink for its words.
+ */
+describe("SentenceDotModule - Not sure, as 09f draws it", () => {
+  const notSure = () => screen.getByRole("button", { name: "Not sure" });
+  const answer = () => screen.getByRole("button", { name: "To track her savings for school fees" });
+
+  it("rests violet-bordered, its words in Violet-Ink", () => {
+    render(<SentenceDotModule band="ss" onComplete={() => {}} />);
+
+    expect(notSure()).toHaveClass("border-nevo-violet", "bg-nevo-cream", "text-nevo-violet-text");
+    expect(notSure()).not.toHaveClass("text-nevo-violet");
+  });
+
+  it("chosen, fills violet with near-black words, and leaves every answer at rest", () => {
+    render(<SentenceDotModule band="ss" onComplete={() => {}} />);
+
+    fireEvent.click(notSure());
+
+    expect(notSure()).toHaveClass("bg-nevo-violet", "text-nevo-near-black", "font-semibold");
+    expect(answer()).not.toHaveClass("bg-nevo-navy");
+  });
+
+  it("stays as it was when an answer is chosen", () => {
+    render(<SentenceDotModule band="ss" onComplete={() => {}} />);
+
+    fireEvent.click(answer());
+
+    expect(answer()).toHaveClass("bg-nevo-navy");
+    expect(notSure()).toHaveClass("bg-nevo-cream", "text-nevo-violet-text");
+  });
+
+  it("gives the sentence band's Not sure and P1-3's I don't know the same ink", () => {
+    render(<SentenceDotModule band="p46" onComplete={() => {}} />);
+    expect(notSure()).toHaveClass("text-nevo-violet-text");
+    cleanup();
+
+    giveJsdomAVoice();
+    render(<SentenceDotModule band="p13" onComplete={() => {}} />);
+    expect(screen.getByRole("button", { name: /I don.t know/ })).toHaveClass("text-nevo-violet-text");
   });
 });

@@ -23,7 +23,7 @@ import type { LessonSummary } from "./lessonCatalog";
  * on 1 Oct because its width was a fraction the wire did not carry, and a bar
  * is read as an amount exactly as a ring is. B51 put the true one on the
  * progress row, so the frame's bar runs to `lesson.place` - and says
- * "Segment 3 of 10", never a number. With no place there is no bar; the
+ * "Part 3 of 10", never a number. With no place there is no bar; the
  * frame's line stays either way, because being partway is a fact the progress
  * row states.
  *
@@ -67,7 +67,7 @@ export function LessonPreviewSheet({
               className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-nevo-navy/8 text-nevo-navy transition-colors hover:bg-nevo-navy/14"
             >
               <XIcon className="size-4" strokeWidth={2.4} />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">Close preview</span>
             </button>
           </SheetClose>
         </div>

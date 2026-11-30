@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
-import { lessonsApi, type LessonSummary, type LessonSourceType } from "@/lib/api/lessons";
+import {
+  lessonsApi,
+  type LessonSummary,
+  type LessonSourceType,
+  type LibraryTotals,
+} from "@/lib/api/lessons";
 import { useLiveQuery } from "./useLiveQuery";
 import { LIBRARY_LESSONS } from "@/lib/mocks/teacherLibrary";
 
@@ -156,12 +161,22 @@ function needsReviewOf(lesson: LessonSummary): boolean {
   );
 }
 
+/**
+ * C06's "Assigned" pill (backlog item 13): the server's `assignmentCount`
+ * says the lesson has gone to someone. Absent is not zero - an older
+ * response without the count stays "Ready", which claims nothing about
+ * where it went.
+ */
+function isAssigned(lesson: LessonSummary): boolean {
+  return typeof lesson.assignmentCount === "number" && lesson.assignmentCount !== 0;
+}
+
 function statusOf(lesson: LessonSummary): CardStatus {
   switch (lesson.status) {
     case "completed":
-      return waitsForReview(lesson) ? "Needs review" : "Ready";
+      return waitsForReview(lesson) ? "Needs review" : isAssigned(lesson) ? "Assigned" : "Ready";
     case "completed_with_review":
-      return waitsForReview(lesson) ? "Needs review" : "Ready";
+      return waitsForReview(lesson) ? "Needs review" : isAssigned(lesson) ? "Assigned" : "Ready";
     case "pending":
     case "processing":
       return "Preparing";
@@ -189,12 +204,21 @@ function addedLine(lesson: LessonSummary): string {
  *
  * The review signal moved to the badge, so it no longer competes for this
  * line - which is what let the card contradict itself before.
+ *
+ * THE CLASSES, AS C06 DRAWS THEM (backlog item 13; Teslim T11, 21 Nov): "JSS
+ * 2A, JSS 2B". The footer said "Assigned to 28 students" because the summary
+ * named no classes. Where the server names none - an older deployment, or a
+ * lesson given to children outside a class - the count stands as before.
  */
 function footerOf(lesson: LessonSummary): string {
   if (lesson.status === "failed") return "We couldn’t read this file";
   if (lesson.status === "pending" || lesson.status === "processing") {
     return "Nevo is reading it now";
   }
+  const names = Array.isArray(lesson.classNames)
+    ? lesson.classNames.map((c) => c.trim()).filter(Boolean)
+    : [];
+  if (names.length) return names.join(", ");
   const n = lesson.assignmentCount;
   if (typeof n !== "number") return addedLine(lesson);
   if (n === 0) return "Not yet assigned";
@@ -222,9 +246,10 @@ function toCard(lesson: LessonSummary): LibraryCard {
     // real lesson is never 0 minutes and "0 min" would be a claim.
     meta: [
       // C06's meta leads with the subject. A lesson uploaded without one
-      // simply starts with its sections.
+      // simply starts with its count - of SEGMENTS, which `n` is, so it says
+      // segments (Hub, 9 Nov), where C06 draws "sections".
       lesson.subject || null,
-      `${n} ${n === 1 ? "section" : "sections"}`,
+      `${n} ${n === 1 ? "segment" : "segments"}`,
       SOURCE_LABEL[lesson.sourceType] ?? lesson.sourceType,
       lesson.estimatedMinutes ? `${lesson.estimatedMinutes} min` : null,
     ]
@@ -295,6 +320,17 @@ export interface LessonLibraryState {
 
 /** How often to look again while a lesson is still being read. */
 const PARSING_REREAD_MS = 10_000;
+
+/**
+ * C06's stat cards, from the server's own totals. Null until they arrive, and
+ * on a failed read: the cards are left out rather than drawn over numbers we
+ * do not have, and never summed from the cards on screen.
+ */
+export function useLibraryTotals(): LibraryTotals | null {
+  const run = useCallback(() => lessonsApi.totals(), []);
+  const { data } = useLiveQuery<LibraryTotals>(run, []);
+  return data;
+}
 
 export function useLessonLibrary(): LessonLibraryState {
   /*

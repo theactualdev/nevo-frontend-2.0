@@ -3,6 +3,8 @@ import type {
   LessonModule as ContentModule,
   LessonSegment as ContentSegment,
   ReadingChunk,
+  ReadingGroup,
+  SavedLessonDetail,
 } from "@/lib/api/lessons";
 import { toQuickCheck } from "@/lib/api/checkpoints";
 /*
@@ -32,6 +34,7 @@ import { MODALITY, type Modality } from "@/lib/constants";
 import type {
   Assessment,
   CalcHighlight,
+  CalcMiniStep,
   CalcNarration,
   CalcScaffold,
   CalcToken,
@@ -259,6 +262,7 @@ function textFor(segment: ContentSegment, lessonTitle: string): TextContent {
   const keyTerms = keyTermsOf(variant?.keyTerms);
   const equations = equationsOf(variant?.equationCallouts);
   const readingChunks = chunksOf(segment.readingChunks, base);
+  const readingGroups = groupsOf(segment.readingGroups, readingChunks);
   return {
     heading: segment.title ?? lessonTitle,
     body: {
@@ -278,7 +282,40 @@ function textFor(segment: ContentSegment, lessonTitle: string): TextContent {
     ...(keyTerms ? { keyTerms } : {}),
     ...(equations ? { equations } : {}),
     ...(readingChunks ? { readingChunks } : {}),
+    ...(readingGroups ? { readingGroups } : {}),
   };
+}
+
+/**
+ * The server's reading groups over the chunks kept (L7), or nothing.
+ *
+ * ONLY GROUPS THAT ARE THE CHUNKS, IN ORDER. Every chunk once, in the order
+ * the chunks run, and no id the chunks do not have. Anything else is a
+ * grouping of something other than the passage on screen, and the attention
+ * flow keeps reading the chunks themselves rather than guess at a part. The
+ * server's `wordCount` is its sizing and is never carried.
+ */
+function groupsOf(
+  groups: readonly ReadingGroup[] | null | undefined,
+  chunks: TextContent["readingChunks"],
+): TextContent["readingGroups"] {
+  if (!chunks || !Array.isArray(groups) || groups.length === 0) return undefined;
+  const out = groups.map((g) => ({
+    id: typeof g?.id === "string" ? g.id : "",
+    chunkIds: Array.isArray(g?.chunkIds)
+      ? (g.chunkIds as unknown[]).filter(
+          (id): id is string => typeof id === "string",
+        )
+      : [],
+    pauseAfter: g?.pauseAfter === true,
+  }));
+  if (out.some((g) => !g.id || g.chunkIds.length === 0)) return undefined;
+  const flat = out.flatMap((g) => g.chunkIds);
+  const order = chunks.map((c) => c.id);
+  if (flat.length !== order.length || flat.some((id, i) => id !== order[i])) {
+    return undefined;
+  }
+  return out;
 }
 
 /** The non-blank strings of a list, trimmed, or nothing when none are left. */
@@ -557,9 +594,12 @@ function lineOf(value: unknown): string | undefined {
  * in a section can't be finished"). The sheet asks them one after another,
  * and each gates on its own - see the player.
  */
-function quickChecksFor(segment: ContentSegment): QuickCheck[] {
+function quickChecksFor(
+  segment: ContentSegment,
+  serverMarks: boolean,
+): QuickCheck[] {
   return segment.comprehensionCheckpoints.flatMap((checkpoint) => {
-    const check = toQuickCheck(checkpoint);
+    const check = toQuickCheck(checkpoint, { serverMarks });
     if (!check) return [];
     // The concept rides along for a review's scheduler write - see
     // `QuickCheck.conceptId`. Omitted rather than null, like the assessment.
@@ -596,6 +636,7 @@ function quickChecksFor(segment: ContentSegment): QuickCheck[] {
  */
 function calculationFor(
   segment: ContentSegment,
+  serverMarks: boolean,
 ): CalculationVerdict | undefined {
   const variant = segment.calculationVariant;
   if (!variant) {
@@ -610,7 +651,7 @@ function calculationFor(
    * error's kind goes in the reason: its message can quote what it read.
    */
   try {
-    return calculationVerdict(variant);
+    return calculationVerdict(variant, serverMarks);
   } catch (cause) {
     const kind = cause instanceof Error ? cause.name : typeof cause;
     return { refused: `the payload could not be read (${kind})` };
@@ -638,11 +679,12 @@ type CalculationVerdict =
 export function calculationFromVariant(
   variant: WireCalculationVariant,
 ): CalculationSegment | undefined {
-  return calculationVerdict(variant).calculation;
+  return calculationVerdict(variant, false).calculation;
 }
 
 function calculationVerdict(
   variant: WireCalculationVariant,
+  serverMarks: boolean,
 ): CalculationVerdict {
   if (!Array.isArray(variant.steps) || variant.steps.length === 0) {
     return { refused: "no steps" };
@@ -661,7 +703,7 @@ function calculationVerdict(
 
   const steps: CalculationStep[] = [];
   for (const [i, step] of variant.steps.entries()) {
-    const built = calcStepFor(step, manipulative);
+    const built = calcStepFor(step, manipulative, serverMarks);
     // By position, never by its words or its authored id.
     if (typeof built === "string") {
       return {
@@ -856,15 +898,86 @@ function storedAnswers(
  * answer at all, or a choice whose stored answers name none of its own
  * options. A tap step is right when its `tapCount` is built.
  */
+/**
+ * A STEP'S MINI-STEPS, AS FEWER STEPS CAN ASK THEM (8c67353), in order, at most
+ * eight. ALL OR NONE: a choice or a number, each with the `questionId` its
+ * answer goes up under, a prompt, and an answer to tick against. One that is
+ * a tap (no frame draws a tray for a mini-step - the Hub, 4 Nov: absent until
+ * design draws one), free text (this screen has no field for it), or missing
+ * any of those leaves the step with none: half a breakdown would be a step
+ * with a piece left out.
+ */
+function miniStepsFor(
+  step: WireCalculationStep,
+  serverMarks: boolean,
+): CalcMiniStep[] {
+  const given = Array.isArray(step.miniSteps) ? step.miniSteps.slice(0, 8) : [];
+  const out: CalcMiniStep[] = [];
+  for (const mini of given) {
+    const questionId =
+      typeof mini?.questionId === "string" ? mini.questionId.trim() : "";
+    const prompt = typeof mini?.prompt === "string" ? mini.prompt.trim() : "";
+    const id = typeof mini?.id === "string" ? mini.id : "";
+    if (!questionId || !prompt || !id) return [];
+    const answer =
+      mini.answer === undefined || mini.answer === null
+        ? ""
+        : String(mini.answer).trim();
+    // Online the server holds the answer back and marks it (41c2f83).
+    if (!answer && !serverMarks) return [];
+    if (mini.input === "choice") {
+      const options = (mini.options ?? []).map((o) => ({
+        value: String(o.value).trim(),
+        label: o.label,
+      }));
+      if (options.length < 2) return [];
+      if (answer && !options.some((o) => isStoredAnswer(o.value, [answer]))) {
+        return [];
+      }
+      out.push({
+        id,
+        questionId,
+        prompt,
+        input: "choice",
+        options,
+        accepted: answer ? [answer] : [],
+      });
+    } else if (mini.input === "number" && !answer) {
+      out.push({ id, questionId, prompt, input: "number", accepted: [] });
+    } else if (mini.input === "number") {
+      const others = (mini.acceptedAnswers ?? [])
+        .map((a) => String(a).trim())
+        .filter((a) => a !== "" && a !== answer);
+      out.push({ id, questionId, prompt, input: "number", accepted: [answer, ...others] });
+    } else {
+      return [];
+    }
+  }
+  return out;
+}
+
 function calcStepFor(
   step: WireCalculationStep,
   manipulative: CalculationSegment["manipulative"],
+  serverMarks: boolean,
 ): CalculationStep | string {
   const accepted = storedAnswers(step, {
     alternatives: step.input === "number",
   });
   const narration = narrationFor(step);
   const tokens = tokensFor(step);
+  // As sent, in order: the server keeps back any a teacher has not approved.
+  const parts = Array.isArray(step.parts)
+    ? step.parts
+        .filter((p): p is string => typeof p === "string" && p.trim() !== "")
+        .map((p) => p.trim())
+        .slice(0, 8)
+    : [];
+  const explanation =
+    typeof step.conceptExplanation === "string"
+      ? step.conceptExplanation.trim()
+      : "";
+  const miniSteps = miniStepsFor(step, serverMarks);
   const base = {
     stepId: step.stepId,
     prompt: step.prompt,
@@ -874,6 +987,9 @@ function calcStepFor(
     ...(tokens ? { tokens } : {}),
     highlights: highlightsFor(step),
     ...(narration ? { narration } : {}),
+    ...(parts.length > 0 ? { parts } : {}),
+    ...(explanation ? { explanation } : {}),
+    ...(miniSteps.length > 0 ? { miniSteps } : {}),
   };
 
   if (step.input === "choice") {
@@ -885,8 +1001,10 @@ function calcStepFor(
     // content is already parsed and a prompt with one choice is not a choice.
     if (options.length < 2) return "a choice with fewer than two options";
     // The same defect `toQuickCheck` refuses on a checkpoint: a key that names
-    // none of its own options is a question with no right answer.
-    if (!options.some((o) => isStoredAnswer(o.value, accepted))) {
+    // none of its own options is a question with no right answer. Online
+    // there is no key to name one - the server holds it, and marks (41c2f83).
+    const keyless = serverMarks && accepted.length === 0;
+    if (!keyless && !options.some((o) => isStoredAnswer(o.value, accepted))) {
       return "a choice whose stored answer names none of its options";
     }
     const confirm = step.confirmationText?.trim();
@@ -900,7 +1018,9 @@ function calcStepFor(
   }
 
   if (step.input === "number") {
-    if (accepted.length === 0) return "a number step with no stored answer";
+    if (accepted.length === 0 && !serverMarks) {
+      return "a number step with no stored answer";
+    }
     const unit = step.unit?.trim();
     const keys = keysFor(step);
     return {
@@ -1240,13 +1360,14 @@ function narrationFor(step: WireCalculationStep): CalcNarration | undefined {
 function segmentFor(
   segment: ContentSegment,
   lessonTitle: string,
+  serverMarks: boolean,
 ): LessonSegment {
-  const quickChecks = quickChecksFor(segment);
+  const quickChecks = quickChecksFor(segment, serverMarks);
   const quickCheck = quickChecks[0];
   const visual = visualFor(segment, lessonTitle);
   const audio = audioFor(segment, lessonTitle);
   const interactive = interactiveFor(segment, lessonTitle);
-  const verdict = calculationFor(segment);
+  const verdict = calculationFor(segment, serverMarks);
   const calculation = verdict?.calculation;
   const modalities = modalitiesFor(segment, calculation);
   /*
@@ -1302,20 +1423,38 @@ function segmentFor(
  * so they are passed in rather than fetched here. A module whose segments did
  * not survive the mapping is dropped: the player indexes segments by id and a
  * module pointing at nothing would draw an empty boundary screen.
+ *
+ * BY THE SEGMENTS' RECORD IDS (audit, 2 Nov). `segmentIds` carries the
+ * sections' KEYS ("fallback-1", "chunk-2-1-segment-3") on live lessons, so
+ * every member was filtered out against the player's ids, every module was
+ * dropped, and a lesson of several modules played as one flat list: no
+ * boundary, no recap, no "Module 2 of 3". `segmentRecordIds` (Teslim 58b1a55,
+ * in the live spec) are the ids themselves, in order - the teacher's
+ * structure editor reads them the same way (`structureDraft`). A payload
+ * without them, an older stored one, has its keys read as the server matches
+ * them: a section's key or its id.
  */
 function modulesFor(
   modules: ContentModule[],
   segments: LessonSegment[],
+  raw: ContentSegment[],
 ): LessonModule[] | undefined {
   if (modules.length === 0) return undefined;
   const known = new Set(segments.map((s) => s.id));
+  const byKey = new Map(raw.map((s) => [s.segmentKey, s.id]));
+  const members = (m: ContentModule) =>
+    m.segmentRecordIds && m.segmentRecordIds.length > 0
+      ? m.segmentRecordIds
+      : m.segmentIds.map((key) => (known.has(key) ? key : byKey.get(key)));
   const mapped = modules
     .slice()
     .sort((a, b) => a.sequenceOrder - b.sequenceOrder)
     .map((m) => ({
       id: m.id,
       title: m.title,
-      segmentIds: m.segmentIds.filter((id) => known.has(id)),
+      segmentIds: members(m).filter(
+        (id): id is string => id !== undefined && known.has(id),
+      ),
       ...(m.preview ? { preview: m.preview } : {}),
       ...(m.recap ? { recap: m.recap } : {}),
     }))
@@ -1331,29 +1470,41 @@ function modulesFor(
  * and the caller should say so rather than open an empty spine.
  */
 export function lessonFromContent(
-  res: LessonDetailResponse,
+  res: SavedLessonDetail,
   modules: ContentModule[] = [],
+  /**
+   * TRUE FOR A LESSON READ ONLINE, where the server holds every answer key
+   * back (41c2f83) and marks each answer itself (test 9): a one-tap check,
+   * an end-of-lesson question or a calculation step with no key is asked,
+   * and its attempt reply decides. False - the default - for a saved copy
+   * and its package, which the device marks, so the key gate stands.
+   */
+  { serverMarks = false }: { serverMarks?: boolean } = {},
 ): Lesson | null {
   const ordered = res.segments
     .slice()
     .sort((a, b) => a.sequenceOrder - b.sequenceOrder);
   if (ordered.length === 0) return null;
 
-  const segments = ordered.map((s) => segmentFor(s, res.title));
+  const segments = ordered.map((s) => segmentFor(s, res.title, serverMarks));
 
-  const assessment = assessmentFor(res);
+  const assessment = assessmentFor(res, serverMarks);
   const summary = summaryFor(res, ordered);
 
   return {
     id: res.id,
     title: res.title,
     segments,
-    modules: modulesFor(modules, segments),
+    modules: modulesFor(modules, segments, ordered),
     // Omitted rather than set undefined, the same way the segment channels
     // are: the player tests `lesson.assessment` and `lesson.summary` for
     // PRESENCE, and an empty object would light a button that opens nothing.
     ...(assessment ? { assessment } : {}),
     ...(summary ? { summary } : {}),
+    // A saved copy's key versions (9b): what an answer marked offline names.
+    ...(res.markingKeyVersions
+      ? { markingKeyVersions: res.markingKeyVersions }
+      : {}),
   };
 }
 
@@ -1382,7 +1533,10 @@ export function lessonFromContent(
  * answer (B26), and the player hands them to both screens - see
  * `lib/lessons/checkOutcome`. None is derivable here.
  */
-function assessmentFor(res: LessonDetailResponse): Assessment | undefined {
+function assessmentFor(
+  res: LessonDetailResponse,
+  serverMarks: boolean,
+): Assessment | undefined {
   const questions = (res.assessment ?? [])
     /*
      * Zipped with the checkpoint it came from, because `toQuickCheck` returns
@@ -1396,7 +1550,10 @@ function assessmentFor(res: LessonDetailResponse): Assessment | undefined {
      * `problemId` was raised with backend as a gap. It was never a gap.
      * `ComprehensionCheckpoint.id` is required on the wire and always was.
      */
-    .map((checkpoint) => ({ checkpoint, quick: toQuickCheck(checkpoint) }))
+    .map((checkpoint) => ({
+      checkpoint,
+      quick: toQuickCheck(checkpoint, { serverMarks }),
+    }))
     .filter(
       (
         pair,
@@ -1409,12 +1566,17 @@ function assessmentFor(res: LessonDetailResponse): Assessment | undefined {
       id: checkpoint.id,
       prompt: quick.question,
       options: quick.options,
-      correctId: quick.correctId,
+      // Absent online, where the server holds the key and marks.
+      ...(quick.correctId !== undefined ? { correctId: quick.correctId } : {}),
       // Omitted rather than null: every consumer tests for presence, and a
       // question with no concept simply cannot inform a review.
       ...(checkpoint.conceptId ? { conceptId: checkpoint.conceptId } : {}),
       // A spoken question (B16), only where the server made it one.
       ...(quick.promptAudio ? { promptAudio: quick.promptAudio } : {}),
+      // A transfer item's situation, as the server wrote it (test 5).
+      ...(checkpoint.transferContext?.trim()
+        ? { context: checkpoint.transferContext.trim() }
+        : {}),
     }));
 
   return questions.length > 0 ? { questions } : undefined;

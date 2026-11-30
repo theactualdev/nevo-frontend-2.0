@@ -125,7 +125,9 @@ beforeEach(() => {
     student({ id: "s1", name: "Chisom Eze" }),
     student({ id: "s2", name: "Tunde Bello" }),
   ]);
-  mismatches.mockResolvedValue([{ id: "ac1", studentId: "s2", state: "mismatch", blocksAccess: true }]);
+  mismatches.mockResolvedValue([
+    { id: "ac1", studentId: "s2", state: "mismatch", blocksAccess: true, differs: true, holdReasons: [] },
+  ]);
 });
 
 describe("a child held for a date of birth check", () => {
@@ -151,6 +153,28 @@ describe("a child held for a date of birth check", () => {
     expect(link.getAttribute("href")).toMatch(/^\/admin\/students\/date-of-birth\?back=%2Fadmin%2Fstudents/);
   });
 
+  it("says the held child is On hold, not Active (Lydia, 4 Nov)", async () => {
+    render(<StudentsView />);
+    await waitFor(() => expect(screen.getByText(NOTE)).toBeInTheDocument());
+    const held = screen.getByText("Tunde Bello").closest("button") as HTMLElement;
+    const other = screen.getByText("Chisom Eze").closest("button") as HTMLElement;
+    expect(held).toHaveTextContent("On hold");
+    expect(held).not.toHaveTextContent("Active");
+    expect(other).toHaveTextContent("Active");
+  });
+
+  it("puts no Active pill on anyone when the held list can't be read", async () => {
+    mismatches.mockRejectedValue(new Error("403"));
+    render(<StudentsView />);
+    await screen.findByText("Tunde Bello");
+    await waitFor(() => expect(mismatches).toHaveBeenCalled());
+    for (const name of ["Tunde Bello", "Chisom Eze"]) {
+      const row = screen.getByText(name).closest("button") as HTMLElement;
+      expect(row).not.toHaveTextContent("Active");
+      expect(row).not.toHaveTextContent("On hold");
+    }
+  });
+
   it("leaves the roster without notes when the list cannot be read", async () => {
     mismatches.mockRejectedValue(new Error("403"));
     render(<StudentsView />);
@@ -158,5 +182,30 @@ describe("a child held for a date of birth check", () => {
     await waitFor(() => expect(mismatches).toHaveBeenCalled());
     expect(screen.queryByText(NOTE)).toBeNull();
     expect(screen.queryByRole("link", { name: /on hold/ })).toBeNull();
+  });
+});
+
+/**
+ * ITEM 17 (Teslim, 7 Nov): a child can be held for a ROSTER GAP - the dates
+ * agree, but no single year group is recorded (`enrolled_age_band_unavailable`,
+ * `differs` false). Nothing may say the dates differ for that child (Lydia's
+ * 4 Nov principle: an untrue state is worse than a missing one).
+ */
+describe("a child held for a roster gap (item 17)", () => {
+  it("is On hold with no 'different date of birth' note - the dates agree", async () => {
+    mismatches.mockResolvedValue([
+      {
+        id: "ac1",
+        studentId: "s2",
+        state: "mismatch",
+        blocksAccess: true,
+        differs: false,
+        holdReasons: ["enrolled_age_band_unavailable"],
+      },
+    ]);
+    render(<StudentsView />);
+    await screen.findByText("Tunde Bello");
+    await waitFor(() => expect(screen.getAllByText("On hold").length).toBeGreaterThan(0));
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 });

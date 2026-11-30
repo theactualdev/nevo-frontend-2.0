@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { STUDENT_PIN_LENGTH } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { PinBox } from "./PinBox";
@@ -28,11 +29,13 @@ export const THROTTLED_PAUSE_COPY = {
  * out (`RAISED_FORGOT`), "because a child who reaches a throttle is usually a
  * child who has forgotten the PIN".
  *
- * NOTHING ENDS THE PAUSE ON A TIMER, AND NOTHING SAYS WHEN. The frame draws
- * no end to it and the contract sends no retry time with `too_many_attempts`,
- * so the client has no honest moment to release the boxes or to name (rule 5;
- * D156, a backend ask). It lasts until the child leaves by one of the screen's
- * ways out.
+ * THE SERVER ENDS THE PAUSE, AND NOTHING SAYS WHEN. The 429 now carries
+ * `retryAt` (Teslim 8a7199b, SCRUM-251: "A child who waits out the pause on
+ * the same screen can try again without leaving and coming back"), so the
+ * boxes open again at that moment (`useThrottleRelease`) - the server's
+ * moment, never one the device works out. The frame still says no how-long
+ * and no countdown, so nothing on screen names it. A throttle without
+ * `retryAt` lasts until the child leaves by one of the screen's ways out.
  *
  * It replaces D68's wait line ("Let's wait a moment before trying again.") in
  * the doors' tinted box, and #717's "That didn't save" on PIN creation, which
@@ -72,7 +75,23 @@ export function HeldPinBoxes({
  * `box-content`: D154's 280px is the text's width, with the padding outside
  * it, as the frame's own box is measured. Here it was 280 overall.
  */
-export function ThrottleNote({ className }: { className?: string }) {
+export function ThrottleNote({
+  className,
+  until = null,
+}: {
+  className?: string;
+  /**
+   * When the server says the pause ends (`retryAt`, `throttleEndsAt`), in
+   * epoch ms. With it the note says when (Lydia, 7 Nov, copy pass: "Try again
+   * in {time}." only once the server sends the retry time); without it, the
+   * note as before. Said once, as the pause begins: never a countdown.
+   */
+  until?: number | null;
+}) {
+  // Read once, as the pause starts: a line that changed under the child
+  // would be the countdown D154 rules out.
+  const [now] = useState(() => Date.now());
+  const wait = until === null ? null : Math.ceil((until - now) / 1000);
   return (
     <p
       role="status"
@@ -81,9 +100,36 @@ export function ThrottleNote({ className }: { className?: string }) {
         className,
       )}
     >
-      {THROTTLED_PAUSE_COPY.note}
+      {wait !== null && wait > 0
+        ? `Try again in ${pauseLength(wait)}.`
+        : THROTTLED_PAUSE_COPY.note}
     </p>
   );
+}
+
+/**
+ * "a minute" / "5 minutes": a wait a child can act on, rounded UP, so the
+ * door is open when they come back (as the admin's email wait reads).
+ */
+export function pauseLength(seconds: number): string {
+  if (seconds <= 60) return "a minute";
+  return `${Math.ceil(seconds / 60)} minutes`;
+}
+
+/**
+ * Lift a pause at the server's `retryAt` (`throttleEndsAt`), on the screen
+ * the child is still on. Null is no end, and nothing is set. `release` must
+ * be stable, or each render would start the wait again.
+ */
+export function useThrottleRelease(
+  until: number | null,
+  release: () => void,
+): void {
+  useEffect(() => {
+    if (until === null) return;
+    const timer = setTimeout(release, Math.max(0, until - Date.now()));
+    return () => clearTimeout(timer);
+  }, [until, release]);
 }
 
 /** "Forgot PIN?", raised from a text link to the screen's way out. */

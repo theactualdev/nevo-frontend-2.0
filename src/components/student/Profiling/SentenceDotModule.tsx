@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { dotPairs, type AgeBand, type DotPair } from "@/lib/profiling/bands";
 import { wordsShown, type BaselineCapture } from "@/lib/profiling/capture";
@@ -299,8 +298,16 @@ let speaking: SpeechSynthesisUtterance | null = null;
  * fire the CANCELLED utterance's `end` too, so the new one claims the slot
  * first and a stale `end` is ignored rather than opening the wrong trial.
  *
- * NOTE: no voice is chosen, so what the child hears is whichever voice the
- * device has. Which voice (or a recorded asset per sentence) is with design.
+ * GENERATED, AS LESSON NARRATION IS (Olayinka, 23 Nov, on Lydia's L4 of
+ * 19 Nov: "can it be generated the way lesson narration is? If it can be
+ * generated, nothing here is blocked"). No voice is chosen, so what the child
+ * hears is whichever voice the device has; no recording is waited on.
+ *
+ * IT SHIPS (Lydia, 28 Nov, L4): "not a placeholder waiting on a recording,
+ * and a recorded voice later is an improvement rather than a prerequisite".
+ * Before Primary 1 to 3 goes out it is listened to on a real device reading
+ * real question text, Nigerian names and places included; if it fails that,
+ * the recording becomes a blocker.
  *
  * Shared with the daily warm-up's heard round (D81), so both say it alike.
  */
@@ -335,10 +342,14 @@ export function hasSpeech(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
+/** The frame's speaker mark (`Nevo Sentence Verify Frame` :35). */
+const SPEAKER = "M4 9v6h4l5 4V5L8 9z";
+
 /**
- * The heard activity's controls: the play button, the three pictures, and the
- * frame's "I don't know". Shared by this module and the daily warm-up's P1-3
- * reading round (D81), so a child meets the same activity in both.
+ * The heard activity's controls: the frame's speaker mark and "Listen
+ * carefully", the three pictures, and the frame's "I don't know". Shared by
+ * this module and the daily warm-up's P1-3 reading round (D81), so a child
+ * meets the same activity in both.
  *
  * `onPick` gets the control's index (the pictures, then "I don't know" after
  * them) and what the pick means: right or not against the heard sentence's
@@ -358,19 +369,56 @@ export function HeardPictures({
   onPick: (
     index: number,
     detail: { correct: boolean } | { notSure: true },
-    e: React.MouseEvent,
   ) => void;
 }) {
   return (
-    <div className="flex w-full max-w-[560px] flex-col items-center gap-8">
-      <button
-        type="button"
-        aria-label="Play the sentence again"
-        onClick={onReplay}
-        className="flex size-[64px] cursor-pointer items-center justify-center rounded-full bg-nevo-navy text-nevo-cream transition-transform active:scale-[0.96]"
-      >
-        <Play className="ml-1 size-6" fill="currentColor" strokeWidth={0} />
-      </button>
+    <div className="flex w-full max-w-[560px] flex-col items-center gap-9">
+      {/*
+        THE FRAME'S LISTENING HEAD, IN PLACE OF THE PLAY BUTTON (Nevo Sentence
+        Verify Frame :31-37; Lydia, 19 Nov, L4): the speaker mark in its two
+        widening rings, and "Listen carefully". The mark is still the way to
+        hear it again, as the button was - the frame draws no other, and a
+        child who missed it must not be left guessing. The rings hold still
+        under reduced motion, as the frame's.
+
+        NOT THE FRAME'S CAPTION (:38), the sentence in writing under the mark.
+        P1-3 is audio-led with nothing to read (D81; the architecture: "a text
+        sentence there is a defect against the architecture rather than a gap
+        in design"), and a sentence on screen would let a child who reads
+        answer from the page. Raised, not drawn.
+      */}
+      <div className="flex flex-col items-center gap-2.5">
+        <button
+          type="button"
+          aria-label="Play the sentence again"
+          onClick={onReplay}
+          className="relative flex size-14 cursor-pointer items-center justify-center rounded-full transition-transform active:scale-[0.96]"
+        >
+          <span
+            aria-hidden
+            className="absolute size-14 rounded-full border-2 border-nevo-violet motion-safe:animate-nevo-wave motion-reduce:opacity-40"
+          />
+          <span
+            aria-hidden
+            className="absolute size-14 rounded-full border-2 border-nevo-violet motion-safe:animate-nevo-wave motion-safe:[animation-delay:0.9s] motion-reduce:opacity-40"
+          />
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden
+            className="relative size-[34px] text-nevo-navy"
+          >
+            <path d={SPEAKER} />
+          </svg>
+        </button>
+        <span className="text-base font-medium text-nevo-near-black">
+          Listen carefully
+        </span>
+      </div>
       {/* From `sm` up each picture is a 160px square, or the square of a
           third of the row where that is narrower (the warm-up's column is
           440px on a tablet and 480px on a desktop, three 160s and their gaps
@@ -381,7 +429,7 @@ export function HeardPictures({
             key={p.key}
             type="button"
             aria-label={p.label}
-            onClick={(e) => onPick(i, { correct: p.key === answer }, e)}
+            onClick={() => onPick(i, { correct: p.key === answer })}
             className={cn(
               "flex h-[120px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-nevo-cream transition-transform active:scale-[0.97] sm:aspect-square sm:h-auto sm:w-[160px] sm:min-w-0",
               picked === i
@@ -407,17 +455,24 @@ export function HeardPictures({
       */}
       <button
         type="button"
-        onClick={(e) => onPick(AUDIO_PICS.length, { notSure: true }, e)}
+        onClick={() => onPick(AUDIO_PICS.length, { notSure: true })}
         className={cn(
           "flex h-14 w-full cursor-pointer items-center justify-center gap-2 rounded-[10px] border-2 border-nevo-violet text-sm font-medium transition-transform active:scale-[0.97] sm:w-[220px]",
+          // D174 (09f): the words in Violet-Ink, which passes 4.5:1 on
+          // cream where the violet failed. The mark keeps the frame's violet
+          // (`idkIconStyle`'s #9a9ccb) - D174 is text only - except on the
+          // violet fill, where it would vanish.
           picked === AUDIO_PICS.length
             ? "bg-nevo-violet text-nevo-near-black"
-            : "bg-nevo-cream text-nevo-violet",
+            : "bg-nevo-cream text-nevo-violet-text",
         )}
       >
         <span
           aria-hidden
-          className="size-[22px] shrink-0"
+          className={cn(
+            "size-[22px] shrink-0",
+            picked !== AUDIO_PICS.length && "text-nevo-violet",
+          )}
           dangerouslySetInnerHTML={{ __html: SHRUG }}
         />
         I don&apos;t know
@@ -590,7 +645,7 @@ export function SentenceDotModule({
                 capture?.record("replay", { module: "sentence_dot", trial });
                 speak(heard.sentence, open);
               }}
-              onPick={(i, detail, e) => pick(i, { mode, ...detail }, e)}
+              onPick={(i, detail) => pick(i, { mode, ...detail })}
             />
           ) : mode === "passage" ? (
             <div className="flex w-full max-w-[600px] flex-col gap-4">
@@ -605,15 +660,14 @@ export function SentenceDotModule({
                   <button
                     key={o}
                     type="button"
-                    onClick={(e) =>
+                    onClick={() =>
                       pick(
                         i,
                         { ...passageRead, correct: i === PASSAGE_ANSWER },
-                        e,
                       )
                     }
                     className={cn(
-                      "flex min-h-12 w-full cursor-pointer items-center rounded-[10px] border-2 px-4 py-3.5 text-left text-[15px] leading-[1.4]",
+                      "flex min-h-12 w-full cursor-pointer items-center rounded-[10px] border-2 px-4 py-3.5 text-left text-[15px] leading-[1.4] text-pretty",
                       picked === i
                         ? "border-nevo-navy bg-nevo-navy text-nevo-cream"
                         : "border-nevo-navy bg-nevo-cream text-nevo-near-black",
@@ -624,14 +678,25 @@ export function SentenceDotModule({
                 ))}
                 <button
                   type="button"
-                  onClick={(e) =>
+                  onClick={() =>
                     pick(
                       PASSAGE_OPTIONS.length,
                       { ...passageRead, notSure: true },
-                      e,
                     )
                   }
-                  className="flex min-h-12 w-full cursor-pointer items-center rounded-[10px] border-2 border-nevo-violet bg-nevo-cream px-4 py-3.5 text-left text-sm font-medium text-nevo-violet"
+                  /*
+                    09f: A DECLINE IS NOT AN ANSWER, SO IT IS NOT DRAWN LIKE
+                    ONE. An answer fills navy; "Not sure" chosen fills violet,
+                    near-black words at 600, the same border - and the four
+                    answers are at rest beside it, so the screen records one
+                    thing, not two. At rest its words are Violet-Ink (D174).
+                  */
+                  className={cn(
+                    "flex min-h-12 w-full cursor-pointer items-center rounded-[10px] border-2 border-nevo-violet px-4 py-3.5 text-left text-sm leading-[1.4] text-pretty",
+                    picked === PASSAGE_OPTIONS.length
+                      ? "bg-nevo-violet font-semibold text-nevo-near-black"
+                      : "bg-nevo-cream font-medium text-nevo-violet-text",
+                  )}
                 >
                   Not sure
                 </button>
@@ -655,11 +720,10 @@ export function SentenceDotModule({
                   label="True"
                   className={TF_BUTTON}
                   pressed={picked === 0}
-                  onClick={(e) =>
+                  onClick={() =>
                     pick(
                       0,
                       { ...sentenceRead, correct: sentence.isTrue === true },
-                      e,
                     )
                   }
                 />
@@ -667,11 +731,10 @@ export function SentenceDotModule({
                   label="False"
                   className={TF_BUTTON}
                   pressed={picked === 1}
-                  onClick={(e) =>
+                  onClick={() =>
                     pick(
                       1,
                       { ...sentenceRead, correct: sentence.isTrue === false },
-                      e,
                     )
                   }
                 />
@@ -680,8 +743,8 @@ export function SentenceDotModule({
                   className={TF_BUTTON}
                   soft
                   pressed={picked === 2}
-                  onClick={(e) =>
-                    pick(2, { ...sentenceRead, notSure: true }, e)
+                  onClick={() =>
+                    pick(2, { ...sentenceRead, notSure: true })
                   }
                 />
               </div>
@@ -718,12 +781,11 @@ export function SentenceDotModule({
               <DotButton
                 label="Top"
                 wide={left}
-                onClick={(e) =>
+                onClick={() =>
                   masked &&
                   pick(
                     0,
                     { a: left, b: right, ratio, correct: left > right },
-                    e,
                   )
                 }
                 pressed={picked === 0}
@@ -733,12 +795,11 @@ export function SentenceDotModule({
               <DotButton
                 label="Bottom"
                 wide={right}
-                onClick={(e) =>
+                onClick={() =>
                   masked &&
                   pick(
                     1,
                     { a: left, b: right, ratio, correct: right > left },
-                    e,
                   )
                 }
                 pressed={picked === 1}

@@ -22,6 +22,7 @@ import {
   type ChecksView,
   type RewriteKind,
   type RewriteRow,
+  REVIEW_STEPS,
 } from "./reviewModel";
 import { StepChecks } from "./StepChecks";
 import { getSession } from "@/lib/auth/session";
@@ -54,7 +55,7 @@ import { getSession } from "@/lib/auth/session";
  * step's pattern because no frame is coming (Lydia, 26 Oct).
  */
 
-const STEPS = ["What I made", "Key points", "Checks", "Rewrites", "Live"] as const;
+const STEPS = REVIEW_STEPS;
 type Step = 1 | 2 | 3 | 4 | 5;
 
 const EYEBROW =
@@ -97,6 +98,7 @@ const REFUSED_WITHOUT_WORDS: Record<string, string> = {
   no_checks_to_approve: "There’s nothing here to accept any more.",
   visual_caption_review_changed:
     "A picture changed while you had it open, so its caption needs another look.",
+  no_calculation_parts_to_approve: "There’s nothing here to accept any more.",
   lesson_not_ready_for_review:
     "This lesson is still being prepared, so its checks can’t be accepted yet.",
 };
@@ -143,13 +145,22 @@ export function LessonReviewFlow({
     () => [...lesson.segments].sort((a, b) => a.sequenceOrder - b.sequenceOrder),
     [lesson.segments],
   );
-  const complete = review.reviewComplete === true;
+  /*
+   * "Ready" is the server's whole answer: its sign-off AND its
+   * `readyToAssign`. Since SCRUM-307 the second holds calculation pieces the
+   * first leaves out, so a lesson whose only wait was its pieces read
+   * "This lesson is ready" over an Assign the server then refused.
+   */
+  const complete = review.reviewComplete === true && review.readyToAssign !== false;
   const media = mediaView(review, segments);
   /*
-   * WHAT THE KEY-POINT PRESS ALSO SIGNS. Since Teslim's 10c6bf8 it approves
-   * every picture and recording waiting in its snapshot. So while one is still
-   * waiting, the review opens on step 1, where they are shown, and step 2's
-   * press is held until they are approved there.
+   * MEDIA HAS ITS OWN PRESS, in step 1, and nothing else signs it. Teslim's
+   * 10c6bf8 once made the key-point press approve every waiting picture and
+   * recording too, so step 2 was held until they were approved; cdba131 took
+   * media out of the key points (Lydia, 24 Oct), and the hold and its "accepting
+   * the key points approves them too" outlived it. While media waits the review
+   * still opens on step 1, where it is shown - but the key points no longer
+   * wait for it.
    */
   const mediaWaiting = media.awaiting.length > 0;
   const [step, setStep] = useState<Step>(
@@ -261,7 +272,9 @@ export function LessonReviewFlow({
                 ? "Nevo is still making the pictures and narration."
                 : next
                   ? `Media approved. ${next}`
-                  : "Media approved. Nothing else needs you."),
+                  : complete
+                    ? "Media approved. Nothing else needs you."
+                    : "Media approved."),
       alert: Boolean(refusal),
       primary: approving ? (
         <span className={SPINNER_BTN} aria-live="polite">
@@ -306,10 +319,8 @@ export function LessonReviewFlow({
         refusal ??
         (pointsSigned
           ? signoffLine(review.keyPointApproval!)
-          : mediaWaiting
-            ? "Approve the pictures and narration in step 1 first. Accepting the key points approves them too."
-            : missingLeft > 0
-            ? `Decide the ${plural(missingLeft, "section", "sections")} with no key point first: add one or leave it out.`
+          : missingLeft > 0
+            ? `Decide the ${plural(missingLeft, "segment", "segments")} with no key point first: add one or leave it out.`
             : flagsLeft > 0
               ? `${flagsLeft} flagged above - handle or accept, your call.`
               : "One press keeps every key point."),
@@ -321,7 +332,7 @@ export function LessonReviewFlow({
       ) : (
         <button
           type="button"
-          disabled={mediaWaiting || missingLeft > 0 || flow.working !== null}
+          disabled={missingLeft > 0 || flow.working !== null}
           onClick={() => {
             void flow.approveKeyPoints().then((ok) => ok && setStep(3));
           }}
@@ -500,6 +511,7 @@ export function LessonReviewFlow({
               title={lesson.title}
               subject={lesson.subject ?? null}
               needLook={needLook}
+              allSigned={complete && flow.captions.length === 0}
               mediaLine={
                 mediaWaiting
                   ? `Nevo made ${[
@@ -573,6 +585,10 @@ export function LessonReviewFlow({
               signed={!checksNeeded}
               readLeaks={readLeaks}
               onReadLeak={(key) => setReadLeaks((s) => new Set(s).add(key))}
+              parts={flow.review?.calculationParts ?? []}
+              onAcceptParts={() => void flow.approveParts()}
+              acceptingParts={flow.working === "parts"}
+              partsRefusal={refusedHere("parts")}
             />
           )}
 
@@ -620,6 +636,7 @@ function StepMade({
   title,
   subject,
   needLook,
+  allSigned,
   mediaLine,
   media,
   modules,
@@ -629,6 +646,12 @@ function StepMade({
   title: string;
   subject: string | null;
   needLook: number;
+  /**
+   * Every sign-off is in and no caption waits. "Nothing needs you" was said
+   * on `needLook` alone - flagged key points - over a review whose checks,
+   * rewrites or captions still wanted the teacher (4 Nov sweep).
+   */
+  allSigned: boolean;
   /** Step 1's own line while media waits; otherwise the step names what is next. */
   mediaLine: string | null;
   media: React.ReactNode;
@@ -644,10 +667,11 @@ function StepMade({
           title: m.title,
           count: plural(m.segmentIds.length, "segment", "segments"),
         }))
-      : segments.map((s, i) => ({
+      : // No sections: these rows are SEGMENTS, and say so (8 Nov).
+        segments.map((s, i) => ({
           key: s.id,
-          kicker: `Section ${i + 1}`,
-          title: s.title?.trim() || `Section ${i + 1}`,
+          kicker: `Segment ${i + 1}`,
+          title: s.title?.trim() || `Segment ${i + 1}`,
           count: "",
         }));
   return (
@@ -658,7 +682,9 @@ function StepMade({
         {mediaLine ??
           (needLook > 0
             ? `${needLook} ${needLook === 1 ? "thing needs" : "things need"} a look in the next steps.`
-            : "This looks ready. Nothing needs you.")}
+            : allSigned
+              ? "This looks ready. Nothing needs you."
+              : "Nothing needs a look, just your approval.")}
       </h2>
       <p className={cn(SUB, "mt-2.5 text-nevo-near-black/60")}>
         {subject ? `${title} · ${subject}` : title}
@@ -907,7 +933,7 @@ function AttentionCard({
               maxLength={400}
               autoFocus
               aria-label={notFound ? `Key point for ${row.label}` : "Key point wording"}
-              placeholder={notFound ? "Type the key point for this section" : "Edit the wording"}
+              placeholder={notFound ? "Type the key point for this segment" : "Edit the wording"}
               className={TEXTAREA}
             />
           ) : (
@@ -1104,7 +1130,7 @@ function StepRewrites({
               onClick={() => setAll(true)}
               className="cursor-pointer border-none bg-transparent px-0.5 py-1 text-left text-[12.5px] text-nevo-near-black/55 hover:text-nevo-navy"
             >
-              {`+ ${rows.length - SHOWN} more ${rows.length - SHOWN === 1 ? "section" : "sections"}, each rewritten the same way`}
+              {`+ ${rows.length - SHOWN} more ${rows.length - SHOWN === 1 ? "segment" : "segments"}, each rewritten the same way`}
             </button>
           )}
         </div>
@@ -1224,7 +1250,7 @@ function StepLive({
   captionsWaiting: number;
   onGo: (step: Step) => void;
 }) {
-  if (review.reviewComplete !== true) {
+  if (review.reviewComplete !== true || review.readyToAssign === false) {
     /*
      * WHAT IS STILL WAITING, IN STEP ORDER, from the server's own sign-offs.
      * This said "Accept the rewrites" to a lesson whose rewrites were signed
@@ -1238,7 +1264,17 @@ function StepLive({
         go: "Go to the checks",
       },
       !rewritesSigned && { step: 4 as Step, words: "the rewrites", go: "Go to the rewrites" },
-    ].filter((w): w is { step: Step; words: string; go: string } => Boolean(w));
+    ]
+      .concat(
+        /* SCRUM-307: waiting pieces hold Assign now, and step 3 is where they
+           are accepted. "The pieces", as the group's own press says it. */
+        (review.outstandingReviewSteps ?? []).includes("calculation_parts") &&
+          !(checks.checksPending || checks.guidedPending)
+          ? [{ step: 3 as Step, words: "the pieces", go: "Go to the pieces" }]
+          : [],
+      )
+      .filter((w): w is { step: Step; words: string; go: string } => Boolean(w))
+      .sort((a, b) => a.step - b.step);
     return (
       <div className="flex flex-col items-center pt-2.5 text-center">
         <h2 className="text-[21px] font-semibold tracking-[-0.012em] text-nevo-near-black xl:text-[24px]">
@@ -1289,16 +1325,14 @@ function StepLive({
           ))}
         </div>
       )}
+      {/* Lydia, 2 Nov (Q13): "A picture has a new caption waiting in step 1."
+          and "let the step be the route" - the step bar above already goes
+          there, so there is no link of its own. */}
       {captionsWaiting > 0 && (
         <p className={cn(SUB, "mt-5 max-w-[460px] text-nevo-near-black/66")}>
-          {`${captionsWaiting === 1 ? "A picture has a new caption" : `${captionsWaiting} pictures have new captions`} waiting in step 1. `}
-          <button
-            type="button"
-            onClick={() => onGo(1)}
-            className="cursor-pointer border-none bg-transparent p-0 font-semibold text-nevo-navy underline underline-offset-[3px]"
-          >
-            {captionsWaiting === 1 ? "Look at it" : "Look at them"}
-          </button>
+          {captionsWaiting === 1
+            ? "A picture has a new caption waiting in step 1."
+            : `${captionsWaiting} pictures have new captions waiting in step 1.`}
         </p>
       )}
       <div className="mt-[26px] flex flex-wrap justify-center gap-3">

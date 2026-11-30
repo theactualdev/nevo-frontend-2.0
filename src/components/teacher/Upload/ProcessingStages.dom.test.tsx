@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import {
+  headlineFor,
   PROCESSING_STAGES,
   ProcessingStages,
   stageOf,
@@ -97,7 +98,7 @@ describe("what the ladder shows", () => {
     expect(screen.getByText("Receiving the file")).toBeInTheDocument();
     expect(screen.getByText("Reading the document")).toBeInTheDocument();
     expect(screen.getByText("Finding the sections")).toBeInTheDocument();
-    expect(screen.getByText("Ready to assign")).toBeInTheDocument();
+    expect(screen.getByText("Ready to review")).toBeInTheDocument();
   });
 
   it("draws no stage the backend cannot report", () => {
@@ -153,6 +154,39 @@ describe("what the ladder shows", () => {
   });
 });
 
+/**
+ * Backlog item 35. LU-01's headline under the lesson's name says what is
+ * running, in the present tense: "Finding the sections…".
+ */
+describe("the headline", () => {
+  it("says the running stage in the present tense, as LU-01 draws it", () => {
+    render(<ProcessingStages lessonName="Quadratic Graphs.pdf" current="sections" />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Finding the sections…");
+  });
+
+  it("moves on with the ladder, and is announced when it does", () => {
+    const { rerender } = render(<ProcessingStages lessonName="L" current="sections" />);
+    rerender(<ProcessingStages lessonName="L" current="adapting" />);
+
+    const headline = screen.getByRole("status");
+    expect(headline).toHaveTextContent("Preparing the adaptations…");
+    expect(headline).toHaveAttribute("aria-live", "polite");
+  });
+
+  it("drops the ellipsis once nothing is still running", () => {
+    render(<ProcessingStages lessonName="L" current="ready" />);
+
+    expect(screen.getByRole("status")).toHaveTextContent(/^Ready to review$/);
+  });
+
+  it("only ever names a stage the ladder draws", () => {
+    for (const s of PROCESSING_STAGES) {
+      expect(headlineFor(s.key).replace(/…$/, "")).toBe(s.label);
+    }
+  });
+});
+
 describe("a reading that stops (LU-05, 12 Oct)", () => {
   /*
    * Design replaced the frozen ladder: "A reading stops - routes to the
@@ -175,5 +209,20 @@ describe("a reading that stops (LU-05, 12 Oct)", () => {
     );
 
     expect(container.querySelectorAll('[class*="animate-spin"]')).toHaveLength(1);
+  });
+});
+
+/**
+ * THE SERVER'S CURRENT NAMES (live spec; the upload worker at 3901b87). Each
+ * fell through to "Reading the document" for the whole wait, so the long
+ * rung - and its line - never came.
+ */
+describe("stageOf, on the stage names the server sends now", () => {
+  it("walks the single ladder by them, as it did by the older names", () => {
+    expect(stageOf("u-1", "receiving_file", "processing")).toBe("receiving");
+    expect(stageOf("u-1", "reading_document", "processing")).toBe("reading");
+    expect(stageOf("u-1", "finding_sections", "processing")).toBe("sections");
+    expect(stageOf("u-1", "preparing_adaptations", "processing")).toBe("adapting");
+    expect(stageOf("u-1", "ready_to_assign", "processing")).toBe("ready");
   });
 });

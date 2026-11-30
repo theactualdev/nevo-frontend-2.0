@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSetupGate } from "@/hooks";
+import { useStillHere } from "@/hooks/useStillHere";
 import { classesApi } from "@/lib/api/classes";
 import { invitesApi, type Invitation } from "@/lib/api/invites";
 import { teachersApi, type TeacherSummary } from "@/lib/api/teachers";
@@ -12,7 +13,6 @@ import {
   Avatar,
   CARD,
   CheckIcon,
-  GHOST_BTN,
   PausedNote,
   PRIMARY_BTN,
   PlusIcon,
@@ -24,6 +24,7 @@ import {
   unconfirmedResendToast,
 } from "../Invitations/deliveryCopy";
 import { joinLink } from "../Invitations/joinLink";
+import { normaliseStatus } from "../Invitations/inviteStatus";
 import { LinkHandout } from "../Invitations/LinkHandout";
 import { openInviteFor } from "./openInvite";
 import { StatusPill, isInvited } from "./status";
@@ -38,9 +39,11 @@ import { NoAccess, failureKind } from "../NoAccess";
  * that boundary structural, and the frame puts it in writing on the detail page
  * rather than leaving it implied.
  *
- * Three columns only - Teacher, Classes, Status - and deliberately no
- * last-active column: recency lives on the detail page, so the list cannot be
- * read as a league table.
+ * D06's four columns - Teacher, Teaches, Classes, Status - and deliberately
+ * no last-active column: recency lives on the detail page, so the list cannot
+ * be read as a league table. Teaches is the subjects, by name, on the list
+ * since S7 (backend v44, 25 Nov); below 1280 it rides under the name, as the
+ * frame draws it: "{teaches} · {classes}".
  *
  * Invites are not built here. "Invite a teacher" routes to D19 School
  * Invitations, which owns single and bulk invite, the pending pipeline, resend
@@ -99,6 +102,12 @@ export function TeachersView() {
   const [search, setSearch] = useState("");
   /** Each invited teacher's resendable invitation, by teacher id. */
   const [invites, setInvites] = useState<Record<string, Invitation>>({});
+  /**
+   * When the invitations were read: the one instant every row is judged
+   * against (see `normaliseStatus`). Null until that read answers, or when it
+   * fails - and then the header says nothing about invitations.
+   */
+  const [invitesJudgedAt, setInvitesJudgedAt] = useState<number | null>(null);
   const [resending, setResending] = useState<Record<string, "sending" | "done">>({});
   /** A resend nobody was confirmed emailed about: its link, in that row. */
   const [handout, setHandout] = useState<{ teacherId: string; invite: Invitation } | null>(
@@ -108,6 +117,7 @@ export function TeachersView() {
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   /** D24 / D01b: resending pauses while setup is unfinished, as it does on D19. */
   const { writesPaused } = useSetupGate();
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   useEffect(() => {
     const pending = timers.current;
@@ -163,6 +173,7 @@ export function TeachersView() {
     teachersApi
       .list(term.trim() || undefined)
       .then((rows) => {
+        if (!mounted.current) return;
         setTeachers(rows);
         setPhase("ready");
         setCountFailed(new Set());
@@ -176,6 +187,7 @@ export function TeachersView() {
           invitesApi
             .list()
             .then((all) => {
+              if (!mounted.current) return;
               const now = Date.now();
               const found: Record<string, Invitation> = {};
               invited.forEach((t) => {
@@ -183,8 +195,13 @@ export function TeachersView() {
                 if (inv) found[t.id] = inv;
               });
               setInvites(found);
+              setInvitesJudgedAt(now);
             })
-            .catch(() => setInvites({}));
+            .catch(() => {
+              if (!mounted.current) return;
+              setInvites({});
+              setInvitesJudgedAt(null);
+            });
         }
         // The list's own count where it carries one; a read only for the rest.
         const counted = rows.filter((t) => typeof t.classCount === "number");
@@ -197,23 +214,41 @@ export function TeachersView() {
         rows.filter((t) => typeof t.classCount !== "number").forEach((t) => {
           classesApi
             .teacherClasses(t.id)
-            .then((list) => setCounts((prev) => ({ ...prev, [t.id]: list.length })))
+            .then((list) => {
+              if (mounted.current) setCounts((prev) => ({ ...prev, [t.id]: list.length }));
+            })
             // Was `.catch(() => undefined)`, which left that row's Classes
             // cell as a loading bar for as long as the page was open.
-            .catch(() =>
-              setCountFailed((prev) => new Set(prev).add(t.id)),
-            );
+            .catch(() => {
+              if (mounted.current) setCountFailed((prev) => new Set(prev).add(t.id));
+            });
         });
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, []);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(failureKind(err));
+      });
+  }, [mounted]);
 
   useEffect(() => {
     const id = setTimeout(() => load(search), search ? 300 : 0);
     return () => clearTimeout(id);
   }, [load, search]);
 
-  const pending = teachers.filter((t) => isInvited(t.status)).length;
+  /*
+   * INVITATIONS PENDING, JUDGED AS D19 JUDGES THEM (12 Nov dry run): this
+   * counted every teacher still `invited`, so a teacher whose only invitation
+   * expired on 16 Oct made "1 invitation pending" here while Invitations said
+   * Expired. An invited teacher is not a pending invitation. Counted only once
+   * the invitations have answered; the row keeps its Resend either way, since
+   * D19 resends an expired invitation too.
+   */
+  const pending =
+    invitesJudgedAt === null
+      ? 0
+      : teachers.filter((t) => {
+          const inv = isInvited(t.status) ? invites[t.id] : undefined;
+          return inv ? normaliseStatus(inv.status, inv.expiresAt, invitesJudgedAt) === "pending" : false;
+        }).length;
   const canResend = (t: TeacherSummary) => isInvited(t.status) && Boolean(invites[t.id]);
   const anyResend = teachers.some(canResend);
   /*
@@ -222,7 +257,9 @@ export function TeachersView() {
    * included - whenever any row carries the button, and the columns stay in
    * line. Two literal strings, so Tailwind sees both.
    */
-  const cols = anyResend ? "grid-cols-[1.6fr_120px_220px]" : "grid-cols-[1.6fr_120px_120px]";
+  const cols = anyResend
+    ? "grid-cols-[1.3fr_1.2fr_100px_220px]"
+    : "grid-cols-[1.3fr_1.2fr_100px_120px]";
   const countLine = [
     `${teachers.length} ${teachers.length === 1 ? "teacher" : "teachers"}`,
     pending > 0
@@ -304,6 +341,7 @@ export function TeachersView() {
                 )}
               >
                 <span>Teacher</span>
+                <span>Teaches</span>
                 <span>Classes</span>
                 <span className="text-right">Status</span>
               </div>
@@ -324,6 +362,13 @@ export function TeachersView() {
               ) : (
                 teachers.map((t, i) => {
                   const held = counts[t.id];
+                  /*
+                   * What they teach: the list's own `subjects` (S7). None is
+                   * the Classes column's dash; absent - an older answer - is
+                   * unknown, so nothing is drawn rather than "none".
+                   */
+                  const teaches =
+                    t.subjects === undefined ? null : t.subjects.length > 0 ? t.subjects.join(", ") : "";
                   return (
                     <div key={t.id} className={cn(i < teachers.length - 1 && ROW_DIVIDER)}>
                       {/*
@@ -367,11 +412,17 @@ export function TeachersView() {
                             <span className="mt-0.5 hidden truncate text-[12.5px] text-nevo-near-black/55 max-xl:block">
                               {held === undefined
                                 ? t.email ?? ""
-                                : held === 0
-                                  ? "No classes yet"
-                                  : `${held} ${held === 1 ? "class" : "classes"}`}
+                                : [
+                                    teaches || null,
+                                    held === 0 ? "No classes yet" : `${held} ${held === 1 ? "class" : "classes"}`,
+                                  ]
+                                    .filter(Boolean)
+                                    .join(" · ")}
                             </span>
                           </span>
+                        </span>
+                        <span data-teaches className="text-sm leading-[1.45] text-nevo-near-black max-xl:hidden">
+                          {teaches === null ? null : teaches || "—"}
                         </span>
                         <span className="text-sm text-nevo-near-black/66 max-xl:hidden">
                           {held === undefined && countFailed.has(t.id) ? (
@@ -542,24 +593,28 @@ function EmptyState() {
           priority
         />
         <h3 className="m-0 text-xl font-semibold text-nevo-near-black">No teachers yet</h3>
+        {/*
+          * D06's empty state as redrawn in 1397ec4 (Lydia's item 7, no SSO):
+          * the whole sentence on desktop, the first half on tablet. It was
+          * "...or upload your staff file and Nevo adds them all" with an
+          * "Import a roster" button - but the setup upload refuses a school
+          * that is already running (`/onboarding/imports` 409
+          * `school_already_active`), so for a live school it was a way in
+          * that led nowhere. An invitation is how a teacher gets an email to
+          * set a password and join (`POST /invites`, checked 5 Nov).
+          */}
         <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/64">
-          Invite your teachers one at a time, or upload your staff file and
-          Nevo adds them all. Each one gets their own console, and nothing is
-          sent until you invite them.
+          Invite your teachers and each one gets their own console.
+          <span className="hidden xl:inline">
+            {" "}
+            Everyone you invite gets an email to set a password and join their
+            classes - nothing goes out until you invite them.
+          </span>
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <Link href="/admin/invitations" className={PRIMARY_BTN}>
             <PlusIcon />
             Invite a teacher
-          </Link>
-          {/*
-            * WAS "Import from SSO" -> the IT surface, which came off the
-            * sidebar on 24 Sep. Provider sign-in is deferred and every school
-            * is manual, so the route that brings staff in is the roster
-            * upload, which takes a teacher file alongside the student one.
-            */}
-          <Link href="/admin/roster" className={GHOST_BTN}>
-            Import a roster
           </Link>
         </div>
       </div>

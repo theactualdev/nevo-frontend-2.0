@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import { useKeptDraft } from "@/hooks/useKeptDraft";
@@ -55,7 +55,20 @@ type FeedbackType = "feedback" | "feature";
 const PILL_BASE =
   "inline-flex h-9 cursor-pointer items-center rounded-full px-4 text-[13px] transition-[filter,background-color] active:scale-[0.98]";
 
-export function FeedbackPanel({ onClose }: { onClose: () => void }) {
+export function FeedbackPanel({
+  onClose,
+  role,
+}: {
+  onClose: () => void;
+  /**
+   * The parent variant (D23, design 1397ec4): same panel, its own words.
+   * Its consent note ("a consent-like message is routed to SCRUM-80 with a
+   * plain explanation") is left out - the server only stores a note, so
+   * nothing routes it (raised, 5 Nov). Absent: the panel as it was.
+   */
+  role?: "parent";
+}) {
+  const parent = role === "parent";
   const pathname = usePathname();
   const [type, setType] = useState<FeedbackType>("feedback");
   const [text, setText] = useState("");
@@ -63,6 +76,13 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
   useUnsavedGuard(text.trim().length > 0 && !sent);
   // Feedback being written survives the session lapsing (SCRUM-246).
   const keptText = useKeptDraft("feedback", text, text.trim().length > 0 && !sent);
+  // Closing it is throwing the words away, so the kept copy goes too; only
+  // being taken from it (a lapse, leaving the page) keeps it.
+  const { discard } = keptText;
+  const cancel = useCallback(() => {
+    discard();
+    onClose();
+  }, [discard, onClose]);
   const [sending, setSending] = useState(false);
   /**
    * Which KIND of failure, not just that there was one.
@@ -87,11 +107,11 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") cancel();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [cancel]);
 
   const ready = text.trim().length > 0;
 
@@ -134,7 +154,7 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
     <>
       <div
         aria-hidden
-        onClick={onClose}
+        onClick={cancel}
         className="fixed inset-0 z-40 bg-nevo-near-black/28 backdrop-blur-[1.5px] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-200"
       />
 
@@ -155,7 +175,14 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
             </svg>
           </span>
           <h3 className="mt-4 text-[17px] font-semibold text-nevo-near-black">
-            Thank you - that&rsquo;s on its way
+            {/* A parent's note is stored with their account, not on their
+                child's record, and goes nowhere else - so their thanks claims
+                nothing about where it sits or goes (Lydia, 13f, 7 Nov). */}
+            {parent ? (
+              <>Thank you. We&rsquo;ve got your note.</>
+            ) : (
+              <>Thank you - that&rsquo;s on its way</>
+            )}
           </h3>
           <p className="mt-[7px] text-sm leading-[1.55] text-nevo-near-black/62">
             The panel closes on its own. You can share more any time.
@@ -179,12 +206,14 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
                 Share Feedback
               </h3>
               <p className="mt-2 max-w-[280px] text-[13px] leading-[1.55] text-nevo-near-black/60">
-                Help us improve Nevo. Your input shapes what we build next.
+                {parent
+                  ? "How is Nevo working for your child? Anything you share helps us make it better for your family."
+                  : "Help us improve Nevo. Your input shapes what we build next."}
               </p>
             </div>
             <button
               type="button"
-              onClick={onClose}
+              onClick={cancel}
               aria-label="Close"
               className="mt-0.5 shrink-0 cursor-pointer text-nevo-near-black/40 transition-colors hover:text-nevo-near-black/70 active:scale-[0.98]"
             >
@@ -254,9 +283,13 @@ export function FeedbackPanel({ onClose }: { onClose: () => void }) {
             onChange={(e) => setText(e.target.value)}
             aria-label="Your feedback"
             placeholder={
-              type === "feature"
-                ? "What would make Nevo better?"
-                : "What’s on your mind?"
+              parent
+                ? type === "feature"
+                  ? "What would make Nevo better for your family?"
+                  : "How is Nevo going for your child at home?"
+                : type === "feature"
+                  ? "What would make Nevo better?"
+                  : "What’s on your mind?"
             }
             /* `FeedbackRequest.note` is capped at 5000 in the contract, so a
                longer note 422s on every attempt - under copy inviting a retry

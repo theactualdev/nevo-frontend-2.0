@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { LessonDetailResponse, LessonSegment } from "@/lib/api/lessons";
 
 const { useLessonReview, useSegmentReview } = vi.hoisted(() => ({
@@ -126,7 +126,7 @@ describe("a lesson with nothing outstanding", () => {
 
     expect(screen.getByText("Ready when you are")).toBeInTheDocument();
     expect(
-      screen.getByText(/Nevo has prepared this lesson into 5 sections/),
+      screen.getByText(/Nevo has prepared this lesson into 5 segments/),
     ).toBeInTheDocument();
   });
 
@@ -200,7 +200,8 @@ describe("a lesson with key points waiting", () => {
   it("counts key points in the meta line, not sections", () => {
     /*
      * C06b reads "Biology · This term · 6 key points" in this state and
-     * "5 sections" in the others - the meta line describes the thing the
+     * "5 sections" in the others (said as "5 segments", since it counts
+     * segments - Hub, 9 Nov) - the meta line describes the thing the
      * screen is currently about. This counted sections in every state.
      */
     show();
@@ -214,7 +215,7 @@ describe("a lesson with key points waiting", () => {
     show();
 
     expect(
-      screen.getByText("A few key points need a quick check before you assign."),
+      screen.getByText("A few key points need a check before you assign."),
     ).toBeInTheDocument();
   });
 
@@ -355,7 +356,7 @@ describe("the way into the four-step review", () => {
 
     show();
 
-    expect(screen.getByRole("heading", { name: /2 things need a quick look/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /2 things need a look/ })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Review in five steps/ })).toHaveAttribute(
       "href",
       "/teacher/lessons/l-9/review",
@@ -367,7 +368,7 @@ describe("the way into the four-step review", () => {
 
     show();
 
-    expect(screen.getByRole("heading", { name: /1 thing needs a quick look/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /1 thing needs a look/ })).toBeInTheDocument();
   });
 
   it("still asks for the approval when nothing is flagged", () => {
@@ -393,6 +394,8 @@ describe("the way into the four-step review", () => {
     show();
 
     expect(screen.queryByRole("link", { name: "Assign to a class" })).not.toBeInTheDocument();
+    // SCRUM-319: pressable, and the reason comes with the tap.
+    fireEvent.click(screen.getByRole("button", { name: "Assign to a class" }));
     expect(screen.getByText("Review this lesson to assign it.")).toBeInTheDocument();
   });
 
@@ -520,7 +523,7 @@ describe("a lesson with nothing to send", () => {
     showAs({ status: "failed", segments: [], segmentCount: 0 });
 
     expect(screen.queryByText("Ready when you are")).not.toBeInTheDocument();
-    expect(screen.queryByText(/prepared this lesson into 0 sections/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/prepared this lesson into 0 segments/)).not.toBeInTheDocument();
   });
 
   it("offers no Assign when its parse failed", () => {
@@ -565,12 +568,14 @@ describe("while the review is still being read", () => {
     expect(screen.queryByText("Ready when you are")).not.toBeInTheDocument();
   });
 
-  it("holds Assign, so it cannot be pressed into a 409", () => {
+  /* SCRUM-319: never disabled - but while the verdict is out, a tap goes nowhere and claims nothing. */
+  it("holds Assign without disabling it, so a tap can't reach a 409", () => {
     reviewState({ loading: true });
     show();
 
     expect(screen.queryByRole("link", { name: "Assign to a class" })).not.toBeInTheDocument();
-    expect(screen.getByText("Assign to a class")).toHaveAttribute("aria-disabled", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Assign to a class" }));
+    expect(screen.queryByText(/still to|Still being checked|Review this lesson/)).not.toBeInTheDocument();
   });
 
   it("does not explain a refusal nobody has made", () => {
@@ -794,5 +799,90 @@ describe("C06b's treatments", () => {
     const row = screen.getByText("What a leaf does").closest("[class*='py-[13px]']")!;
 
     expect(row.firstElementChild).toHaveClass("font-semibold", "text-nevo-near-black/60");
+  });
+});
+
+/**
+ * A REVIEW THAT NEVER CAME IS NOT A YES (4 Nov sweep). `ready` defaults to true
+ * over a failed read, which is right for the gate - the server refuses with a
+ * reason if it must - and wrong for "Ready" and "Ready when you are".
+ */
+describe("a lesson whose review could not be read", () => {
+  it("claims neither ready state, and says only that the read failed", () => {
+    reviewState({ failed: true });
+    show();
+
+    expect(screen.queryByText("Ready when you are")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ready")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/^We couldn’t load the review just now. Try again in a moment./),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Nothing is wrong with the lesson/)).not.toBeInTheDocument();
+  });
+
+  // Backlog item 34: a line that says "try again" gives the teacher something to press.
+  it("offers Try again beside it", () => {
+    reviewState({ failed: true });
+    show();
+
+    const line = screen.getByText(/^We couldn’t load the review just now/);
+    expect(within(line).getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("draws no ready card over a review that said no", () => {
+    reviewState({ ready: false });
+    show();
+
+    expect(screen.queryByText("Ready when you are")).not.toBeInTheDocument();
+  });
+});
+
+// Lydia, 10 Nov: "the parsed-segments line is dropped".
+describe("the server's parsed-segments line", () => {
+  it("is never said, even when the server sends it", () => {
+    render(
+      <LiveLessonDetail
+        lesson={{ ...LESSON, confirmationSummary: "Parsed 7 lesson segments for teacher review." } as LessonDetailResponse}
+        modules={[]}
+        assignments={[]}
+      />,
+    );
+
+    expect(screen.queryByText(/Parsed 7 lesson segments/)).not.toBeInTheDocument();
+  });
+});
+
+// C06b's "Assigned to" card, alone (Lydia, 19 Nov, L18; backlog 14).
+describe("the lesson page's Assigned to card", () => {
+  const withClasses = (classes: unknown[]) =>
+    render(
+      <LiveLessonDetail
+        lesson={LESSON}
+        modules={[]}
+        assignments={[]}
+        classes={classes as never}
+      />,
+    );
+
+  it("names every class the lesson went to", () => {
+    withClasses([
+      { id: "c-1", name: "JSS 2A", yearGroup: null, studentCount: 30 },
+      { id: "c-2", name: "JSS 2B", yearGroup: null, studentCount: 28 },
+    ]);
+
+    const card = document.querySelector("[data-assigned-to]") as HTMLElement;
+    expect(card).toHaveTextContent("Assigned toJSS 2A · JSS 2B");
+  });
+
+  it("draws neither of C06b's other two cards, which have no figures", () => {
+    withClasses([{ id: "c-1", name: "JSS 2A", yearGroup: null, studentCount: 30 }]);
+
+    expect(screen.queryByText("Finished so far")).not.toBeInTheDocument();
+    expect(screen.queryByText("Opened")).not.toBeInTheDocument();
+  });
+
+  it("is not there for a lesson in no class", () => {
+    withClasses([]);
+    expect(document.querySelector("[data-assigned-to]")).toBeNull();
   });
 });

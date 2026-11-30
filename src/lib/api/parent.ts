@@ -33,14 +33,16 @@ import type { LoginResponse } from "./auth";
  */
 
 /**
- * The three rights, from the deployed `ParentRightType` enum.
+ * The rights, from the deployed `ParentRightType` enum. `restore_consent` is
+ * the signed-in parent's own way back after a withdrawal (`.../restore`); the
+ * emailed link deliberately can't do it.
  *
  * These used to be undiscoverable - `requestType` was a bare `string` and the
  * only way to learn the values was to send a bad one and read the rejection.
  * The schema enumerates them now, so this union is checkable rather than
  * remembered.
  */
-export type ParentRightType = "request_data" | "object" | "withdraw_consent";
+export type ParentRightType = "request_data" | "object" | "withdraw_consent" | "restore_consent";
 
 /**
  * What a parent must be told before they can consent informedly
@@ -93,6 +95,18 @@ export interface ParentInvitation {
   expiresAt: string;
   /** When the parent decided, null while they have not. */
   decidedAt: string | null;
+  /**
+   * This guardian already has an account (Teslim's item 16, live 7 Nov): a
+   * returning parent is sent to sign in, not through setting one up again.
+   */
+  parentAccountReady?: boolean;
+  /**
+   * Where the child's date-of-birth check stands, or null when none was
+   * raised (most children). `mismatch` is the one that holds the child.
+   */
+  ageCheck?: "matched" | "mismatch" | "resolved" | "awaiting_parent" | null;
+  /** Why it holds - `enrolled_age_band_unavailable` is a roster gap. */
+  ageCheckHoldReasons?: string[];
 }
 
 /**
@@ -127,6 +141,12 @@ export interface ParentConsentCompletion {
    */
   parentAccountCreated?: boolean;
   parentAccountReady?: boolean;
+  /**
+   * Where the date-of-birth check stands once consent is recorded
+   * (`matched | mismatch | resolved | awaiting_parent`). Only `matched` and
+   * `resolved` leave the child free to start; anything else may hold them.
+   */
+  ageCheck?: "matched" | "mismatch" | "resolved" | "awaiting_parent";
 }
 
 
@@ -170,6 +190,12 @@ export interface ConsentHeld {
   decidedAt: string | null;
   /** Whether withdrawing this one suspends the child's account. */
   stopsAccess: boolean;
+  /**
+   * Whether THIS parent may withdraw it (SCRUM-306): the guardian who gave it,
+   * or the linked adult the school recorded as holder of a paper form. A
+   * guardian added afterwards sees it and can't withdraw it.
+   */
+  canWithdraw: boolean;
 }
 
 /** `GET /api/v1/parents/me/consents`: what a signed-in parent agreed to, per child. */
@@ -186,6 +212,7 @@ export interface RightOutcome {
   studentId: string;
   effect: string;
   withdrawnTypes?: ConsentType[];
+  restoredTypes?: ConsentType[];
   recordedAt: string;
 }
 
@@ -263,6 +290,31 @@ export interface ParentRightReceipt {
   reasonRecorded: boolean;
 }
 
+/**
+ * `GET /parents/me/children/{id}/learning-evidence`. A concept is
+ * "strengthened" when the server's own marking of the child's practice
+ * crossed its mastery line - a fact about this child against themself, with
+ * no number exposed. `scheduledReturns` and `outOfSchoolLearning` are read
+ * but not drawn yet (D02b doesn't use them).
+ */
+export interface ParentLearningEvidence {
+  studentId: string;
+  strengthenedConcepts: {
+    conceptId: string;
+    conceptName: string;
+    recordedAt: string;
+    source?: "server_marked_practice";
+  }[];
+  scheduledReturns: { conceptId: string; conceptName: string; dueAt: string }[];
+  outOfSchoolLearning: {
+    conceptId: string;
+    conceptName: string;
+    activityKind: string;
+    recordedAt: string;
+    source?: "learner_report";
+  }[];
+}
+
 export const parentApi = {
   /**
    * Resolve the token to the child, the school and the current decision.
@@ -306,10 +358,18 @@ export const parentApi = {
    * `data_processing`, so one tap grants one thing. It WILL bite the first
    * time an invitation carries two. See the raise in `ParentConsent.tsx`.
    */
-  completeConsent: (token: string, grantedTypes: ConsentType[]) =>
+  /*
+   * THE CHILD'S DATE OF BIRTH (D01b, design 1397ec4; Lydia 4 Nov): asked
+   * before consent and checked by the server against the school's record. An
+   * ISO "YYYY-MM-DD", optional in the contract and sent whenever given. A
+   * missing date never holds a child (Teslim ef7745c); what the check found
+   * comes back as `ageCheck`.
+   */
+  completeConsent: (token: string, grantedTypes: ConsentType[], childDateOfBirth?: string) =>
     api.post<ParentConsentCompletion>("/api/v1/consents/parent/complete", {
       token,
       grantedTypes,
+      ...(childDateOfBirth ? { childDateOfBirth } : {}),
     }),
 
   /**
@@ -369,6 +429,14 @@ export const parentApi = {
   myConsents: () => api.get<ChildConsents[]>("/api/v1/parents/me/consents"),
   myWithdraw: (studentId: string, reason?: string) =>
     api.post<RightOutcome>("/api/v1/parents/me/consents/withdraw", reason ? { studentId, reason } : { studentId }),
+  /**
+   * Give back a consent this parent withdrew (`POST .../consents/restore`).
+   * The way back is the parent's own, like the way out: the school cannot do
+   * it (SCRUM-321, Lydia's D01c comment, 7 Nov). Refused with 403 for a
+   * guardian who isn't the one who gave it, as withdrawal is.
+   */
+  myRestore: (studentId: string) =>
+    api.post<RightOutcome>("/api/v1/parents/me/consents/restore", { studentId }),
   myObjection: (studentId: string, reason?: string) =>
     api.post<RightOutcome>("/api/v1/parents/me/objections", reason ? { studentId, reason } : { studentId }),
   myDataRequest: (studentId: string) =>
@@ -385,6 +453,16 @@ export const parentApi = {
   subjectProgress: (studentId: string) =>
     api.get<ChildSubjectProgress>(
       `/api/v1/parents/me/children/${encodeURIComponent(studentId)}/subject-progress`,
+    ),
+
+  /**
+   * D02b's read (live since the levels migration, 5 Nov): what this child has
+   * strengthened, by the server's own marking - all-time, the latest 100. No
+   * window, no subject per concept and no number on any of it.
+   */
+  learningEvidence: (studentId: string) =>
+    api.get<ParentLearningEvidence>(
+      `/api/v1/parents/me/children/${encodeURIComponent(studentId)}/learning-evidence`,
     ),
 
   /**

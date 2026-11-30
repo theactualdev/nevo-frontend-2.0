@@ -14,12 +14,16 @@ import {
   STEP_TEACHERS,
   STEP_WORKSPACE,
   consentRequestsSent,
+  doneStep,
   gettingStartedSteps,
   teachersOnRoster,
 } from "./overviewGettingStarted";
+import { withBack } from "../back";
 import { SetupPausedBanner } from "../SetupPausedBanner";
 import { SchoolCodeCard } from "./SchoolCodeCard";
+import { CardUnread } from "./CardUnread";
 import { useSetupGate } from "@/hooks/useSetupGate";
+import { useStillHere } from "@/hooks/useStillHere";
 import {
   readAcademic,
   readOnboarding,
@@ -31,6 +35,7 @@ import {
 import { earlyGlanceRows, glanceRows, holdsNeedSchool } from "./overviewGlance";
 import { setUpAgo, type SetUpAgo } from "./setUpAgo";
 import { boardPackText } from "./boardPack";
+import { openParentRequests } from "./openParentRequests";
 import {
   SNAPSHOT_HEADING,
   SNAPSHOT_HEADING_EARLY,
@@ -42,11 +47,15 @@ import {
 import { currentTerm, startOfDay } from "../Adaptations/logWindow";
 import { intelligenceApi, type AttentionFlag } from "@/lib/api/intelligence";
 import { invitesApi } from "@/lib/api/invites";
+import { teachersApi } from "@/lib/api/teachers";
+import { isActive } from "../Teachers/status";
 import { studentsApi, type AdminStudentRow } from "@/lib/api/students";
 import { ageChecksApi, type AgeCheck } from "@/lib/api/ageChecks";
 import { failureKind } from "../NoAccess";
 import { scopeName } from "../Team/adminScopes";
 import { useCanOpen } from "../Shell/useCanOpen";
+import { analyticsApi } from "@/lib/api/analytics";
+import { TransformationLine, type TransformationRead } from "./TransformationLine";
 
 /**
  * D04 Overview Dashboard - the first thing a general-oversight admin sees,
@@ -133,6 +142,12 @@ type Phase = "loading" | "ready";
  */
 type CardPhase = "loading" | "ready" | "failed" | "denied";
 
+/** The reads behind the snapshot tiles and Worth a glance - see `unread`. */
+type CardRead = "overview" | "school" | "roster" | "holds" | "flags";
+
+/** True when a failed read is a fault to say, not a scope this admin lacks. */
+const isFault = (err: unknown) => failureKind(err) !== "denied";
+
 /** D04's two board-pack glyphs, traced from the frame. */
 function CopyGlyph() {
   return (
@@ -195,6 +210,17 @@ export function OverviewView() {
   const [phase, setPhase] = useState<Phase>("loading");
   const [audit, setAudit] = useState<ComplianceAudit | null>(null);
   const [auditPhase, setAuditPhase] = useState<CardPhase>("loading");
+  /** Requests from parents not yet resolved (L51), or null when unknown. */
+  const [openRequests, setOpenRequests] = useState<number | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void openParentRequests().then((n) => {
+      if (alive) setOpenRequests(n);
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
   const mayOpen = useCanOpen();
   const [adaptationTotal, setAdaptationTotal] = useState<number | null>(null);
   /**
@@ -208,6 +234,12 @@ export function OverviewView() {
   } | null>(null);
   /** The school's own name, from its record - see `school` below. */
   const [schoolName, setSchoolName] = useState<string | null>(null);
+  /**
+   * D26's figures, for D04's quiet line into them (backlog 48). Its own read,
+   * which never holds the page or marks a card unread: a failed one keeps
+   * the way in and says nothing about the figures.
+   */
+  const [transformation, setTransformation] = useState<TransformationRead>({ kind: "loading" });
   /** When the school finished setting up - D04's early-life "Set up 3 days ago". */
   const [setUp, setSetUp] = useState<SetUpAgo | null>(null);
   const [narrative, setNarrative] = useState<SchoolNarrative | null>(null);
@@ -217,6 +249,8 @@ export function OverviewView() {
   const [classActivity, setClassActivity] = useState<ClassActivity[] | null>(null);
   /** Open teacher invitations, for the teachers tile. Null when unread. */
   const [pendingTeachers, setPendingTeachers] = useState<number | null>(null);
+  /** Teachers who have set up their account, for the same tile. Null when unread. */
+  const [teachersSetUp, setTeachersSetUp] = useState<number | null>(null);
   /*
    * The two roll-up rows that are this school's own. Both stay NULL until a
    * read completes, and a read that fails leaves them null - the row is then
@@ -228,6 +262,141 @@ export function OverviewView() {
   const [holds, setHolds] = useState<AgeCheck[] | null>(null);
   /** Read for the getting-started sign-in row only. Null means unread. */
   const [flags, setFlags] = useState<AttentionFlag[] | null>(null);
+  /*
+   * WHICH CARD READS FAILED (backlog 33). Each of these used to fail into the
+   * same null as "nothing to show", so a tile or a Worth a glance row simply
+   * vanished - and a failed holds read hid a child whose account is held and
+   * heading for deletion. SCRUM-39: a card that cannot load says so, per card,
+   * with Try again, and the rest of the dashboard still renders. A 403 never
+   * lands here (`isFault`).
+   */
+  const [unread, setUnread] = useState<ReadonlySet<CardRead>>(() => new Set());
+  const mark = useCallback((read: CardRead, failed: boolean) => {
+    setUnread((s) => {
+      if (s.has(read) === failed) return s;
+      const next = new Set(s);
+      if (failed) next.add(read);
+      else next.delete(read);
+      return next;
+    });
+  }, []);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
+
+  const readOverview = useCallback(() => {
+    schoolApi
+      .overview()
+      .then((ov) => {
+        if (!mounted.current) return;
+        setCounts(ov.counts);
+        setClassActivity(ov.classActivity ?? null);
+        mark("overview", false);
+      })
+      .catch((err: unknown) => {
+        if (mounted.current) mark("overview", isFault(err));
+      });
+  }, [mark, mounted]);
+
+  // The school record is its own call, so it can never hold the page. It
+  // names the school, dates the setup, and holds the terms that decide what
+  // "this term" means on the adaptations tile (Lydia, 7 Oct).
+  const readSchool = useCallback(() => {
+    schoolApi
+      .get()
+      .then((sc) => {
+        if (!mounted.current) return;
+        mark("school", false);
+        setSchoolName(sc.name?.trim() || null);
+        analyticsApi
+          .getSchoolTransformation(sc.id)
+          .then((data) => {
+            if (mounted.current) setTransformation({ kind: "ready", data });
+          })
+          .catch((err: unknown) => {
+            if (mounted.current) setTransformation({ kind: failureKind(err) });
+          });
+        setSetUp(setUpAgo(readOnboarding(sc).completedAt, Date.now()));
+        const term = currentTerm(readAcademic(sc).terms ?? [], Date.now());
+        const from = term ? startOfDay(term.from) : null;
+        if (!term || !from) return;
+        schoolIntelligenceApi
+          .adaptationLog({ limit: 1, dateFrom: from.toISOString() })
+          .then((log) => {
+            if (mounted.current) setTermAdaptations({ count: log.total, period: termPeriod(term) });
+          })
+          .catch((err: unknown) => {
+            if (!mounted.current) return;
+            setTermAdaptations(null);
+            mark("school", isFault(err));
+          });
+      })
+      .catch((err: unknown) => {
+        if (!mounted.current) return;
+        setSchoolName(null);
+        mark("school", isFault(err));
+      });
+  }, [mark, mounted]);
+
+  const readRoster = useCallback(() => {
+    studentsApi
+      .list()
+      .then((r) => {
+        if (!mounted.current) return;
+        setRoster(r);
+        mark("roster", false);
+      })
+      .catch((err: unknown) => {
+        if (!mounted.current) return;
+        setRoster(null);
+        mark("roster", isFault(err));
+      });
+  }, [mark, mounted]);
+
+  const readHolds = useCallback(() => {
+    ageChecksApi
+      .held()
+      .then((h) => {
+        if (!mounted.current) return;
+        setHolds(h);
+        mark("holds", false);
+      })
+      .catch((err: unknown) => {
+        if (!mounted.current) return;
+        setHolds(null);
+        mark("holds", isFault(err));
+      });
+  }, [mark, mounted]);
+
+  const readFlags = useCallback(() => {
+    intelligenceApi
+      // Open flags only: one whose evidence stopped holding has closed
+      // (Teslim 9c35c95), and the server's own count leaves it out too.
+      .allFlags(10, { openOnly: true })
+      // `complete: false` means we could not read them all, and a count off a
+      // partial read is a floor. Report nothing rather than a floor - and not
+      // a failure either, because asking again would read the same partial.
+      .then((r) => {
+        if (!mounted.current) return;
+        setFlags(r.complete ? r.flags : null);
+        mark("flags", false);
+      })
+      .catch((err: unknown) => {
+        if (!mounted.current) return;
+        setFlags(null);
+        mark("flags", isFault(err));
+      });
+  }, [mark, mounted]);
+
+  /** A card's Try again: only its own reads, and only those that failed. */
+  const retry = (reads: CardRead[]) => {
+    for (const r of reads) {
+      if (!unread.has(r)) continue;
+      if (r === "overview") readOverview();
+      else if (r === "school") readSchool();
+      else if (r === "roster") readRoster();
+      else if (r === "holds") readHolds();
+      else readFlags();
+    }
+  };
 
   const load = useCallback(() => {
     Promise.all([
@@ -249,11 +418,15 @@ export function OverviewView() {
       // The board narrative and the roster counts are their own cards and
       // their own failures - neither should take the page down.
       schoolApi.narrative().catch(() => null),
-      schoolApi.overview().catch(() => null),
+      schoolApi.overview().catch((err: unknown) => {
+        if (mounted.current) mark("overview", isFault(err));
+        return null;
+      }),
       // The SSO status read that sat here fed only the checklist's sign-in
       // tick, which went when the row became "Share your school code"
       // (manual-only launch). One request fewer on every Overview load.
     ]).then(([res, log, n, ov]) => {
+      if (!mounted.current) return;
       const a = res.ok ? res.a : null;
       setAudit(a);
       setAuditPhase(
@@ -263,6 +436,7 @@ export function OverviewView() {
       setNarrativeFailed(n === null);
       setCounts(ov ? ov.counts : null);
       setClassActivity(ov?.classActivity ?? null);
+      if (ov) mark("overview", false);
       /*
        * NULL WHEN WE DID NOT READ IT, and it used to be `?? 0`. That mattered
        * only once the audit stopped gating the page: a zero here is the signal
@@ -274,31 +448,29 @@ export function OverviewView() {
       setPhase("ready");
     });
 
-    // The school record is its own call, so it can never hold the page. It
-    // names the school, dates the setup, and holds the terms that decide what
-    // "this term" means on the adaptations tile (Lydia, 7 Oct).
-    schoolApi
-      .get()
-      .then((sc) => {
-        setSchoolName(sc.name?.trim() || null);
-        setSetUp(setUpAgo(readOnboarding(sc).completedAt, Date.now()));
-        const term = currentTerm(readAcademic(sc).terms ?? [], Date.now());
-        const from = term ? startOfDay(term.from) : null;
-        if (!term || !from) return;
-        schoolIntelligenceApi
-          .adaptationLog({ limit: 1, dateFrom: from.toISOString() })
-          .then((log) => setTermAdaptations({ count: log.total, period: termPeriod(term) }))
-          .catch(() => setTermAdaptations(null));
-      })
-      .catch(() => setSchoolName(null));
+    readSchool();
 
     // D04's "N invitations pending" on the teachers tile. Its own read and its
     // own failure: an admin without the invitations surface still gets the
     // tile, with the headcount's own words.
     invitesApi
       .list()
-      .then((rows) => setPendingTeachers(pendingTeacherInvites(rows, Date.now())))
-      .catch(() => setPendingTeachers(null));
+      .then((rows) => {
+        if (mounted.current) setPendingTeachers(pendingTeacherInvites(rows, Date.now()));
+      })
+      .catch(() => {
+        if (mounted.current) setPendingTeachers(null);
+      });
+    // Whether "with a Nevo account" is true of the headcount: it includes
+    // invited teachers who never set up. Its own read and its own failure.
+    teachersApi
+      .list()
+      .then((rows) => {
+        if (mounted.current) setTeachersSetUp(rows.filter((t) => isActive(t.status)).length);
+      })
+      .catch(() => {
+        if (mounted.current) setTeachersSetUp(null);
+      });
 
     /*
      * THE ROLL-UP READS DO NOT GATE THE PAGE, and they used to.
@@ -321,25 +493,10 @@ export function OverviewView() {
      * 403 here is routine rather than exceptional - all the more reason it can
      * only ever cost the row it feeds.
      */
-    studentsApi
-      .list()
-      .then(setRoster)
-      .catch(() => setRoster(null));
-
-    ageChecksApi
-      .held()
-      .then(setHolds)
-      .catch(() => setHolds(null));
-
-    intelligenceApi
-      // Open flags only: one whose evidence stopped holding has closed
-      // (Teslim 9c35c95), and the server's own count leaves it out too.
-      .allFlags(10, { openOnly: true })
-      // `complete: false` means we could not read them all, and a count off a
-      // partial read is a floor. Report nothing rather than a floor.
-      .then((r) => setFlags(r.complete ? r.flags : null))
-      .catch(() => setFlags(null));
-  }, []);
+    readRoster();
+    readHolds();
+    readFlags();
+  }, [mark, mounted, readSchool, readRoster, readHolds, readFlags]);
 
   useEffect(() => {
     load();
@@ -403,14 +560,17 @@ export function OverviewView() {
     schoolIntelligenceApi
       .complianceAudit()
       .then((a) => {
+        if (!mounted.current) return;
         setAudit(a);
         setAuditPhase("ready");
         // Only as a fallback: a real log total already read is the better
         // figure and must not be overwritten by the audit's lifetime count.
         setAdaptationTotal((t) => t ?? a.adaptationEventsLogged);
       })
-      .catch(() => setAuditPhase("failed"));
-  }, []);
+      .catch(() => {
+        if (mounted.current) setAuditPhase("failed");
+      });
+  }, [mounted]);
 
   /*
    * A school with nothing in the adaptation log has not started teaching yet.
@@ -440,17 +600,28 @@ export function OverviewView() {
     // Null, not zero: the pack must not put a compliance figure on a
     // governor's desk on the strength of a read that did not return.
     labels: audit ? audit.diagnosticLabelsStored : null,
-    adaptations: adaptationTotal,
+    // The tile's own figure and period (Lydia, 7 Oct) - never the total
+    // since setup.
+    adaptations: termAdaptations?.count ?? null,
+    adaptationPeriod: termAdaptations?.period ?? null,
   });
 
   /*
    * NO ROWS, NO SECTION. "Worth a glance" only ever holds rows this school's
    * own reads produced; with none, a heading over empty space would read as a
    * list that failed to load, and a line saying nothing needs a look would be
-   * a claim - a read that failed also yields no rows.
+   * a claim.
+   *
+   * A READ THAT FAILED SAYS SO (backlog 33). It used to yield no rows and so
+   * no section, which hid a held child as completely as having none. Early,
+   * only the holds read feeds the section; live, the roster and flags do too.
+   * (The class-activity row comes from the school overview, whose failure the
+   * tiles already say - one failed read, one line.)
    */
+  const glanceReads: CardRead[] = early ? ["holds"] : ["roster", "holds", "flags"];
+  const glanceUnread = glanceReads.some((r) => unread.has(r));
   const glanceSection =
-    glance.length > 0 ? (
+    glance.length > 0 || glanceUnread ? (
       <>
         <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
           Worth a glance
@@ -480,12 +651,14 @@ export function OverviewView() {
             return mayOpen(g.href) ? (
               <Link
                 key={g.key}
-                href={g.href}
+                // Back returns here (the admin back-links rule; backlog 89:
+                // Back on D30 went to All students, not the Overview).
+                href={withBack(g.href, { href: "/admin/dashboard", label: "Overview" })}
                 className={cn(rowClass, "transition-[filter] hover:brightness-[0.985]")}
               >
                 {body}
                 <span className="shrink-0 text-[13.5px] font-semibold text-nevo-navy">
-                  {g.action} &rarr;
+                  {g.action}{" "}&rarr;
                 </span>
               </Link>
             ) : (
@@ -494,9 +667,27 @@ export function OverviewView() {
               </div>
             );
           })}
+          {glanceUnread ? (
+            <CardUnread
+              className={cn(
+                "px-[22px] py-[18px]",
+                glance.length > 0 && "border-t border-nevo-near-black/7",
+              )}
+              onRetry={() => retry(glanceReads)}
+            />
+          ) : null}
         </div>
       </>
     ) : null;
+
+  /*
+   * THE TILES SAY SO TOO. The headcounts come from the school overview, and
+   * the live adaptations tile from the school record's current term; a failed
+   * read of either took its tiles away without a word. (Early, the
+   * adaptations figure is the page's own total, so only the overview counts.)
+   */
+  const tileReads: CardRead[] = early ? ["overview"] : ["overview", "school"];
+  const tilesUnread = tileReads.some((r) => unread.has(r));
 
   const tiles = snapshotTiles({
     studentsProfiled: audit ? audit.studentsProfiled : null,
@@ -507,6 +698,7 @@ export function OverviewView() {
     counts,
     early,
     pendingTeacherInvites: pendingTeachers,
+    teachersSetUp,
   });
 
   return (
@@ -603,7 +795,7 @@ export function OverviewView() {
                     <>
                       <p className="mt-4 max-w-[68ch] text-[15px] leading-[1.7] text-nevo-near-black/62">
                         We couldn&rsquo;t load your summary just now. Nothing has
-                        changed for {school} &ndash; the figures below are still
+                        changed for {school}{" "}&ndash; the figures below are still
                         live.
                       </p>
                       <button
@@ -667,41 +859,62 @@ export function OverviewView() {
                 both asserting that nothing of the kind is held, above a live
                 count that can come back non-zero. One source now, so they
                 cannot drift apart again. */}
-            <div className={cn(CARD, "mt-4 px-[26px] py-7")}>
+            <div
+              className={cn(
+                CARD,
+                audit
+                  ? "mt-4 px-[22px] py-5 xl:px-[30px] xl:py-[26px]"
+                  : "mt-4 px-[26px] py-7",
+              )}
+            >
               {audit ? (
-                <>
-                  <div className="flex items-baseline gap-3">
-                    {/* NAVY AT ZERO, ALWAYS. SCRUM-39 is explicit that the
-                        compliance zero is "the expected reading forever" and
-                        "must not look like missing data" - the muting the
-                        snapshot tiles do in the early state is deliberately
-                        wrong here, and this numeral is not built from
-                        `snapshotTiles.ts` for that reason. */}
-                    <span className="text-[38px] leading-none font-semibold text-nevo-navy">
-                      {audit.diagnosticLabelsStored}
-                    </span>
-                    <span className="text-[15px] font-semibold text-nevo-near-black">
+                /*
+                 * D04'S ROW (Lydia, 16 Nov, SCRUM-347: "Admin BUILDS the
+                 * drawn two-column layouts"). The numeral on the left, the
+                 * words beside it; "What we store" on the right from 1280,
+                 * under the words below it. One link, placed by the grid, so
+                 * it is never in the page twice. Desktop: numeral 40, gap 26,
+                 * padding 26/30. Tablet: numeral 32, gap 18, padding 20/22.
+                 */
+                <div
+                  data-compliance-row
+                  className="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-[18px] xl:grid-cols-[auto_minmax(0,1fr)_auto] xl:gap-x-[26px]"
+                >
+                  {/* NAVY AT ZERO, ALWAYS. SCRUM-39 is explicit that the
+                      compliance zero is "the expected reading forever" and
+                      "must not look like missing data" - the muting the
+                      snapshot tiles do in the early state is deliberately
+                      wrong here, and this numeral is not built from
+                      `snapshotTiles.ts` for that reason. */}
+                  <span className="row-span-2 text-[32px] leading-none font-semibold tracking-[-0.02em] text-nevo-navy xl:row-span-1 xl:text-[40px]">
+                    {audit.diagnosticLabelsStored}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="m-0 text-[14px] font-semibold text-nevo-near-black xl:text-[15px]">
                       {labelHero(audit.diagnosticLabelsStored, "overview").unit}
-                    </span>
+                    </p>
+                    <p className="mt-[5px] max-w-[600px] text-[13px] leading-[1.55] text-nevo-near-black/66 xl:mt-1.5 xl:text-sm xl:leading-[1.6]">
+                      {labelHero(audit.diagnosticLabelsStored, "overview").body}
+                    </p>
+                    <p className="mt-3 text-[13px] text-nevo-near-black/50">
+                      {onDay(audit.generatedAt)
+                        ? `Checked ${onDay(audit.generatedAt)}`
+                        : "Checked"}
+                      {/* L51 (Lydia, 25 Nov): requests from parents, as
+                          Compliance lists them - never the internal scan's
+                          findings, which are ruled off-screen. */}
+                      {openRequests !== null && openRequests > 0
+                        ? ` · ${openRequests} finding${openRequests === 1 ? "" : "s"} to review`
+                        : ""}
+                    </p>
                   </div>
-                  <p className="mt-3 max-w-[62ch] text-sm leading-[1.6] text-nevo-near-black/66">
-                    {labelHero(audit.diagnosticLabelsStored, "overview").body}
-                  </p>
-                  <p className="mt-3 text-[13px] text-nevo-near-black/50">
-                    {onDay(audit.generatedAt)
-                      ? `Checked ${onDay(audit.generatedAt)}`
-                      : "Checked"}
-                    {audit.findings.length > 0
-                      ? ` · ${audit.findings.length} finding${audit.findings.length === 1 ? "" : "s"} to review`
-                      : ""}
-                  </p>
                   <Link
                     href="/admin/compliance"
-                    className="mt-4 inline-block text-[13.5px] font-semibold text-nevo-navy hover:underline"
+                    className="col-start-2 mt-2.5 justify-self-start text-[13px] font-semibold whitespace-nowrap text-nevo-navy hover:underline xl:col-start-3 xl:row-start-1 xl:mt-0.5 xl:text-[13.5px]"
                   >
                     What we store &rarr;
                   </Link>
-                </>
+                </div>
               ) : auditPhase === "denied" ? (
                 /* Not a failure and not a finding: this admin's account does
                    not include the check. Said once, with who can change it -
@@ -744,6 +957,13 @@ export function OverviewView() {
               )}
             </div>
 
+            {/* D04's quiet line into School transformation, under the
+                compliance row as its desktop draws it (backlog 48). */}
+            <TransformationLine
+              read={transformation}
+              canOpen={mayOpen("/admin/reports/transformation")}
+            />
+
             <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
               {early ? SNAPSHOT_HEADING_EARLY : SNAPSHOT_HEADING}
             </h3>
@@ -784,13 +1004,19 @@ export function OverviewView() {
                         href={t.href}
                         className="mt-3 inline-block text-[13.5px] font-semibold text-nevo-navy hover:underline"
                       >
-                        {t.cta} &rarr;
+                        {t.cta}{" "}&rarr;
                       </Link>
                     )}
                   </div>
                 ))}
               </div>
             )}
+            {tilesUnread ? (
+              <CardUnread
+                className={cn(CARD, "mt-3 px-[22px] py-5")}
+                onRetry={() => retry(tileReads)}
+              />
+            ) : null}
 
             {/* Live, the roll-up follows the snapshot. */}
             {early ? null : glanceSection}
@@ -803,7 +1029,7 @@ export function OverviewView() {
 
             {early && (
               <div className={cn(CARD, "mt-3 overflow-hidden")}>
-                {gettingStartedSteps(school).map((k, i) => {
+                {gettingStartedSteps(school).map((open, i) => {
                   // A tick is a claim about this school, so it is only ever set
                   // from a signal we hold. The rest carry no mark at all rather
                   // than an unticked box, which would assert the school has not
@@ -816,6 +1042,14 @@ export function OverviewView() {
                     (i === STEP_STUDENTS && (audit?.studentsProfiled ?? 0) > 0) ||
                     (i === STEP_TEACHERS && teachersOnRoster(counts)) ||
                     (i === STEP_CONSENT && consentRequestsSent(roster));
+                  // A done step in D04's own words (backlog 89).
+                  const k = done
+                    ? doneStep(open, i, {
+                        teachersInvited: counts?.teachers ?? null,
+                        teachersSetUp,
+                        studentsEnrolled: counts?.activeStudents ?? null,
+                      })
+                    : open;
                   const row = (
                     <>
                       <span

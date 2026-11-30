@@ -5,8 +5,8 @@ import {
   readAcademic,
   readContact,
   schoolApi,
+  termStartDates,
   type AcademicConfig,
-  type RetentionPolicy,
   type School,
   type SchoolTerm,
 } from "@/lib/api/school";
@@ -18,12 +18,17 @@ import {
 import { ApiError, apiErrorCode, apiErrorMessage } from "@/lib/api/client";
 import { SENIOR_ADMIN_REQUIRED, type AdminAccessLevel } from "@/lib/api/permissions";
 import { cn } from "@/lib/utils";
-import { CARD } from "../Roster/primitives";
+import { timeAgo } from "@/lib/relativeTime";
+import { useStillHere } from "@/hooks/useStillHere";
+import { CARD, PRIMARY_BTN } from "../Roster/primitives";
 import {
+  nowIndex,
+  termHasEnded,
   termIssues,
   TERM_STARTS_STORED,
   termStartDatesFrom,
   unresolvedLine,
+  yearLabel,
 } from "./academicCalendar";
 import {
   PRESETS,
@@ -40,19 +45,15 @@ import {
 } from "./SettingsView";
 
 /**
- * D12 General + data retention, and D12b calendar and taxonomy.
+ * D12 General, and D12b calendar and taxonomy.
  *
- * RETENTION IS WRITTEN IN PLAIN WORDS, and D12 is emphatic about why: it is a
- * decision an admin should make understanding exactly what happens to a
- * deactivated student's records and when, not a buried toggle. So the selected
- * policy is restated as a sentence underneath, and the sentence names the
- * consequence - permanently deleted, cannot be recovered - rather than
- * softening it.
- *
- * The three options are the API's own (`contract`, `contract_plus_3_years`,
- * `contract_plus_7_years`). D12 also offers "12 months"; there is no enum
- * value for it, so it is not offered. Raised with backend rather than mapped
- * onto whichever value looked closest.
+ * NO DATA RETENTION SECTION (Lydia, 4 Nov). It offered "contract", "+3
+ * years" and "+7 years" and promised a deactivated child's records stay that
+ * long, then go - but the server purges on its own clock whatever is chosen
+ * (the 2 Nov audit), so the choice stored a value nothing read. "Either the
+ * setting does what it says or it does not exist." It comes back, with words
+ * that are true, once Teslim says what the server does and someone decides
+ * the right period.
  *
  * THE TAXONOMY EDITOR IS THE ONE THAT MATTERS MOST DOWNSTREAM. It writes
  * `academicConfig.yearGroupLabels`, which `lib/constants/yearGroups.ts` reads
@@ -65,27 +66,6 @@ import {
 type Phase = "idle" | "saving" | "saved" | "failed";
 type Load = "loading" | "ready" | "failed";
 
-/** SCRUM-99 D12.5's OPTIONS, verbatim - they were paraphrased. */
-const RETENTION: { value: RetentionPolicy; label: string; plain: string }[] = [
-  {
-    value: "contract",
-    label: "Keep for the length of our contract",
-    plain:
-      "their profile and learning history stay available until your contract with Nevo ends",
-  },
-  {
-    value: "contract_plus_3_years",
-    label: "Keep for 3 years after our contract ends",
-    plain:
-      "their profile and learning history stay available until three years after your contract ends",
-  },
-  {
-    value: "contract_plus_7_years",
-    label: "Keep for 7 years after our contract ends",
-    plain:
-      "their profile and learning history stay available until seven years after your contract ends",
-  },
-];
 
 
 /** The server refusing a settings change to anyone but a senior admin. */
@@ -105,6 +85,8 @@ export function SchoolSettings({
   accessLevel?: AdminAccessLevel | null;
 } = {}) {
   const [load, setLoad] = useState<Load>("loading");
+  /** Bumped by "Try again" on a failed first read, to ask again. */
+  const [attempt, setAttempt] = useState(0);
   /** A save the server refused for want of a senior admin. Nothing moved. */
   const [seniorRefused, setSeniorRefused] = useState(false);
   const readOnly = accessLevel === "standard" || seniorRefused;
@@ -114,9 +96,6 @@ export function SchoolSettings({
   const [contactEmail, setContactEmail] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [location, setLocation] = useState("");
-  const [retention, setRetention] = useState<RetentionPolicy>("contract");
-  /** Retention is its own section with its own save - SCRUM-99's per-section rule. */
-  const [retentionPhase, setRetentionPhase] = useState<Phase>("idle");
   const [general, setGeneral] = useState<Phase>("idle");
   /** Which half of the General save failed, when the first half landed. */
   const [generalNote, setGeneralNote] = useState<string | null>(null);
@@ -125,11 +104,16 @@ export function SchoolSettings({
   const [calendar, setCalendar] = useState<Phase>("idle");
   /** The server's own 422 wording, when it gave one. See `SaveRow`. */
   const [calendarNote, setCalendarNote] = useState<string | null>(null);
+  /** The term row waiting on its inline Remove confirm (SCRUM-99). */
+  const [removingTerm, setRemovingTerm] = useState<string | null>(null);
+  /** Today, taken once when the page opens - for the Now pill and past terms. */
+  const [today] = useState(() => Date.now());
 
   const [labels, setLabels] = useState<Record<string, string>>({});
   /** A preset chosen over custom labels, waiting on the inline confirm. */
   const [pendingPreset, setPendingPreset] = useState<PresetId | null>(null);
   const [taxonomy, setTaxonomy] = useState<Phase>("idle");
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   /*
    * ONE HYDRATOR PER SECTION, AND A SAVE REFRESHES ONLY ITS OWN.
@@ -150,14 +134,6 @@ export function SchoolSettings({
     setLocation(contact.location ?? "");
   }, []);
 
-  const hydrateRetention = useCallback((s: School) => {
-    setRetention(
-      RETENTION.some((r) => r.value === s.retentionPolicy)
-        ? (s.retentionPolicy as RetentionPolicy)
-        : "contract",
-    );
-  }, []);
-
   const hydrateCalendar = useCallback((s: School) => {
     setAcademic(readAcademic(s));
   }, []);
@@ -173,17 +149,23 @@ export function SchoolSettings({
     (s: School) => {
       setSchool(s);
       hydrateGeneral(s);
-      hydrateRetention(s);
       hydrateCalendar(s);
       hydrateTaxonomy(s);
       setLoad("ready");
     },
-    [hydrateGeneral, hydrateRetention, hydrateCalendar, hydrateTaxonomy],
+    [hydrateGeneral, hydrateCalendar, hydrateTaxonomy],
   );
 
   useEffect(() => {
-    schoolApi.get().then(hydrate).catch(() => setLoad("failed"));
-  }, [hydrate]);
+    schoolApi
+      .get()
+      .then((s) => {
+        if (mounted.current) hydrate(s);
+      })
+      .catch(() => {
+        if (mounted.current) setLoad("failed");
+      });
+  }, [hydrate, attempt, mounted]);
 
   if (load === "loading") {
     return <div className={cn(CARD, "mt-5 h-[420px] animate-pulse")} />;
@@ -196,11 +178,22 @@ export function SchoolSettings({
           Nothing has changed - this is only about showing them to you. Try
           again in a moment.
         </p>
+        {/* A "Try again" with nothing to press sent people to reload the
+            page (the 2 Nov audit). It asks the read again, here. */}
+        <button
+          type="button"
+          onClick={() => {
+            setLoad("loading");
+            setAttempt((n) => n + 1);
+          }}
+          className={cn(PRIMARY_BTN, "mt-4")}
+        >
+          Try again
+        </button>
       </SettingsSection>
     );
   }
 
-  const chosen = RETENTION.find((r) => r.value === retention) ?? RETENTION[0];
 
   const saveGeneral = () => {
     setGeneral("saving");
@@ -242,27 +235,6 @@ export function SchoolSettings({
             : null,
         );
         setGeneral("failed");
-      });
-  };
-
-  /** Retention alone: one write, and it refreshes only its own field. */
-  const saveRetention = () => {
-    setRetentionPhase("saving");
-    schoolApi
-      .update({ retentionPolicy: retention })
-      .then((s) => {
-        setSchool(s);
-        hydrateRetention(s);
-        setRetentionPhase("saved");
-        setTimeout(() => setRetentionPhase("idle"), 2200);
-      })
-      .catch((err: unknown) => {
-        if (seniorOnly(err)) {
-          setSeniorRefused(true);
-          setRetentionPhase("idle");
-          return;
-        }
-        setRetentionPhase("failed");
       });
   };
 
@@ -350,6 +322,9 @@ export function SchoolSettings({
    * period figure in the product resolves through.
    */
   const issues = termIssues(terms);
+  // Displayed, never sent: the year's label, which row is now, which have ended.
+  const nowAt = nowIndex(terms, today);
+  const yearText = yearLabel(academic.yearStart, academic.yearEnd);
   const issueFor = (i: number) => issues.find((x) => x.index === i) ?? null;
   const unresolved = unresolvedLine(issues);
 
@@ -387,10 +362,6 @@ export function SchoolSettings({
     contactEmail.trim() !== (savedContact.contactEmail ?? "") ||
     contactPhone.trim() !== (savedContact.contactPhone ?? "") ||
     location.trim() !== (savedContact.location ?? "");
-  const savedRetention = RETENTION.some((r) => r.value === school.retentionPolicy)
-    ? school.retentionPolicy
-    : "contract";
-  const retentionDirty = retention !== savedRetention;
   const savedAcademic = readAcademic(school);
   const calendarDirty =
     JSON.stringify([academic.yearStart ?? "", academic.yearEnd ?? "", academic.terms ?? []]) !==
@@ -399,8 +370,31 @@ export function SchoolSettings({
     (yg) => shown(labels, yg) !== shown(savedAcademic.yearGroupLabels ?? {}, yg),
   );
 
+  /*
+   * "LAST SAVED", ONCE, AT THE TOP (backlog 68; T19). Lydia ruled it (L42,
+   * 25 Nov): "One stamp at the top of School settings", not one a section. D12 and
+   * SCRUM-99: "a 'Saved just now' line that otherwise reads 'Last saved 3 days
+   * ago' ... the timestamp stays visible so an admin can tell whether their
+   * last visit stuck". Each section's Save keeps its own "Saved" moment; this
+   * is the standing line, and every save here refreshes it from the record
+   * the server answers with.
+   *
+   * NOTHING WHEN THERE IS NO INSTANT. A null or unreadable `updatedAt` shows
+   * no line - never "Last saved never", which would claim the school has
+   * never been saved.
+   */
+  const lastSaved =
+    school.updatedAt && !Number.isNaN(Date.parse(school.updatedAt))
+      ? timeAgo(school.updatedAt)
+      : null;
+
   return (
     <>
+      {lastSaved ? (
+        <p data-last-saved className="m-0 mt-2 text-[13px] text-nevo-near-black/55">
+          {`Last saved ${lastSaved}`}
+        </p>
+      ) : null}
       {readOnly ? (
         <p
           id="settings-senior-only"
@@ -432,7 +426,7 @@ export function SchoolSettings({
               className={S_FIELD}
             />
           </div>
-          <div className="flex gap-4 max-lg:flex-col">
+          <div className="flex gap-4 max-xl:flex-col">
             <div className="flex-1">
               <label htmlFor="set-email" className={S_LABEL}>
                 Contact email
@@ -471,9 +465,7 @@ export function SchoolSettings({
           </div>
         </div>
 
-        {/* General's own save. It sat under Data retention and saved both,
-            so changing the name looked like it needed the retention section,
-            and vice versa. */}
+        {/* General's own save - one per section (SCRUM-99). */}
         <SaveRow
           phase={general}
           onSave={saveGeneral}
@@ -482,67 +474,33 @@ export function SchoolSettings({
         />
       </SettingsSection>
 
-      {/* ---------------------------------------------------------- RETENTION */}
-      <SettingsSection id="settings-retention" title="Data retention">
-        <label htmlFor="set-retention" className={S_LABEL}>
-          When a student is deactivated, keep their records for…
-        </label>
-        <select
-          id="set-retention"
-          value={retention}
-          onChange={(e) => setRetention(e.target.value as RetentionPolicy)}
-          className={cn(S_FIELD, "cursor-pointer")}
-        >
-          {RETENTION.map((r) => (
-            <option key={r.value} value={r.value}>
-              {r.label}
-            </option>
-          ))}
-        </select>
-
-        {/* Plain words, and they name the consequence rather than soften it. */}
-        <p className="m-0 mt-4 max-w-[62ch] text-sm leading-[1.6] text-nevo-near-black/70">
-          When you deactivate a student, {chosen.plain} in case they return or a
-          record is needed. After that they&rsquo;re permanently deleted and
-          can&rsquo;t be recovered. Active students are never affected.
-        </p>
-        {/*
-          * SCRUM-99's VS ERASURE line, verbatim, and it is a done-when: "The
-          * erasure distinction is stated on screen."
-          *
-          * Two retention periods exist and the spec is emphatic they must not
-          * be conflated - this setting governs a DEACTIVATED student's record,
-          * while an outright erasure follows the separate, shorter period
-          * SCRUM-40 fixes at 90 days and which is not editable here. The
-          * spec's own reasoning for saying it out loud: "the two numbers being
-          * different is exactly what confuses people."
-          */}
-        <p className="m-0 mt-2 max-w-[62ch] text-sm leading-[1.6] text-nevo-near-black/70">
-          This is about students you deactivate. If you erase a record
-          outright, a shorter period applies that we&rsquo;re required to keep.
-        </p>
-        {school.retentionDays ? (
-          <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/50">
-            Currently {school.retentionDays.toLocaleString()} days.
-          </p>
-        ) : null}
-        {/* SCRUM-99: "Names the dependents" - what else follows this setting. */}
-        <p className="m-0 mt-2 max-w-[62ch] text-[12.5px] leading-[1.5] text-nevo-near-black/50">
-          It applies to the students under &ldquo;Show deactivated&rdquo; on
-          your roster, and to leaving students when you promote a year.
-        </p>
-
-        <SaveRow phase={retentionPhase} onSave={saveRetention} dirty={retentionDirty} />
-      </SettingsSection>
-
       {/* --------------------------------------------------- ACADEMIC YEAR */}
       <SettingsSection
         id="settings-academic-year"
         title="Academic year"
         note="Your terms decide what 'this half-term' means everywhere in Nevo."
       >
-        <div className="flex gap-4 max-lg:flex-col">
-          <div className="flex-1">
+        {/* One row at every width: D12b's tablet frame keeps Year, Starts
+            and Ends side by side (Year 120 there, 150 on desktop). */}
+        <div className="flex gap-3 xl:gap-4">
+          {/* D12.3's year label, read-only: made from the two dates beside
+              it, so it can never disagree with them. Absent until both are
+              there - never a label for a year that isn't set. */}
+          {yearText ? (
+            <div className="w-[120px] flex-none xl:w-[150px]">
+              <label htmlFor="set-year" className={S_LABEL}>
+                Year
+              </label>
+              <input
+                id="set-year"
+                readOnly
+                tabIndex={-1}
+                value={yearText}
+                className={cn(S_FIELD, "bg-nevo-near-black/[0.04] font-semibold")}
+              />
+            </div>
+          ) : null}
+          <div className="min-w-0 flex-1">
             <label htmlFor="set-ystart" className={S_LABEL}>
               Year starts
             </label>
@@ -556,7 +514,7 @@ export function SchoolSettings({
               className={S_FIELD}
             />
           </div>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <label htmlFor="set-yend" className={S_LABEL}>
               Year ends
             </label>
@@ -578,11 +536,35 @@ export function SchoolSettings({
 
         <div className="mt-6">
           <p className={S_LABEL}>Terms</p>
+          {/*
+            * SCRUM-99's NOT SET UP line (backlog 69), in its words. True as
+            * long as the SAVED record holds no term starts - the one field
+            * Nevo reads - because the parent portal then dates its cards
+            * "Since setup" (the server's `since_setup` window). Driven by the
+            * saved record, not the draft: terms typed and not yet saved have
+            * told Nevo nothing.
+            *
+            * BUILT WITHOUT "a prefilled suggestion for the Nigerian academic
+            * year": nothing in the frames or the spec gives its dates, and
+            * dates made up here would become a school's calendar on one
+            * Save. Raised.
+            */}
+          {termStartDates(readAcademic(school)).length === 0 ? (
+            <p data-terms-not-set className="m-0 mb-3 max-w-[60ch] text-[13.5px] leading-[1.55] text-nevo-navy">
+              Until you set your terms, Nevo says &lsquo;since setup&rsquo; instead of naming a term.
+            </p>
+          ) : null}
           <div className="flex flex-col gap-3">
             {terms.map((t, i) => (
               <div
                 key={t.id}
-                className="rounded-[10px] border border-nevo-near-black/12 px-4 py-3.5"
+                data-term-row
+                className={cn(
+                  "rounded-[10px] border border-nevo-near-black/12 px-4 py-3.5",
+                  // SCRUM-99's mid-term state: "past terms rendered at 0.6
+                  // opacity but still editable".
+                  termHasEnded(t, today) && "opacity-60",
+                )}
               >
                 <div className="flex items-center gap-3">
                   <input
@@ -597,41 +579,98 @@ export function SchoolSettings({
                     aria-label={`Term ${i + 1} name`}
                     className={cn(S_FIELD, "flex-1")}
                   />
-                  <button
-                    type="button"
-                    onClick={() => setTerms(terms.filter((_, j) => j !== i))}
-                    className="flex-none cursor-pointer text-[13px] font-semibold text-nevo-navy hover:opacity-75"
-                  >
-                    Remove
-                  </button>
+                  {/* SCRUM-99: "current one marked with a violet 'Now' pill". */}
+                  {i === nowAt ? (
+                    <span className="inline-flex flex-none items-center rounded-full bg-nevo-violet/24 px-[11px] py-1 text-[11.5px] font-semibold text-nevo-navy">
+                      Now
+                    </span>
+                  ) : null}
+                  {/* D12b offers Remove only while there's more than one. */}
+                  {terms.length > 1 ? (
+                    <button
+                      type="button"
+                      onClick={() => setRemovingTerm(removingTerm === t.id ? null : t.id)}
+                      aria-expanded={removingTerm === t.id}
+                      className="flex-none cursor-pointer text-[13px] font-semibold text-nevo-navy hover:opacity-75"
+                    >
+                      Remove
+                    </button>
+                  ) : null}
                 </div>
-                <div className="mt-3 flex gap-3 max-lg:flex-col">
-                  <input
-                    type="date"
-                    value={t.start}
-                    onChange={(e) =>
-                      setTerms(
-                        terms.map((x, j) =>
-                          j === i ? { ...x, start: e.target.value } : x,
-                        ),
-                      )
-                    }
-                    aria-label={`Term ${i + 1} starts`}
-                    className={cn(S_FIELD, "flex-1")}
-                  />
-                  <input
-                    type="date"
-                    value={t.end}
-                    onChange={(e) =>
-                      setTerms(
-                        terms.map((x, j) =>
-                          j === i ? { ...x, end: e.target.value } : x,
-                        ),
-                      )
-                    }
-                    aria-label={`Term ${i + 1} ends`}
-                    className={cn(S_FIELD, "flex-1")}
-                  />
+
+                {/*
+                  * SCRUM-99: "Removing one is inline-confirmed". The pattern
+                  * is SCRUM-40's and SCRUM-98's: on the row, one line - what
+                  * ends and what is kept - and two actions, no modal. It
+                  * comes off the draft; nothing is stored until Save.
+                  */}
+                {removingTerm === t.id ? (
+                  <div data-remove-term className="mt-3 rounded-[10px] bg-nevo-violet/[0.18] px-4 py-3">
+                    <p className="m-0 text-[13.5px] leading-[1.5] text-nevo-navy">
+                      {`${t.name.trim() || `Term ${i + 1}`} comes off your calendar when you save. The other terms stay as they are.`}
+                    </p>
+                    <div className="mt-3 flex gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTerms(terms.filter((_, j) => j !== i));
+                          setRemovingTerm(null);
+                        }}
+                        className="cursor-pointer rounded-lg bg-nevo-navy px-4 py-2 text-[13.5px] font-semibold text-nevo-cream transition-[filter] hover:brightness-110"
+                      >
+                        Remove this term
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setRemovingTerm(null)}
+                        className="cursor-pointer rounded-lg px-4 py-2 text-[13.5px] font-semibold text-nevo-near-black/70 transition-colors hover:bg-nevo-near-black/[0.06]"
+                      >
+                        Keep it
+                      </button>
+                    </div>
+                  </div>
+                ) : null}
+                {/* D12b draws "Starts" and "Ends" over a term's dates, side by
+                    side on the tablet frame as on desktop (24 Nov QA). The
+                    words sit above the fields for the eye; each field keeps
+                    its full name - "Term 2 starts" - for a screen reader. */}
+                <div className="mt-3 flex gap-3">
+                  <div className="min-w-0 flex-1">
+                    <span aria-hidden className="mb-1 block text-[12.5px] text-nevo-near-black/55">
+                      Starts
+                    </span>
+                    <input
+                      type="date"
+                      value={t.start}
+                      onChange={(e) =>
+                        setTerms(
+                          terms.map((x, j) =>
+                            j === i ? { ...x, start: e.target.value } : x,
+                          ),
+                        )
+                      }
+                      aria-label={`Term ${i + 1} starts`}
+                      className={cn(S_FIELD, "w-full")}
+                    />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <span aria-hidden className="mb-1 block text-[12.5px] text-nevo-near-black/55">
+                      Ends
+                    </span>
+                    <input
+                      type="date"
+                      value={t.end}
+                      onChange={(e) =>
+                        setTerms(
+                          terms.map((x, j) =>
+                            j === i ? { ...x, end: e.target.value } : x,
+                          ),
+                        )
+                      }
+                      aria-label={`Term ${i + 1} ends`}
+                      className={cn(S_FIELD, "w-full")}
+                    />
+                  </div>
                 </div>
 
                 {/* SCRUM-99's term row is "term name, start date, end date,
@@ -640,7 +679,7 @@ export function SchoolSettings({
                     `halfTermBreak?: boolean` that nothing wrote and nothing
                     read, so a school could say a break existed but never
                     when, on the screen whose whole job is to say when. */}
-                <div className="mt-3 flex gap-3 max-xl:flex-col">
+                <div className="mt-3 flex gap-3">
                   <div className="flex-1">
                     <label
                       htmlFor={`half-start-${t.id}`}
@@ -886,7 +925,14 @@ export function SchoolSettings({
           several classes at once.
         </p>
 
-        <SaveRow phase={taxonomy} onSave={saveTaxonomy} dirty={taxonomyDirty} />
+        {/* SCRUM-99, D12.4: "plus a line noting the change is now live on
+            every screen" - the labels are read through one lookup. */}
+        <SaveRow
+          phase={taxonomy}
+          onSave={saveTaxonomy}
+          dirty={taxonomyDirty}
+          savedNote="Now live on every screen."
+        />
       </SettingsSection>
 
       {/* ---------------------------------------------------------- PROMOTION */}

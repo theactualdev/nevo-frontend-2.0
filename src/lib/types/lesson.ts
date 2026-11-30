@@ -64,6 +64,14 @@ export interface TextContent {
    * never reads through them.
    */
   readingChunks?: { id: string; text: string }[];
+  /**
+   * The server's groups over those chunks, for this child's delivery
+   * (`content_parsing/chunks.reading_groups`; Lydia, 19 Nov, L7): read under
+   * the attention accommodation only, one group to a part, with a pause card
+   * after a group whose `pauseAfter` is true. Absent where the groups do not
+   * cover the chunks exactly, in order - see `groupsOf`.
+   */
+  readingGroups?: { id: string; chunkIds: string[]; pauseAfter: boolean }[];
 }
 
 /** Visual modality — an illustration and/or a simple input→output diagram. */
@@ -170,11 +178,21 @@ export interface QuickCheck {
   id?: string;
   question: string;
   options: AnswerChoice[];
-  correctId: string;
+  /**
+   * The option the lesson's key names. ABSENT ON A CHECK READ ONLINE, where
+   * the server holds the key back and marks the answer itself (41c2f83): the
+   * check is asked, and only the attempt reply's `correct` decides.
+   */
+  correctId?: string;
   /** Navy note on a correct answer. */
   correctNote: string;
   /** Soft-violet (never red) note on a miss — always reassures continuity. */
   recoveryNote: string;
+  /**
+   * The check's own explanation, as the server sends it (never rewritten -
+   * Lydia, 4 Nov). The re-teach box shows it only after a successful retry.
+   */
+  explanation?: string;
   /**
    * WHETHER IT HOLDS THE CHILD (Lydia, 26 Oct): only a check whose answer key
    * a person wrote, or a teacher has reviewed - the server's
@@ -323,7 +341,46 @@ interface CalcStepBase {
   /** What this step's answer does to the drawing. Empty means nothing. */
   highlights: CalcHighlight[];
   narration?: CalcNarration;
+  /**
+   * The step's approved pieces (8c4ccef), which Slower shows one at a time.
+   * Absent where the step has none: Slower then paces the step itself.
+   */
+  parts?: string[];
+  /**
+   * The idea behind the step (`conceptExplanation`, 8c67353), which More
+   * support shows. Absent where the step has none: no More support there.
+   */
+  explanation?: string;
+  /**
+   * The step in smaller answerable steps (`miniSteps`, 8c67353), which Fewer
+   * steps asks one at a time. Absent where the step has none - or has one the
+   * solver cannot ask: no Fewer steps there at all.
+   */
+  miniSteps?: CalcMiniStep[];
 }
+
+/**
+ * One mini-step, as Fewer steps asks it: a choice or a number, the two this
+ * screen draws for one. `questionId` is what its answer goes up under, and
+ * `accepted` what the device's tick and nudge read - never the mark, which is
+ * the server's.
+ */
+export type CalcMiniStep =
+  | {
+      id: string;
+      questionId: string;
+      prompt: string;
+      input: "choice";
+      options: { value: string; label: string }[];
+      accepted: string[];
+    }
+  | {
+      id: string;
+      questionId: string;
+      prompt: string;
+      input: "number";
+      accepted: string[];
+    };
 
 /**
  * A step the child answers by picking.
@@ -458,6 +515,8 @@ export interface CalculationSegment {
 export interface ChosenVersion {
   modality?: Modality;
   density?: Density | null;
+  /** More support on a calculation - the sitting's, as this section shows it. */
+  moreSupport?: boolean;
 }
 
 export interface LessonSegment {
@@ -538,7 +597,8 @@ export interface AssessmentQuestion {
   id?: string;
   prompt: string;
   options: AnswerChoice[];
-  correctId: string;
+  /** Absent where the server holds the key - see `QuickCheck.correctId`. */
+  correctId?: string;
   /** Soft-violet recovery note (never a score). */
   recoveryNote?: string;
   /** A spoken question's recording - see `QuickCheck.promptAudio`. */
@@ -552,6 +612,12 @@ export interface AssessmentQuestion {
    * concept name beside a right-or-wrong mark is a finding about the child.
    */
   conceptId?: string;
+  /**
+   * The situation a transfer item puts the concept in (`transferContext`),
+   * shown above its question. What kind of item it is - two situations, what
+   * they share, what went wrong - is never shown, and nor is its level.
+   */
+  context?: string;
 }
 
 /** Low-stakes after-lesson assessment — growth framing, no score. */
@@ -619,6 +685,12 @@ export interface Lesson {
   assessment?: Assessment;
   /** Recap shown on the post-lesson summary screen (frame 18). */
   summary?: CompletionSummary;
+  /**
+   * The package's version of each question's answer key (9b), for a lesson
+   * opened from its saved copy - see `asOfflineMarked`. Absent for a lesson
+   * opened online.
+   */
+  markingKeyVersions?: Readonly<Record<string, string>>;
 }
 
 // ── Adaptation plan (personalization overlay — §4) ──────────────────────────

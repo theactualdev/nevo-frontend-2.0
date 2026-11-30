@@ -52,6 +52,12 @@ export interface LessonSummary {
    */
   assignmentCount?: number;
   /**
+   * The classes this lesson is assigned to now (Teslim T11, live 21 Nov). It
+   * leaves out cancelled assignments, so it agrees with `assignmentCount`.
+   * Absent on an older deployment.
+   */
+  classNames?: string[];
+  /**
    * The lesson-wide sign-off, as the review itself says it (Teslim 294584b,
    * 27 Oct): key points, checks, guiding questions and rewrites all current.
    * Assign waits for it (Lydia, 25 Oct). Absent on an older deployment, and
@@ -122,6 +128,13 @@ export interface LessonSummary {
  * `studentCount` is distinct children rather than assignment rows, so a child
  * assigned twice is one child.
  */
+/** `GET /api/content/lessons/totals` (LibraryTotalsResponse). */
+export interface LibraryTotals {
+  lessonsUploaded: number;
+  liveToClasses: number;
+  inReview: number;
+}
+
 export interface LessonClass {
   id: string;
   name: string;
@@ -191,7 +204,10 @@ export type SegmentReviewReason =
   // doesn't recognise yet" until then (Osmosis section 4, the hub).
   | "unmarkable_question"
   | "depth_variant_review_required"
-  | "optional_media_pending_review";
+  | "optional_media_pending_review"
+  // In the deployed enum (found by scripts/enum-check.mjs, 5 Nov) and read as
+  // "a reason this console doesn't recognise yet" until now.
+  | "guided_steps_review_required";
 
 /**
  * "A stable, ordered reading boundary generated from approved lesson text."
@@ -225,8 +241,21 @@ export interface ReadingGroup {
   pauseAfter?: boolean;
 }
 
+/**
+ * SCRUM-290: present only when an authored activity is CURRENTLY withheld from
+ * children - on teacher reads, which keep the activity. Absent means children
+ * can reach it, and the screen says nothing. The front end never infers it.
+ */
+export interface ActivityAvailability {
+  reachableByStudents: false;
+  /** One today: the player cannot draw the activity's safety line. */
+  reason: "safety_instruction_not_rendered" | (string & {});
+}
+
 export interface LessonSegment extends SegmentVariants {
   id: string;
+  /** SCRUM-290: see `ActivityAvailability`. Teacher reads only. */
+  activityAvailability?: ActivityAvailability | null;
   /** Shipped 1 Sep. 0 or absent means no estimate - see `LessonSummary`. */
   estimatedMinutes?: number;
   segmentKey: string;
@@ -320,6 +349,8 @@ export interface SegmentChoice {
   modality?: ContentModality | null;
   depth?: ChoiceDepth | null;
   slower?: boolean | null;
+  /** The sitting's More support on a calculation (8c67353). */
+  moreSupport?: boolean | null;
   /** The server's, never ours. */
   updatedAt?: string | null;
 }
@@ -334,6 +365,8 @@ export interface SegmentChoice {
 export interface LessonChoice {
   depth?: ChoiceDepth | null;
   slower?: boolean | null;
+  /** More support on a calculation, for the whole sitting (8c67353). */
+  moreSupport?: boolean | null;
   /** The server's, never ours. */
   updatedAt?: string | null;
 }
@@ -358,6 +391,7 @@ export interface SegmentChoiceWrite {
   modality?: ContentModality | null;
   depth?: ChoiceDepth | null;
   slower?: boolean | null;
+  moreSupport?: boolean | null;
 }
 
 /**
@@ -460,6 +494,12 @@ export interface LessonReview {
    * ready is how this started."
    */
   readyToAssign: boolean;
+  /**
+   * SCRUM-307 (252e0d6): the review steps still holding Assign, by the
+   * server's own names - key_points, media, checks, guided_steps,
+   * calculation_parts, rewrites. Empty when `readyToAssign`.
+   */
+  outstandingReviewSteps?: string[];
   keyPoints: KeyPoint[];
   /*
    * C07K, THE LESSON-WIDE REVIEW (Lydia and Teslim, 19 Oct). Everything below
@@ -516,6 +556,26 @@ export interface LessonReview {
   guidedStepsContentHash?: string;
   guidedStepsApproval?: ReviewSignoff | null;
   pendingGuidedStepCount?: number;
+  /**
+   * A calculation step's reveal parts (Teslim 8c4ccef): the pieces a child is
+   * given one at a time when the step is slowed down. Parts copied word for
+   * word from the upload are authored and never listed; the rest wait here
+   * for one press, and a child gets none of them until then. They do NOT
+   * hold back Assign - `readyToAssign` and `reviewComplete` ignore them.
+   */
+  calculationParts?: CalculationPartsReviewItem[];
+  calculationPartsContentHash?: string;
+  calculationPartsApproval?: ReviewSignoff | null;
+}
+
+/** One calculation step's reveal parts, in order (8c4ccef). */
+export interface CalculationPartsReviewItem {
+  segmentId: string;
+  segmentTitle: string | null;
+  stepId: string;
+  prompt: string;
+  parts: string[];
+  reviewStatus: "pending_review" | "approved";
 }
 
 /** A choice's value, which the key names, and its label, which a child reads. */
@@ -532,15 +592,44 @@ export type CheckAnswerKey =
   | (string | number | boolean)[]
   | null;
 
+/**
+ * The curriculum level a check asks for (backend #8, 5 Nov). A property of
+ * the CHECK, never of a child: it is shown to the teacher reviewing the
+ * check and nowhere a child can see (Lydia's test 4).
+ */
+export type MasteryLevel = "knowledge" | "application" | "analysis";
+
+/** Which of the four parts of a transfer set an item is. */
+export type TransferKind = "application_a" | "application_b" | "comparison" | "diagnosis";
+
 /** One in-lesson check, as the review shows it (`CheckReviewItem`). */
 export interface CheckReviewItem {
   segmentId: string;
   segmentTitle: string | null;
+  /** A section's check, or one of the end-of-lesson questions. */
+  scope?: "checkpoint" | "assessment";
   questionId: string;
   questionPrompt: string;
   questionAnswerType: string;
   questionOptions: CheckOption[];
   questionAnswerKey: CheckAnswerKey;
+  /**
+   * The level the check asks for. Null or absent means unestablished, and
+   * nothing is shown (rule 5). A lesson uploaded before 5 Nov 20:52Z has none.
+   */
+  masteryLevel?: MasteryLevel | null;
+  /**
+   * `person` when the level came with the lesson, `nevo` when Nevo inferred
+   * it. An inferred level is part of what the checks sign-off accepts, even
+   * on a check whose answer came from the file.
+   */
+  masteryLevelAuthoredBy?: "person" | "nevo" | null;
+  /** Set only on a transfer item: which part of its set it is. */
+  transferKind?: TransferKind | null;
+  /** The situation a transfer item sets the concept in. */
+  transferContext?: string | null;
+  /** The section a transfer set was written from - its concept's first. */
+  sourceSegmentId?: string | null;
   teacherReviewed: boolean;
   markable: boolean;
 }
@@ -577,7 +666,7 @@ export interface GuidedStepsReviewItem {
  */
 export interface ReviewSignoff {
   id: string;
-  kind: "key_points" | "rewrites" | "guided_steps" | "checks";
+  kind: "key_points" | "rewrites" | "guided_steps" | "checks" | "calculation_parts";
   approvedBy: string | null;
   approvedByName: string;
   approvedAt: string;
@@ -644,6 +733,20 @@ export interface LessonDetailResponse extends LessonSummary {
    */
   modules?: LessonModule[];
 }
+
+/**
+ * A lesson as a SAVED COPY carries it: the detail's fields, plus the offline
+ * package's `markingKeyVersions` (9b) - one version of each question's answer
+ * key, keyed as the server keys them (`markingKeyFor`).
+ *
+ * NOT ON `LessonDetailResponse`, because `GET /api/content/lessons/{id}` never
+ * sends it: only a lesson saved from its package has it, and only an answer
+ * marked on the device sends one back. A detail read is one of these with
+ * the field absent.
+ */
+export type SavedLessonDetail = LessonDetailResponse & {
+  markingKeyVersions?: Record<string, string>;
+};
 
 /**
  * How the parser grouped the segments.
@@ -837,6 +940,15 @@ export interface OfflineManifest {
   version: number;
   segmentCount: number;
   generatedAt: string;
+  /**
+   * When this download stops opening offline: issued plus fourteen days
+   * (safety v2, Teslim 9f4d763, 18 Nov). Absent from a backend before it, and
+   * a copy kept without one never opens offline - see `canOpenOffline`.
+   */
+  expiresAt?: string | null;
+  // NOT `includedSegmentIds`. The server keeps it on its own download record
+  // to check a held section against, but `OfflineManifestResponse` does not
+  // declare it, so it never reaches the client (9f4d763).
   packageUrl: string;
   /** Measured from the real archive, by the server. */
   sizeBytes?: number;
@@ -850,8 +962,27 @@ export interface OfflineManifest {
 
 /** `OfflineDownloadResponse`, from `POST /api/v1/lessons/{id}/download`. */
 export interface OfflineDownload {
+  /** The download, kept with the copy for its status check (safety v2). */
   id: string;
   manifest: OfflineManifest;
+}
+
+/**
+ * `OfflineDownloadStatus`, from `GET /api/v1/offline-downloads/{id}/status`
+ * (safety v2, Teslim 9f4d763, 18 Nov). Student only.
+ *
+ * `safety_revoked`: a section the package holds is now held for safety, and
+ * the copy is deleted before anything reads it. `expired`: past its fourteen
+ * days, and downloaded afresh. `current` - with `usable: true` - is the only
+ * answer that lets a copy be read. See `lib/offline/shelfCheck`.
+ */
+export interface OfflineDownloadStatus {
+  id: string;
+  usable: boolean;
+  reason: "current" | "expired" | "safety_revoked";
+  /** The server's clock when it answered. */
+  checkedAt: string;
+  expiresAt: string;
 }
 
 /** `LessonCompletionStatus` - the values progress rows come back with. */
@@ -996,6 +1127,16 @@ export interface LessonQuestionAttemptWrite {
    * (B28's `after_hint`), as 1 - "at least one" is all it knows.
    */
   hintCount?: number;
+  /**
+   * 9B: THE DEVICE MARKED THIS ANSWER, from the lesson package's key, because
+   * no reply could come (Teslim, 41c2f83, migration 0137). Sent only with
+   * `markingKeyVersion` and the answer's own `clientAttemptId` - the server
+   * refuses it otherwise - and only for an answer held from a lesson whose
+   * package gave a version for it (`asOfflineMarked`).
+   */
+  offlineMarked?: boolean;
+  /** The package's `markingKeyVersions` entry for this answer: 64 hex characters. */
+  markingKeyVersion?: string;
 }
 
 /** `LessonQuestionAttemptResponse` - one stored answer, marked server-side. */
@@ -1028,8 +1169,11 @@ export interface LessonQuestionAttempt {
   handoffTo?: "socratic_panel" | null;
   guidedPrompts?: SocraticHandoffPrompt[];
   /**
-   * Default false on the contract. True whenever there is a hand-off; false
-   * means there is none (B128), so the player opens no panel without it.
+   * "Always false. Panel completion never unlocks the section; retry the
+   * original check." (T9, live since ~20 Nov.) It was true whenever there was
+   * a hand-off (B128), and the player opened no panel without it. NOT READ:
+   * the hand-off is `handoffTo`, and the player sends the child back to the
+   * check itself (Lydia, 19 Nov, L13).
    */
   advanceAfterHandoff?: boolean;
   /**
@@ -1064,6 +1208,10 @@ export interface LessonQuestionAttempt {
 export interface SocraticHandoffPrompt {
   id: string;
   prompt: string;
+  /** How it is answered. The contract's default is `single_choice`. */
+  answerType?: "single_choice" | "multiple_choice" | "numeric" | "boolean" | "text";
+  /** Its choices, each marked by its `value`. */
+  options?: { label: string; value: string | number | boolean }[];
 }
 
 export const lessonsApi = {
@@ -1113,6 +1261,13 @@ export const lessonsApi = {
     }),
 
   /**
+   * C06's three stat cards, counted BY THE SERVER across the whole library
+   * (SCRUM-245: the numbers are the server's, never summed from a page). The
+   * same default scope as `list` - a teacher's own lessons.
+   */
+  totals: () => api.get<LibraryTotals>("/api/content/lessons/totals"),
+
+  /**
    * One lesson with its ordered segments AND its review flags. Deliberately
    * the content route, not the v1 alias - see `LessonModule`.
    */
@@ -1142,6 +1297,17 @@ export const lessonsApi = {
    */
   offlinePackage: (lessonId: string) =>
     api.blob(`/api/v1/lessons/${lessonId}/offline-package`),
+
+  /**
+   * Whether a kept download may still be read (safety v2, Teslim 9f4d763).
+   * GET /api/v1/offline-downloads/{downloadId}/status - asked on a connection
+   * BEFORE any cached copy is read. A 404 is a download the server cannot
+   * vouch for, never a safe one. See `lib/offline/shelfCheck`.
+   */
+  offlineDownloadStatus: (downloadId: string) =>
+    api.get<OfflineDownloadStatus>(
+      `/api/v1/offline-downloads/${downloadId}/status`,
+    ),
 
   /**
    * Approve one segment for students. Per SEGMENT, matching how the screen
@@ -1233,6 +1399,17 @@ export const lessonsApi = {
       { expectedContentHash },
     ),
 
+  /**
+   * Every waiting calculation reveal part, in one press (8c4ccef). There is no
+   * per-step route: a teacher accepts them all or none. 409
+   * `no_calculation_parts_to_approve` once nothing waits.
+   */
+  approveAllCalculationParts: (lessonId: string, expectedContentHash: string) =>
+    api.post<LessonReview>(
+      `/api/v1/lessons/${lessonId}/calculation-parts/approve-all`,
+      { expectedContentHash },
+    ),
+
   /** Only where the parser found none; an extracted point is amended instead. */
   resolveMissingKeyPoint: (
     lessonId: string,
@@ -1308,7 +1485,9 @@ export const lessonsApi = {
    * (Teslim's gate contract, 23 Oct).
    * POST /api/v1/lessons/{id}/sessions/{session}/break with `{action}`:
    * "start" pauses the sitting - a micro break, the contract's default - and
-   * "return" resumes it.
+   * "return" resumes it. "stop_for_day" ends the sitting for today: the
+   * server records the break, closes the sitting and writes the lesson
+   * `exited` (Lydia, 25 Nov, L60).
    *
    * THE SERVER RECORDS THIS BREAK ITSELF: its `break_start` on start and its
    * `break_end` on return, both with the trigger `student_request`, and the
@@ -1319,7 +1498,7 @@ export const lessonsApi = {
   controlBreak: (
     lessonId: string,
     sessionId: string,
-    action: "start" | "return",
+    action: "start" | "return" | "stop_for_day",
   ) =>
     api.post<BreakControlResponse>(
       `/api/v1/lessons/${lessonId}/sessions/${sessionId}/break`,

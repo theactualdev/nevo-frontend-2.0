@@ -8,6 +8,7 @@ import type {
   UpcomingCharge,
 } from "@/lib/api/billing";
 import { BillingView } from "./BillingView";
+import { PUBLISHED_SUPPORT_EMAIL } from "../SupportEmail";
 
 /**
  * "How to pay" rendered whatever the upcoming charge said - a paid invoice, or
@@ -22,8 +23,17 @@ const detailsRead = vi.fn<(id: string) => Promise<InvoiceTransferDetails | null>
   async () => null,
 );
 const reportTransfer = vi.fn<(id: string, ref: string) => Promise<TransferReport>>();
+const planOptionsRead = vi.fn(async () => []);
+const contactsRead = vi.fn(async () => []);
 let rows: Invoice[] = [];
 let rateType = "standard";
+/** Nevo's live support contact read (`GET /support-contact`). */
+const supportContact = vi.fn();
+
+vi.mock("@/lib/api/support", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/support")>();
+  return { ...actual, supportApi: { contact: () => supportContact() } };
+});
 
 vi.mock("@/lib/api/billing", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/billing")>();
@@ -66,6 +76,11 @@ vi.mock("@/lib/api/billing", async (importOriginal) => {
       transferReports: () => reportsRead(),
       invoiceTransferDetails: (id: string) => detailsRead(id),
       reportTransfer: (id: string, ref: string) => reportTransfer(id, ref),
+      // The page's other two reads, answered here: left real, they went to
+      // the network and could answer after the test environment was torn
+      // down - "window is not defined" in other lanes' CI (10 Nov).
+      planOptions: () => planOptionsRead(),
+      contacts: () => contactsRead(),
     },
   };
 });
@@ -88,6 +103,9 @@ beforeEach(() => {
   reportTransfer.mockReset();
   rows = [];
   rateType = "standard";
+  supportContact.mockReset().mockRejectedValue(new Error("offline"));
+  planOptionsRead.mockClear();
+  contactsRead.mockClear();
 });
 
 describe("Billing's How to pay", () => {
@@ -110,7 +128,7 @@ describe("Billing's How to pay", () => {
     upcoming.mockResolvedValue(charge({ invoiceId: null, invoiceNumber: null, status: null }));
     const { container } = render(<BillingView />);
     await waitFor(() => expect(upcoming).toHaveBeenCalled());
-    await waitFor(() => expect(visibleText(container)).toMatch(/Billing contact/));
+    await waitFor(() => expect(visibleText(container)).toMatch(/Who gets the invoices/i));
     expect(visibleText(container)).not.toMatch(/How to pay/);
     expect(screen.queryByRole("button", { name: /made this transfer/ })).toBeNull();
   });
@@ -118,7 +136,7 @@ describe("Billing's How to pay", () => {
   it("never shows a school an internal design code", async () => {
     upcoming.mockResolvedValue(charge({}));
     const { container } = render(<BillingView />);
-    await waitFor(() => expect(visibleText(container)).toMatch(/Billing contact/));
+    await waitFor(() => expect(visibleText(container)).toMatch(/Who gets the invoices/i));
     expect(visibleText(container)).not.toMatch(/\bD\d{2}[a-z]?\b/);
   });
 });
@@ -147,6 +165,76 @@ describe("Billing's invoice list", () => {
     render(<BillingView />);
     const link = await screen.findByRole("link", { name: "NEV-002" });
     expect(link.getAttribute("href")).toBe("/admin/billing/invoices/inv2");
+  });
+
+  it("says an overdue invoice is past its due date, with no count or total worked out here (rule 3, L1)", async () => {
+    // The server's fields are absent here, so nothing may appear: the page
+    // must not fall back to working them out.
+    upcoming.mockResolvedValue(charge({ invoiceId: null, invoiceNumber: null, status: null }));
+    // Long overdue: the old page counted the days and raised a 60-day panel.
+    const overdue = (id: string, invoiceNumber: string): Invoice => ({
+      id,
+      invoiceNumber,
+      issuedAt: "2026-01-01T00:00:00Z",
+      amount: "54825000.00",
+      status: "overdue",
+      dueAt: "2026-02-01T00:00:00Z",
+      paidAt: null,
+      pdfUrl: `/api/v1/billing/invoices/sch1/${invoiceNumber}.pdf`,
+      currency: "NGN",
+      periodLabel: null,
+      studentCount: null,
+      perStudentRate: null,
+      totalBeforeVat: null,
+      vatAmount: null,
+    });
+    rows = [overdue("inv3", "NEV-003"), overdue("inv4", "NEV-004")];
+    const { container } = render(<BillingView />);
+    await screen.findByRole("link", { name: "NEV-003" });
+    expect(
+      screen.getAllByText("Past its due date. Nothing has changed for your students."),
+    ).toHaveLength(2);
+    expect(container.textContent).not.toMatch(/days? past its due date|outstanding/);
+  });
+
+  it("says the server's day count, and raises D11.8's panel on its word with its count and total", async () => {
+    upcoming.mockResolvedValue(charge({ invoiceId: null, invoiceNumber: null, status: null }));
+    const owed = (id: string, invoiceNumber: string, days: number): Invoice => ({
+      id,
+      invoiceNumber,
+      issuedAt: "2026-01-01T00:00:00Z",
+      amount: "54825000.00",
+      status: "overdue",
+      dueAt: "2026-02-01",
+      paidAt: null,
+      pdfUrl: `/api/v1/billing/invoices/sch1/${invoiceNumber}.pdf`,
+      currency: "NGN",
+      periodLabel: null,
+      studentCount: null,
+      perStudentRate: null,
+      totalBeforeVat: null,
+      vatAmount: null,
+      daysOverdue: days,
+      // School-wide, the same on every row - and deliberately NOT the sum of
+      // the two rows shown, so a total worked out here would be caught.
+      outstandingCount: 3,
+      outstandingTotal: "164475000.00",
+      overduePanelApplies: true,
+    });
+    rows = [owed("inv3", "NEV-003", 64), owed("inv4", "NEV-004", 1)];
+    const { container } = render(<BillingView />);
+    await screen.findByRole("link", { name: "NEV-003" });
+    expect(
+      screen.getByText("64 days past its due date. Nothing has changed for your students."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("1 day past its due date. Nothing has changed for your students."),
+    ).toBeInTheDocument();
+    const text = visibleText(container);
+    expect(text).toMatch(/3 invoices are outstanding, totalling ₦164,475,000/);
+    expect(text).not.toMatch(/109,650,000/);
+    expect(text).toMatch(/Kuda Bank/);
+    expect(text).not.toMatch(/suspend|at risk|access/i);
   });
 });
 
@@ -304,5 +392,89 @@ describe("a reported transfer (9 Oct)", () => {
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/Payment sent, pending verification/),
     );
+  });
+});
+
+/**
+ * D11b's "Contact billing support" (design 928cf30; launch item 6 of the 2 Nov
+ * backlog). The frame draws it as a navy text action at the foot of the
+ * overdue panel. It writes to Nevo's published support address - the one
+ * every other support link uses - and promises nothing about when or what
+ * happens next, because the frame states nothing.
+ */
+describe("the overdue panel's Contact billing support", () => {
+  const overdue = (): Invoice => ({
+    id: "inv3",
+    invoiceNumber: "NEV-003",
+    issuedAt: "2026-01-01T00:00:00Z",
+    amount: "54825000.00",
+    status: "overdue",
+    dueAt: "2026-02-01",
+    paidAt: null,
+    pdfUrl: "/api/v1/billing/invoices/sch1/NEV-003.pdf",
+    currency: "NGN",
+    periodLabel: null,
+    studentCount: null,
+    perStudentRate: null,
+    totalBeforeVat: null,
+    vatAmount: null,
+    daysOverdue: 64,
+    outstandingCount: 1,
+    outstandingTotal: "54825000.00",
+    overduePanelApplies: true,
+  });
+
+  it("sits at the foot of the panel, under the bank details, and writes to the published support address", async () => {
+    upcoming.mockResolvedValue(charge({ invoiceId: null, invoiceNumber: null, status: null }));
+    rows = [overdue()];
+    render(<BillingView />);
+    const action = await screen.findByRole("link", { name: "Contact billing support" });
+    expect(action).toHaveAttribute("href", `mailto:${PUBLISHED_SUPPORT_EMAIL}`);
+    const accountNumber = screen.getByText("1234567890");
+    expect(accountNumber.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("writes to the live support address once the server publishes it", async () => {
+    supportContact.mockResolvedValue({
+      email: "billing-help@nevolearning.com",
+      whatsapp: null,
+      responseTime: null,
+    });
+    upcoming.mockResolvedValue(charge({ invoiceId: null, invoiceNumber: null, status: null }));
+    rows = [overdue()];
+    render(<BillingView />);
+    const action = await screen.findByRole("link", { name: "Contact billing support" });
+    await waitFor(() => expect(action).toHaveAttribute("href", "mailto:billing-help@nevolearning.com"));
+  });
+
+  it("promises no reply time or outcome", async () => {
+    upcoming.mockResolvedValue(charge({ invoiceId: null, invoiceNumber: null, status: null }));
+    rows = [overdue()];
+    const { container } = render(<BillingView />);
+    await screen.findByRole("link", { name: "Contact billing support" });
+    expect(visibleText(container)).not.toMatch(/within \d|hours?\b.*reply|we.ll (get back|reply|respond)|resolve/i);
+  });
+
+  it("isn't there when nothing is overdue - there's no panel to put it in", async () => {
+    upcoming.mockResolvedValue(charge({}));
+    rows = [{ ...overdue(), status: "pending", daysOverdue: undefined, overduePanelApplies: false }];
+    render(<BillingView />);
+    await screen.findByRole("link", { name: "NEV-003" });
+    expect(screen.queryByRole("link", { name: "Contact billing support" })).toBeNull();
+  });
+});
+
+/**
+ * NOTHING ON THIS PAGE GOES TO THE NETWORK IN A TEST (10 Nov). The plan list
+ * and the contacts were left real, so their requests could answer after the
+ * test environment was torn down - "window is not defined", failing other
+ * lanes' CI at random. Every read the page makes is answered here.
+ */
+describe("the billing page's reads, in a test", () => {
+  it("answers the plan list and the contacts from mocks, not the network", async () => {
+    upcoming.mockResolvedValue(charge({}));
+    render(<BillingView />);
+    await waitFor(() => expect(planOptionsRead).toHaveBeenCalled());
+    await waitFor(() => expect(contactsRead).toHaveBeenCalled());
   });
 });

@@ -558,7 +558,7 @@ describe("where a match goes", () => {
     expect(getOnboardingDraft().name).toBe("Amara");
   });
 
-  it("stays on 00d, as it was, when Check again finds consent still waiting", async () => {
+  it("stays on 00d, and says it checked, when Check again finds consent still waiting", async () => {
     lookup.mockResolvedValue(matched({ consentState: "pending" }));
     render(<StudentEntryStep framing="school" />);
     await enterAndSubmit();
@@ -572,9 +572,12 @@ describe("where a match goes", () => {
     expect(
       screen.getByRole("heading", { name: "Nevo isn't quite ready for you yet" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("status").textContent).toBe(
+      "Checked just now. Nothing yet.",
+    );
   });
 
-  it("stays on 00d when the lookup behind Check again does not answer", async () => {
+  it("stays on 00d when the lookup behind Check again does not answer, and says it could not check", async () => {
     lookup
       .mockResolvedValueOnce(matched({ consentState: "pending" }))
       .mockRejectedValueOnce(new ApiError(503, "cold start"));
@@ -587,6 +590,10 @@ describe("where a match goes", () => {
 
     expect(push).not.toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Check again" })).toBeInTheDocument();
+    // Nothing was checked, and it says so (Lydia, 28 Nov, L96).
+    expect(screen.getByRole("status").textContent).toBe(
+      "We couldn't check just now. Try again in a moment.",
+    );
   });
 
   it("holds a child whose consent was withdrawn on 00e, in place, never 00d (D117)", async () => {
