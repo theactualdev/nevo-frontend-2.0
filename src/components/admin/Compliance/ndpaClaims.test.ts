@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { StudentConsent } from "@/lib/api/students";
 import { consentCoverage, ndpaClaims } from "./ndpaClaims";
+import { ERASURE_LINE } from "../Students/EraseRecordModal";
 
 /**
  * The compliance screen is the one place a wrong number is worst, so the rules
@@ -154,8 +155,19 @@ describe("the two claims that were pulled", () => {
     const text = all()
       .map((c) => `${c.title} ${c.mechanism}`)
       .join(" ");
-    expect(text).not.toMatch(/request erasure/i);
-    expect(all().map((c) => c.title)).not.toContain("Right to erasure");
+    expect(text).not.toMatch(/request erasure|parent or guardian can/i);
+  });
+
+  /*
+   * admin-insight-073 (30 Nov audit): the row is back with Lydia's 4 Nov words
+   * ("wherever the product states it") - what deleting a record does - and no
+   * count chip or erasure log, since neither exists.
+   */
+  it("states the right to erasure in Lydia's words, with no count it can't read", () => {
+    const row = all().find((c) => c.title === "Right to erasure");
+    expect(row?.mechanism).toBe(ERASURE_LINE);
+    expect(row?.state).toBeUndefined();
+    expect(row?.evidence).not.toMatch(/request log/i);
   });
 });
 
