@@ -560,7 +560,7 @@ describe("the door lines 28c draws", () => {
     await tap("1234");
 
     expect(
-      await screen.findByRole("heading", { name: "Let's take a moment" }),
+      await screen.findByRole("heading", { name: "Let's pause here" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Let's wait a little before trying again."),
@@ -573,7 +573,7 @@ describe("the door lines 28c draws", () => {
 
     // A key cannot quietly reopen it, and nothing is sent.
     fireEvent.change(screen.getByLabelText("PIN"), { target: { value: "5" } });
-    expect(screen.getByText("Let's take a moment")).toBeInTheDocument();
+    expect(screen.getByText("Let's pause here")).toBeInTheDocument();
     expect(loginPin).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Forgot PIN?" }));
@@ -603,18 +603,22 @@ describe("the door lines 28c draws", () => {
     await tap("1234");
 
     expect(
-      await screen.findByRole("heading", { name: "Let's take a moment" }),
+      await screen.findByRole("heading", { name: "Let's pause here" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByText("Something went wrong on our side. Try again."),
     ).toBeNull();
-    // Nothing says when: D154 draws no how-long and no countdown.
-    expect(document.body.textContent).not.toMatch(/\d+\s*(s|sec|second|minute)/i);
+    // D154 since 25 Nov: how long, in whole minutes rounded up, said once -
+    // never a countdown.
+    expect(screen.getByText("You can try your PIN again in 1 minute.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\d+\s*(s|sec|second)\b/i);
 
     await act(async () => {
       vi.advanceTimersByTime(29_000);
     });
-    expect(screen.getByText("Let's take a moment")).toBeInTheDocument();
+    expect(screen.getByText("Let's pause here")).toBeInTheDocument();
+    // Unchanged under the child as the wait runs.
+    expect(screen.getByText("You can try your PIN again in 1 minute.")).toBeInTheDocument();
 
     await act(async () => {
       vi.advanceTimersByTime(1_500);
@@ -634,7 +638,7 @@ describe("the door lines 28c draws", () => {
     );
     await chooseAda();
     await tap("1234");
-    await screen.findByText("Let's take a moment");
+    await screen.findByText("Let's pause here");
 
     fireEvent.click(screen.getByRole("button", { name: "Not you? Go back" }));
     fireEvent.click(await screen.findByRole("button", { name: "Ada" }));

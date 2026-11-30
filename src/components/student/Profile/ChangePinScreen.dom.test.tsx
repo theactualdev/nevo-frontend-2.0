@@ -368,7 +368,7 @@ describe("too many tries", () => {
     await enterNewPinTwice();
 
     expect(
-      screen.getByRole("heading", { name: "Let's take a moment" }),
+      screen.getByRole("heading", { name: "Let's pause here" }),
     ).toBeInTheDocument();
     expect(document.querySelector("[data-held-pin]")).not.toBeNull();
     expect(
@@ -394,22 +394,23 @@ describe("too many tries", () => {
     });
 
     expect(setPin).not.toHaveBeenCalled();
-    expect(screen.getByText("Let's take a moment")).toBeInTheDocument();
+    expect(screen.getByText("Let's pause here")).toBeInTheDocument();
   });
 
-  it("lifts at the server's retryAt, back on step 1, and names no time", async () => {
+  it("lifts at the server's retryAt, back on step 1, saying how long once (D154, 25 Nov)", async () => {
     setPin.mockRejectedValue(
       throttled(new Date(Date.now() + 40_000).toISOString()),
     );
     render(<ChangePinScreen />);
     passStepOne();
     await enterNewPinTwice();
-    expect(document.body.textContent).not.toMatch(/\d+\s*(s|sec|second|minute)/i);
+    expect(screen.getByText("You can try your PIN again in 1 minute.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\d+\s*(s|sec|second)\b/i);
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(39_000);
     });
-    expect(screen.getByText("Let's take a moment")).toBeInTheDocument();
+    expect(screen.getByText("Let's pause here")).toBeInTheDocument();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1_500);
     });
