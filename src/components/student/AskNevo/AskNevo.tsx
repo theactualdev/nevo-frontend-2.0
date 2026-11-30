@@ -417,12 +417,15 @@ export function AskNevo() {
           "Idle · corner pill - Desktop" from xl: 52 high, 22 in from each
           side, 16px words, a 20 sparkle 10 from them, and its own softer
           shadow (on-screen QA, 24 Nov - it was the tablet's smaller pill,
-          made taller). The tablet's stays as it was: the frame draws none. */}
+          made taller). The tablet's stays as it was: the frame draws none.
+          On a phone it rests at 26b's right 16, bottom 80 (L87: "fixed at
+          26b's resting positions") - one 16 step above the 64 nav, where it
+          sat at 18/82, off the 4/8/16/24/32 scale. Its size stays as live. */}
       <button
         type="button"
         aria-label="Ask Nevo"
         onClick={() => setOpen(true)}
-        className="fixed right-[18px] bottom-[82px] z-30 flex size-[52px] cursor-pointer items-center justify-center rounded-full bg-nevo-navy text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform] hover:brightness-108 active:scale-[0.96] md:hidden"
+        className="fixed right-4 bottom-20 z-30 flex size-[52px] cursor-pointer items-center justify-center rounded-full bg-nevo-navy text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform] hover:brightness-108 active:scale-[0.96] md:hidden"
       >
         {SPARKLE("size-6")}
       </button>
