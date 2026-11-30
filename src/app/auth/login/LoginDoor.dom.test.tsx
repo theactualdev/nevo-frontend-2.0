@@ -305,7 +305,8 @@ describe("an account that is not a student's", () => {
       ),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("heading", { name: "This is the student door" }),
+      // D128's heading since 26 Nov: it asks, rather than claims to know.
+      screen.getByRole("heading", { name: "Looking for the parent portal?" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("link", { name: "Go to the parent portal" }),
