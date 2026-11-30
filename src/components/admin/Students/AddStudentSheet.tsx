@@ -7,7 +7,7 @@ import { classesApi, type AdminClass } from "@/lib/api/classes";
 import { ApiError, apiErrorCode, apiErrorMessage } from "@/lib/api/client";
 import { onboardingApi, type AdditionQuote } from "@/lib/api/onboarding";
 import { consentsApi } from "@/lib/api/consents";
-import { studentsApi } from "@/lib/api/students";
+import { studentsApi, type AdminStudentDetail } from "@/lib/api/students";
 import { useStillHere } from "@/hooks/useStillHere";
 import { formatMoney, formatVatRate } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -75,7 +75,7 @@ const FIELD =
  * failed. Not "failed" - "Nothing has been added" would be false, and a retry
  * of the whole sheet would enrol the child twice.
  */
-type Phase = "idle" | "saving" | "failed" | "guardian_failed";
+type Phase = "idle" | "saving" | "failed" | "guardian_failed" | "added";
 
 export function AddStudentSheet({
   onClose,
@@ -112,6 +112,8 @@ export function AddStudentSheet({
   const maySend = useMaySendConsent();
   /** The server's words when it refused because this parent already said no. */
   const [refusedNote, setRefusedNote] = useState<string | null>(null);
+  /** The new student as the server now has them - D24b OB-06's added state. */
+  const [added, setAdded] = useState<AdminStudentDetail | null>(null);
   const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   useEffect(() => {
@@ -196,13 +198,13 @@ export function AddStudentSheet({
       })
       .then((created) => {
         if (!guardianGiven || !maySend) {
-          onAdded(created.id);
+          showAdded(created.id);
           return;
         }
         return consentsApi
           .addGuardian(created.id, { name: gName, email: gEmail })
           .then(
-            () => onAdded(created.id),
+            () => showAdded(created.id),
             (err: unknown) => {
               setAddedId(created.id);
               setRefusedNote(refusal(err)?.message ?? null);
@@ -233,17 +235,70 @@ export function AddStudentSheet({
       });
   };
 
+  /*
+   * D24b OB-06, "Added, waiting on consent" (30 Nov audit, AO-039), REDUCED:
+   * no price panel (ahead of the server) and no "added by you today" (S31).
+   * The added state is read back from the server rather than assumed, because
+   * what it says depends on it:
+   *  - "{first}'s account is active from now" ONLY when the read says active.
+   *    Enrolment makes a child active only while the school has no unpaid
+   *    invoice past its due date (`covered_by_a_current_invoice`, Lydia 7 Nov);
+   *    otherwise INVITED, and the line would be untrue - so it isn't drawn.
+   *  - "waits on consent" and the Consent row only while the request is out
+   *    (`pending`).
+   * The frame's pronouns are the child's name, as everywhere. Its "Resend the
+   * request" is not drawn: Lydia dropped it for the one reminder on the
+   * student's page (L72), which "Go to {first}'s page" reaches.
+   * If the read fails, the sheet closes as it always did.
+   */
+  const showAdded = (id: string) => {
+    studentsApi.get(id).then(
+      (detail) => {
+        if (!mounted.current) return;
+        setAddedId(id);
+        setAdded(detail);
+        setPhase("added");
+      },
+      () => {
+        if (mounted.current) onAdded(id);
+      },
+    );
+  };
+
   const first = firstName.trim();
+  const onRoster = phase === "added" && added && addedId ? added : null;
+  const consentOut = onRoster?.consent?.status === "pending";
+  const addedLine = onRoster
+    ? [
+        onRoster.status === "active" ? `${first}’s account is active from now.` : null,
+        consentOut ? `${first}’s first lesson waits on ${first}’s parent’s consent.` : null,
+      ]
+        .filter(Boolean)
+        .join(" ") || null
+    : null;
 
   return (
     <Sheet
       busy={phase === "saving"}
-      title="Add a student"
+      title={onRoster ? `${first} is on the roster.` : "Add a student"}
       // D24b as redrawn in 1397ec4 (Lydia's item 9): no card is ever charged.
-      subtitle="One student joining your school now. Adding them never charges a card - Nevo bills by invoice. You'll see what it adds before you confirm."
-      onClose={onClose}
+      subtitle={
+        onRoster
+          ? addedLine
+          : "One student joining your school now. Adding them never charges a card - Nevo bills by invoice. You'll see what it adds before you confirm."
+      }
+      onClose={onRoster && addedId ? () => onAdded(addedId) : onClose}
       footer={
-        phase === "saving" ? (
+        onRoster && addedId ? (
+          <>
+            <Link href={`/admin/students/${addedId}`} className={cn(PRIMARY_BTN, "flex-1 justify-center")}>
+              Go to {first}&rsquo;s page
+            </Link>
+            <button type="button" onClick={() => onAdded(addedId)} className={GHOST_BTN}>
+              Close
+            </button>
+          </>
+        ) : phase === "saving" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
             <span className="text-sm text-nevo-near-black/60">
@@ -295,6 +350,16 @@ export function AddStudentSheet({
         )
       }
     >
+      {onRoster ? (
+        <OnRoster
+          student={onRoster}
+          first={first}
+          className={classes.find((c) => c.id === classId)?.name ?? null}
+          admission={admission}
+          parent={consentOut ? gName || gEmail || null : null}
+        />
+      ) : (
+      <>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="student-first" className={LABEL}>
@@ -424,6 +489,8 @@ export function AddStudentSheet({
       </div>
 
       <CostPanel quote={quote} failed={quoteFailed} total={total} first={first} />
+      </>
+      )}
     </Sheet>
   );
 }
@@ -532,6 +599,58 @@ function Line({
       <dd className={cn("m-0 text-nevo-near-black", strong && "text-[15.5px] font-semibold")}>
         {value}
       </dd>
+    </div>
+  );
+}
+
+/**
+ * D24b OB-06's added card and "Before {first}'s first lesson" rows, from the
+ * server's read of the new student. A row whose fact the read doesn't give is
+ * not drawn.
+ */
+function OnRoster({
+  student,
+  first,
+  className,
+  admission,
+  parent,
+}: {
+  student: AdminStudentDetail;
+  first: string;
+  className: string | null;
+  admission: string;
+  /** Who the consent request went to, while it is out; null draws no row. */
+  parent: string | null;
+}) {
+  const full = [student.firstName, student.lastName].filter(Boolean).join(" ") || first;
+  const meta = [className, admission || null].filter(Boolean).join(" · ");
+  return (
+    <div data-on-roster>
+      <div className="rounded-[14px] bg-nevo-cream-elevated px-5 py-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+        <div className="text-base font-semibold text-nevo-near-black">{full}</div>
+        {meta ? <div className="mt-0.5 text-[13.5px] text-nevo-near-black/62">{meta}</div> : null}
+      </div>
+      <p className="m-0 mt-6 text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/50 uppercase">
+        Before {first}&rsquo;s first lesson
+      </p>
+      <dl className="m-0 mt-2.5 divide-y divide-nevo-near-black/8 rounded-[14px] bg-nevo-cream-elevated px-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+        {parent ? (
+          <div className="py-3.5">
+            <dt className="text-[14px] font-semibold text-nevo-near-black">Consent</dt>
+            <dd className="m-0 mt-0.5 text-[13.5px] text-nevo-near-black/62">
+              Waiting on {parent}, {first}&rsquo;s parent
+            </dd>
+          </div>
+        ) : null}
+        <div className="py-3.5">
+          <dt className="text-[14px] font-semibold text-nevo-near-black">{first}&rsquo;s own set-up</dt>
+          <dd className="m-0 mt-0.5 text-[13.5px] text-nevo-near-black/62">
+            {student.firstUse
+              ? `Begins the first time ${first} signs in`
+              : `Finished, on ${first}’s first sign-in`}
+          </dd>
+        </div>
+      </dl>
     </div>
   );
 }
