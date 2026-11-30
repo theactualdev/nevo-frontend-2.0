@@ -67,6 +67,8 @@ export function SafeguardingView() {
   const [acking, setAcking] = useState<string | null>(null);
   const [ackFailed, setAckFailed] = useState<string | null>(null);
   const [me] = useState(() => getSession()?.userId ?? null);
+  /** The entry whose "Seen" was pressed: D29 opens who recorded it, and when. */
+  const [again, setAgain] = useState<string | null>(null);
   const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   const read = useCallback(() => {
@@ -198,6 +200,14 @@ export function SafeguardingView() {
               const name = e.studentName?.trim() || "A student";
               const by = seenBy(e);
               const on = longDay(e.acknowledgedAt);
+              /*
+               * D29's "Seen" control opens "You recorded this as seen on
+               * {date}, by {name}." (30 Nov audit, admin-insight-042). That is
+               * only true of an entry THIS viewer recorded, under the name the
+               * server holds - for anyone else's, Seen stays a mark.
+               */
+              const myName = e.acknowledgedBy && e.acknowledgedBy === me ? e.acknowledgedByName?.trim() : null;
+              const mine = Boolean(myName && on);
               const profile = withBack(`/admin/senco/${e.studentId}`, {
                 href: "/admin/safeguarding",
                 label: "Safeguarding",
@@ -255,7 +265,19 @@ export function SafeguardingView() {
                   ) : null}
 
                   <div className="mt-4 flex flex-wrap items-center gap-4">
-                    {seen ? (
+                    {seen && mine ? (
+                      <button
+                        type="button"
+                        aria-expanded={again === e.id}
+                        onClick={() => setAgain((a) => (a === e.id ? null : e.id))}
+                        className="inline-flex h-10 cursor-pointer items-center gap-[7px] rounded-[10px] border-[1.5px] border-nevo-navy/30 px-[15px] text-[14px] font-semibold text-nevo-navy"
+                      >
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M20 6L9 17l-5-5" />
+                        </svg>
+                        Seen
+                      </button>
+                    ) : seen ? (
                       <span className="inline-flex h-10 items-center gap-[7px] rounded-[10px] border-[1.5px] border-nevo-navy/30 px-[15px] text-[14px] font-semibold text-nevo-navy">
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                           <path d="M20 6L9 17l-5-5" />
@@ -285,6 +307,11 @@ export function SafeguardingView() {
                       </svg>
                     </Link>
                   </div>
+                  {mine && again === e.id ? (
+                    <p className="m-0 mt-3 rounded-[10px] bg-nevo-violet/14 px-[15px] py-3 text-[13px] leading-[1.5] text-nevo-near-black">
+                      {`You recorded this as seen on ${on}, by ${myName}.`}
+                    </p>
+                  ) : null}
                   {ackFailed === e.id ? (
                     <p role="status" className="m-0 mt-3 text-[13.5px] leading-[1.5] text-nevo-cream/85">
                       That didn&rsquo;t go through, and nothing has changed. Try again in a moment.
