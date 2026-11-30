@@ -295,6 +295,17 @@ describe("C06b's notice when one step is left", () => {
     expect(screen.getByRole("button", { name: "Assign to a class" })).toBeEnabled();
   });
 
+  /* One navy primary on a screen (Lydia, 22 Oct; L94; Hub, 30 Nov). */
+  it("leaves Assign the screen's one navy action - the way into the step is the outlined secondary", () => {
+    render(<LessonDetailActions lessonId="l-1" ready={false} outstandingSteps={["checks"]} />);
+    press();
+
+    const goTo = within(screen.getByRole("status")).getByRole("link", { name: "Go to the checks" });
+    expect(goTo.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
+    expect(goTo.className).toMatch(/border-nevo-navy/);
+    expect(screen.getByRole("button", { name: "Assign to a class" }).className).toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
+  });
+
   it("keeps the line where more than one step is left - neither is the last", () => {
     render(<LessonDetailActions lessonId="l-1" ready={false} outstandingSteps={["checks", "rewrites"]} />);
     press();
