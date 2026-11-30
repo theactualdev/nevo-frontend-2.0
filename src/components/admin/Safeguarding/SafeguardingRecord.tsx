@@ -29,6 +29,30 @@ import { ReadFailed } from "../ReadFailed";
  *
  * The child's own words are never on it, and there is no place for them.
  */
+/** The route's own cap (`limit` <= 200). */
+const PAGE = 200;
+
+/**
+ * This child's newest entry, paging back through the school's list until it
+ * turns up or the list runs out (30 Nov audit, admin-insight-019). The route
+ * has no per-child filter, and reading only the newest 200 school-wide drew
+ * NOTHING for a child whose concern was older - which on this line reads as
+ * "not flagged". Stopping early would do the same, so it doesn't.
+ */
+async function newestFor(studentId: string, here: () => boolean): Promise<SafetyEvent | null> {
+  let before: string | undefined;
+  for (;;) {
+    // Newest first, so the first of this child's is the latest.
+    const rows = await safetyApi.events({ limit: PAGE, before });
+    if (!here()) return null;
+    const hit = rows.find((e) => e.studentId === studentId);
+    if (hit) return hit;
+    const last = rows[rows.length - 1]?.createdAt;
+    if (rows.length < PAGE || !last || last === before) return null;
+    before = last;
+  }
+}
+
 export function SafeguardingRecord({
   studentId,
   firstName,
@@ -47,12 +71,10 @@ export function SafeguardingRecord({
   useEffect(() => {
     if (!mayRead) return;
     let alive = true;
-    safetyApi
-      .events({ limit: 200 })
-      // Newest first, so the first of this child's is the latest.
-      .then((rows) => {
+    newestFor(studentId, () => alive)
+      .then((found) => {
         if (!alive) return;
-        setLatest(rows.find((e) => e.studentId === studentId) ?? null);
+        setLatest(found);
         setFailed(false);
       })
       .catch((err: unknown) => {

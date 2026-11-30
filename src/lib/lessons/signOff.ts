@@ -106,20 +106,49 @@ export interface AssignRefusal {
   href: string;
   /** "Go to the checks", or the review itself when no step is named. */
   label: string;
+  /**
+   * C06b's own notice (7 Nov), where it is true: see `assignRefusal`. Null
+   * everywhere else, and `line` stands.
+   */
+  notice: { heading: string; line: string } | null;
 }
 
+/**
+ * C06b's three refused states, one per step the frame draws: the pictures,
+ * the checks and the rewrites.
+ */
+const NOTICE_STEPS: Record<string, string> = {
+  media: "pictures",
+  checks: "checks",
+  rewrites: "rewrites",
+};
+
+/** C06b's line under the notice's heading, word for word. */
+export const LAST_STEP_LEFT =
+  "That is the last step left before this can go to a class. Nothing reaches your students until you have been through it.";
+
+/**
+ * WHEN C06b'S NOTICE IS TRUE. Its line says the named step "is the last step
+ * left", and the server's `outstandingReviewSteps` is EVERY step still
+ * holding the lesson (backend product_common.py) - so the notice is drawn
+ * only where that list has exactly one entry, and it is one of the three the
+ * frame draws. The RAW list is counted, before anything this client cannot
+ * name is set aside: a lesson held for the checks AND a safety review
+ * (`safety_hold`) has two steps left, not one.
+ */
 export function assignRefusal(lessonId: string, steps: string[] | null | undefined): AssignRefusal {
-  const known = [...new Set((steps ?? []).filter((s) => STEP_WORDS[s]))].sort(
-    (a, b) => STEP_NUMBER[a] - STEP_NUMBER[b],
-  );
+  const all = [...new Set(steps ?? [])];
+  const known = all.filter((s) => STEP_WORDS[s]).sort((a, b) => STEP_NUMBER[a] - STEP_NUMBER[b]);
   if (known.length === 0) {
-    return { line: null, href: reviewHrefFor(lessonId), label: "Review in five steps" };
+    return { line: null, href: reviewHrefFor(lessonId), label: "Review in five steps", notice: null };
   }
   const first = known[0];
+  const only = all.length === 1 ? NOTICE_STEPS[all[0]] : undefined;
   return {
     line: `It can${"’"}t be assigned until its review is done: ${listed(known.map((s) => STEP_WORDS[s]))} still to sign off.`,
     href: `${reviewHrefFor(lessonId)}?step=${STEP_NUMBER[first]}`,
     label: `Go to the ${STEP_WORDS[first]}`,
+    notice: only ? { heading: `The ${only} are still waiting for you`, line: LAST_STEP_LEFT } : null,
   };
 }
 
