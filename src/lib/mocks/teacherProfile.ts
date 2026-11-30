@@ -41,11 +41,6 @@ export const NOTIFICATION_SETTINGS: SettingRow[] = [
     label: "Messages from students",
     sub: "New replies in your threads",
   },
-  {
-    id: "reports",
-    label: "Weekly summary",
-    sub: "A calm Monday overview of each class",
-  },
 ];
 
 export const ACCESSIBILITY_SETTINGS: SettingRow[] = [
@@ -61,11 +56,10 @@ export const ACCESSIBILITY_SETTINGS: SettingRow[] = [
   },
 ];
 
-/** Frame defaults, verbatim. */
+/** Frame defaults, verbatim - less C11's Weekly summary, which is off the screen (tc-107). */
 export const DEFAULT_SETTINGS: Record<string, boolean> = {
   attention: true,
   messages: true,
-  reports: false,
   reduceMotion: true,
   largerText: false,
 };
