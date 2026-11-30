@@ -89,8 +89,11 @@ export function ParentReturnOffer({
             <div className="mt-5 flex items-start gap-[11px] rounded-[10px] bg-nevo-violet/14 px-[15px] py-3.5">
               <span aria-hidden="true" className="mt-[7px] size-[7px] flex-none rounded-full bg-nevo-violet" />
               <div>
+                {/* {" "}, not a bare space: SWC drops the space after an
+                    expression in multi-line text with an entity in it, so
+                    production read "Amaracan't" (swc-jsx-entity-space). */}
                 <p className="m-0 text-[14.5px] font-semibold text-nevo-near-black">
-                  {childLead} can&rsquo;t start yet.
+                  {childLead}{" "}can&rsquo;t start yet.
                 </p>
                 <p className="m-0 mt-1 text-[13.5px] leading-[1.5] text-pretty text-nevo-near-black/72">
                   {CONFIRM_ONCE_MORE}

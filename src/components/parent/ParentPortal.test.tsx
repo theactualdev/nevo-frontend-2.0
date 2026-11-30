@@ -218,6 +218,10 @@ describe("a confirmed link, opened again", () => {
     render(<ParentPortal token={TOKEN} />);
     expect(await screen.findByRole("heading", { name: "Welcome back." })).toBeInTheDocument();
     expect(screen.getByText("Amara can’t start yet.")).toBeInTheDocument();
+    // The space after the name is its own node ({" "}), never left to JSX
+    // text after an expression, which SWC drops in production.
+    expect(document.body.textContent).toMatch(/Amara can’t start yet\./);
+    expect(document.body.textContent).not.toMatch(/Amaracan/);
     expect(screen.getByText("You’ll need to confirm once more, signed in to your account.")).toBeInTheDocument();
     // The frame's "getting her class ready" is not a state the server has.
     expect(document.body.textContent).not.toMatch(/class ready|isn.t learning just yet/);
