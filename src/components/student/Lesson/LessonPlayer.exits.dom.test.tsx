@@ -355,7 +355,12 @@ describe("a review opened from Subject Detail", () => {
       <LessonPlayer lesson={LESSON} plan={null} live review reviewBack={FROM} />,
     );
 
-    fireEvent.click(screen.getByRole("button", { name: "Leave for now" }));
+    // The entry is a state of the player: one control, Begin review, and the
+    // player's exit, which leaves straight away (Hub, 30 Nov).
+    expect(document.querySelector("[data-player-state='review-entry']")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Leave for now" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Exit lesson" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
 
     expect(push).toHaveBeenCalledWith(FROM);
     expect(push).toHaveBeenCalledTimes(1);
@@ -380,9 +385,23 @@ describe("a review opened from Subject Detail", () => {
     expect(push).toHaveBeenCalledTimes(1);
   });
 
+  it("leaves its end straight back there by the player's exit too (Hub, 30 Nov)", () => {
+    render(
+      <LessonPlayer lesson={LESSON} plan={null} live review reviewBack={FROM} />,
+    );
+    toDone();
+
+    expect(document.querySelector("[data-player-state='review-done']")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Exit lesson" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(push).toHaveBeenCalledWith(FROM);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
   it("goes Home from both when it was not said where it was opened from", () => {
     render(<LessonPlayer lesson={LESSON} plan={null} live review />);
-    fireEvent.click(screen.getByRole("button", { name: "Leave for now" }));
+    fireEvent.click(screen.getByRole("button", { name: "Exit lesson" }));
     expect(push).toHaveBeenLastCalledWith("/student/dashboard");
     cleanup();
 
@@ -699,13 +718,21 @@ describe("a saved lesson withdrawn for safety while open", () => {
     expect(screen.getByText(NOTE)).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Equivalence" })).toBeNull();
     expect(screen.queryByText(/lesson done/i)).toBeNull();
-    // 17i: one control, "Back to my lessons", under a plain rule - not the
-    // settling character of a lesson that ended (design handoff, 28 Nov).
-    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual([
-      "Back to my lessons",
-    ]);
+    // 17i inside the player (design handoff, 28 Nov): its exit, its title
+    // and its one control, "Back to my lessons", under a plain rule - not the
+    // settling character of a lesson that ended.
+    expect(document.querySelector("[data-player-state='ended']")).not.toBeNull();
+    expect(
+      screen
+        .getAllByRole("button")
+        .map((b) => b.getAttribute("aria-label") ?? b.textContent),
+    ).toEqual(["Exit lesson", "Back to my lessons"]);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(LESSON.title);
     expect(document.querySelector("[data-ended-mark]")).not.toBeNull();
     expect(screen.queryByRole("img")).toBeNull();
+    // The arrows and the format and depth controls are not drawn.
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
   });
 
   it("is written as left at the part finished, never completed", () => {
@@ -777,6 +804,15 @@ describe("a saved lesson withdrawn for safety while open", () => {
     next();
     fireEvent.click(screen.getByRole("button", { name: "Back to my lessons" }));
 
+    expect(push).toHaveBeenCalledWith("/student/lessons");
+  });
+
+  it("leaves straight to Lessons by the player's exit, with no leave dialog (Hub, 30 Nov)", () => {
+    withdrawnOnSecond();
+    next();
+    fireEvent.click(screen.getByRole("button", { name: "Exit lesson" }));
+
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(push).toHaveBeenCalledWith("/student/lessons");
   });
 });
