@@ -1,41 +1,42 @@
 import Link from "next/link";
-import { RotateCcw } from "lucide-react";
 import type { LearningWork } from "@/lib/api/students";
 import { reviewSessionHref } from "@/lib/lessons/reviewHref";
 import { cn } from "@/lib/utils";
 
 /**
- * THE REVIEW CARD ON HOME (design 19b, 5 Nov; Lydia, 31 Oct Q1 and 2 Nov Q7).
+ * THE REVIEW CARD ON HOME (Lydia, 31 Oct Q1 and 2 Nov Q7), drawn as the Home
+ * frame's `review` "one" state - which 19b now is (design handoff, 28 Nov:
+ * "Home needed nothing new. `review` with `one` and `several` was already
+ * there, and `19b` now uses it"). It had been built to 19b's own drawing.
  *
  * "A card, not a chip. A chip is a label and this is a thing a child starts."
  * One review at a time, as the engine names one (`nextWork`), "since a stack
  * of overdue items is a pile of guilt rather than a prompt". And only when
  * there is one: "The card appears when there is a review, otherwise the list
- * is the page" - so 19b's empty state ("Nothing to look back on just yet ...
- * Nothing to do for now") is not drawn either. "Nothing to do" is also a
+ * is the page" - so no empty state is drawn. "Nothing to do" is also a
  * caught-up claim, which only the server may make (SCRUM-146).
  *
- * 19b'S WORDS, LESS WHAT THE CONTRACT CANNOT MAKE TRUE (rule 10, raised):
- * - Drawn: the "Review" eyebrow and its mark, "A quick look back", the named
- *   pill and "Start a review".
- * - The pill names the CONCEPT the engine sent. 19b's pills name subjects,
- *   and `nextWork` carries no subject - only `conceptName`, which is what the
- *   chip this replaces named. Named, never a bare count.
- * - The line under the heading is Lydia's for one item (19 Nov, L9, settled):
- *   "Something from last week is ready for a quick review." 19b's "A few
- *   things ... Going over them again is what makes them stick." was held:
- *   `nextWork` is one concept, so "a few things" was untrue. Her sentence
- *   alone - the second one is not reworded for one item, so it is not drawn.
+ * THE FRAME'S "one" STATE:
+ * - A header row above the card, as Home's other sections draw theirs:
+ *   "Review", with "A quick look back" opposite it.
+ * - The whole card is the way in, pressable as one: the line, the concept the
+ *   engine sent in bold (named, never a bare count), and "Start a review" -
+ *   under them on a phone, beside them from tablet width.
+ * - The line is the frame's: "Something from last week is ready for a quick
+ *   review" - Lydia's L9 sentence (19 Nov) as the frame settled it on 26 Nov.
+ * The frame's "several" state ("A few things from last week ...", "See
+ * what's ready") is not drawn: `nextWork` is one concept, and where that
+ * button would go across subjects is asked (handoff diff, 30 Nov).
  *
  * Start a review opens the review session, whose entry screen still lets the
  * child say "Not now"; ending it comes back Home, where it was opened.
  *
  * SUBJECT DETAIL DRAWS THE SAME CARD, one per concept that is due (Lydia,
- * 25 Nov, L61: "Home's review card as it is"; 19 Nov, L11: "a card each").
- * The props below are only what a second page needs to place it: where the
- * review comes back to, its own heading id, a link name that says which
- * concept (several "Start a review" links side by side), and its spacing.
- * Nothing it draws changes - but its button (below).
+ * 25 Nov, L61: "Home's review card as it is"; 19 Nov, L11: "a card each"),
+ * under its own lead line - so without Home's header row (`header`). The
+ * other props are only what a second page needs to place it: where the
+ * review comes back to, its own label id, a link name that says which
+ * concept (several cards side by side), and its spacing.
  *
  * ON A SUBJECT PAGE ITS BUTTON IS NOT NAVY (Lydia, 28 Nov, L94): "None of
  * the three is a primary action, so none of them is navy. Three due reviews
@@ -52,6 +53,7 @@ export function ReviewCard({
   linkLabel,
   className = "mt-7",
   secondary = false,
+  header = true,
 }: {
   review: Pick<LearningWork, "conceptName" | "lessonId" | "conceptId">;
   /** Where the review's ways out return to; Home when not given. */
@@ -63,45 +65,60 @@ export function ReviewCard({
   className?: string;
   /** One of a list of equal reviews: the non-primary button (L94). */
   secondary?: boolean;
+  /** Home's "Review / A quick look back" row above the card. */
+  header?: boolean;
 }) {
   const name = review.conceptName.trim();
   return (
     <section
       aria-labelledby={headingId}
       className={cn(
-        "rounded-[14px] bg-nevo-cream p-[22px] shadow-[0_2px_10px_rgba(0,0,0,0.06)] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:140ms]",
+        "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:130ms]",
         className,
       )}
     >
-      <span className="inline-flex items-center gap-[7px] text-xs font-semibold tracking-[0.04em] text-nevo-violet uppercase">
-        <RotateCcw className="size-[15px]" strokeWidth={2} aria-hidden />
-        Review
-      </span>
-      <h2
-        id={headingId}
-        className="mt-2.5 text-[19px] font-semibold text-nevo-near-black"
-      >
-        A quick look back
-      </h2>
-      <p className="mt-2 text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/70">
-        Something from last week is ready for a quick review.
-      </p>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        <li className="inline-flex h-[30px] items-center rounded-full bg-nevo-navy/8 px-3 text-[13px] font-medium text-nevo-near-black">
-          {name}
-        </li>
-      </ul>
+      {header && (
+        <div className="flex items-baseline justify-between gap-3">
+          <h2
+            id={headingId}
+            className="text-[17px] font-semibold tracking-[-0.01em] text-nevo-near-black"
+          >
+            Review
+          </h2>
+          <span className="text-[13px] text-nevo-near-black/60">
+            A quick look back
+          </span>
+        </div>
+      )}
       <Link
         href={reviewSessionHref(review.lessonId, review.conceptId, back)}
         aria-label={linkLabel}
         className={cn(
-          "mt-[18px] flex h-[50px] cursor-pointer items-center justify-center rounded-[10px] text-[15px] font-semibold transition-colors active:scale-[0.99]",
-          secondary
-            ? "border-[1.5px] border-nevo-navy bg-transparent text-nevo-navy hover:bg-nevo-navy/6"
-            : "bg-nevo-navy text-nevo-cream hover:bg-nevo-navy/90",
+          "group flex cursor-pointer flex-col items-stretch gap-3.5 rounded-xl bg-nevo-cream-elevated px-5 py-[18px] no-underline shadow-elevation-1 transition-transform active:scale-[0.99] sm:flex-row sm:items-center sm:gap-4",
+          header && "mt-3.5",
         )}
       >
-        Start a review
+        <div className="min-w-0 flex-1">
+          <p className="text-[14px] leading-[1.5] text-nevo-near-black/72">
+            Something from last week is ready for a quick review
+          </p>
+          <p
+            id={header ? undefined : headingId}
+            className="mt-2 text-[17px] font-semibold tracking-[-0.005em] text-nevo-near-black"
+          >
+            {name}
+          </p>
+        </div>
+        <span
+          className={cn(
+            "flex h-11 shrink-0 items-center justify-center rounded-[10px] px-5 text-[14.5px] font-medium transition-colors",
+            secondary
+              ? "border-[1.5px] border-nevo-navy bg-transparent text-nevo-navy group-hover:bg-nevo-navy/6"
+              : "bg-nevo-navy text-nevo-cream group-hover:bg-nevo-navy/90",
+          )}
+        >
+          Start a review
+        </span>
       </Link>
     </section>
   );

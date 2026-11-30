@@ -1349,22 +1349,28 @@ describe("a due review on Home (SCRUM-75)", () => {
   const settled = async (container: HTMLElement) =>
     waitFor(() => expect(container.querySelector(".animate-pulse")).toBeNull());
 
-  it("shows the review the engine puts first as 19b's card, a way into its review session", async () => {
+  it("shows the review the engine puts first as the Home frame's card, a way into its review session", async () => {
     signIn();
     live(work());
 
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const due = screen.getByRole("region", { name: "A quick look back" });
-    expect(within(due).getByText("Review")).toBeInTheDocument();
-    // Named, never a bare count: the concept the engine sent.
-    expect(within(due).getByRole("listitem")).toHaveTextContent("Osmosis");
-    const start = within(due).getByRole("link", { name: "Start a review" });
+    // The Home frame's `review` "one" state (design handoff, 28 Nov): a
+    // header row, then one card that is the way in.
+    const due = screen.getByRole("region", { name: "Review" });
+    expect(within(due).getByRole("heading", { name: "Review" })).toBeInTheDocument();
+    expect(within(due).getByText("A quick look back")).toBeInTheDocument();
+    const start = within(due).getByRole("link", { name: /Start a review/ });
+    // Named, never a bare count: the concept the engine sent, in the card.
+    expect(within(start).getByText("Osmosis")).toBeInTheDocument();
+    expect(start.textContent).not.toMatch(/\d/);
     expect(start).toHaveAttribute(
       "href",
       "/student/lessons/les-cells/review-session?concept=con-osmosis",
     );
+    // Home's one card keeps its navy primary.
+    expect(within(start).getByText("Start a review")).toHaveClass("bg-nevo-navy");
     // A card, not a chip (Lydia, 31 Oct Q1).
     expect(screen.queryByText("Ready for another look")).toBeNull();
   });
@@ -1373,16 +1379,16 @@ describe("a due review on Home (SCRUM-75)", () => {
    * L9 (Lydia, 19 Nov, settled): 19b's sentence reworded for the one item the
    * engine sends. Its plural first sentence and its second stay out.
    */
-  it("says Lydia's line for one item, and not 19b's plural one", async () => {
+  it("says the frame's line for one item, and not the plural one", async () => {
     signIn();
     live(work());
 
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const due = screen.getByRole("region", { name: "A quick look back" });
+    const due = screen.getByRole("region", { name: "Review" });
     expect(
-      within(due).getByText("Something from last week is ready for a quick review."),
+      within(due).getByText("Something from last week is ready for a quick review"),
     ).toBeInTheDocument();
     expect(screen.queryByText(/A few things from last week/)).toBeNull();
     expect(screen.queryByText(/what makes them stick/)).toBeNull();
@@ -1397,7 +1403,7 @@ describe("a due review on Home (SCRUM-75)", () => {
 
     expect(screen.queryByText("Nothing to look back on just yet")).toBeNull();
     expect(screen.queryByText(/Nothing to do for now/)).toBeNull();
-    expect(screen.queryByRole("region", { name: "A quick look back" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Review" })).toBeNull();
   });
 
   it("puts it before Today's lessons", async () => {
@@ -1407,7 +1413,7 @@ describe("a due review on Home (SCRUM-75)", () => {
     const { container } = render(<HomeDashboard />);
     await settled(container);
 
-    const due = screen.getByRole("region", { name: "A quick look back" });
+    const due = screen.getByRole("region", { name: "Review" });
     const today = screen.getByRole("region", { name: "Today's lessons" });
     expect(
       due.compareDocumentPosition(today) & Node.DOCUMENT_POSITION_FOLLOWING,
