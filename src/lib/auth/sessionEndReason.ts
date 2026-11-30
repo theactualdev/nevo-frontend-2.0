@@ -147,3 +147,12 @@ export function sessionEndCopy(reason: SessionEndReason): SessionEndCopy {
       };
   }
 }
+
+/**
+ * The tab's title over a session-ended screen. A closed account's is its own,
+ * the frame's heading in the console's title pattern (Hub, 30 Nov): its tab
+ * said "Session expired" over 28d's "Your account is closed".
+ */
+export function sessionEndTitle(reason: SessionEndReason): string {
+  return reason === "closed" ? "Your account is closed - Nevo" : "Session expired - Nevo";
+}
