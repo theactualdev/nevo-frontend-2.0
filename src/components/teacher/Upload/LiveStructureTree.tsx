@@ -11,7 +11,6 @@ import {
   type UploadStructure,
 } from "@/lib/api/uploads";
 import { cn } from "@/lib/utils";
-import { useSystemMessages } from "@/components/shared/SystemMessages";
 import { useUnsavedGuard } from "@/hooks/useUnsavedGuard";
 import { useKeptDraft } from "@/hooks/useKeptDraft";
 import { KeptDraftNotice } from "@/components/shared/KeptDraftNotice";
@@ -99,7 +98,6 @@ export function LiveStructureTree({
   banner?: ReactNode;
 }) {
   const router = useRouter();
-  const say = useSystemMessages();
   const [draft, setDraft] = useState<StructureLesson[]>(() =>
     lessonsOf(structure),
   );
@@ -114,7 +112,9 @@ export function LiveStructureTree({
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState<Saving>("idle");
   const [canUndo, setCanUndo] = useState(false);
-  const [phase, setPhase] = useState<"idle" | "confirm" | "committing">("idle");
+  const [phase, setPhase] = useState<
+    "idle" | "confirm" | "committing" | "committed"
+  >("idle");
   const [error, setError] = useState("");
   /** What a teacher has folded away. Empty is everything open. */
   const [closed, setClosed] = useState<Set<string>>(() => new Set());
@@ -445,10 +445,11 @@ export function LiveStructureTree({
     setError("");
     try {
       await uploadsApi.confirm(uploadId);
-      // C07d draws "Added to your library." and then Done. The shared bar
-      // carries it across to the Library, as the assign wizard's does.
-      say.show({ kind: "confirm", message: "Added to your library." });
-      router.push("/teacher/lessons");
+      // C07d's committed state, in place (audit 30 Nov, tl-c07d-07): "Added
+      // to your library." and its reversibility line, then Done - which goes
+      // on to the library. It had been a system message carried over the
+      // Library, with no Done and no second line.
+      setPhase("committed");
     } catch {
       setPhase("idle");
       setError(
@@ -775,6 +776,36 @@ export function LiveStructureTree({
         )}
       </div>
 
+      {phase === "committed" ? (
+        <div
+          role="status"
+          className="flex shrink-0 items-center gap-3.5 border-t border-nevo-near-black/10 bg-nevo-cream px-6 py-3.5 xl:px-8 xl:py-4"
+        >
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-nevo-navy text-nevo-cream motion-safe:animate-in motion-safe:zoom-in-75"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[14.5px] font-semibold text-nevo-near-black">
+              Added to your library.
+            </p>
+            <p className="text-[13px] text-nevo-near-black/62">
+              You can still edit any lesson later.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => router.push("/teacher/lessons")}
+            className="flex cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] py-[11px] text-[13.5px] font-semibold text-nevo-cream transition-[filter] hover:brightness-93"
+          >
+            Done
+          </button>
+        </div>
+      ) : (
       <div className="flex shrink-0 items-center gap-3.5 border-t border-nevo-near-black/10 bg-nevo-cream px-6 py-3 xl:px-8 xl:py-3.5">
         <button
           type="button"
@@ -787,13 +818,15 @@ export function LiveStructureTree({
               : "cursor-not-allowed border-nevo-near-black/12 text-nevo-near-black/35",
           )}
         >
+          {/* C07d's own words for it (tl-c07d-04): the structure is a
+              draft until it goes into the library. */}
           {saving === "saving"
             ? "Saving…"
             : saving === "failed"
               ? "Try again"
               : saving === "saved" && !dirty
-                ? "Saved"
-                : "Save changes"}
+                ? "Draft saved"
+                : "Save draft"}
         </button>
 
         {canUndo && !dirty && (
@@ -806,9 +839,24 @@ export function LiveStructureTree({
           </button>
         )}
 
-        <span className="min-w-0 flex-1 truncate text-[12.5px] text-nevo-near-black/60">
-          {dirty ? "Unsaved changes" : summary}
-        </span>
+        {/* C07d's calm working line while the unit goes in (tl-c07d-06):
+            more than the button's "Adding...". */}
+        {phase === "committing" ? (
+          <span
+            role="status"
+            className="flex min-w-0 flex-1 items-center gap-2 truncate text-[13px] font-medium text-nevo-near-black/70"
+          >
+            <span
+              aria-hidden
+              className="size-3.5 shrink-0 rounded-full border-2 border-nevo-navy/20 border-t-nevo-navy motion-safe:animate-spin"
+            />
+            Adding to your library&hellip;
+          </span>
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-[12.5px] text-nevo-near-black/60">
+            {dirty ? "Unsaved changes" : summary}
+          </span>
+        )}
 
         <button
           type="button"
@@ -826,6 +874,7 @@ export function LiveStructureTree({
             : "Looks right - add to my library"}
         </button>
       </div>
+      )}
 
       {phase === "confirm" && (
         <div className="absolute inset-0 z-5 flex items-end justify-center bg-nevo-near-black/32 p-6">

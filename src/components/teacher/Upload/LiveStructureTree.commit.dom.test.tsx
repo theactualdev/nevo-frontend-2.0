@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 
 const { confirm, push } = vi.hoisted(() => ({ confirm: vi.fn(), push: vi.fn() }));
 vi.mock("@/lib/api/uploads", async (importOriginal) => {
@@ -45,11 +45,26 @@ const commit = () => {
 };
 
 describe("adding a unit to the library", () => {
-  it("says it was added, then goes to the library", async () => {
+  it("says it was added in place, with C07d's second line, and Done goes to the library", async () => {
     commit();
 
     expect(await screen.findByText("Added to your library.")).toBeInTheDocument();
-    await waitFor(() => expect(push).toHaveBeenCalledWith("/teacher/lessons"));
+    expect(screen.getByText("You can still edit any lesson later.")).toBeInTheDocument();
+    // In place, as C07d draws it: nothing navigates until Done.
+    expect(push).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(push).toHaveBeenCalledWith("/teacher/lessons");
+  });
+
+  it("says C07d's calm line while the unit goes in", async () => {
+    let land: (v: unknown) => void = () => {};
+    confirm.mockReturnValue(new Promise((r) => (land = r)));
+    commit();
+
+    expect(await screen.findByText("Adding to your library…")).toBeInTheDocument();
+    land({});
+    expect(await screen.findByText("Added to your library.")).toBeInTheDocument();
   });
 
   it("says nothing of the kind when the commit failed", async () => {
