@@ -86,9 +86,11 @@ describe("the link the reset email sends", () => {
 
 describe("a used or expired link", () => {
   it("is told the link has expired, on this path", async () => {
-    // The backend's 400 for either, with a plain-string detail and no code.
+    // The backend's 400 for either, by its code since S20 (b9142de).
     completePasswordReset.mockRejectedValue(
-      new ApiError(400, "Bad Request", { detail: "Reset link is invalid or expired" }),
+      new ApiError(400, "Bad Request", {
+        detail: { code: "reset_link_invalid", message: "Reset link is invalid or expired" },
+      }),
     );
     const Page = await page();
     render(<Page />);
@@ -147,5 +149,16 @@ describe("the token", () => {
 
     const everything = JSON.stringify([said.mock.calls, stored.mock.calls]);
     expect(everything).not.toContain(TOKEN);
+  });
+});
+
+describe("a link the server could not read (S20)", () => {
+  it("is the expired link too where the token was cut short (422)", async () => {
+    completePasswordReset.mockRejectedValue(new ApiError(422, "Unprocessable Entity", { detail: [] }));
+    const Page = await page();
+    render(<Page />);
+    fillAndSubmit();
+
+    expect(await pushedTo()).toBe("/reset-password?expired=1");
   });
 });

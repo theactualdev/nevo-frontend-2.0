@@ -290,6 +290,13 @@ export function SetPasswordForm({
          * no status, or a 5xx, is ours, and the same link will still work.
          * The request screen already draws this line between the two.
          */
+        /*
+         * EVERY REFUSAL THIS ROUTE GIVES IS THE LINK'S (checked against S20,
+         * b9142de): 400 `reset_link_invalid` - used, expired or never issued,
+         * which the server keeps alike on purpose - and a 422 for a token cut
+         * short in the copying (the password's own rule, 8 characters, is
+         * this form's too). So a 4xx is the expired link, as it was.
+         */
         const status = err instanceof ApiError ? err.status : 0;
         if (status >= 400 && status < 500) {
           if (hereRef.current) router.push(`${resetAt}?expired=1`);
