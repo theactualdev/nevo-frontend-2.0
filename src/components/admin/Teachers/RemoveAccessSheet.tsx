@@ -152,12 +152,12 @@ export function RemoveAccessSheet({
   // L45 (Lydia, 25 Nov): the FIRST name, as "Message {first}" does. This
   // took the last word, so "Keep Adeyemi's access" for Folake Adeyemi.
   /*
-   * The FULL name, never its first word (Hub, 1 Dec: "never derive a first
-   * name on the device"). A teacher entered as "Ms. Folake Adeyemi" read
-   * "Keep Ms.'s access". A first name comes from the read once it carries
-   * one (S59).
+   * The read's FIRST name (S59, backend b9142de), as L45 asks - else the FULL
+   * name, never its first word (Hub, 1 Dec: "never derive a first name on the
+   * device"). A teacher entered as "Ms. Folake Adeyemi" read "Keep Ms.'s
+   * access" when the first word stood in.
    */
-  const shownName = teacher.name;
+  const shownName = teacher.firstName?.trim() || teacher.name;
   const outstanding = held.filter((h) => plan[h.assignmentId]?.kind === "unresolved").length;
   const ready = outstanding === 0;
 

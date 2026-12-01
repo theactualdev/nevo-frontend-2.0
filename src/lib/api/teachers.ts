@@ -25,6 +25,13 @@ export interface TeacherSummary {
   id: string;
   /** Always present - the backend composes its own fallback for a missing name. */
   name: string;
+  /**
+   * The teacher's own first and last names (S59, backend b9142de), for frames
+   * that say {first}. Absent from an older answer: then the full `name`
+   * stands in, never a first word cut from it.
+   */
+  firstName?: string | null;
+  lastName?: string | null;
   email: string | null;
   status: UserStatus;
   /** How many classes they hold - on the list since 8 Oct, so no per-row read. */
