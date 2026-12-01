@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { BreakScreen } from "./BreakScreen";
 import { BREAK_TYPES } from "@/lib/constants";
 
@@ -17,7 +17,6 @@ afterEach(() => {
 
 describe("how long a break is reported to have taken", () => {
   it("is the monotonic time, whatever the wall clock did", () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     let mono = 1_000;
     vi.spyOn(performance, "now").mockImplementation(() => mono);
     const wall = vi.spyOn(Date, "now").mockReturnValue(9_000_000);
@@ -26,10 +25,10 @@ describe("how long a break is reported to have taken", () => {
     render(
       <BreakScreen type={BREAK_TYPES.MICRO} onDone={() => {}} onEnd={onEnd} />,
     );
-    // The micro break hands back by itself; the wall clock jumps back first.
+    // The child ends it (L116); the wall clock jumps back first.
     mono = 9_000;
     wall.mockReturnValue(1_000);
-    act(() => void vi.advanceTimersByTime(8_000));
+    fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
 
     expect(onEnd).toHaveBeenCalledWith(8_000);
   });

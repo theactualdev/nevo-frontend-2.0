@@ -96,9 +96,6 @@ const LESSON = {
   assessment: { questions: [question(1), question(2)] },
 } as unknown as Lesson;
 
-/** The micro break holds for its two breaths (`BreakScreen`), then returns. */
-const MICRO_HOLD_MS = 8_000;
-
 const button = (name: string | RegExp) => screen.getByRole("button", { name });
 const intoCheck = () => {
   render(<LessonPlayer lesson={LESSON} plan={null} live />);
@@ -106,11 +103,10 @@ const intoCheck = () => {
   fireEvent.click(button("Next"));
   fireEvent.click(button("Start"));
 };
-const breathe = async () => {
-  await act(async () => {
-    vi.advanceTimersByTime(MICRO_HOLD_MS + 100);
-  });
-  // The return waits on the start's answer.
+/** 18b's one control ends the break (L116); the return waits on the start. */
+const keepGoing = async () => {
+  await act(async () => {});
+  fireEvent.click(button("Keep going"));
   await act(async () => {});
 };
 
@@ -165,6 +161,25 @@ describe("Take a break, on the end-of-lesson check", () => {
     expect(screen.getByText("Question 1?")).not.toBeVisible();
   });
 
+  it("is 18b's card, with its one control and no automatic return (L116)", async () => {
+    intoCheck();
+
+    fireEvent.click(button("Take a break"));
+    await act(async () => {
+      vi.advanceTimersByTime(60_000);
+    });
+
+    // Still resting: nothing hands the child back mid-breath.
+    expect(document.querySelector("[data-break-in-place='micro']")).not.toBeNull();
+    expect(screen.getByText("Take a breath")).toBeInTheDocument();
+    expect(screen.getByText("Question 1?")).not.toBeVisible();
+    expect(controlBreak).not.toHaveBeenCalledWith("lesson-1", SESSION, "return");
+
+    await keepGoing();
+    expect(screen.getByText("Question 1?")).toBeVisible();
+    expect(screen.queryByText("Take a breath")).toBeNull();
+  });
+
   it("returns to the same question, its held pick and the mark on its way all still there", async () => {
     let land: (v: unknown) => void = () => {};
     saveAttempt
@@ -176,7 +191,7 @@ describe("Take a break, on the end-of-lesson check", () => {
     // Held on the answer (SCRUM-315): the break stays pressable.
     fireEvent.click(button("Take a break"));
 
-    await breathe();
+    await keepGoing();
 
     expect(controlBreak).toHaveBeenLastCalledWith("lesson-1", SESSION, "return");
     expect(screen.getByText("Question 1?")).toBeVisible();

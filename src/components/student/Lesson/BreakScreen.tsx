@@ -74,9 +74,6 @@ function BreakArt({
   );
 }
 
-/** Micro break: a brief button-less pause - two breathe cycles, then back. */
-const MICRO_HOLD_MS = 8_000;
-
 /** Consolidation feeling chips - qualitative, multi-select, never scored. */
 const FEELINGS = [
   "Focused",
@@ -91,8 +88,10 @@ const FEELINGS = [
  * Break module (screen 18 - frame `18 Break Module & Completion`). Four break
  * types, no countdowns, all rendered as calm full screens over the lesson:
  *
- * - **micro** - a breathing beat ("Take a breath"), the one button-less screen:
- *   it holds for two breathe cycles and returns on its own.
+ * - **micro** - a breathing beat ("Take a breath") ended by 18b's "Keep
+ *   going". It had held for two breaths and handed the lesson back by itself;
+ *   no break does now (Lydia, 1 Dec, L116: every break ends when the child
+ *   chooses).
  * - **movement** - a stretch prompt with a quiet violet ring (no timer) and an
  *   "I'm done" commit.
  * - **consolidation** - the feeling check-in: "How are you feeling right now?"
@@ -130,11 +129,9 @@ export function BreakScreen({
   const startedAt = useRef(0);
   const started = useRef(false);
   const onStartRef = useRef(onStart);
-  const onDoneRef = useRef(onDone);
   useEffect(() => {
     onStartRef.current = onStart;
-    onDoneRef.current = onDone;
-  }, [onStart, onDone]);
+  }, [onStart]);
 
   useEffect(() => {
     if (started.current) return; // StrictMode double-invoke guard
@@ -148,19 +145,6 @@ export function BreakScreen({
     onEnd?.(Math.max(0, Math.round(performance.now() - startedAt.current)));
     onDone();
   };
-
-  // The micro break is the one screen without a commit tap: a fixed brief
-  // pause (no countdown shown) that hands the lesson back by itself.
-  useEffect(() => {
-    if (type !== BREAK_TYPES.MICRO) return;
-    const t = setTimeout(() => {
-      onEnd?.(Math.max(0, Math.round(performance.now() - startedAt.current)));
-      onDoneRef.current();
-    }, MICRO_HOLD_MS);
-    return () => clearTimeout(t);
-    // Mount-scoped hold; the emit refs stay current.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [type]);
 
   const toggleFeeling = (f: string) =>
     setChosen((prev) => {
@@ -187,6 +171,13 @@ export function BreakScreen({
           <h2 className="mt-8 text-xl font-medium sm:mt-9 sm:text-2xl">
             Take a breath
           </h2>
+          <button
+            type="button"
+            onClick={finish}
+            className={cn(actionClass, "mt-7 max-w-[290px] sm:max-w-[340px]")}
+          >
+            Keep going
+          </button>
         </>
       )}
 
