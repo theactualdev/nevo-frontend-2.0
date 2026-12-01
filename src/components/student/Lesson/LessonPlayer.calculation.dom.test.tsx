@@ -179,15 +179,17 @@ describe("a calculation's signals", () => {
     expect(sent("hint_used")).toEqual([{ segmentId: "calc-1", conceptId: "c-1" }]);
   });
 
-  it("sends no hint event for a miss - the engine decides those", () => {
+  it("offers the step's hint as a miss opens it, and counts it used as the step goes in with it (L112 b)", () => {
     render(<LessonPlayer lesson={lessonWith([step()])} plan={PLAN} />);
 
     tap("1 and 2");
     tap("Check my answer");
-    tap("Check my answer");
-
-    expect(sent("hint_offered")).toEqual([]);
+    expect(sent("hint_offered")).toEqual([expect.objectContaining({ segmentId: "calc-1" })]);
     expect(sent("hint_used")).toEqual([]);
+
+    tap("Check my answer");
+    expect(sent("hint_used")).toEqual([expect.objectContaining({ segmentId: "calc-1" })]);
+    expect(sent("hint_offered")).toHaveLength(1);
   });
 
   it("reports a step's narration the way the audio card reports its own", () => {

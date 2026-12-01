@@ -110,7 +110,9 @@ export const CALC_MISS_LINE = "Not quite. Have another go at this step.";
  * picks or one missed number, which is a threshold this screen has no
  * business setting (rule 3). The engine offers a hint after misses (B18), and
  * the player hands it here to show (`engineHint`). What stays is the child's
- * own "Need a hint?", which opens this step's hint because they asked.
+ * own "Need a hint?", which opens this step's hint because they asked - and,
+ * since 1 Dec, the step's hint opened on EVERY miss, as the Solver Frame
+ * draws it (Lydia, L112 b): no count, so no threshold.
  *
  * HOW MUCH SUPPORT IS THE ENGINE'S LEVEL, the one the support dots show
  * (B116): "strong shows scaffold, prompt and available hint; standard shows
@@ -303,8 +305,16 @@ export function CalculationSolver({
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<"ask" | "confirmed" | "done">("ask");
   const [hintOpen, setHintOpen] = useState(false);
-  /** The child closed the hint a strong level showed them, on this step. */
+  /** The child closed the hint a strong level - or a miss - showed them. */
   const [levelHintClosed, setLevelHintClosed] = useState(false);
+  /**
+   * THE STEP A MISS OPENED THE HINT ON (Lydia, 1 Dec, L112 b: "Open it on
+   * every miss, as drawn" - the Solver Frame's `s2-wrong`, "A wrong attempt
+   * keeps the value the child typed and has the hint already open"). Each
+   * miss opens it again, closed or not. A step's own, so a new step starts
+   * without it.
+   */
+  const [missHintOn, setMissHintOn] = useState<string | null>(null);
   // Choice steps: selecting is not answering (SCRUM-94.3). The child picks,
   // can change their mind, then commits - a changed selection before commit
   // is itself a hesitation signal worth having.
@@ -502,9 +512,18 @@ export function CalculationSolver({
    */
   const engineSaysStepHint =
     Boolean(engineHint) && engineHint?.trim() === step.hint.trim();
-  /** A strong level's hint: this step's own, shown without being asked for. */
+  /**
+   * This step's own hint, shown without being asked for: at a strong level,
+   * or after a miss on this step (L112 b) - where the engine's hint is not
+   * already open, which is the hint then: one hint open, as drawn, not two.
+   * Either way the child can close it (D29), and it is reported as shown and
+   * used as such (B131, B130).
+   */
   const levelHint =
-    support.hint && !levelHintClosed && step.hint !== "" && !engineSaysStepHint;
+    (support.hint || (missHintOn === step.stepId && !engineHint)) &&
+    !levelHintClosed &&
+    step.hint !== "" &&
+    !engineSaysStepHint;
   const pad = step.input === "number" && usesPad(step);
   /** The tap step's pieces are all placed: what "That's the total" waits on. */
   const built =
@@ -726,6 +745,9 @@ export function CalculationSolver({
           askedAt.current = performance.now();
           setNudge((n) => n + 1);
           setMissedOn(stepId);
+          // The hint open on every miss (L112 b), the answer kept.
+          setMissHintOn(stepId);
+          setLevelHintClosed(false);
           return;
         }
         // A confirmation waits for the child's "Next step" (17b step 1). On
@@ -779,6 +801,9 @@ export function CalculationSolver({
           miniAskedAt.current = performance.now();
           setNudge((n) => n + 1);
           setMissedOn(missKey);
+          // The step's hint, open on every miss here too (L112 b).
+          setMissHintOn(stepId);
+          setLevelHintClosed(false);
           return;
         }
         if (at + 1 >= miniSteps.length) {

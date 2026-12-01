@@ -175,9 +175,12 @@
   --animate-nevo-pop: nevo-pop 300ms ease-out;
   --animate-nevo-kb-up: nevo-kb-up 220ms cubic-bezier(0.33, 1, 0.68, 1) both;
   --animate-nevo-kb-caret: nevo-kb-caret 1000ms step-end infinite;
-  /* No glow guide: the forward control's glow under a hint went with design's
-     D124 (6 Oct). Nothing reacts visibly to a child's difficulty. Nor the
-     system density chip's glow and sparkle, with D144 (8 Oct). */
+  /* The frustration guide (design handoff, 28 Nov; Lydia, 1 Dec, L112 a,
+     over D124): the forward chevron glows three cycles while the engine's
+     hint is on screen, then rests - bounded, never perpetual motion. Used
+     behind `motion-safe:`. The system density chip's glow and sparkle stay
+     gone (D144, 8 Oct). */
+  --animate-nevo-glow-guide: nevo-glow 2s ease-in-out 3 both;
   /* Ask Nevo (26): thinking dots - state-bound, end with the state. No mic
      pulse: the microphone is off until v1.5 (SCRUM-256, Lydia 19 Oct). */
   --animate-nevo-dot: nevo-dot 1200ms ease-in-out infinite;
@@ -346,6 +349,18 @@
   }
   50% {
     opacity: 0;
+  }
+}
+
+/* The frustration guide's glow (Nevo Lesson Player Frame, `nevoGlow`): a
+ * soft violet 3px ring, in and out, on the forward chevron. */
+@keyframes nevo-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(154, 156, 203, 0);
+  }
+  50% {
+    box-shadow: 0 0 0 3px rgba(154, 156, 203, 0.4);
   }
 }
 
