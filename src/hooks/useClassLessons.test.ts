@@ -156,3 +156,19 @@ describe("rows the response should not contain but might", () => {
     expect(groupByLesson([], NOW)).toEqual([]);
   });
 });
+
+/* C05's row says the lesson's subject beside the day it was set (tc-048). */
+describe("the subject", () => {
+  it("is the lesson's own", () => {
+    const out = groupByLesson([row({ lesson: { id: "l-1", title: "Fractions 3", subject: " Mathematics " } as never })], NOW);
+
+    expect(out[0].subject).toBe("Mathematics");
+  });
+
+  it("is null, never a placeholder, when the lesson has none", () => {
+    expect(groupByLesson([row()], NOW)[0].subject).toBeNull();
+    expect(
+      groupByLesson([row({ lesson: { id: "l-1", title: "Fractions 3", subject: "  " } as never })], NOW)[0].subject,
+    ).toBeNull();
+  });
+});

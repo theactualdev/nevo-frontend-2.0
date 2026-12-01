@@ -549,6 +549,49 @@ describe("the Lessons tab", () => {
     expect(screen.getByText("28 students")).toBeInTheDocument();
   });
 
+  /* C05's row (audit tc-048): "Assigned {day} · {subject}" under the title. */
+  it("says when each lesson was set, and its subject, under the title", () => {
+    useClassLessons.mockReturnValue({
+      lessons: [lesson({ subject: "Mathematics" })],
+      loading: false,
+      failed: false,
+    });
+
+    render(<LiveClassDetail klass={klass} />);
+    openLessons();
+
+    const meta = screen.getByText("Assigned 10 September 2026 · Mathematics");
+    expect(screen.getByText("Fractions 3").nextElementSibling).toBe(meta);
+  });
+
+  it("says the day alone for a lesson with no subject", () => {
+    useClassLessons.mockReturnValue({
+      lessons: [lesson({ subject: null })],
+      loading: false,
+      failed: false,
+    });
+
+    render(<LiveClassDetail klass={klass} />);
+    openLessons();
+
+    expect(screen.getByText("Assigned 10 September 2026")).toBeInTheDocument();
+    expect(screen.queryByText(/ · $/)).toBeNull();
+  });
+
+  it("draws no Assigned line when the time cannot be read, rather than Invalid Date", () => {
+    useClassLessons.mockReturnValue({
+      lessons: [lesson({ assignedAt: "not a date", subject: "Mathematics" })],
+      loading: false,
+      failed: false,
+    });
+
+    render(<LiveClassDetail klass={klass} />);
+    openLessons();
+
+    expect(screen.queryByText(/Assigned|Invalid Date/)).toBeNull();
+    expect(screen.getByText("28 students")).toBeInTheDocument();
+  });
+
   it("carries no way to assign a lesson from this surface", () => {
     useClassLessons.mockReturnValue({
       lessons: [lesson()],
