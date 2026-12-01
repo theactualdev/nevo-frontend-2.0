@@ -76,6 +76,7 @@ function longDate(iso: string): string | null {
 export function CostSheet({
   pricing,
   payStatus = null,
+  awaitingFirstPayment = false,
 }: {
   pricing: Pricing;
   /**
@@ -88,6 +89,13 @@ export function CostSheet({
    * the Next charge card, with what that invoice covers.
    */
   payStatus?: "active" | null;
+  /**
+   * The school has paid no invoice yet, as the invoices read says (D11 Frame
+   * 2, audit admin-insight-082). Its students are on the roster, not active:
+   * they activate once the first payment is confirmed. So the card says "on
+   * your roster · awaiting first payment", and never "active".
+   */
+  awaitingFirstPayment?: boolean;
 }) {
   const {
     currency,
@@ -104,6 +112,11 @@ export function CostSheet({
   } = pricing;
 
   const total = formatMoney(totalWithVat, currency);
+  const students = studentCount === 1 ? "student" : "students";
+  /** A paid upcoming invoice wins over an invoices read that has not caught up. */
+  const awaiting = awaitingFirstPayment && payStatus !== "active";
+  /** "active" while the school is paying; nothing before its first payment. */
+  const active = awaiting ? "" : "active ";
   const lockedUntil = rateLockedUntil ? longDate(rateLockedUntil) : null;
 
   return (
@@ -115,7 +128,7 @@ export function CostSheet({
         {/* D11's FOUNDING PARTNER pill. The rate type belongs to the
             subscription as it stands - which is exactly this card. (The
             invoice page leaves it out: an old invoice may predate it.) */}
-        {rateType === "founding_partner" || payStatus ? (
+        {rateType === "founding_partner" || payStatus || awaiting ? (
           <div className="mb-4 flex flex-wrap items-center gap-2">
             {rateType === "founding_partner" ? (
               <span className="rounded-full bg-nevo-violet/24 px-3 py-1 text-[11.5px] font-semibold tracking-[0.06em] text-nevo-navy uppercase">
@@ -125,6 +138,11 @@ export function CostSheet({
             {payStatus === "active" ? (
               <span className="rounded-full bg-nevo-navy/12 px-3 py-1 text-[12.5px] font-semibold text-nevo-navy">
                 Active
+              </span>
+            ) : null}
+            {awaiting ? (
+              <span className="text-[14px] text-nevo-near-black/70">
+                {`${studentCount} ${students} on your roster · awaiting first payment`}
               </span>
             ) : null}
           </div>
@@ -143,9 +161,7 @@ export function CostSheet({
             <div className="mt-4 divide-y divide-nevo-near-black/7 border-t border-nevo-near-black/7">
               <div className={ROW}>
                 <span className="text-[14px] text-nevo-near-black/72">
-                  {studentCount} active{" "}
-                  {studentCount === 1 ? "student" : "students"} &times;{" "}
-                  {formatMoney(perStudentRate, currency)} per student
+                  {`${studentCount} ${active}${students} × ${formatMoney(perStudentRate, currency)} per student`}
                 </span>
                 <span className="text-[14px] font-semibold text-nevo-near-black tabular-nums">
                   {formatMoney(totalBeforeVat, currency)}
@@ -186,7 +202,9 @@ export function CostSheet({
            */
           <>
             <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
-              {studentCount} active {studentCount === 1 ? "student" : "students"}
+              {awaiting
+                ? `${studentCount} ${students} on your roster · awaiting first payment`
+                : `${studentCount} active ${students}`}
             </p>
             <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
               We couldn&rsquo;t read your total just now. Your invoices carry
