@@ -41,6 +41,7 @@ import {
 import { useSetupGate } from "@/hooks";
 import { useStillHere } from "@/hooks/useStillHere";
 import { AddGuardianForm } from "./AddGuardianForm";
+import { AnotherGuardianForm } from "./AnotherGuardianForm";
 import { CANNOT_SEND_LINE, useMaySendConsent } from "./consentRole";
 import { ConsentFormDownload } from "./ConsentFormDownload";
 import { EraseRecordModal } from "./EraseRecordModal";
@@ -163,6 +164,8 @@ export function StudentDetailView({
   const [restoreFailed, setRestoreFailed] = useState<false | { message: string | null }>(false);
   /** The add-a-guardian form is open. */
   const [addingGuardian, setAddingGuardian] = useState(false);
+  /** D07d's Add another guardian is open (T18). */
+  const [addingAnother, setAddingAnother] = useState(false);
   /** What the request just sent to a new guardian said about delivery. */
   const [guardianAdded, setGuardianAdded] = useState<string | null>(null);
   const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
@@ -864,6 +867,45 @@ export function StudentDetailView({
               })
             )}
           </div>
+          {/*
+            * D07b's "Add another guardian" and D07d behind it (T18): a further
+            * adult on a child who already has one, with their own parent
+            * account. The same role as the consent requests (`maySend`).
+            */}
+          {guardiansAnswered && !guardiansFailed && guardians.length > 0 && maySend ? (
+            addingAnother ? (
+              <div className="mt-3">
+                <AnotherGuardianForm
+                  studentId={student.id}
+                  childFirstName={firstName}
+                  consent={
+                    student.consent?.status === "confirmed"
+                      ? "confirmed"
+                      : mayRequestConsent(student.consent)
+                        ? "awaiting"
+                        : "other"
+                  }
+                  onCancel={() => setAddingAnother(false)}
+                  onAdded={() => {
+                    setAddingAnother(false);
+                    load();
+                  }}
+                />
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setAddingAnother(true)}
+                disabled={writesPaused}
+                className="mt-3 flex w-full cursor-pointer items-center gap-[9px] rounded-[10px] border-[1.5px] border-dashed border-nevo-navy/35 px-4 py-[13px] text-[14px] font-semibold text-nevo-navy disabled:cursor-not-allowed disabled:opacity-55"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                  <path d="M12 5v14M5 12h14" />
+                </svg>
+                Add another guardian
+              </button>
+            )
+          ) : null}
         </>
       )}
 
