@@ -4,7 +4,6 @@ import { useCallback, useEffect } from "react";
 import {
   lessonsApi,
   type LessonSummary,
-  type LessonSourceType,
   type LibraryTotals,
 } from "@/lib/api/lessons";
 import { useLiveQuery } from "./useLiveQuery";
@@ -93,14 +92,6 @@ export interface LibraryCard {
   subject?: string;
 }
 
-const SOURCE_LABEL: Record<LessonSourceType, string> = {
-  pdf: "PDF",
-  word: "Word",
-  powerpoint: "Slides",
-  google_drive: "Drive",
-  onedrive: "OneDrive",
-  text: "Text",
-};
 
 /**
  * `needsReview` is the parser's own flag and is independent of `status`:
@@ -226,7 +217,6 @@ function footerOf(lesson: LessonSummary): string {
 }
 
 function toCard(lesson: LessonSummary): LibraryCard {
-  const n = lesson.segmentCount;
   const kind: CardKind =
     lesson.status === "failed"
       ? "failed"
@@ -241,16 +231,15 @@ function toCard(lesson: LessonSummary): LibraryCard {
     needsReview: needsReviewOf(lesson),
     reviewComplete:
       typeof lesson.reviewComplete === "boolean" ? lesson.reviewComplete : null,
-    // C06's meta line gained a duration on 1 Sep. 0 and absent both mean "no
-    // estimate" - the figure is floored per content type server-side, so a
-    // real lesson is never 0 minutes and "0 min" would be a claim.
+    // C06's meta, as it draws it: "Mathematics · This term · 12 min". The
+    // subject, then the minutes. "This term" has no field, so it is left out
+    // rather than guessed; and the segment count and the source type that sat
+    // between them are gone (audit 30 Nov, tl-c06-01) - additions of ours that
+    // C06 never drew. 0 and absent minutes both mean "no estimate" - the
+    // figure is floored per content type server-side, so a real lesson is
+    // never 0 minutes and "0 min" would be a claim.
     meta: [
-      // C06's meta leads with the subject. A lesson uploaded without one
-      // simply starts with its count - of SEGMENTS, which `n` is, so it says
-      // segments (Hub, 9 Nov), where C06 draws "sections".
       lesson.subject || null,
-      `${n} ${n === 1 ? "segment" : "segments"}`,
-      SOURCE_LABEL[lesson.sourceType] ?? lesson.sourceType,
       lesson.estimatedMinutes ? `${lesson.estimatedMinutes} min` : null,
     ]
       .filter(Boolean)

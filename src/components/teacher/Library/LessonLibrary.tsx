@@ -371,9 +371,18 @@ export function LessonLibrary() {
                       Processing your lesson&hellip;
                     </span>
                   </div>
+                  {/* Each width's own sentence (tl-c06-05): C06's tablet
+                      card says it short, its desktop card says the teacher
+                      can keep working. */}
                   <p className="mt-[11px] text-[13px] leading-[1.5] text-nevo-near-black/62 xl:mt-[13px] xl:text-[13.5px]">
-                    Nevo is getting this ready. It will appear here when
-                    it&rsquo;s done.
+                    <span className="xl:hidden">
+                      Nevo is getting this ready. It will appear here when
+                      it&rsquo;s done.
+                    </span>
+                    <span className="hidden xl:inline">
+                      Nevo is getting this ready. You can keep working; it
+                      will appear here when it&rsquo;s done.
+                    </span>
                   </p>
                   <div className="flex-1" />
                   <div className="mt-3 border-t border-nevo-near-black/8 pt-2.5 text-[12.5px] text-nevo-near-black/45 xl:mt-3.5 xl:pt-3 xl:text-[13px]">

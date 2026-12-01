@@ -345,8 +345,9 @@ describe("the card's meta line", () => {
     expect(__toCardForTest(lesson()).meta.startsWith("Mathematics · ")).toBe(true);
   });
 
-  it("starts with the segments when the lesson has no subject", () => {
-    // `segmentCount` counts segments, so the card says segments (Hub, 9 Nov).
-    expect(__toCardForTest(lesson({ subject: null })).meta).toMatch(/^\d+ segments?/);
+  it("is the subject and the minutes, as C06 draws it, with no count or file type (tl-c06-01)", () => {
+    expect(__toCardForTest(lesson()).meta).toBe("Mathematics · 20 min");
+    expect(__toCardForTest(lesson({ subject: null })).meta).toBe("20 min");
+    expect(__toCardForTest(lesson({ estimatedMinutes: 0 })).meta).toBe("Mathematics");
   });
 });
