@@ -3,6 +3,13 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { GridSpanModule } from "./GridSpanModule";
 import { gridSpanConfig } from "@/lib/profiling/bands";
 import { BaselineCapture } from "@/lib/profiling/capture";
+import { holdAmbientAudio, playTapSound } from "@/lib/profiling/tapSound";
+
+const { releaseAmbient } = vi.hoisted(() => ({ releaseAmbient: vi.fn() }));
+vi.mock("@/lib/profiling/tapSound", () => ({
+  playTapSound: vi.fn(),
+  holdAmbientAudio: vi.fn(() => releaseAmbient),
+}));
 
 /**
  * The SS band's dual task recorded which button was pressed and nothing about
@@ -293,5 +300,57 @@ describe("GridSpanModule — where a tap landed", () => {
     expect(tap).toBeDefined();
     expect(tap).not.toHaveProperty("x");
     expect(tap).not.toHaveProperty("y");
+  });
+});
+
+/*
+ * THE TAP SOUND, PRIMARY 1-3 ONLY (the Module 1 frame, BP-P13-M1: "one tap
+ * sound, identical for every tile"; Lydia, 4 Nov). The same sound for every
+ * tile, right or wrong, and none while the tiles are being shown.
+ */
+describe("GridSpanModule - the tap sound", () => {
+  beforeEach(() => vi.mocked(playTapSound).mockClear());
+
+  it("plays one soft tap when a Primary 1-3 child taps a tile, the same for any tile", () => {
+    render(<GridSpanModule config={gridSpanConfig("p13")} onComplete={() => {}} />);
+    watchItPlay();
+
+    fireEvent.click(screen.getAllByRole("button", { hidden: true })[4]);
+
+    // The same tap: nothing about which tile, or whether it was right.
+    expect(vi.mocked(playTapSound).mock.calls).toEqual([[]]);
+  });
+
+  it("holds the audio session at ambient for Primary 1-3 only, and gives it back (Hub, 30 Nov)", () => {
+    vi.mocked(holdAmbientAudio).mockClear();
+    releaseAmbient.mockClear();
+    const { unmount } = render(<GridSpanModule config={gridSpanConfig("p13")} onComplete={() => {}} />);
+    expect(holdAmbientAudio).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(releaseAmbient).toHaveBeenCalledTimes(1);
+
+    vi.mocked(holdAmbientAudio).mockClear();
+    render(<GridSpanModule config={gridSpanConfig("jss")} onComplete={() => {}} />);
+    expect(holdAmbientAudio).not.toHaveBeenCalled();
+  });
+
+  it("plays nothing while the tiles are being shown", () => {
+    render(<GridSpanModule config={gridSpanConfig("p13")} onComplete={() => {}} />);
+
+    fireEvent.click(screen.getAllByRole("button", { hidden: true })[0]);
+
+    expect(playTapSound).not.toHaveBeenCalled();
+  });
+
+  it.each(["p46", "jss", "ss"] as const)("plays nothing for the %s band", (band) => {
+    render(<GridSpanModule config={gridSpanConfig(band)} onComplete={() => {}} />);
+    watchItPlay();
+    if (band === "ss") {
+      fireEvent.click(screen.getByRole("button", { name: "True" }));
+    }
+
+    fireEvent.click(screen.getAllByRole("button", { hidden: true }).at(-1)!);
+
+    expect(playTapSound).not.toHaveBeenCalled();
   });
 });
