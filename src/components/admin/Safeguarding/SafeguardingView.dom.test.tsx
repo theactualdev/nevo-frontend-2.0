@@ -86,6 +86,23 @@ describe("entries", () => {
     expect(container.textContent).not.toMatch(/\b\d+ (entries|flagged|unacknowledged)/i);
   });
 
+  // D29 draws the child's class beside the name; S56 sends it.
+  it("say the child's class beside the name, as D29 does", async () => {
+    events.mockResolvedValue([event({ className: "JSS 2A", classNames: ["JSS 2A", "JSS 2B"] })]);
+    render(<SafeguardingView />);
+
+    const name = await screen.findByText("Adaeze Okonkwo");
+    expect(name.parentElement).toHaveTextContent(/^Adaeze OkonkwoJSS 2A$/);
+  });
+
+  it("say no class where the server sends none", async () => {
+    events.mockResolvedValue([event({})]);
+    render(<SafeguardingView />);
+
+    const name = await screen.findByText("Adaeze Okonkwo");
+    expect(name.parentElement).toHaveTextContent(/^Adaeze Okonkwo$/);
+  });
+
   it("leaves out checks that name no child - a teacher's lesson is not a disclosure", async () => {
     events.mockResolvedValue([event({ id: "lesson", studentId: null, phase: "source" })]);
     render(<SafeguardingView />);
