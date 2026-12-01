@@ -105,6 +105,33 @@ describe("a notification row's label", () => {
   });
 });
 
+/*
+ * S24 (backend 6e6f609; L91): safeguarding is a preference of its own now,
+ * named "Safeguarding", for the Learning Support holders it reaches.
+ */
+describe("the Safeguarding preference", () => {
+  it("is offered to a Learning Support holder, by L91's name alone, and saves its own category", async () => {
+    update.mockResolvedValue({ preferences: [], savedCount: 1, rejected: [] });
+    const { container } = render(<NotificationPreferences scopes={["senco"]} />);
+
+    const sw = await screen.findByRole("switch", { name: "Safeguarding in Nevo" });
+    expect(screen.getByText("Safeguarding")).toBeInTheDocument();
+    fireEvent.click(sw);
+
+    await waitFor(() => expect(update).toHaveBeenCalled());
+    const rows = update.mock.calls[0][0] as { category: string; inApp: boolean }[];
+    expect(rows.find((r) => r.category === "safeguarding")?.inApp).toBe(false);
+    expect(visibleText(container)).not.toMatch(/Something changed suddenly/);
+  });
+
+  it("is not offered to an admin who does not hold Learning Support", async () => {
+    render(<NotificationPreferences scopes={["billing"]} />);
+
+    await screen.findByRole("switch", { name: "Billing in Nevo" });
+    expect(screen.queryByRole("switch", { name: "Safeguarding in Nevo" })).toBeNull();
+  });
+});
+
 describe("a preference the server rejects", () => {
   it("does not say Saved, puts the switch back, and says it didn't save", async () => {
     update.mockResolvedValue({ preferences: [], savedCount: 0, rejected: [{ category: "billing" }] });
