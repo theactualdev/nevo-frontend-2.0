@@ -10,10 +10,8 @@ import Link from "next/link";
  *    is nowhere to send them again from yet (Teslim owes the resend route),
  *    and the line stops at naming who was missed.
  *
- * PRESENTATIONAL AND DARK (Hub, 1 Dec). Today's `deliveryWarnings` are
- * developer strings carrying ids, not names, and exist only on the activate
- * response - so nothing feeds this until S53's structured, stored warnings
- * land. Names in, lines out; no field names are guessed at here.
+ * WIRED (S53, live b9142de): OB-05 passes the names from the state's
+ * `deliveryFailures`, split by `kind`. Names in, lines out.
  */
 export function DeliveryWarnings({
   teacherNames,

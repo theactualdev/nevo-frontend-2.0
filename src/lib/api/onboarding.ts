@@ -123,6 +123,16 @@ export interface ClassMergeDecision {
   keepName?: string | null;
 }
 
+/**
+ * One send that didn't go at activation (S53, live b9142de): a teacher's
+ * invitation or a parent's consent request, naming who.
+ */
+export interface DeliveryFailure {
+  kind: "teacher_invitation" | "parent_request";
+  userId: string;
+  name: string;
+}
+
 export interface OnboardingState {
   stage: OnboardingStage;
   classes: DerivedClass[];
@@ -168,6 +178,16 @@ export interface OnboardingState {
    * alone rather than paused.
    */
   inOnboarding: boolean;
+  /**
+   * S53 (live b9142de, 1 Dec): what activation sent, stored on the state so a
+   * reload still has it. Null or absent before activation, or from a server
+   * before S53 - then OB-05 says only what activate established.
+   * `deliveryWarnings` (sentences) is derived from `deliveryFailures` and is
+   * not read: the structured list names who.
+   */
+  teacherInvitationsSent?: number | null;
+  parentRequestsSent?: number | null;
+  deliveryFailures?: DeliveryFailure[];
 }
 
 /**

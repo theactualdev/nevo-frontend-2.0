@@ -89,6 +89,51 @@ describe("OB-05's What just happened", () => {
     expect(text).toMatch(/18 teacher accounts created/);
   });
 
+  /*
+   * S53 (live b9142de): the frame's two send rows, from the server's stored
+   * counts, and L114's names for what didn't go.
+   */
+  it("says invitations and consent requests were sent when the server counts them, in OB-05's words", async () => {
+    const { container } = await switchOn(
+      state({ stage: "activated", canActivate: false, teacherInvitationsSent: 18, parentRequestsSent: 340 }),
+    );
+    const text = visibleText(container);
+    expect(text).toMatch(/18 teacher invitations sent/);
+    expect(text).toMatch(/Each teacher gets a link to set their password/);
+    expect(text).toMatch(/Parent consent requests sent/);
+    expect(text).toMatch(/To the parent email on each student row/);
+    expect(text).not.toMatch(/teacher accounts created/);
+  });
+
+  it("names who didn't get theirs, under the list", async () => {
+    const { container } = await switchOn(
+      state({
+        stage: "activated",
+        canActivate: false,
+        teacherInvitationsSent: 16,
+        parentRequestsSent: 338,
+        deliveryFailures: [
+          { kind: "teacher_invitation", userId: "t1", name: "Ada Obi" },
+          { kind: "teacher_invitation", userId: "t2", name: "Tunde Bello" },
+          { kind: "parent_request", userId: "p1", name: "Ngozi Okafor" },
+        ],
+      }),
+    );
+    const text = visibleText(container);
+    expect(text).toMatch(/16 teacher invitations sent/);
+    expect(text).toMatch(/Some invitations didn.t send: Ada Obi and Tunde Bello\. You can send them again from Invitations/);
+    expect(text).toMatch(/Some consent requests didn.t send: Ngozi Okafor\./);
+    expect(screen.getByRole("link", { name: "Invitations" })).toHaveAttribute("href", "/admin/invitations");
+  });
+
+  it("draws no send row for a count of none, and no warnings when nothing failed", async () => {
+    const { container } = await switchOn(
+      state({ stage: "activated", canActivate: false, teacherInvitationsSent: 0, parentRequestsSent: 0, deliveryFailures: [] }),
+    );
+    const text = visibleText(container);
+    expect(text).not.toMatch(/invitations? sent|consent requests sent|didn.t send/i);
+  });
+
   it("claims nothing the contract does not establish", async () => {
     const { container } = await switchOn(state({ stage: "activated", canActivate: false }));
     const text = visibleText(container);
@@ -130,6 +175,19 @@ describe("OB-05's What just happened", () => {
     expect(text).toMatch(/1 student account created/);
     expect(text).toMatch(/Across your 1 class\b/);
     expect(text).not.toMatch(/teacher account/);
+  });
+
+  it("names no one on a later visit: Resend doesn't clear a stored failure yet", async () => {
+    get.mockResolvedValue(
+      state({
+        stage: "activated",
+        canActivate: false,
+        deliveryFailures: [{ kind: "teacher_invitation", userId: "t1", name: "Ada Obi" }],
+      }),
+    );
+    const { container } = render(<ActivationView />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Brightgate is active/));
+    expect(visibleText(container)).not.toMatch(/didn.t send|Ada Obi/);
   });
 
   it("shows no list on a later visit, when nothing just happened", async () => {
