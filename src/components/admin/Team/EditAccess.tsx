@@ -135,6 +135,7 @@ export function EditAccessPanel({
   ls = null,
   lsFailed = false,
   onLsRetry,
+  lsCandidates = [],
   onLs,
   viewerSenior = false,
   onLevel,
@@ -152,6 +153,8 @@ export function EditAccessPanel({
    */
   lsFailed?: boolean;
   onLsRetry?: () => void;
+  /** Who could take Learning Support over (L107) - see `LearningSupportLine`. */
+  lsCandidates?: { userId: string; name: string }[];
   onLs?: (next: LearningSupportHolders) => void;
   /** Whether the person looking is a senior administrator, as the team read says. */
   viewerSenior?: boolean;
@@ -276,6 +279,7 @@ export function EditAccessPanel({
                       me={me}
                       canGive={member.status.toLowerCase() === "active" && !saving}
                       canRemove={!saving}
+                      candidates={lsCandidates}
                       onChange={(next) => {
                         setLsNow(holderFor(next, member.userId) !== null);
                         onLs?.(next);
