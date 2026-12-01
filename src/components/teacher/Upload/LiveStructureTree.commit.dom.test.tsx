@@ -76,3 +76,38 @@ describe("adding a unit to the library", () => {
     expect(push).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * tl-c07f-01 (audit 30 Nov): a unit read as one lesson says so, in C07f's
+ * words, on the live tree.
+ */
+describe("a unit the parser read as one lesson", () => {
+  const ONE = {
+    lessonId: "l-1",
+    modules: [],
+    lessons: [{ lessonId: "l-1", title: "Rivers", sequenceOrder: 1, modules: [] }],
+  };
+
+  it("says it looks like one continuous lesson, and that it can still be split", () => {
+    render(
+      <SystemMessagesProvider>
+        <LiveStructureTree uploadId="u-1" structure={ONE as never} blockName="Water" />
+      </SystemMessagesProvider>,
+    );
+
+    expect(screen.getByText("This looks like one continuous lesson.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/You can still split it into more lessons if you.d like\./),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing of the kind for a unit of several lessons", () => {
+    render(
+      <SystemMessagesProvider>
+        <LiveStructureTree uploadId="u-1" structure={STRUCTURE as never} blockName="Water" />
+      </SystemMessagesProvider>,
+    );
+
+    expect(screen.queryByText("This looks like one continuous lesson.")).toBeNull();
+  });
+});

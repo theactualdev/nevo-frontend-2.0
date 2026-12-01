@@ -507,6 +507,36 @@ export function LiveStructureTree({
           }}
         />
         {banner}
+        {/*
+          * C07F'S "NO BOUNDARY", ON THE LIVE TREE (audit 30 Nov, tl-c07f-01).
+          * The parser read the unit as one lesson - usual today - and the tree
+          * opened with nothing saying so. C07f's own words; its "Split into
+          * more lessons myself" is this tree's Split here on each section,
+          * already on screen, so no second control is drawn for it. Gone once
+          * the teacher splits it: then it is no longer one lesson.
+          */}
+        {draft.length === 1 && lessonsOf(structure).length === 1 && (
+          <div
+            data-one-continuous-lesson
+            className="mb-4 flex max-w-[600px] items-start gap-3 rounded-[12px] bg-nevo-violet/14 px-[17px] py-[15px]"
+          >
+            <span aria-hidden className="mt-px shrink-0 text-nevo-navy">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z" />
+                <path d="M2 21c0-3 1.85-5.36 5.08-6" />
+              </svg>
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold text-nevo-near-black">
+                This looks like one continuous lesson.
+              </p>
+              <p className="mt-[5px] text-[13.5px] leading-[1.55] text-nevo-near-black/70">
+                You can still split it into more lessons if you&rsquo;d like.
+                Otherwise we&rsquo;ll take it straight into sections.
+              </p>
+            </div>
+          </div>
+        )}
         <div className="mb-3 flex justify-end">
           <button
             type="button"
