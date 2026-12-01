@@ -253,13 +253,20 @@ export function RolePill({ role }: { role: TeacherAssignmentRole }) {
 export function AssignTeacherButton({
   onClick,
   disabled = false,
+  short = false,
 }: {
   onClick: () => void;
   disabled?: boolean;
+  /**
+   * D05's tablet label, "Assign", below 1280 (AO-092) - the Classes list
+   * only. The accessible name stays "Assign a teacher", which contains it.
+   */
+  short?: boolean;
 }) {
   return (
     <button
       type="button"
+      aria-label={short ? "Assign a teacher" : undefined}
       onClick={onClick}
       disabled={disabled}
       className="relative z-10 inline-flex cursor-pointer items-center gap-[6px] text-[13.5px] font-semibold text-nevo-navy transition-opacity hover:opacity-75 disabled:cursor-not-allowed disabled:opacity-50"
@@ -272,7 +279,14 @@ export function AssignTeacherButton({
           !disabled && "motion-safe:animate-nevo-dot-pulse",
         )}
       />
-      Assign a teacher
+      {short ? (
+        <>
+          <span className="xl:hidden">Assign</span>
+          <span className="max-xl:hidden">Assign a teacher</span>
+        </>
+      ) : (
+        "Assign a teacher"
+      )}
     </button>
   );
 }
