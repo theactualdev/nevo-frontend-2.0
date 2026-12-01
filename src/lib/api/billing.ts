@@ -174,6 +174,18 @@ export interface PlanOption {
   accessWindow: AccessWindow;
   currency: PricingCurrency;
   switchMethod: string;
+  /** D11d's tag on the card (S33, backend b9142de). Absent: no tag. */
+  label?: "Recommended" | "Flexible" | null;
+  /** When a change to this plan would apply, as a sentence (S33). */
+  takesEffect?: string | null;
+  /** True for the plan the school is on now (S33). */
+  current?: boolean;
+  /**
+   * What this school would pay on this plan at today's headcount, as a cost
+   * sheet (S33): its own rate on its current plan, the published one on the
+   * other. Every figure is the server's.
+   */
+  schoolCost?: Pricing | null;
 }
 
 /** Which rate card a school is held to. */
