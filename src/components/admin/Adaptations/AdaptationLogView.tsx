@@ -411,13 +411,6 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
     setExpanded(null);
   };
 
-  /** D21's "Clear filters": the class and the kinds. The range stays. */
-  const clearFilters = () => {
-    setClassId("");
-    setTypes([]);
-    setExpanded(null);
-  };
-
   /*
    * Toggling a kind resets to the first page, for the same reason changing the
    * class does: the pagination here is a GROWING LIMIT, so asking for 20 rows
@@ -642,7 +635,8 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
            *
            * D21's WORDS where a class or kind is set (audit admin-insight-068):
            * "Nothing matches these filters", "Try widening the filters." and
-           * one "Clear filters". The first sentence stays ours, because the
+           * one "Clear filters" - the bar's own reset, as D21 wires both to
+           * one clearFilters, range included. The first sentence stays ours, because the
            * frame's "this week" would be untrue for any other range. With no
            * class or kind set the frame draws nothing, so ours stand.
            */

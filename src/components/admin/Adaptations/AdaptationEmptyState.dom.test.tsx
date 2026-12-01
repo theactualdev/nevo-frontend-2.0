@@ -79,6 +79,36 @@ describe("the filtered-empty state", () => {
     expect(visibleText(container)).not.toMatch(/of that kind/);
   });
 
+  // D21 draws "Clear filters" in the empty state itself, not only in the bar
+  // above it, and wires the two to one reset (admin-insight-068). Scoped to the
+  // card, so the bar's button cannot answer for it.
+  it("carries its own Clear filters, and it is the bar's reset", async () => {
+    const { container } = render(<AdaptationLogView />);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/Nothing to show for this range/),
+    );
+
+    fireEvent.click(chip(container, "Suggested a break")!);
+    const heading = await waitFor(() => {
+      const h = Array.from(container.querySelectorAll("h3")).find((e) =>
+        /Nothing matches these filters/.test(e.textContent ?? ""),
+      );
+      expect(h).toBeTruthy();
+      return h!;
+    });
+    const card = heading.parentElement!;
+    expect(
+      Array.from(card.querySelectorAll("button")).map((b) => (b.textContent ?? "").trim()),
+    ).toEqual(["Clear filters"]);
+
+    fireEvent.click(card.querySelector("button")!);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/Nothing to show for this range/),
+    );
+    // Every filter is back where the page opened, so the bar's reset hides too.
+    expect(chip(container, "Clear filters")).toBeUndefined();
+  });
+
   it("keeps the unfiltered wording when nothing is set", async () => {
     const { container } = render(<AdaptationLogView />);
     await waitFor(() =>
