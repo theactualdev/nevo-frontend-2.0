@@ -338,16 +338,24 @@ describe("Module 4, the domain probe, as Lydia ruled 17 Oct (SCRUM-244)", () => 
     expect(map).toHaveAttribute("aria-valuenow", "3");
   });
 
-  it("maps the three the child did when its read failed, as it did before", async () => {
-    // Not "nothing to ask", but nothing was asked either: Complete fills only
-    // the stops the child reached, and the server's gate brings them back.
+  it("never says All set when Module 4 failed: the house error, with Try again (SE-211)", async () => {
+    // Module 4 is still owed, so "All set. Nevo is ready for you." and You're
+    // In would be untrue - the first lesson answers 409 onboarding_required.
     walkToPin();
     fireEvent.click(await screen.findByRole("button", { name: "probe failed" }));
 
+    expect(screen.getByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.queryByText("All set. Nevo is ready for you.")).toBeNull();
+    expect(screen.queryByRole("button", { name: "you are in" })).toBeNull();
+
+    // Try again reads Module 4 again, from the start.
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(
+      await screen.findByRole("button", { name: "after probe" }),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "after probe" }));
     expect(screen.getByText("All set. Nevo is ready for you.")).toBeInTheDocument();
-    const map = screen.getByRole("progressbar");
-    expect(map).toHaveAttribute("aria-valuemax", "3");
-    expect(map).toHaveAttribute("aria-valuenow", "3");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "4");
   });
 });
 

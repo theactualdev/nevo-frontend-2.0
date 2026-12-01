@@ -88,6 +88,20 @@ describe("the Ask Nevo launcher", () => {
     expect(pill.querySelector("svg")?.getAttribute("class")).toContain("xl:size-5");
   });
 
+  /*
+   * L87 (28 Nov): fixed at 26b's resting positions. On a phone that is
+   * right 16, bottom 80 - one 16 step above the 64 nav - not 18/82.
+   */
+  it("rests at 26b's phone position, right 16 and bottom 80", () => {
+    render(<AskNevo />);
+    const docked = launchers().find((b) => b.className.includes("md:hidden"))!;
+    const classes = docked.className.split(/\s+/);
+
+    expect(classes).toEqual(expect.arrayContaining(["right-4", "bottom-20"]));
+    expect(classes).not.toContain("right-[18px]");
+    expect(classes).not.toContain("bottom-[82px]");
+  });
+
   it("lets go of the place a dragged one was kept on this device", () => {
     window.localStorage.setItem("nevo.asknevo.offset", JSON.stringify({ x: -200, y: -300 }));
     render(<AskNevo />);

@@ -8,6 +8,7 @@ import type {
   KeyPointConfidence,
   LessonReview,
   LessonSegment,
+  MasteryLevel,
   ReviewSignoff,
 } from "@/lib/api/lessons";
 import type { LessonMediaItem } from "@/lib/api/media";
@@ -356,6 +357,11 @@ export interface CheckRow {
   levelByNevo?: boolean;
   /** Set on a transfer item only: which part of its set it is. */
   transferKind?: string | null;
+  /** The level as the server names it, for "Change level" (C24). */
+  masteryLevel?: MasteryLevel | null;
+  /** What C24's level write needs to find the check. */
+  questionId?: string;
+  scope?: "checkpoint" | "assessment";
   segmentId: string;
   /** The section it sits in. */
   label: string;
@@ -430,6 +436,9 @@ export function checksView(review: LessonReview, segments: LessonSegment[]): Che
     key: `${c.segmentId}:${c.questionId}`,
     level: levelWords(c.masteryLevel),
     transferKind: c.transferKind ?? null,
+    masteryLevel: levelWords(c.masteryLevel) ? (c.masteryLevel ?? null) : null,
+    questionId: c.questionId,
+    scope: c.scope ?? "checkpoint",
     levelByNevo: !!levelWords(c.masteryLevel) && c.masteryLevelAuthoredBy !== "person",
     segmentId: c.segmentId,
     label: labelOf(c.segmentId, c.segmentTitle),
@@ -487,6 +496,9 @@ export function checksView(review: LessonReview, segments: LessonSegment[]): Che
     signoff,
   };
 }
+
+/** C24's three levels, in the frame's order. */
+export const LEVELS: MasteryLevel[] = ["knowledge", "application", "analysis"];
 
 /**
  * One concept's transfer set, as C25 draws it (1397ec4) and SCRUM-295 rules
@@ -553,13 +565,17 @@ function transferSets(
 }
 
 /**
- * C24's words for the three levels (1397ec4), and nothing for anything else.
+ * C24's words for the three levels, and nothing for anything else.
  * Teacher-facing only: a level is never named to a child (test 4).
+ *
+ * SPELLED OUT. C24 said "Knowing & understanding" on 5 Nov (1397ec4) and
+ * "Knowing and understanding" from 7 Nov (928cf30) - the curriculum's own
+ * words, never abbreviated, as the By Level design names them too.
  */
 const LEVEL_WORDS: Record<string, string> = {
-  knowledge: "Knowing & understanding",
+  knowledge: "Knowing and understanding",
   application: "Application",
-  analysis: "Analysis & evaluation",
+  analysis: "Analysis and evaluation",
 };
 
 export function levelWords(level: string | null | undefined): string | null {

@@ -178,7 +178,7 @@ describe("taking access away from the only holder", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Remove access" })[1]);
     expect(
       await screen.findByText(
-        "Gbenga Adebayo is the only person in your school with Learning Support, so their access can't be removed. Give Learning Support to someone else first, then remove their access.",
+        "Gbenga Adebayo is the only person in your school with Learning Support, so their access can't be removed yet. Give Learning Support to someone else first, then remove their access.",
       ),
     ).toBeInTheDocument();
   });
@@ -199,7 +199,7 @@ describe("taking access away from the only administrator holding it (L86)", () =
     fireEvent.click(screen.getAllByRole("button", { name: "Remove access" })[0]);
     expect(
       await screen.findByText(
-        "Gbenga Adebayo is the only administrator in your school with Learning Support, so their access can't be removed. Give Learning Support to another administrator first, then remove their access.",
+        "Gbenga Adebayo is the only administrator in your school with Learning Support, so their access can't be removed yet. Give Learning Support to another administrator first, then remove their access.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/will no longer be able to open the admin areas/)).toBeNull();

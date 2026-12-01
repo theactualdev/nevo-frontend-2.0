@@ -32,7 +32,6 @@ import { useHasSession } from "./useHasSession";
 const DEFAULTS: TeacherNotificationSettings = {
   attention: DEFAULT_SETTINGS.attention,
   messages: DEFAULT_SETTINGS.messages,
-  reports: DEFAULT_SETTINGS.reports,
 };
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";
@@ -42,8 +41,8 @@ export interface TeacherSettings {
   ready: boolean;
   /**
    * The stored preferences could not be read. Editing is refused while this
-   * is true: every write sends ALL THREE categories, so saving over state we
-   * never read would overwrite the two the teacher did not touch with the
+   * is true: every write sends EVERY category on the screen, so saving over
+   * state we never read would overwrite the one the teacher did not touch with the
    * frame's defaults - and force each category's `email` channel to false,
    * silently turning off email they may have had on. (The email channel has
    * no switch in the frame; design deferred it to v1.5, so this side must

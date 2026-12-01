@@ -1413,6 +1413,24 @@ export const lessonsApi = {
   concept: (conceptId: string) =>
     api.get<{ id: string; name: string }>(`/api/concepts/${conceptId}`),
 
+  /**
+   * C24's "Change level" (41c2f83): a teacher corrects a check's level; the
+   * answer is untouched. A section's check names its section; an
+   * end-of-lesson question must NOT (422 `assessment_has_no_segment`).
+   * The level becomes `person`-authored, and the checks sign-off is KEPT
+   * (SCRUM-308; S39, backend 90772ae, 30 Nov) - before S39 it re-opened.
+   * Refusals: 409 `unmarkable_question`; 404 `lesson_question_not_found`.
+   */
+  setCheckLevel: (
+    lessonId: string,
+    questionId: string,
+    body: { scope: "checkpoint" | "assessment"; masteryLevel: MasteryLevel; segmentId?: string },
+  ) =>
+    api.put<LessonReview>(
+      `/api/v1/lessons/${lessonId}/checks/${encodeURIComponent(questionId)}/level`,
+      body,
+    ),
+
   /** The generated guiding questions, signed in the same step. */
   approveAllGuidedSteps: (lessonId: string, expectedContentHash: string) =>
     api.post<LessonReview>(

@@ -235,7 +235,7 @@ describe("an unavailable probe moves the child on (Olayinka, 19 Oct)", () => {
    * the account and goes on regardless; the server's gate brings the child
    * back for Module 4.
    */
-  it("goes from the PIN to Complete with three stops when the subject answers with no items", async () => {
+  it("says the house error, never All set, when the subject answers with no items while Module 4 is owed (SE-211)", async () => {
     const first = deferred<typeof EMPTY>();
     next.mockReturnValue(first.promise);
     walkToPin();
@@ -247,22 +247,17 @@ describe("an unavailable probe moves the child on (Olayinka, 19 Oct)", () => {
 
     await act(async () => first.resolve(EMPTY));
 
-    expect(
-      await screen.findByText("All set. Nevo is ready for you."),
-    ).toBeInTheDocument();
-    const map = screen.getByRole("progressbar");
-    expect(map).toHaveAttribute("aria-valuemax", "3");
-    expect(map).toHaveAttribute("aria-valuenow", "3");
+    // Still owed, so never "All set" (SE-211): the house error, as resume.
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.queryByText("All set. Nevo is ready for you.")).toBeNull();
     // No stretch for a module that was never going to run.
     expect(stretched).not.toHaveBeenCalled();
     expect(answer).not.toHaveBeenCalled();
     expect(report).toHaveBeenCalledTimes(1);
-
-    fireEvent.click(screen.getByRole("button", { name: "Let's finish setting up" }));
-    expect(screen.getByRole("button", { name: "you are in" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "you are in" })).toBeNull();
   });
 
-  it("does the same when no subject has items, drawing no fourth stop while it reads", async () => {
+  it("does the same when no subject has items, drawing no map while it reads (SE-211)", async () => {
     const reading = deferred<ReturnType<typeof ready>>();
     readiness.mockReturnValue(reading.promise);
     walkToPin();
@@ -272,10 +267,8 @@ describe("an unavailable probe moves the child on (Olayinka, 19 Oct)", () => {
 
     await act(async () => reading.resolve(ready([ART])));
 
-    expect(
-      await screen.findByText("All set. Nevo is ready for you."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "3");
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.queryByText("All set. Nevo is ready for you.")).toBeNull();
     expect(next).not.toHaveBeenCalled();
     expect(stretched).not.toHaveBeenCalled();
   });
@@ -308,15 +301,20 @@ describe("an unavailable probe moves the child on (Olayinka, 19 Oct)", () => {
     expect(stretched).not.toHaveBeenCalled();
   });
 
-  it("goes the same way when a read fails, and claims nothing for it", async () => {
+  it("says a read that failed with the house error and reads again on Try again (SE-211)", async () => {
     readiness.mockRejectedValue(new ApiError(0, "offline"));
     walkToPin();
 
-    expect(
-      await screen.findByText("All set. Nevo is ready for you."),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuemax", "3");
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    expect(screen.queryByText("All set. Nevo is ready for you.")).toBeNull();
     expect(stretched).not.toHaveBeenCalled();
+
+    // Back online: Try again reads Module 4 from the start, and it runs.
+    const reads = readiness.mock.calls.length;
+    readiness.mockResolvedValue(ready([MATHS]));
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(readiness.mock.calls.length).toBeGreaterThan(reads));
+    await waitFor(() => expect(next).toHaveBeenCalledWith("sub-maths"));
   });
 });
 

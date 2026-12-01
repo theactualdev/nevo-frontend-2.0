@@ -35,10 +35,23 @@ export interface MoneyRow {
 
 const BILLING = "/admin/billing";
 
-/** Invoices the school still owes, or null when the list did not answer. */
+/** Invoices past their due date, or null when the list did not answer. */
 export function overdueCount(invoices: Invoice[] | null): number | null {
   if (!invoices) return null;
   return invoices.filter((i) => i.status === "overdue").length;
+}
+
+/**
+ * Invoices not yet paid - pending as well as overdue - or null when the list
+ * did not answer. "Settled and up to date" is true only at zero (30 Nov audit,
+ * admin-insight-111: a renewal issued and not yet due was read as settled
+ * while "Worth a glance" said it was due). The live spec's statuses are
+ * paid | pending | overdue; anything but `paid` counts, so a status added
+ * later is never read as settled.
+ */
+export function unpaidCount(invoices: Invoice[] | null): number | null {
+  if (!invoices) return null;
+  return invoices.filter((i) => i.status !== "paid").length;
 }
 
 

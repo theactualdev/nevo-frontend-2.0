@@ -8,33 +8,44 @@ import { BREAK_TYPES } from "@/lib/constants";
  * A break can come after the connection has dropped, and its picture is
  * fetched only when the break begins. One that will not load is never drawn
  * as a broken box with its alt text in it. Lydia, 4 Nov: "reuse the lesson
- * picture's behaviour, retry and then the tile" - so it is asked for once
- * more, and then the lesson picture's quiet tile takes its place.
+ * picture's behaviour, retry and then the tile" - as frame 18 draws it (SL-189):
+ * the tile with Try again on it, and the tile alone if the retry fails too.
  */
 
 afterEach(cleanup);
 
 const tile = () => document.querySelector("[data-break-tile]");
 
+const tryAgain = () => screen.getByRole("button", { name: "Try again" });
+
 describe("a break's picture that will not load", () => {
-  it("is asked for once more, and shown if it comes", () => {
+  it("offers Try again on the tile, and shows the picture if it comes", () => {
     render(<BreakScreen type={BREAK_TYPES.FULL} onDone={() => {}} />);
     const first = screen.getByRole("img", { name: "A figure lying down resting" });
 
     fireEvent.error(first);
+
+    // Frame 18: "retry offered" - the tile, with Try again on it.
+    expect(screen.queryByRole("img")).toBeNull();
+    expect(tile()).toHaveAttribute("data-break-retry");
+    fireEvent.click(tryAgain());
 
     const again = screen.getByRole("img", { name: "A figure lying down resting" });
     expect(again).not.toBe(first);
     expect(tile()).toBeNull();
   });
 
-  it("takes the lesson picture's quiet tile when the second try fails too", () => {
+  it("settles on the tile alone when the retry fails too", () => {
     render(<BreakScreen type={BREAK_TYPES.FULL} onDone={() => {}} />);
 
     fireEvent.error(screen.getByRole("img", { name: "A figure lying down resting" }));
+    fireEvent.click(tryAgain());
     fireEvent.error(screen.getByRole("img", { name: "A figure lying down resting" }));
 
     expect(screen.queryByRole("img")).toBeNull();
+    // Nothing more is offered: the break still works without it.
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(tile()).not.toHaveAttribute("data-break-retry");
     expect(screen.queryByText("A figure lying down resting")).toBeNull();
     const t = tile() as HTMLElement;
     expect(t).not.toBeNull();
@@ -53,6 +64,9 @@ describe("a break's picture that will not load", () => {
     render(<BreakScreen type={type} onDone={() => {}} />);
 
     fireEvent.error(screen.getByRole("img", { name: alt }));
+    // The retry's tile keeps the picture's shape too.
+    expect((tile() as HTMLElement).style.aspectRatio).toBe(ratio);
+    fireEvent.click(tryAgain());
     expect(screen.getByRole("img", { name: alt })).toBeInTheDocument();
     fireEvent.error(screen.getByRole("img", { name: alt }));
 

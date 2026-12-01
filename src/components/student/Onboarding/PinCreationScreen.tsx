@@ -130,7 +130,7 @@ export const PIN_SAVE_FAILED_HEADING = "That didn't save";
  *
  * A RATE LIMIT IS D154's PAUSE, not "That didn't save" (9 Oct: it "holds
  * everywhere a child enters a PIN"). It was the not-saved state with D68's
- * wait line under it. Now: "Let's take a moment", ONE row HELD - dimmed,
+ * wait line under it. Now: "Let's pause here", ONE row HELD - dimmed,
  * empty, inert, as the PIN frame's `throttled` draws it since 13 Oct; it
  * was both - and the note under it; no refresh mark, no failure. The
  * frame raises "Forgot PIN?" as its way out, which means nothing to a child

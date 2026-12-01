@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  type ReactNode,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -163,6 +164,7 @@ import {
 import { TeacherNote } from "./TeacherNote";
 import { TextSegment, readingShape, type OnChunkSeen } from "./TextSegment";
 import { ReadingPauseScreen } from "./ReadingPauseScreen";
+import { EndedState, ReviewDoneState } from "./PlayerStates";
 import { VisualSegment } from "./VisualSegment";
 import type { MediaFailReason } from "./useMediaSource";
 
@@ -3693,16 +3695,188 @@ export function LessonPlayer({
     return <LessonNotOpened onBack={() => exitTo(LESSONS_HREF)} />;
   }
 
+  /*
+   * THE PLAYER'S CHROME, DRAWN ONCE (design handoff, 28 Nov: "Build one
+   * player, one check sheet, one solver, and switch state"). The top row -
+   * the exit, the REVIEW pill, the title, a calculation's break pill and the
+   * support dots - the position line over the progress bar, and the leave
+   * dialog, for the lesson and for the player's quieter states
+   * (`inPlayerChrome`) alike.
+   */
+  const topRow = (onExit: () => void) => (
+    <div className="flex items-center gap-2.5">
+      <button
+        type="button"
+        aria-label="Exit lesson"
+        onClick={onExit}
+        className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] transition-colors hover:bg-nevo-near-black/[0.06] active:bg-nevo-near-black/[0.12]"
+      >
+        <X className="size-5" strokeWidth={2} />
+      </button>
+      {/* 37d: quiet violet marker while a review session runs. */}
+      {review && (
+        <span className="flex h-[26px] shrink-0 items-center rounded-2xl bg-nevo-cream-elevated px-[11px] text-[11px] font-bold tracking-[0.1em] text-nevo-violet">
+          REVIEW
+        </span>
+      )}
+      <h1 className="min-w-0 flex-1 truncate text-base font-medium text-nevo-near-black sm:text-lg">
+        {lesson.title}
+      </h1>
+      {/* 37a: the global scaffold indicator, opposite the exit. It does
+          not pulse: the step-up that pulsed it is retired (D28), and the
+          dots change quietly (D27). */}
+      {/*
+        THE CONCEPT'S OWN LEVEL WINS WHERE THERE IS A CONCEPT, and the two
+        sources never overlap: the scaffolds engine is keyed per concept
+        and only a review session has one, while the plan answers for
+        ordinary segments that carry none. Null falls through to the plan,
+        because a read that never answered is not evidence about a child.
+
+        It is also the only way one filled circle is ever reachable - the
+        plan's `ScaffoldingLevel` runs none, light, standard, strong, and
+        has no minimal. See `lib/lessons/scaffoldLevel.ts`.
+
+        NO LEVEL IS THE NOTHING-STATE, NOT "LIGHT" (rule 5). With no plan,
+        or a value we do not know, this drew two circles and "Nevo sets it
+        for you" about support nobody had set, then changed when a plan
+        landed.
+
+        THE STARTING LEVEL, LAST, AND ONLY ON THE SOLVER (B103, 9 Oct).
+        `initialScaffold` is the engine config's "starting level for
+        calculation scaffolds", which the client applies - so it shows
+        while a calculation is being worked and nothing more specific has
+        been said for the segment, and on no other screen. The solver
+        draws to the same level (`supportLevel`).
+      */}
+      {/* The calculation's own way to a break, at every step (frame:
+          beside the title, before the dots). */}
+      {calcShowing && phase === "segments" && (
+        <CalculationBreakPill
+          onBreak={takeCalcBreak}
+          onBreakNow={calcBreakOn === segment.id}
+        />
+      )}
+      <ScaffoldIndicator key={`scaf-${segment.id}`} level={supportLevel} />
+    </div>
+  );
+  const positionRows = (
+    <>
+      {/* The position line, "Part 3 of 10" (`positionLine`, Lydia's 11 Nov
+          addendum) - its own full-width row directly above the progress bar
+          (frame: 0 16px 7px). It wraps rather than cutting off: at a larger
+          text size a phone had no room for the two-level line it once was,
+          and "…in this modu…" told the child nothing.
+
+          THE ROW IS THE FRAME'S LINE BOX (d6b9fbc, measured in its source
+          on the 22 Oct on-screen check): the 11px text runs inline in a row
+          of the player's own type, every line at `normal` - so the row is
+          the 16px line, 27px with its padding, the text sits on its
+          baseline, and the bar starts 3px lower than when the text was a
+          block of its own on the inherited 1.5. */}
+      <div
+        className={cn(
+          "shrink-0 px-4 pb-[7px] leading-[normal] text-pretty",
+          secondaryDim(attentionOn),
+        )}
+      >
+        <span className="font-mono text-[11px] leading-[normal] tracking-[0.02em] text-nevo-near-black/50">
+          {positionLine(lesson, index)}
+        </span>
+      </div>
+
+      {/* Progress line — the bar tracks the whole lesson, continuous across
+          module boundaries, as the line above counts it. */}
+      <ProgressBar
+        lesson
+        value={(index + 1) / total}
+        className={cn("shrink-0", secondaryDim(attentionOn))}
+        aria-label={positionLine(lesson, index)}
+      />
+    </>
+  );
+  const leaveDialog = (
+      <LeaveLessonDialog
+        open={leaveOpen}
+        onOpenChange={setLeaveOpen}
+        resumable={live && !review && !finished}
+        onTakeBreak={takeBreakFromLeave}
+        onLeave={() => {
+          // `exited` is a status the contract defines and nothing ever sent.
+          // Leaving deliberately is not the same fact as drifting off mid
+          // segment, and the engine is entitled to tell them apart - the
+          // position is identical either way, the intent is not.
+          // Same reason as the position write above: leaving a REVIEW part way
+          // says nothing about the lesson, which was finished before the review
+          // began. Writing `exited` here would demote it on the way out.
+          if (!review && !finished) {
+            // The sitting ends here: no focus event after it.
+            endFocusEvents();
+            reportProgress(LESSON_STATUS.EXITED, { segment: index });
+          }
+          setEnding({ completionStatus: "exited", exitPosition: segment.id });
+          exitTo(HOME_HREF);
+        }}
+      />
+  );
+
+  /*
+   * THE QUIETER STATES INSIDE THE PLAYER (the Lesson Player Frame's
+   * `playerState`: `pause`, `review-entry`, `review-done`, `ended`). Each was
+   * a full screen of its own, with nothing of the lesson around it and no
+   * way out but its one button. The frame draws them inside the chrome: the
+   * exit, the title, the position line and the progress bar stay, and only
+   * the format and depth controls and the arrows drop (its `showControls`
+   * and `showNav`). The body sits where the lesson's column would, outside
+   * `columnRef`, so nothing in it is measured as reading.
+   *
+   * WHERE THE EXIT GOES (Hub, 30 Nov): straight out where there is nothing
+   * left to lose - from the ending and the review's end, and from the
+   * review's entry, where nothing has started (its own Leave had done that,
+   * D36) - and through the leave dialog from the reading pause, which is the
+   * middle of a lesson like any other.
+   */
+  const inPlayerChrome = (
+    state: "pause" | "review-entry" | "review-done" | "ended",
+    body: ReactNode,
+    onExit: () => void,
+  ) => (
+    <div
+      data-player-state={state}
+      className="mx-auto flex h-[calc(100dvh/var(--nevo-text-zoom,1))] w-full max-w-[1440px] flex-col bg-nevo-cream text-nevo-near-black"
+    >
+      <header
+        className={cn(
+          "flex shrink-0 flex-col gap-2.5 px-3.5 pt-2.5 pb-3",
+          secondaryDim(attentionOn),
+        )}
+      >
+        {topRow(onExit)}
+      </header>
+      {positionRows}
+      <OfflineBanner />
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="flex min-h-full flex-col items-center justify-center px-6 py-[26px] text-center text-nevo-near-black min-[800px]:px-10">
+          {body}
+        </div>
+      </div>
+      {state === "pause" && leaveDialog}
+    </div>
+  );
+
+
   // L14: the part is finished and the lesson closes - see `closeForSafety`.
   if (closedForSafety) {
-    return (
-      <LessonComplete
-        onDone={() => exitTo(LESSONS_HREF)}
+    // 17i inside the player (handoff, 28 Nov): its one control, Back to my
+    // lessons, under a plain rule - and no Ask Nevo (see `EndedState`).
+    const back = () => exitTo(LESSONS_HREF);
+    return inPlayerChrome(
+      "ended",
+      <EndedState
         heading={WITHDRAWN_ENDING.heading}
         note={WITHDRAWN_ENDING.note}
-        // No Ask Nevo over a lesson withdrawn for safety - see `LessonComplete`.
-        askNevo={false}
-      />
+        onDone={back}
+      />,
+      back,
     );
   }
 
@@ -3732,23 +3906,25 @@ export function LessonPlayer({
     );
   }
 
-  // The entry, assessment and completion screens each take over the full
-  // screen — their own layout, no player chrome.
+  // The review's entry is a state of the player (37d, handoff 28 Nov); the
+  // assessment and a lesson's completion still take over the full screen.
   if (phase === "review-entry") {
-    return (
+    return inPlayerChrome(
+      "review-entry",
       <ReviewEntryScreen
         lessonTitle={lesson.title}
         lastWorkedAt={lastWorkedAt}
         onBegin={() => setPhase("segments")}
-        onLeave={() => {
-          // D36. Not started is not completed: nothing goes to the scheduler,
-          // so the concept stays due, and the lesson's own progress is left
-          // alone as every review leaves it. Back to where the review was
-          // opened from (Olayinka, 14 Oct), Home when that was not said.
-          setEnding({ completionStatus: "exited", exitPosition: first.id });
-          exitTo(reviewDoneHref);
-        }}
-      />
+      />,
+      () => {
+        // D36, by the exit now: the frame draws one control, Begin review
+        // (Hub, 30 Nov). Not started is not completed: nothing goes to the
+        // scheduler, so the concept stays due, and the lesson's own progress
+        // is left alone as every review leaves it. Back to where the review
+        // was opened from (Olayinka, 14 Oct), Home when that was not said.
+        setEnding({ completionStatus: "exited", exitPosition: first.id });
+        exitTo(reviewDoneHref);
+      },
     );
   }
 
@@ -3995,10 +4171,12 @@ export function LessonPlayer({
     // movement the heading now waits for, the second a count nothing carries.
     if (review) {
       const copy = reviewCompletionCopy(reviewShown);
-      return (
-        <LessonComplete
-          // Back to where the review was opened from (Olayinka, 14 Oct).
-          onDone={() => exitTo(reviewDoneHref)}
+      // Back to where the review was opened from (Olayinka, 14 Oct) - by
+      // Done, or straight out by the exit: the review is over (Hub, 30 Nov).
+      const done = () => exitTo(reviewDoneHref);
+      return inPlayerChrome(
+        "review-done",
+        <ReviewDoneState
           heading={copy.heading}
           headingHeld={copy.held}
           note={
@@ -4006,8 +4184,9 @@ export function LessonPlayer({
               ? REVIEW_COPY.later
               : savedNote
           }
-          doneLabel="Done"
-        />
+          onDone={done}
+        />,
+        done,
       );
     }
     /*
@@ -4047,19 +4226,23 @@ export function LessonPlayer({
 
   if (breakScreen && !breakInPlace) return breakScreen;
 
-  // 17e's pause, as its own screen - see `ReadingPauseScreen`.
+  // 17e's pause, inside the player (handoff, 28 Nov) - see
+  // `ReadingPauseScreen`. Mid-lesson, so the exit asks, as it does anywhere
+  // in the lesson.
   if (readingPause?.segmentId === segment.id) {
     const questionsNext =
       readingPause.end &&
       ((Boolean(segment.quickCheck) && !passedChecks.has(segment.id)) ||
         (index === total - 1 && hasAssessment && !review));
-    return (
+    return inPlayerChrome(
+      "pause",
       <ReadingPauseScreen
         end={readingPause.end}
         questionsNext={questionsNext}
         onKeepGoing={keepGoingFromPause}
         onTakeBreak={breakFromPause}
-      />
+      />,
+      requestExit,
     );
   }
 
@@ -4136,60 +4319,7 @@ export function LessonPlayer({
           secondaryDim(attentionOn),
         )}
       >
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            aria-label="Exit lesson"
-            onClick={requestExit}
-            className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] transition-colors hover:bg-nevo-near-black/[0.06] active:bg-nevo-near-black/[0.12]"
-          >
-            <X className="size-5" strokeWidth={2} />
-          </button>
-          {/* 37d: quiet violet marker while a review session runs. */}
-          {review && (
-            <span className="flex h-[26px] shrink-0 items-center rounded-2xl bg-nevo-cream-elevated px-[11px] text-[11px] font-bold tracking-[0.1em] text-nevo-violet">
-              REVIEW
-            </span>
-          )}
-          <h1 className="min-w-0 flex-1 truncate text-base font-medium text-nevo-near-black sm:text-lg">
-            {lesson.title}
-          </h1>
-          {/* 37a: the global scaffold indicator, opposite the exit. It does
-              not pulse: the step-up that pulsed it is retired (D28), and the
-              dots change quietly (D27). */}
-          {/*
-            THE CONCEPT'S OWN LEVEL WINS WHERE THERE IS A CONCEPT, and the two
-            sources never overlap: the scaffolds engine is keyed per concept
-            and only a review session has one, while the plan answers for
-            ordinary segments that carry none. Null falls through to the plan,
-            because a read that never answered is not evidence about a child.
-
-            It is also the only way one filled circle is ever reachable - the
-            plan's `ScaffoldingLevel` runs none, light, standard, strong, and
-            has no minimal. See `lib/lessons/scaffoldLevel.ts`.
-
-            NO LEVEL IS THE NOTHING-STATE, NOT "LIGHT" (rule 5). With no plan,
-            or a value we do not know, this drew two circles and "Nevo sets it
-            for you" about support nobody had set, then changed when a plan
-            landed.
-
-            THE STARTING LEVEL, LAST, AND ONLY ON THE SOLVER (B103, 9 Oct).
-            `initialScaffold` is the engine config's "starting level for
-            calculation scaffolds", which the client applies - so it shows
-            while a calculation is being worked and nothing more specific has
-            been said for the segment, and on no other screen. The solver
-            draws to the same level (`supportLevel`).
-          */}
-          {/* The calculation's own way to a break, at every step (frame:
-              beside the title, before the dots). */}
-          {calcShowing && phase === "segments" && (
-            <CalculationBreakPill
-              onBreak={takeCalcBreak}
-              onBreakNow={calcBreakOn === segment.id}
-            />
-          )}
-          <ScaffoldIndicator key={`scaf-${segment.id}`} level={supportLevel} />
-        </div>
+        {topRow(requestExit)}
         {/* THE CONTROL COLUMN (Nevo Lesson Player Frame, 51b9e2a): right
             aligned under the title row, 8px apart - the format group, then
             the depth chips. The dots stay in the row above, beside the title,
@@ -4243,37 +4373,7 @@ export function LessonPlayer({
         )}
       </header>
 
-      {/* The position line, "Part 3 of 10" (`positionLine`, Lydia's 11 Nov
-          addendum) - its own full-width row directly above the progress bar
-          (frame: 0 16px 7px). It wraps rather than cutting off: at a larger
-          text size a phone had no room for the two-level line it once was,
-          and "…in this modu…" told the child nothing.
-
-          THE ROW IS THE FRAME'S LINE BOX (d6b9fbc, measured in its source
-          on the 22 Oct on-screen check): the 11px text runs inline in a row
-          of the player's own type, every line at `normal` - so the row is
-          the 16px line, 27px with its padding, the text sits on its
-          baseline, and the bar starts 3px lower than when the text was a
-          block of its own on the inherited 1.5. */}
-      <div
-        className={cn(
-          "shrink-0 px-4 pb-[7px] leading-[normal] text-pretty",
-          secondaryDim(attentionOn),
-        )}
-      >
-        <span className="font-mono text-[11px] leading-[normal] tracking-[0.02em] text-nevo-near-black/50">
-          {positionLine(lesson, index)}
-        </span>
-      </div>
-
-      {/* Progress line — the bar tracks the whole lesson, continuous across
-          module boundaries, as the line above counts it. */}
-      <ProgressBar
-        lesson
-        value={(index + 1) / total}
-        className={cn("shrink-0", secondaryDim(attentionOn))}
-        aria-label={positionLine(lesson, index)}
-      />
+      {positionRows}
 
       {/* Calm banner while the device is offline — the cached lesson stays usable */}
       <OfflineBanner />
@@ -4802,28 +4902,7 @@ export function LessonPlayer({
         />
       )}
 
-      <LeaveLessonDialog
-        open={leaveOpen}
-        onOpenChange={setLeaveOpen}
-        resumable={live && !review && !finished}
-        onTakeBreak={takeBreakFromLeave}
-        onLeave={() => {
-          // `exited` is a status the contract defines and nothing ever sent.
-          // Leaving deliberately is not the same fact as drifting off mid
-          // segment, and the engine is entitled to tell them apart - the
-          // position is identical either way, the intent is not.
-          // Same reason as the position write above: leaving a REVIEW part way
-          // says nothing about the lesson, which was finished before the review
-          // began. Writing `exited` here would demote it on the way out.
-          if (!review && !finished) {
-            // The sitting ends here: no focus event after it.
-            endFocusEvents();
-            reportProgress(LESSON_STATUS.EXITED, { segment: index });
-          }
-          setEnding({ completionStatus: "exited", exitPosition: segment.id });
-          exitTo(HOME_HREF);
-        }}
-      />
+      {leaveDialog}
 
       {/* The break offer (B.7), 17d S5's card along the foot of the lesson
           (Lydia, 25 Oct and 19 Nov, L2) - see `BreakOfferCard`. */}
@@ -4881,10 +4960,14 @@ export function LessonPlayer({
           // a short screen that is the question staying in view.
           "[&:has(+[data-pad-dock]:not(:empty))]:py-0",
           secondaryDim(attentionOn),
-          // Held arrows are not drawn live: invisible, their room kept. Under
-          // a break in place too (on-screen pass, 26 Nov) - a navy Next the
-          // child could see and not press; 18b draws none.
-          (partsLeft || breakInPlace) && "invisible",
+          // Held arrows are not drawn live: invisible, their room kept.
+          partsLeft && !breakInPlace && "invisible",
+          // Under a break in place the row is not there at all (on-screen
+          // pass, 26 Nov: a navy Next the child could see and not press).
+          // 18b draws none, and the player frame drops the row while the
+          // break is in place (design handoff, 28 Nov): the card's own
+          // control is the way on.
+          breakInPlace && "hidden",
         )}
       >
         <ChevronButton

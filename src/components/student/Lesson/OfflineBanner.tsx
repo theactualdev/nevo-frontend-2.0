@@ -17,8 +17,12 @@ import { WifiOff } from "lucide-react";
  * NOR A SAVE LATER (D136, 8 Oct): "nothing claims a save that has not been
  * confirmed". `useLessonProgress` does hold the newest unsent position and
  * re-send it on reconnect, but a banner that shows on any drop cannot know that
- * send will land. So it says only what is true while it shows: the lesson
- * keeps working.
+ * send will land.
+ *
+ * NOR THAT THE LESSON KEEPS WORKING (audit 30 Nov, SL-004). That line was ours,
+ * in no frame, and untrue at a check, which holds offline on "Send again". So
+ * the banner says the frame's own first words and nothing after them: the one
+ * thing that is true whenever it shows.
  *
  * Driven by real connectivity (`navigator.onLine` + online/offline events).
  */
@@ -49,7 +53,7 @@ export function OfflineBanner() {
         <WifiOff className="size-[13px] text-nevo-navy" strokeWidth={2} />
       </span>
       <span className="text-[13px] font-medium leading-[1.4] text-nevo-near-black">
-        You&apos;re offline. Your lesson keeps working.
+        You&apos;re offline.
       </span>
     </div>
   );

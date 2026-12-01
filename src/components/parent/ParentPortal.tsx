@@ -6,6 +6,7 @@ import { ApiError } from "@/lib/api/client";
 import { parentApi, type ParentInvitation } from "@/lib/api/parent";
 import { ParentConsent } from "./ParentConsent";
 import { ParentDataManagement } from "./ParentDataManagement";
+import { ConsentAlreadyGiven, ParentReturnOffer } from "./ParentReturn";
 
 /**
  * The whole parent surface behind one tokenised link (SCRUM-80).
@@ -37,6 +38,11 @@ export function ParentPortal({ token }: { token: string }) {
   const [phase, setPhase] = useState<Phase>("loading");
   /** Bumped by Try again, to read the link again. */
   const [attempt, setAttempt] = useState(0);
+  /**
+   * Past the return screen, to the data page, for this visit only. Nothing
+   * is stored: the next open asks again (L101).
+   */
+  const [onward, setOnward] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,12 +111,29 @@ export function ParentPortal({ token }: { token: string }) {
     invitation.status === "confirmed" || invitation.status === "withdrawn";
 
   /*
-   * NO "WELCOME BACK" CARD FOR A HELD CHILD (Lydia, 9 Nov, item 9). D01e's
-   * return state - sign in, or set up an account from this link - is the way
-   * back after Maybe later, which her part-three hold keeps from shipping
-   * ahead of the rest of that flow. It comes back as part of that flow when
-   * she clears the hold, never as a card on its own.
+   * A CONFIRMED LINK OPENED AGAIN (L32, L101; S36 live 30 Nov). The server's
+   * `parentAccountReady` now says whether this guardian can sign in today:
+   *   false -> D01e's "Welcome back", with setup, for any such parent;
+   *   true  -> D01h, "You've already given consent for this".
+   * Either way the data page is one press on. Absent - an answer from before
+   * S36 - the link goes straight to the data page, as it did. A withdrawal
+   * opens the data page's suspended state, as before.
    */
+  if (invitation.status === "confirmed" && !onward) {
+    if (invitation.parentAccountReady === false) {
+      return (
+        <ParentReturnOffer
+          token={token}
+          invitation={invitation}
+          onNotNow={() => setOnward(true)}
+        />
+      );
+    }
+    if (invitation.parentAccountReady === true) {
+      return <ConsentAlreadyGiven invitation={invitation} onOpenData={() => setOnward(true)} />;
+    }
+  }
+
   return decided ? (
     <ParentDataManagement token={token} invitation={invitation} />
   ) : (

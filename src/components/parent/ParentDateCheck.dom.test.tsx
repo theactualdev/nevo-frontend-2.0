@@ -89,7 +89,11 @@ describe("the ask", () => {
     expect(
       await screen.findByRole("heading", { name: "Can you confirm Amara’s date of birth?" }),
     ).toBeInTheDocument();
-    expect(container.textContent).toMatch(/Amara’s account isn’t active yet\. Once the two dates agree, Amara can get started\./);
+    // Lydia's 13b for the parent (7 Nov), with the name for "her" (parent-38).
+    expect(container.textContent).toMatch(
+      /Amara’s account isn’t active yet\. The hold can clear once Amara’s school’s record and yours line up closely enough\./,
+    );
+    expect(container.textContent).not.toMatch(/two dates agree/);
     // Not the school's date, in any form; and no proof is asked for.
     expect(container.textContent).not.toMatch(/14 March 2013|2013-03-14|March 2013/);
     expect(container.textContent).not.toMatch(/document|identity|passport|certificate|proof/i);

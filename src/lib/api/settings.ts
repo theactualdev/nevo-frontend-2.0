@@ -36,8 +36,6 @@ export interface TeacherNotificationSettings {
   attention: boolean;
   /** New replies in the teacher's threads. */
   messages: boolean;
-  /** The calm Monday overview. C11's "Weekly summary". */
-  reports: boolean;
 }
 
 export interface SettingsBag {
@@ -50,19 +48,22 @@ export interface SettingsBag {
  *
  * These keys used to be ours - `sudden`, `messages`, `weekly` - and on
  * 1 Sep 2026 backend enumerated the field, so two of the three became a 422
- * and saving notification preferences broke outright. Our three toggles map
- * onto theirs without a gap: "Something changed suddenly" is `attention` and
- * "Weekly summary" is `reports`.
+ * and saving notification preferences broke outright. "Something changed
+ * suddenly" is `attention`.
  *
- * The enum is wider than the console surfaces today (`assignments`, `consent`,
- * `billing`, `account` have no switch in C11); we send only the three the
- * frame draws, and leave the rest to whatever set them.
+ * NO "WEEKLY SUMMARY" (audit tc-107, 30 Nov). C11 draws a third switch, and
+ * it wrote `reports` - which carries only the admin roster-sync notices
+ * (backend 47fe48f, vocabulary.py:217-245). No teacher weekly overview
+ * exists, so the switch governed nothing a teacher receives: "either the
+ * setting does what it says or it does not exist" (Lydia, 4 Nov). It is off
+ * the screen, and `reports` is neither shown nor written - a write here would
+ * overwrite a choice the teacher can no longer see.
+ *
+ * The enum is wider than the console surfaces today (`reports`,
+ * `assignments`, `consent`, `billing`, `account` have no switch in C11); we
+ * send only the two the screen draws, and leave the rest to whatever set them.
  */
-export const NOTIFICATION_CATEGORIES = [
-  "attention",
-  "messages",
-  "reports",
-] as const;
+export const NOTIFICATION_CATEGORIES = ["attention", "messages"] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** What a WRITE answers: a summary, not the rows back. */

@@ -102,19 +102,33 @@ afterEach(() => {
 });
 
 describe("the pause between groups", () => {
-  it("is its own screen, with only the heading and its two ways on", () => {
+  it("is a state of the player: its chrome, the heading and its two ways on", () => {
     render(<LessonPlayer lesson={lessonOf(segment("s1", "Numerators"), segment("s2", "Denominators"))} plan={ATTENTION} />);
     tapOn();
 
     expect(pauseHeading()).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Keep going" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Take a break" })).toBeInTheDocument();
-    // Nothing of the lesson around it, as 17e's pp() draws it.
+    // Inside the player's chrome (design handoff, 28 Nov): its exit, title
+    // and progress stay; the segment, the arrows and the controls do not.
+    expect(document.querySelector("[data-player-state='pause']")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Exit lesson" })).toBeInTheDocument();
+    expect(screen.getByRole("progressbar")).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Numerators" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Exit lesson" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
     // Neither of the end's lines: this is not the end of the reading.
     expect(screen.queryByText(READING_PAUSE_END)).toBeNull();
     expect(screen.queryByText(READING_PAUSE_QUESTIONS)).toBeNull();
+  });
+
+  it("asks before leaving from the pause, as anywhere in a lesson", () => {
+    render(<LessonPlayer lesson={lessonOf(segment("s1", "Numerators"), segment("s2", "Denominators"))} plan={ATTENTION} />);
+    tapOn();
+
+    fireEvent.click(screen.getByRole("button", { name: "Exit lesson" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Keep learning" })).toBeInTheDocument();
   });
 
   it("goes back to the reading on Keep going, at the next group", () => {

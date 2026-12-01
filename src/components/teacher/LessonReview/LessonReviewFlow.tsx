@@ -612,6 +612,12 @@ export function LessonReviewFlow({
               acceptingParts={flow.working === "parts"}
               partsRefusal={refusedHere("parts")}
               onOpenTransfer={setTransferKey}
+              onChangeLevel={(row, level) =>
+                flow.setLevel(
+                  { questionId: row.questionId ?? "", segmentId: row.segmentId, scope: row.scope },
+                  level,
+                )
+              }
             />
           )}
 

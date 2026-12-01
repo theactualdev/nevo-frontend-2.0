@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, waitFor } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
-import type { Pricing } from "@/lib/api/billing";
+import type { Invoice, Pricing } from "@/lib/api/billing";
 import { FinanceHomeView } from "./FinanceHomeView";
 
 /**
@@ -12,6 +12,7 @@ import { FinanceHomeView } from "./FinanceHomeView";
  */
 
 let pricing: Partial<Pricing> = {};
+let invoiceList: Invoice[] = [];
 
 vi.mock("@/lib/api/billing", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/billing")>();
@@ -45,13 +46,60 @@ vi.mock("@/lib/api/billing", async (importOriginal) => {
         },
       }),
       upcoming: async () => null,
-      invoices: async () => [],
+      invoices: async () => invoiceList,
     },
   };
 });
 
 beforeEach(() => {
   pricing = {};
+  invoiceList = [];
+});
+
+const invoice = (status: Invoice["status"], n: string): Invoice =>
+  ({
+    id: `i${n}`,
+    invoiceNumber: n,
+    issuedAt: "2026-09-01T00:00:00Z",
+    amount: "54825000.00",
+    status,
+    dueAt: "2026-10-01T00:00:00Z",
+    paidAt: status === "paid" ? "2026-09-20T00:00:00Z" : null,
+    pdfUrl: "",
+  }) as Invoice;
+
+/*
+ * admin-insight-111 (30 Nov audit): "settled and up to date" counted only
+ * OVERDUE invoices, so a renewal issued and not yet due read as settled while
+ * "Worth a glance" said it was due. Settled now means nothing is unpaid; a
+ * pending invoice gets no status line, because D18 draws none for it.
+ */
+describe("Finance home's status line", () => {
+  const SETTLED = /settled and up to date/;
+
+  it("says settled when every invoice is paid", async () => {
+    invoiceList = [invoice("paid", "001")];
+    const { container } = render(<FinanceHomeView />);
+    await waitFor(() => expect(visibleText(container)).toMatch(SETTLED));
+  });
+
+  it("never says settled while an invoice is pending, and invents no line for it", async () => {
+    invoiceList = [invoice("paid", "001"), invoice("pending", "002")];
+    const { container } = render(<FinanceHomeView />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Billed on 340 students/));
+    const text = visibleText(container);
+    expect(text).not.toMatch(SETTLED);
+    expect(text).not.toMatch(/hasn't been settled|haven't been settled/);
+  });
+
+  it("names an overdue invoice as before", async () => {
+    invoiceList = [invoice("overdue", "001"), invoice("pending", "002")];
+    const { container } = render(<FinanceHomeView />);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/One invoice hasn't been settled yet/),
+    );
+    expect(visibleText(container)).not.toMatch(SETTLED);
+  });
 });
 
 describe("Finance home's headline figure", () => {

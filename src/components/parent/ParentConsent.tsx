@@ -172,6 +172,13 @@ export function ParentConsent({
    * finishing it - not "set up an account" from nothing.
    */
   const [accountCreated, setAccountCreated] = useState(false);
+  /**
+   * The account can already sign in (S36, live 30 Nov: the completion now
+   * carries the real value, which used to be always false) - a guardian whose
+   * account a sibling's consent already activated. Setting up would be untrue
+   * for them, so they go straight to sign-in.
+   */
+  const [accountReady, setAccountReady] = useState(false);
   /** Whether the server says nothing holds the child now (`ageCheck`). */
   const [startsNow, setStartsNow] = useState(false);
   /** The server's date-of-birth check holds the child (D01e). */
@@ -260,6 +267,7 @@ export function ParentConsent({
       const res = await parentApi.completeConsent(token, invitation.consentTypes, childDateOfBirth);
       setReceipt(res.receiptSentTo);
       setAccountCreated(res.parentAccountCreated === true);
+      setAccountReady(res.parentAccountReady === true);
       // "Can start learning" only on the server's word that nothing holds
       // the child (Lydia, 4 Nov: an untrue state is worse than a missing one).
       setStartsNow(res.ageCheck === "matched" || res.ageCheck === "resolved");
@@ -376,6 +384,11 @@ export function ParentConsent({
             )}
           </p>
 
+          {accountReady ? (
+            <Link href="/parent-sign-in" className={cn(PRIMARY, "mt-7 max-w-[340px]")}>
+              Sign in
+            </Link>
+          ) : (
           <AccountSetup
             token={token}
             /* The contact the SCHOOL entered. Passed down rather than asked
@@ -385,6 +398,7 @@ export function ParentConsent({
             contact={invitation.parentContact}
             onSkip={() => setPhase("skipped")}
           />
+          )}
 
           {receipt && (
             <p className="mt-6 text-center text-[12px] leading-[1.5] text-nevo-near-black/50">
@@ -408,10 +422,11 @@ export function ParentConsent({
           <h1 className="text-[23px] font-semibold leading-[1.3] tracking-[-0.01em] text-nevo-near-black">
             All done. Thank you.
           </h1>
-          {/* NO PROMISE OF "LATER FROM THE SAME LINK": re-opening it shows the
-              data page, which offers no account setup, so the promise was a
-              dead end (2 Nov audit). Words for a real way back are Lydia's to
-              give. And "can start learning" only on the server's word. */}
+          {/* NO PROMISE OF "LATER FROM THE SAME LINK" in words: none are
+              approved here. The way back is real now - re-opening the link
+              offers setup again, every time (L32, L101) - but this screen says
+              nothing it wasn't given. "Can start learning" only on the
+              server's word. */}
           {startsNow ? (
             <p className="mt-3 max-w-[320px] text-[15px] leading-[1.6] text-nevo-near-black/68">
               {childLead} can start learning with their class.
@@ -739,7 +754,7 @@ export function ParentConsent({
  *     ever surfaces it is a data bug with a visible symptom, which is better
  *     than a client that quietly keeps a withdrawn channel alive.
  */
-function AccountSetup({
+export function AccountSetup({
   token,
   contact,
   onSkip,
@@ -953,7 +968,7 @@ function hasContact(inv: ParentInvitation): boolean {
  * title-caser: a real first name arrives already cased, and forcing case would
  * mangle names like "de Souza".
  */
-function sentenceCase(s: string): string {
+export function sentenceCase(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
@@ -974,3 +989,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     </main>
   );
 }
+
+/** The consent screens' shell, for the screens a reopened link shows (L32). */
+export { Shell as ParentShell };
