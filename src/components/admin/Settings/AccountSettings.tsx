@@ -8,6 +8,7 @@ import { usersApi, type CurrentUser } from "@/lib/api/users";
 import { useStillHere } from "@/hooks/useStillHere";
 import type { PermissionScope } from "@/lib/constants/permissions";
 import { cn } from "@/lib/utils";
+import { timeAgo } from "@/lib/relativeTime";
 import { Avatar, CARD, PRIMARY_BTN } from "../Roster/primitives";
 import { ReadFailed } from "../ReadFailed";
 import { scopeName } from "../Team/adminScopes";
@@ -54,6 +55,14 @@ type Load = "loading" | "ready" | "failed";
 type PwPhase = "idle" | "saving" | "done" | "mismatch" | "wrong-current" | "failed";
 
 
+/** "Chrome on Windows PC", as D12c names a session - or what the server knows of it, or null. */
+function deviceName(s: AuthSession): string | null {
+  const browser = s.browser?.trim();
+  const device = s.device?.trim();
+  if (browser && device) return `${browser} on ${device}`;
+  return browser || device || null;
+}
+
 function when(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
@@ -72,6 +81,8 @@ export function AccountSettings() {
   const [me, setMe] = useState<CurrentUser | null>(null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
+  /** D12c's Role title (S32). */
+  const [roleTitle, setRoleTitle] = useState("");
   const [savingName, setSavingName] = useState(false);
   const [nameSaved, setNameSaved] = useState(false);
   const [nameFailed, setNameFailed] = useState(false);
@@ -128,6 +139,7 @@ export function AccountSettings() {
         setMe(u);
         setFirstName(u.firstName ?? "");
         setLastName(u.lastName ?? "");
+        setRoleTitle(u.roleTitle ?? "");
         setScopes(p.scopes);
         setLoad("ready");
         loadSessions();
@@ -215,9 +227,18 @@ export function AccountSettings() {
     .sort((a, b) => Number(b.current) - Number(a.current));
   const others = live.filter((s) => !s.current);
 
+  const roleTitleChanged = roleTitle.trim() !== (me?.roleTitle ?? "");
   const nameChanged =
     firstName.trim() !== (me?.firstName ?? "") ||
-    lastName.trim() !== (me?.lastName ?? "");
+    lastName.trim() !== (me?.lastName ?? "") ||
+    roleTitleChanged;
+  /*
+   * D12c's standing line after Save (S32): "Last saved {when}", from the
+   * profile's own stamp. None where it has never been saved - never "Last
+   * saved never".
+   */
+  const lastSaved =
+    me?.profileSavedAt && !Number.isNaN(Date.parse(me.profileSavedAt)) ? timeAgo(me.profileSavedAt) : null;
 
   const saveName = () => {
     if (savingName || !nameChanged) return;
@@ -225,13 +246,19 @@ export function AccountSettings() {
     setNameSaved(false);
     setNameFailed(false);
     usersApi
-      .updateMe({ firstName: firstName.trim(), lastName: lastName.trim() })
+      .updateMe({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        // Only when it changed: "" clears it (S32).
+        ...(roleTitleChanged ? { roleTitle: roleTitle.trim() } : {}),
+      })
       .then((updated) => {
         // Read the record BACK rather than trusting what we sent - the
         // response is the authority on what was stored.
         setMe(updated);
         setFirstName(updated.firstName ?? "");
         setLastName(updated.lastName ?? "");
+        setRoleTitle(updated.roleTitle ?? "");
         setNameSaved(true);
       })
       .catch(() => setNameFailed(true))
@@ -289,6 +316,16 @@ export function AccountSettings() {
               />
             </label>
           </div>
+          {/* D12c's Role title (S32): how this admin is described, theirs to set. */}
+          <label className="block">
+            <span className={S_LABEL}>Role title</span>
+            <input
+              value={roleTitle}
+              onChange={(e) => setRoleTitle(e.target.value)}
+              disabled={savingName}
+              className={S_FIELD}
+            />
+          </label>
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -312,6 +349,9 @@ export function AccountSettings() {
               <span role="status" className="text-[13px] text-nevo-navy">
                 That didn&rsquo;t save, so nothing has changed.
               </span>
+            ) : null}
+            {!nameSaved && !nameChanged && !nameFailed && !savingName && lastSaved ? (
+              <span className="text-[13px] text-nevo-near-black/55">{`Last saved ${lastSaved}`}</span>
             ) : null}
           </div>
           <NotBuiltNote>
@@ -563,8 +603,16 @@ export function AccountSettings() {
               >
                 <div className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-nevo-near-black">
-                      {s.current ? "This device" : "Another device"}
+                    {/* D12c's row: "{browser} on {device}", as the server
+                        names them (T18), with "This device" beside the one
+                        asking. Where it names neither, ours stand. */}
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm font-semibold text-nevo-near-black">
+                      {deviceName(s) ?? (s.current ? "This device" : "Another device")}
+                      {deviceName(s) && s.current ? (
+                        <span className="rounded-full bg-nevo-navy/10 px-2 py-0.5 text-[11.5px] font-semibold text-nevo-navy">
+                          This device
+                        </span>
+                      ) : null}
                     </div>
                     <div className="text-[12.5px] text-nevo-near-black/58">
                       Last active {when(s.lastSeenAt)}

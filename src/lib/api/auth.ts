@@ -44,7 +44,7 @@ function store(login: LoginResponse): LoginResponse {
   return login;
 }
 
-/** One open sign-in. No IP address and no device name in the contract. */
+/** One open sign-in. No IP address in the contract, and none is ever shown (D12c). */
 export interface AuthSession {
   id: string;
   /** True for the session making the request. */
@@ -53,6 +53,13 @@ export interface AuthSession {
   lastSeenAt: string;
   expiresAt: string;
   active: boolean;
+  /**
+   * What it was opened on (T18, backend b9142de), from the User-Agent at
+   * sign-in: "iPhone", "Windows PC", "Mac"... and "Safari", "Chrome"... Null
+   * for a session older than that deploy, or one it could not recognise.
+   */
+  device?: string | null;
+  browser?: string | null;
 }
 
 export const authApi = {

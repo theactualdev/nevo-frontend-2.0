@@ -121,6 +121,32 @@ describe("signing a device out", () => {
   });
 });
 
+/*
+ * T18 (backend b9142de): each session is named by what it was opened on,
+ * "{browser} on {device}" as D12c draws it, with "This device" beside the
+ * one asking. A session the server could not name keeps our words.
+ */
+describe("naming a device", () => {
+  it("says the browser and the device, and marks this one", async () => {
+    sessions.mockResolvedValue([
+      { ...session("s1", true), browser: "Chrome", device: "Windows PC" },
+      { ...session("s2", false), browser: "Safari", device: "iPad" },
+    ]);
+    const { container } = render(<AccountSettings />);
+
+    await waitFor(() => expect(visibleText(container)).toMatch(/Safari on iPad/));
+    expect(visibleText(container)).toMatch(/Chrome on Windows PC\s*This device/);
+    expect(visibleText(container)).not.toMatch(/Another device/);
+  });
+
+  it("keeps our words for a session it could not name", async () => {
+    sessions.mockResolvedValue([session("s1", true), { ...session("s2", false), browser: null, device: null }]);
+    const { container } = render(<AccountSettings />);
+
+    await waitFor(() => expect(visibleText(container)).toMatch(/Another device/));
+  });
+});
+
 describe("a single session", () => {
   it("answers the question instead of listing one row", async () => {
     sessions.mockResolvedValue([session("s1", true)]);
