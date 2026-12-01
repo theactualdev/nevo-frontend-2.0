@@ -307,7 +307,7 @@ describe("a transfer set's own controls", () => {
   const PAIRING =
     "If you change a situation, the pairing is checked again - two situations that are too alike don\u2019t test transfer.";
   const NOTHING_CHANGED = "That didn\u2019t go through, and nothing has changed. Try again in a moment.";
-  const approvedSet = () => SET.map((c) => ({ ...c, authoredBy: "person" as const }));
+  const approvedSet = (): CheckReviewItem[] => SET.map((c) => ({ ...c, authoredBy: "person" }));
   const result = (checks: CheckReviewItem[]) => ({
     lessonId: "l-1",
     conceptId: "c-prop",
