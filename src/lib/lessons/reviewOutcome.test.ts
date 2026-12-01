@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   REVIEW_COPY,
+  REVIEW_LEVEL_HEADING,
   questionOutcome,
   reviewCompletionCopy,
   reviewOutcome,
@@ -91,7 +92,8 @@ const recorded = (over: Partial<RecordReviewResponse> = {}): ReviewRecord => ({
 });
 
 describe("what the completion screen may claim (D40)", () => {
-  // Lydia, 26 Oct #8: one line, whatever the scheduler said back.
+  // Lydia, 26 Oct #8: one line, whatever the scheduler said back - where it
+  // names no level (S49, below).
   it("says the one line where the server confirmed recall", () => {
     expect(
       reviewCompletionCopy(recorded({ recallSuccessful: true })).heading,
@@ -136,5 +138,45 @@ describe("what the completion screen may claim (D40)", () => {
     if (bad.state !== "recorded") throw new Error("unreachable");
     bad.response.schedule.nextReviewDue = "unknown";
     expect(reviewCompletionCopy(bad).bringBack).toBe(false);
+  });
+});
+
+/**
+ * S49 (b9142de; Lydia, 1 Dec, L112 d): the completion says what the child did
+ * at the level the concept came back at, in the 37d frame's words - never the
+ * level's name.
+ */
+describe("the level-aware completion (S49)", () => {
+  it("says what the child did at each level, verbatim", () => {
+    expect(reviewCompletionCopy(recorded({ level: "knowing_and_understanding" })).heading).toBe(
+      "You strengthened this.",
+    );
+    expect(reviewCompletionCopy(recorded({ level: "application" })).heading).toBe(
+      "You used this in something new.",
+    );
+    expect(reviewCompletionCopy(recorded({ level: "analysis_and_evaluation" })).heading).toBe(
+      "You worked out where this applies.",
+    );
+  });
+
+  it("keeps the one line where no level came back, or one it does not know", () => {
+    expect(reviewCompletionCopy(recorded({ level: null })).heading).toBe(REVIEW_COPY.seen);
+    expect(
+      reviewCompletionCopy(recorded({ level: "synthesis" as never })).heading,
+    ).toBe(REVIEW_COPY.seen);
+    expect(
+      reviewCompletionCopy(recorded({ level: "toString" as never })).heading,
+    ).toBe(REVIEW_COPY.seen);
+  });
+
+  it("never names the level to the child", () => {
+    for (const heading of Object.values(REVIEW_LEVEL_HEADING)) {
+      expect(heading).not.toMatch(/knowing|understanding|application|analysis|evaluation|level/i);
+    }
+  });
+
+  it("still says it will come back only where the schedule says so", () => {
+    const copy = reviewCompletionCopy(recorded({ level: "application" }));
+    expect(copy.bringBack).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import type { RecordReviewResponse, ReviewOutcome } from "@/lib/api/scheduler";
+import type { RecordReviewResponse, ReviewLevel, ReviewOutcome } from "@/lib/api/scheduler";
 
 /**
  * What a review session tells the scheduler, and what it may then tell the
@@ -82,6 +82,19 @@ export const REVIEW_COPY = {
 } as const;
 
 /**
+ * THE RETURN IS LEVEL AWARE (37d; Lydia, 1 Dec, L112 d, now S49 is live): the
+ * completion says what the child did at the level the concept came back at -
+ * "the line says the thing rather than naming the level", which is the
+ * curriculum's vocabulary and not a child's. The frame's three headings,
+ * verbatim.
+ */
+export const REVIEW_LEVEL_HEADING: Record<ReviewLevel, string> = {
+  knowing_and_understanding: "You strengthened this.",
+  application: "You used this in something new.",
+  analysis_and_evaluation: "You worked out where this applies.",
+};
+
+/**
  * What the review's completion screen may claim (D40).
  *
  * "You strengthened this concept" showed whatever happened - including when
@@ -98,6 +111,11 @@ export const REVIEW_COPY = {
  *     schedule behind it. The date is checked for being one, never compared to
  *     now - when it falls is the scheduler's business.
  *
+ * AT THE LEVEL IT CAME BACK AT, SINCE S49 (`REVIEW_LEVEL_HEADING`): the
+ * scheduler's `level` picks the frame's heading for what the child did. No
+ * level - its checks carry none, or nothing was recorded - is the line above,
+ * true of every child; a level this client does not know is treated as none.
+ *
  * HELD WHILE THE WRITE IS IN FLIGHT, so the screen lands once: the heading and
  * whatever the scheduler said back together, never the return line arriving
  * under it a moment later as a reveal (rule 8).
@@ -111,8 +129,13 @@ export function reviewCompletionCopy(record: ReviewRecord): {
     record.state === "recorded"
       ? record.response.schedule?.nextReviewDue
       : undefined;
+  const level =
+    record.state === "recorded" ? record.response.level ?? null : null;
   return {
-    heading: REVIEW_COPY.seen,
+    heading:
+      (level && Object.hasOwn(REVIEW_LEVEL_HEADING, level)
+        ? REVIEW_LEVEL_HEADING[level]
+        : null) ?? REVIEW_COPY.seen,
     held: record.state === "pending",
     bringBack: typeof due === "string" && !Number.isNaN(Date.parse(due)),
   };
