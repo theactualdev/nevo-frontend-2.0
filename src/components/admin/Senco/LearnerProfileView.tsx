@@ -9,7 +9,6 @@ import {
   type LearnerObservation,
 } from "@/lib/api/classes";
 import {
-  DECLARED_OBSERVATION_WINDOW_DAYS,
   OBSERVATION_COPY,
   observationCountWithin,
 } from "@/lib/constants/observations";
@@ -189,6 +188,8 @@ export function LearnerProfileView({
   const [observations, setObservations] = useState<LearnerObservation[] | null>(
     null,
   );
+  /** The window they cover, as the roster row declares it (S22), or none. */
+  const [observationWindowDays, setObservationWindowDays] = useState<number | null>(null);
   /** The child's look, from the same class roster read (see `ChildAvatar`). */
   const [look, setLook] = useState<AvatarLook | null>(null);
   /*
@@ -335,6 +336,7 @@ export function LearnerProfileView({
         if (!live) return;
         const mine = rows.find((r) => r.studentId === studentId);
         setObservations(mine?.observations ?? []);
+        setObservationWindowDays(mine?.observationWindowDays ?? null);
         setLook(mine ? lookOfChild(mine) : null);
         setObservationsPhase("ready");
       })
@@ -576,11 +578,11 @@ export function LearnerProfileView({
                   // than rendered as its raw key - `revisited_content` on a SENCo
                   // screen reads as a judgement nobody wrote.
                   if (!copy) return null;
-                  // The count only with a declared window - none yet (S22).
+                  // The count only with the window the row declares (S22).
                   const times = observationCountWithin(
                     o.pattern,
                     o.count,
-                    DECLARED_OBSERVATION_WINDOW_DAYS,
+                    observationWindowDays,
                   );
                   return (
                     <li key={o.pattern} className="flex items-start gap-2.5">

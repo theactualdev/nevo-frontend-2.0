@@ -97,13 +97,14 @@ describe("observation chips", () => {
     expect(screen.queryByText(/revisited_content/)).not.toBeInTheDocument();
   });
 
-  it("leaves the count out until the roster declares its window (S22)", async () => {
-    // The server counts the last 30 days and the contract does not say so, so
-    // "3 lessons" beside a child read as a total (Hub, 25 Nov). The title
-    // stays; the count returns with its window once one is declared.
+  // S22 (backend b9142de): each row declares the window its observations
+  // cover, and the count is said with it - never as a bare total.
+  it("says the count with the window the roster row declares (S22)", async () => {
     const { OBSERVATION_COPY } = await import("@/lib/constants/observations");
     useClassRoster.mockReturnValue({
-      students: [seg({ observations: [{ pattern: "completed_lessons", count: 3 }] })],
+      students: [
+        seg({ observations: [{ pattern: "completed_lessons", count: 3 }], observationWindowDays: 30 }),
+      ],
       loading: false,
       failed: false,
     });
@@ -113,6 +114,18 @@ describe("observation chips", () => {
     expect(
       screen.getByText(new RegExp(OBSERVATION_COPY.completed_lessons.title, "i")),
     ).toBeInTheDocument();
+    expect(screen.getByText("3 lessons in the last 30 days")).toBeInTheDocument();
+  });
+
+  it("leaves the count out where the row declares no window", async () => {
+    useClassRoster.mockReturnValue({
+      students: [seg({ observations: [{ pattern: "completed_lessons", count: 3 }] })],
+      loading: false,
+      failed: false,
+    });
+
+    render(<LiveClassDetail klass={klass} />);
+
     expect(screen.queryByText(/3 lessons/)).not.toBeInTheDocument();
   });
 

@@ -26,7 +26,11 @@ import { useLiveQuery } from "./useLiveQuery";
 export function useRosterObservations(
   classId: string | undefined,
   studentId: string,
-): LearnerObservation[] {
+): {
+  observations: LearnerObservation[];
+  /** The window they cover, as the row declares it (S22), or none. */
+  windowDays: number | null;
+} {
   const run = useCallback(
     () =>
       classId ? classesApi.classStudents(classId) : Promise.resolve(null),
@@ -34,5 +38,8 @@ export function useRosterObservations(
   );
   const { data } = useLiveQuery(run, [classId]);
   const row = data?.find((s) => s.studentId === studentId);
-  return (row?.observations ?? []).filter((o) => OBSERVATION_COPY[o.pattern]);
+  return {
+    observations: (row?.observations ?? []).filter((o) => OBSERVATION_COPY[o.pattern]),
+    windowDays: row?.observationWindowDays ?? null,
+  };
 }

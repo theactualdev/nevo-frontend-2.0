@@ -117,12 +117,17 @@ export interface ClassStudent {
    * compose and the guarantee lives in the schema rather than in an
    * assurance.
    *
-   * NEITHER A CAP NOR A WINDOW IS IN THE CONTRACT. This used to end "At most
-   * three, over a 30-day window". `observations` carries no `maxItems`, and no
-   * field on this route declares a window. Render what you are sent, and never
-   * date the section in copy.
+   * NO CAP IS IN THE CONTRACT. This used to end "At most three, over a
+   * 30-day window". `observations` carries no `maxItems`: render what you are
+   * sent. The window is declared now, beside it (S22).
    */
   observations?: LearnerObservation[];
+  /**
+   * How far back `observations` look, in days (S22, backend b9142de: 30 today).
+   * On every row because the route answers a list. A count is said only with
+   * it - "12 lessons in the last 30 days" - and never without.
+   */
+  observationWindowDays?: number;
   /** Which seat the student occupies against the school's allowance. */
   seatContext: string;
   /**

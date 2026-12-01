@@ -21,7 +21,7 @@ import {
   type AdminStudentRow,
 } from "@/lib/api/students";
 import { accommodationCopy } from "@/lib/constants/accommodations";
-import { DECLARED_OBSERVATION_WINDOW_DAYS, inTheLast } from "@/lib/constants/observations";
+import { inTheLast } from "@/lib/constants/observations";
 import { ReadFailed } from "../ReadFailed";
 import { YEAR_GROUPS, yearGroupLabel } from "@/lib/constants/yearGroups";
 import { cn } from "@/lib/utils";
@@ -209,7 +209,9 @@ export function SencoView() {
    * yet" are different statements, and on a SENCo screen the second must never
    * be printed as the first.
    */
-  const [lessonsDone, setLessonsDone] = useState<Record<string, number>>({});
+  const [lessonsDone, setLessonsDone] = useState<
+    Record<string, { count: number; windowDays: number | null }>
+  >({});
   /*
    * Adaptations in the last seven days, per learner. NULL until the window has
    * been read in full - which is not the same as an empty object, and the
@@ -383,7 +385,9 @@ export function SencoView() {
                 const next = { ...prev };
                 inClass.forEach((st) => {
                   const done = completedLessons(st.observations);
-                  if (done !== null) next[st.studentId] = done;
+                  if (done !== null) {
+                    next[st.studentId] = { count: done, windowDays: st.observationWindowDays ?? null };
+                  }
                 });
                 return next;
               });
@@ -950,13 +954,13 @@ export function SencoView() {
                         and gets no figure at all. Rendering "0" or a dash here
                         would attribute the silence to the child.
 
-                        AND NEVER WITHOUT ITS WINDOW (S22, Hub 25 Nov): the
-                        server counts the last 30 days and the contract does
-                        not say so, so "12 lessons finished" read as a total.
-                        Left out until a window is declared, then said with it. */}
-                    {typeof lessonsDone[s.id] === "number" && inTheLast(DECLARED_OBSERVATION_WINDOW_DAYS) ? (
+                        AND NEVER WITHOUT ITS WINDOW (S22): the server counts
+                        a window, so "12 lessons finished" alone read as a
+                        total. Said with the window the roster row declares,
+                        and left out where it declares none. */}
+                    {lessonsDone[s.id] && inTheLast(lessonsDone[s.id].windowDays) ? (
                       <span className="flex-none text-[13px] text-nevo-near-black/55">
-                        {`${lessonsDone[s.id]} ${lessonsDone[s.id] === 1 ? "lesson" : "lessons"} finished ${inTheLast(DECLARED_OBSERVATION_WINDOW_DAYS)}`}
+                        {`${lessonsDone[s.id].count} ${lessonsDone[s.id].count === 1 ? "lesson" : "lessons"} finished ${inTheLast(lessonsDone[s.id].windowDays)}`}
                       </span>
                     ) : null}
                     {/* Only once the WHOLE week has been read. A zero here is

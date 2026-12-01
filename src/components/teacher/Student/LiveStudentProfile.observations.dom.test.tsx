@@ -90,9 +90,21 @@ describe("what Nevo has noticed", () => {
     expect(screen.queryByText(/7 (times|lessons)/)).not.toBeInTheDocument();
   });
 
-  it("leaves the count out beside finished lessons until the roster declares its window (S22)", async () => {
-    // The server counts the last 30 days and the contract does not say so, so
-    // "12 lessons" read as a total (Hub, 25 Nov). It returns with its window.
+  // S22 (backend b9142de): the roster row declares its window, and the
+  // count beside finished lessons is said with it.
+  it("says the count beside finished lessons with the window the roster row declares (S22)", async () => {
+    classStudents.mockResolvedValue([
+      { ...row("s-1", [{ pattern: "completed_lessons", count: 12 }]), observationWindowDays: 30 },
+    ]);
+    render(<LiveStudentProfile studentId="s-1" classId="c-1" state={STATE} />);
+
+    expect(
+      await screen.findByText(OBSERVATION_COPY.completed_lessons.body("Amara")),
+    ).toBeInTheDocument();
+    expect(screen.getByText("12 lessons in the last 30 days")).toBeInTheDocument();
+  });
+
+  it("leaves it out where the row declares no window", async () => {
     classStudents.mockResolvedValue([row("s-1", [{ pattern: "completed_lessons", count: 12 }])]);
     render(<LiveStudentProfile studentId="s-1" classId="c-1" state={STATE} />);
 

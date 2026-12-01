@@ -161,13 +161,37 @@ describe("SencoView class filter", () => {
  * that it needed a request per learner. It rides the per-class roster read the
  * screen already makes.
  *
- * LEFT OUT UNTIL ITS WINDOW IS DECLARED (S22, Hub 25 Nov). The server counts
- * the last 30 days and the contract does not say so, so "12 lessons finished"
- * read as a total - an untrue state about a child. When the window arrives the
- * figure returns with it (`observations.test.ts` pins the phrasing).
+ * SAID WITH ITS WINDOW (S22, backend b9142de). The server counts a window,
+ * so "12 lessons finished" alone read as a total - an untrue state about a
+ * child. Each roster row declares it (`observationWindowDays`), and the figure
+ * is said with it; a row that declares none still gets no figure.
  */
 describe("lessons finished on the profile row", () => {
-  it("leaves out the count the roster reported, whose window is not declared", async () => {
+  it("says the count with the window the roster row declares", async () => {
+    classList.mockResolvedValue([klass("c1", "JSS 2A")]);
+    perClass.mockResolvedValue([
+      { ...onRoster("s1", [{ pattern: "completed_lessons", count: 12 }]), observationWindowDays: 30 },
+    ]);
+
+    const { container } = render(<SencoView />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Learner profiles" }));
+
+    await waitFor(() => expect(visibleText(container)).toMatch(/12 lessons finished in the last 30 days/));
+  });
+
+  it("says one lesson in the singular", async () => {
+    classList.mockResolvedValue([klass("c1", "JSS 2A")]);
+    perClass.mockResolvedValue([
+      { ...onRoster("s1", [{ pattern: "completed_lessons", count: 1 }]), observationWindowDays: 30 },
+    ]);
+
+    const { container } = render(<SencoView />);
+    fireEvent.click(await screen.findByRole("tab", { name: "Learner profiles" }));
+
+    await waitFor(() => expect(visibleText(container)).toMatch(/1 lesson finished in the last 30 days/));
+  });
+
+  it("leaves out the count where the row declares no window", async () => {
     classList.mockResolvedValue([klass("c1", "JSS 2A")]);
     perClass.mockResolvedValue([
       onRoster("s1", [{ pattern: "completed_lessons", count: 12 }]),
