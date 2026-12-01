@@ -8,7 +8,7 @@ import type { Lesson } from "@/lib/types";
  * TYPED FROM THE CHECK, IN THE PLAYER (Lydia, 1 Dec, L103): the steps go up
  * on the child's sitting, and a match passes the check only where the server
  * counts it (S38, `countsAsCheckPass`) - then the child goes on as after a
- * right answer. HELD until S38 is live.
+ * right answer. S38 is live (b9142de, 1 Dec).
  */
 
 const SESSION = "4f1c2a9e-8b7d-4c3a-9e2f-1a2b3c4d5e6f";
