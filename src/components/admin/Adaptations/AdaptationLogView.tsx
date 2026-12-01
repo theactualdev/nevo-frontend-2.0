@@ -491,13 +491,15 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
 
           {/* D21's reset for the whole bar - type, class and range together.
               "Show all kinds" below only ever cleared the types, and nothing
-              put the range back. */}
+              put the range back. Navy TEXT with D21's x - not filled: the
+              empty state's Clear filters is the page's one navy primary. */}
           {anyFilter && (
             <button
               type="button"
               onClick={clearFilters}
-              className="ml-auto cursor-pointer px-1 text-[13px] font-semibold text-nevo-navy hover:opacity-75"
+              className="ml-auto inline-flex cursor-pointer items-center gap-1.5 px-1 text-[13px] font-semibold text-nevo-navy hover:opacity-75"
             >
+              <CloseIcon size={13} />
               Clear filters
             </button>
           )}

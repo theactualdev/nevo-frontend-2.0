@@ -138,6 +138,25 @@ describe("the filtered-empty state", () => {
     expect(navyActions).toEqual([clear]);
   });
 
+  // The bar's own Clear filters carries D21's x too - as navy TEXT, never
+  // filled, so the empty state's stays the one navy primary (Hub, 1 Dec).
+  it("puts D21's x on the bar's Clear filters, which stays text", async () => {
+    const { container } = render(<AdaptationLogView />);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/Nothing to show for this range/),
+    );
+
+    fireEvent.click(chip(container, "Suggested a break")!);
+    const card = await emptyCard(container);
+    const bar = Array.from(container.querySelectorAll("button")).find(
+      (b) => (b.textContent ?? "").trim() === "Clear filters" && !card.contains(b),
+    );
+    expect(bar).toBeTruthy();
+    expect(bar!.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+    expect(bar!.className).toMatch(/(^|\s)text-nevo-navy(\s|$)/);
+    expect(bar!.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
+  });
+
   it("keeps the unfiltered wording when nothing is set", async () => {
     const { container } = render(<AdaptationLogView />);
     await waitFor(() =>
