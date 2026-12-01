@@ -570,7 +570,8 @@ function transferSets(
  *
  * SPELLED OUT. C24 said "Knowing & understanding" on 5 Nov (1397ec4) and
  * "Knowing and understanding" from 7 Nov (928cf30) - the curriculum's own
- * words, never abbreviated, as the By Level design names them too.
+ * words, never abbreviated, as the By Level design names them too. C24's
+ * spelling wins everywhere, C24b's calculation parts included (L105, 1 Dec).
  */
 const LEVEL_WORDS: Record<string, string> = {
   knowledge: "Knowing and understanding",

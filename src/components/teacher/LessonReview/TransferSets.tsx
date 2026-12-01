@@ -29,8 +29,9 @@ import { Answer } from "./StepChecks";
  *
  * WHAT IS ADDED, AND WHY: "Show the answer" on each part. C25 draws no
  * answers, but the checks press accepts the answers Nevo wrote, and a
- * teacher never accepts what they were not shown (Lydia, 2 Nov). With Lydia
- * as L105, to confirm or draw.
+ * teacher never accepts what they were not shown (Lydia, 2 Nov). Confirmed
+ * (L105, 1 Dec): "Keep 'Show the answer' on each part and design draws it
+ * into C25." The set controls wait for S40.
  *
  * Nothing here is called a diagnosis, and nothing scores the child.
  */
