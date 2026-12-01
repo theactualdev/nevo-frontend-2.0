@@ -316,7 +316,21 @@ export interface UnfinishedClassCheck {
   resumableUntil: string;
 }
 
+/**
+ * What the class form's two pickers offer (S5 R10, live b9142de):
+ * `GET /api/v1/classes/options`. `defaultAcademicSession` is the school's
+ * editable default (Lydia 25 Nov, L75), which new classes take.
+ */
+export interface ClassOptions {
+  sections: string[];
+  academicSessions: string[];
+  defaultAcademicSession: string;
+}
+
 export const classesApi = {
+  /** R10: the section and academic-session choices, and the default session. */
+  options: () => api.get<ClassOptions>("/api/v1/classes/options"),
+
   /**
    * Every class in the school. Archived rows are excluded by default and a
    * filter reveals them, which is exactly what `includeArchived` does.
