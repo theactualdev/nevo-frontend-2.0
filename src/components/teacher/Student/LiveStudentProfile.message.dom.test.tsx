@@ -66,12 +66,17 @@ beforeEach(() => {
 });
 
 describe("messaging from a profile", () => {
-  it("carries the student's id to Connect", () => {
+  /*
+   * C08's header draws two actions - Recommend a lesson and Flag for support -
+   * and "Send them a message" is the wording Lydia replaced on the flag card
+   * (11 Nov). It is off the header (audit tc-055); a message to this child
+   * stays a tap away from a session, below.
+   */
+  it("offers no Send them a message in C08's header", () => {
     render(<LiveStudentProfile studentId="s-42" state={STATE} />);
 
-    expect(
-      screen.getByRole("link", { name: "Send them a message" }),
-    ).toHaveAttribute("href", "/teacher/connect?student=s-42");
+    expect(screen.queryByRole("link", { name: "Send them a message" })).toBeNull();
+    expect(screen.queryByText("Send them a message")).toBeNull();
   });
 
   it("carries it from inside a session too", () => {

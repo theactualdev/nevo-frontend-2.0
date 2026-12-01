@@ -124,14 +124,19 @@ describe("once everything has answered", () => {
     show({});
 
     expect(screen.getByText(/Nevo has not seen enough of Amara’s work yet/)).toBeInTheDocument();
-    expect(screen.getByText(/No profile yet/)).toBeInTheDocument();
     expect(screen.queryByText(/couldn.t load these/)).not.toBeInTheDocument();
   });
 
-  it("says the profile is building once Nevo has observed", () => {
-    show({}, true);
+  // C08's line under the name is "{class} · {subjects}" (tc-055): no state of
+  // the learner profile is claimed there, early or observed.
+  it("claims no profile state under the name, early or observed", () => {
+    show({});
+    expect(screen.queryByText(/No profile yet|Learning profile building/)).toBeNull();
+  });
 
-    expect(screen.getByText(/Learning profile building/)).toBeInTheDocument();
+  it("claims none once Nevo has observed, either", () => {
+    show({}, true);
+    expect(screen.queryByText(/No profile yet|Learning profile building/)).toBeNull();
   });
 });
 

@@ -151,6 +151,17 @@ export function LiveStudentProfile({
   const observations = useRosterObservations(classId, studentId);
   /* C08 and C14 A5 both draw the way back as "{class} · Roster". */
   const { liveClasses } = useTeacherClasses();
+  /*
+   * C08's meta line, "{class} · {subjects}" (audit tc-055): the subjects this
+   * teacher takes the class for - one assignment per class and subject - in
+   * the frame's "Mathematics & English". It drew the age band and "Learning
+   * profile building" / "No profile yet", which no frame draws.
+   */
+  const subjects = classId
+    ? [...new Set(liveClasses.filter((c) => c.classId === classId).map((c) => c.subject?.trim()).filter(Boolean))]
+    : [];
+  const subjectLine =
+    subjects.length <= 1 ? (subjects[0] ?? "") : `${subjects.slice(0, -1).join(", ")} & ${subjects[subjects.length - 1]}`;
   const className = classId
     ? liveClasses.find((c) => c.classId === classId)?.className
     : undefined;
@@ -309,21 +320,13 @@ export function LiveStudentProfile({
                 </h1>
                 {chip && <SummaryChip state={chip} />}
               </div>
-              <span className="mt-[3px] block text-sm text-nevo-near-black/60 xl:mt-[5px] xl:text-[14.5px]">
-                {[
-                  student.ageBand,
-                  // Only once the learner profile has answered: "No profile
-                  // yet" over a read in flight, or one that failed, is a claim
-                  // about this child made from our own network.
-                  read("learnerProfile") !== "ready"
-                    ? null
-                    : observed
-                      ? "Learning profile building"
-                      : "No profile yet",
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
+              {/* "{class} · {subjects}", where the class is known: a profile
+                  opened from outside a class has no line rather than another. */}
+              {className && (
+                <span className="mt-[3px] block text-sm text-nevo-near-black/60 xl:mt-[5px] xl:text-[14.5px]">
+                  {[className, subjectLine].filter(Boolean).join(" · ")}
+                </span>
+              )}
               {/* C14 B5's quiet note. The frame writes it with a dash; design
                   ruled on 15 Sep that Nevo copy carries no dashes anywhere, so
                   it reads straight. It appears only after a stored escalation. */}
@@ -355,14 +358,9 @@ export function LiveStudentProfile({
             >
               Flag for support
             </button>
-            <Link
-              /* With the child's id: compose opens on them rather than on
-                 an empty recipient list. */
-              href={`/teacher/connect?student=${student.id}`}
-              className="inline-flex h-[42px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-4 text-sm font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/6 xl:h-11 xl:px-[18px] xl:text-[14.5px]"
-            >
-              Send them a message
-            </Link>
+            {/* NO "Send them a message" (audit tc-055): C08 draws two actions,
+                and it is the wording Lydia replaced on the flag card (11 Nov).
+                A message is still a tap away in Connect. */}
           </div>
         </div>
 
