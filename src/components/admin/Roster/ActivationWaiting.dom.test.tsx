@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, render, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
 import type { Invoice } from "@/lib/api/billing";
 import type { OnboardingState } from "@/lib/api/onboarding";
@@ -88,6 +88,8 @@ describe("waiting for the transfer", () => {
     );
     const text = visibleText(container);
     expect(text).toMatch(/This page updates as soon as yours clears, and there is nothing else for you to do\./);
+    // D24 OB-04's heading (30 Nov audit, AO-035).
+    expect(screen.getByText("Your transfer hasn’t arrived yet")).toBeInTheDocument();
     expect(text).not.toMatch(/email/i);
     expect(text).not.toMatch(/hours|overnight|tomorrow/i); // a day is when to ask, not a promise
   });

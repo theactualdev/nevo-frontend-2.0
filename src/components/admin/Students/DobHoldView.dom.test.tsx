@@ -106,6 +106,8 @@ describe("a hold waiting on the school", () => {
     expect(
       await screen.findByText(/This notice went to everyone linked to Tunde\. Sent 21 October 2026\./),
     ).toBeInTheDocument();
+    // D30b's pill beside the name while it's the parent's turn (AO-089).
+    expect(within(await card()).getByText("Waiting on the parent")).toBeInTheDocument();
     // "as soon as the two dates agree" is not the whole rule (SCRUM-321);
     // her line for the ADMIN card stands in its place (13b, 7 Nov).
     expect(document.body.textContent).not.toMatch(/activates on its own|We’ve asked/);

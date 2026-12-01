@@ -623,7 +623,14 @@ function WaitingCard({
   };
   return (
     <li className="rounded-xl bg-nevo-cream-elevated px-6 py-[22px] shadow-[0_2px_8px_rgba(0,0,0,0.05)] max-xl:px-5 max-xl:py-[18px]">
-      <span className="block text-[13.5px] font-semibold text-nevo-near-black/58">{person.name}</span>
+      {/* D30b's pill beside the child's name (30 Nov audit, AO-089): this
+          card only shows while it is the parent's turn, so it is true here. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-1.5">
+        <span className="block text-[13.5px] font-semibold text-nevo-near-black/58">{person.name}</span>
+        <span className="inline-flex flex-none items-center rounded-full bg-nevo-violet/22 px-3 py-[5px] text-[12.5px] font-semibold whitespace-nowrap text-nevo-navy max-xl:px-[11px] max-xl:py-1 max-xl:text-[12px]">
+          Waiting on the parent
+        </span>
+      </div>
       {outcome ? (
         <h3 className="m-0 mt-1.5 text-[17px] font-semibold text-nevo-near-black">
           {outcome.kind === "corrected"
