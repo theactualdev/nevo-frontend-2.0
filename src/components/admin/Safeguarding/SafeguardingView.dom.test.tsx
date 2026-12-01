@@ -121,6 +121,38 @@ describe("entries", () => {
     expect(await screen.findByText("Seen by Grace Eze · 12 October 2026")).toBeInTheDocument();
   });
 
+  /*
+   * admin-insight-042 (30 Nov audit): D29's "Seen" opens "You recorded this as
+   * seen on {date}, by {name}." - true only of an entry this viewer recorded,
+   * under the name the server holds. Anyone else's stays a mark.
+   */
+  it("opens who recorded it, and when, on an entry the viewer recorded", async () => {
+    events.mockResolvedValue([
+      event({ acknowledgedAt: "2026-10-20T09:00:00Z", acknowledgedBy: "u-me", acknowledgedByName: "Folake Adebayo" }),
+    ]);
+    render(<SafeguardingView />);
+    const seen = await screen.findByRole("button", { name: "Seen" });
+    expect(seen).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByText(/You recorded this as seen/)).toBeNull();
+    fireEvent.click(seen);
+    expect(
+      screen.getByText("You recorded this as seen on 20 October 2026, by Folake Adebayo."),
+    ).toBeInTheDocument();
+    expect(seen).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(seen);
+    expect(screen.queryByText(/You recorded this as seen/)).toBeNull();
+  });
+
+  it("keeps Seen a mark, with nothing to open, on someone else's entry", async () => {
+    events.mockResolvedValue([
+      event({ acknowledgedAt: "2026-10-12T09:00:00Z", acknowledgedBy: "u-grace", acknowledgedByName: "Grace Eze" }),
+    ]);
+    render(<SafeguardingView />);
+    await screen.findByText("Seen by Grace Eze · 12 October 2026");
+    expect(screen.queryByRole("button", { name: "Seen" })).toBeNull();
+    expect(screen.queryByText(/You recorded this as seen/)).toBeNull();
+  });
+
   it("says only 'Seen' when nobody can say who", async () => {
     events.mockResolvedValue([
       event({ acknowledgedAt: "2026-10-12T09:00:00Z", acknowledgedBy: "u-unknown" }),
