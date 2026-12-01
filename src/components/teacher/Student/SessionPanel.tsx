@@ -38,6 +38,7 @@ export function SessionPanel({
   onClose,
   onRecommend,
   onMessage,
+  answers,
 }: {
   session: SessionRow;
   studentName: string;
@@ -45,6 +46,8 @@ export function SessionPanel({
   onRecommend: () => void;
   /** Opens compose in Connect, addressed to this student. */
   onMessage: () => void;
+  /** The sitting's answers and their marks (L67), below the sections, where there are any. */
+  answers?: React.ReactNode;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -158,6 +161,7 @@ export function SessionPanel({
               </div>
             </>
           )}
+          {answers}
         </div>
 
         {/* Footer */}

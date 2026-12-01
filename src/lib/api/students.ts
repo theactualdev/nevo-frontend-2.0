@@ -451,6 +451,52 @@ export interface StudentSessionDetail {
   sections: StudentSessionSection[];
 }
 
+/** A teacher's correction of one mark (T12 / SCRUM-350), as the server records it. */
+export interface MarkOverride {
+  attemptId: string;
+  /** What the mark was before. Null when Nevo could not mark it. */
+  previousCorrect: boolean | null;
+  correctedTo: boolean;
+  reason: string;
+  correctedById: string;
+  correctedByName?: string | null;
+  occurredAt: string;
+}
+
+/**
+ * One answer a child gave in a sitting, for the teacher who may correct its
+ * mark (S23, backend b9142de). Teacher-facing only: the key and the reason
+ * never reach a child.
+ */
+export interface StaffAttempt {
+  id: string;
+  questionId: string;
+  segmentId?: string | null;
+  source: "checkpoint" | "assessment" | "calculation";
+  attemptNumber: number;
+  /** The question as the child was shown it: `prompt`, `answerType`, `options`. */
+  question: { prompt?: unknown; answerType?: unknown; options?: unknown; [key: string]: unknown };
+  answerKey?: unknown;
+  /** Exactly as submitted. A typed paper-work pass is an object here (S38). */
+  answer: unknown;
+  /** Nevo's own mark, before any teacher changed it. Null when it could not mark it. */
+  nevoCorrect: boolean | null;
+  /** The mark as it stands now. */
+  correct: boolean | null;
+  verificationStatus: "server_verified" | "unverified";
+  submittedAt: string;
+  /** The newest correction, or null when nobody changed the mark. */
+  latestOverride?: MarkOverride | null;
+}
+
+export interface StaffSessionAttempts {
+  studentId: string;
+  sessionId: string;
+  lessonId?: string | null;
+  /** In the order they were answered. */
+  attempts: StaffAttempt[];
+}
+
 
 /**
  * `POST /api/v1/students`. Name, class and admission number are required.
@@ -671,6 +717,24 @@ export const studentsApi = {
     api.get<StudentSessionDetail>(
       `/api/v1/students/${studentId}/sessions/${sessionId}`,
     ),
+
+  /**
+   * Every answer in one sitting, for the teacher who may correct a mark (S23,
+   * L67). Refusals: 403 `teacher_required`; 404 `session_not_found`.
+   */
+  sessionAttempts: (studentId: string, sessionId: string) =>
+    api.get<StaffSessionAttempts>(
+      `/api/v1/students/${studentId}/sessions/${sessionId}/attempts`,
+    ),
+
+  /**
+   * Correct one mark (T12 / SCRUM-350, L67). The reason is required - the route
+   * is audited - and the child sees the new mark, never the reason. Refusals:
+   * 409 `mark_unchanged` (with its sentence); 404 `attempt_not_found`; 403
+   * `teacher_required`.
+   */
+  correctMark: (studentId: string, attemptId: string, body: { correct: boolean; reason: string }) =>
+    api.post<MarkOverride>(`/api/v1/students/${studentId}/attempts/${attemptId}/mark`, body),
 
   progress: (studentId: string) =>
     api.get<StudentProgress>(`/api/students/${studentId}/progress`),

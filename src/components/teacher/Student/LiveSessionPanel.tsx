@@ -5,6 +5,7 @@ import type { SessionRow } from "@/lib/mocks/teacherStudents";
 import type { StudentSessionDetail } from "@/lib/api/students";
 import { useStudentSession } from "@/hooks/useStudentSessions";
 import { SessionPanel } from "./SessionPanel";
+import { SessionAnswers } from "./SessionAnswers";
 import { TryAgain } from "@/components/teacher/shared/ReadFailed";
 
 /**
@@ -153,6 +154,7 @@ function SessionDetail({
       onClose={onClose}
       onRecommend={onRecommend}
       onMessage={onMessage}
+      answers={<SessionAnswers studentId={studentId} sessionId={sessionId} studentName={studentName} />}
     />
   );
 }
