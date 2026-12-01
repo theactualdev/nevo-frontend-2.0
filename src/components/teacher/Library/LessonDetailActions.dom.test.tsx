@@ -295,15 +295,38 @@ describe("C06b's notice when one step is left", () => {
     expect(screen.getByRole("button", { name: "Assign to a class" })).toBeEnabled();
   });
 
-  /* One navy primary on a screen (Lydia, 22 Oct; L94; Hub, 30 Nov). */
-  it("leaves Assign the screen's one navy action - the way into the step is the outlined secondary", () => {
+  /*
+   * Still one navy primary on the screen - but while the notice shows it is
+   * the notice's (Lydia, 1 Dec, departing from our 30 Nov call): "the notice
+   * exists to move the teacher to the step."
+   */
+  const navy = /(^|\s)bg-nevo-navy(\s|$)/;
+
+  it("makes Go to the step the navy action while the notice shows, and Assign outlined", () => {
     render(<LessonDetailActions lessonId="l-1" ready={false} outstandingSteps={["checks"]} />);
     press();
 
     const goTo = within(screen.getByRole("status")).getByRole("link", { name: "Go to the checks" });
-    expect(goTo.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
-    expect(goTo.className).toMatch(/border-nevo-navy/);
-    expect(screen.getByRole("button", { name: "Assign to a class" }).className).toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
+    expect(goTo.className).toMatch(navy);
+    expect(goTo.className).toMatch(/text-nevo-cream/);
+    const assign = screen.getByRole("button", { name: "Assign to a class" });
+    expect(assign.className).not.toMatch(navy);
+    expect(assign.className).toMatch(/border-nevo-navy/);
+    expect(assign).toBeEnabled();
+  });
+
+  it("keeps Assign navy before it is pressed, while the notice is not shown", () => {
+    render(<LessonDetailActions lessonId="l-1" ready={false} outstandingSteps={["checks"]} />);
+
+    expect(screen.getByRole("button", { name: "Assign to a class" }).className).toMatch(navy);
+  });
+
+  it("keeps Assign navy where the refusal is a line, not the notice", () => {
+    render(<LessonDetailActions lessonId="l-1" ready={false} outstandingSteps={["checks", "rewrites"]} />);
+    press();
+
+    expect(screen.getByRole("button", { name: "Assign to a class" }).className).toMatch(navy);
+    expect(screen.getByRole("link", { name: "Go to the checks" }).className).not.toMatch(navy);
   });
 
   it("keeps the line where more than one step is left - neither is the last", () => {
