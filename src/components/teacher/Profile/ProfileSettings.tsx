@@ -126,9 +126,11 @@ export function ProfileSettings() {
           <span className="text-[14.5px] font-medium text-nevo-near-black xl:text-[15px]">
             {r.label}
           </span>
-          <div className="mt-0.5 text-[12.5px] text-nevo-near-black/58 xl:text-[13px]">
-            {r.sub}
-          </div>
+          {r.sub && (
+            <div className="mt-0.5 text-[12.5px] text-nevo-near-black/58 xl:text-[13px]">
+              {r.sub}
+            </div>
+          )}
         </div>
         <Toggle
           on={valueOf(r.id)}

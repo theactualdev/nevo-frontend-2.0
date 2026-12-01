@@ -15,11 +15,12 @@ import { clearSession, setSession } from "@/lib/auth/session";
  * screen can show what landed" - and the screen said "Saved" over any 2xx.
  */
 
-/** As the server holds them: `reports` too, though C11 no longer shows it (tc-107). */
+/** As the server holds them: `reports` too, which C11 does not show (tc-107). */
 const ROWS = [
   { category: "attention", inApp: true, email: false },
   { category: "messages", inApp: true, email: true },
   { category: "reports", inApp: false, email: false },
+  { category: "weekly_summary", inApp: false, email: true },
 ];
 
 beforeEach(() => {
@@ -118,25 +119,46 @@ describe("the guards on a preferences write", () => {
 });
 
 /**
- * tc-107 (audit, 30 Nov). "Weekly summary" wrote `reports`, which carries only
- * the admin roster-sync notices - nothing a teacher receives. Lydia, 4 Nov:
- * "either the setting does what it says or it does not exist". It is off C11,
- * and a save must not write `reports` either: that would overwrite a choice
- * the teacher can no longer see.
+ * S45 (backend 6e6f609; Lydia, L109). "Weekly summary" is back over the weekly
+ * notice's own category, `weekly_summary`. It wrote `reports` until tc-107
+ * took it off, and `reports` - the admin roster-sync notices - is still
+ * neither shown nor written.
  */
-describe("the weekly summary that governed nothing", () => {
-  it("is not among the teacher's switches", async () => {
+describe("the weekly summary", () => {
+  it("reads the teacher's stored choice for weekly_summary", async () => {
     const { result } = renderHook(() => useTeacherSettings());
     await waitFor(() => expect(result.current.ready).toBe(true));
 
-    expect(Object.keys(result.current.values).sort()).toEqual(["attention", "messages"]);
+    expect(result.current.values.weekly_summary).toBe(false);
+    expect(Object.keys(result.current.values).sort()).toEqual(["attention", "messages", "weekly_summary"]);
   });
 
-  it("is never written - a save sends only what the screen shows", async () => {
-    update.mockResolvedValue({ preferences: ROWS, savedCount: 2, rejected: [] });
-    await saving();
+  it("writes weekly_summary, keeps its email channel, and never writes reports", async () => {
+    update.mockResolvedValue({ preferences: ROWS, savedCount: 3, rejected: [] });
+    const { result } = renderHook(() => useTeacherSettings());
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    act(() => result.current.set("weekly_summary", true));
+    await act(async () => {
+      await result.current.save();
+    });
 
-    const sent = update.mock.calls[0][0] as { category: string }[];
-    expect(sent.map((r) => r.category).sort()).toEqual(["attention", "messages"]);
+    const sent = update.mock.calls[0][0] as { category: string; inApp: boolean; email: boolean }[];
+    expect(sent.map((r) => r.category).sort()).toEqual(["attention", "messages", "weekly_summary"]);
+    expect(sent.find((r) => r.category === "weekly_summary")).toEqual({
+      category: "weekly_summary",
+      inApp: true,
+      email: true,
+    });
+  });
+
+  // The server sends a category nobody has saved a choice for, so the switch
+  // starts on where nothing is stored - never drawn off over notices that
+  // keep arriving.
+  it("starts on where nothing is stored, as the server sends it", async () => {
+    list.mockResolvedValue(ROWS.filter((r) => r.category !== "weekly_summary"));
+    const { result } = renderHook(() => useTeacherSettings());
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    expect(result.current.values.weekly_summary).toBe(true);
   });
 });
