@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { ThrottleNote, pauseLength } from "./Auth/ThrottledPause";
-import { BreakOfferPill } from "./Lesson/BreakOfferPill";
+import { BreakOfferCard } from "./Lesson/BreakOfferCard";
 import { SEVERAL_CHECKS_LINES, severalChecksLine } from "./Lesson/QuickCheckSheet";
 
 /**
@@ -16,11 +16,11 @@ afterEach(() => {
 describe("a PIN pause, once the server says when it ends", () => {
   it("says when, rounded up, and only when the server said", () => {
     render(<ThrottleNote until={Date.now() + 20_000} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Try again in a minute.");
+    expect(screen.getByRole("status")).toHaveTextContent("You can try your PIN again in 1 minute.");
     cleanup();
 
     render(<ThrottleNote until={Date.now() + 4 * 60_000 + 1_000} />);
-    expect(screen.getByRole("status")).toHaveTextContent("Try again in 5 minutes.");
+    expect(screen.getByRole("status")).toHaveTextContent("You can try your PIN again in 5 minutes.");
     cleanup();
 
     // No retry time: as before, no number.
@@ -41,9 +41,13 @@ describe("a PIN pause, once the server says when it ends", () => {
   });
 
   it("rounds a wait up to the minute", () => {
-    expect(pauseLength(1)).toBe("a minute");
-    expect(pauseLength(60)).toBe("a minute");
+    // D154, 25 Nov: whole minutes rounded up, never below one, the noun
+    // agreeing with the number.
+    expect(pauseLength(1)).toBe("1 minute");
+    expect(pauseLength(60)).toBe("1 minute");
     expect(pauseLength(61)).toBe("2 minutes");
+    expect(pauseLength(0)).toBe("1 minute");
+    expect(pauseLength(14 * 60 + 1)).toBe("15 minutes");
   });
 });
 
@@ -66,7 +70,7 @@ describe("several checks in one section, without a count", () => {
 describe("the break offer, for the server's other kinds", () => {
   const offered = (kind: string) => {
     vi.useFakeTimers();
-    render(<BreakOfferPill kind={kind} onAccept={() => {}} onDismiss={() => {}} />);
+    render(<BreakOfferCard kind={kind} onAccept={() => {}} onDismiss={() => {}} />);
     act(() => {
       vi.advanceTimersByTime(2_000);
     });
@@ -82,8 +86,11 @@ describe("the break offer, for the server's other kinds", () => {
     expect(screen.getByText("Let's go back over what you just did.")).toBeInTheDocument();
   });
 
-  it("keeps the pill's own line for the rest", () => {
+  it("keeps 17d's own line for the rest (L2)", () => {
     offered("micro");
-    expect(screen.getByText("Want a break?")).toBeInTheDocument();
+    expect(screen.getByText("Want to pause for a moment?")).toBeInTheDocument();
+    expect(
+      screen.getByText("A slow breath, then straight back to where you are."),
+    ).toBeInTheDocument();
   });
 });

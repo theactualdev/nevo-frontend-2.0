@@ -7,7 +7,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Check, CloudDownload } from "lucide-react";
+import Link from "next/link";
+import { Check, Cloud, CloudDownload } from "lucide-react";
 import { LessonProvider } from "@/context/LessonContext";
 import { useStudentLessons } from "@/hooks/useStudentLessons";
 import { lessonsApi } from "@/lib/api/lessons";
@@ -15,11 +16,13 @@ import { getSession } from "@/lib/auth/session";
 import { downloadLesson, formatSize } from "@/lib/offline/lessonPackage";
 import {
   MAX_SAVED_LESSONS,
+  canOpenOffline,
   removeSavedLesson,
   saveLesson,
   savedLessons,
   type SavedLesson,
 } from "@/lib/offline/savedLessons";
+import { SHELF_CHANGED } from "@/lib/offline/shelfCheck";
 import { LessonExitProvider } from "@/components/student/Lesson/LessonExit";
 import { LessonRoute } from "@/components/student/Lesson/LessonRoute";
 import { TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
@@ -55,6 +58,14 @@ import { BulkSaveButton } from "./BulkSaveButton";
  * NOT DRAWN: the frame has no way to open a lesson from here. The Open
  * control and the copy are ours (D43 signed them off; design confirmed on
  * 6 Oct the intro line is ours to change).
+ *
+ * SAVED MEANS IT CAN OPEN (safety v2, Teslim 18 Nov). A copy past its
+ * fourteen days, saved before safety v2, or not yet vouched for on this
+ * connection (`canOpenOffline`) is shown as not saved: the lesson with its
+ * save button. Saving it again online fetches a fresh package; offline, the
+ * save says to try again when connected - the "connect once" the contract
+ * asks for, in words this screen already had. The shelf check deletes and
+ * refreshes copies under this screen, which follows it (`SHELF_CHANGED`).
  */
 
 type RowState = "saving" | "idle";
@@ -96,19 +107,30 @@ export function SavedLessons() {
       });
   }, []);
 
+  /** The copies on the shelf that can open - see the docblock. */
+  const [openable, setOpenable] = useState<ReadonlySet<string>>(new Set());
   const reload = useCallback(() => {
-    setShelf(owner ? savedLessons(owner) : []);
+    const all = owner ? savedLessons(owner) : [];
+    setShelf(all);
+    setOpenable(
+      new Set(all.filter(canOpenOffline).map((s) => s.lessonId)),
+    );
     setShelfRead(true);
   }, [owner]);
   useEffect(() => {
     // Post-mount read of device storage, which the server cannot see.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     reload();
+    // The shelf check deletes, holds and refreshes copies under this screen.
+    window.addEventListener(SHELF_CHANGED, reload);
+    return () => window.removeEventListener(SHELF_CHANGED, reload);
   }, [reload]);
 
-  const kept = new Map(shelf.map((s) => [s.lessonId, s]));
+  const kept = new Map(
+    shelf.filter((s) => openable.has(s.lessonId)).map((s) => [s.lessonId, s]),
+  );
   // On the manifest's word, never assumed: see the docblock.
-  const textOnly = shelf.some((s) => s.includesMedia === false);
+  const textOnly = [...kept.values()].some((s) => s.includesMedia === false);
 
   /*
    * THE CHILD'S LESSONS, THEN WHAT THEY SAVED THAT THE LIST CANNOT SHOW. With
@@ -131,6 +153,8 @@ export function SavedLessons() {
       const result = saveLesson(owner, pkg.detail, {
         sizeBytes: pkg.sizeBytes,
         includesMedia: pkg.includesMedia,
+        downloadId: pkg.downloadId,
+        expiresAt: pkg.expiresAt,
       });
       if (result === "full") {
         setNotice(
@@ -177,18 +201,27 @@ export function SavedLessons() {
   }
 
   const unsaved = rows.filter((r) => !kept.has(r.id));
+  /*
+   * NOTHING SET AND NOTHING SAVED, the list having answered: the frame's
+   * `empty` state (Nevo Downloads Frame, 5 Nov). Not while the list is in
+   * flight, and not over a failed read - neither is "nothing to save".
+   */
+  const nothingToSave = rows.length === 0 && !loading && !failed;
 
   return (
     <div className={TAB_PAGE}>
-      <div className="max-w-[640px]">
+      <div>
       <h1 className={TAB_TITLE}>Downloads</h1>
       {/* Straight apostrophes, as the student screens and the frames write
           them; this screen mixed both. */}
-      <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/65">
-        Save a lesson while you&apos;re connected, and you can open it here
-        even without a connection.
-        {textOnly && <> Pictures and sound aren&apos;t saved.</>}
-      </p>
+      {/* Not over the frame's empty state, whose own line says it. */}
+      {!nothingToSave && (
+        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/65">
+          Save a lesson while you&apos;re connected, and you can open it here
+          even without a connection.
+          {textOnly && <> Pictures and sound aren&apos;t saved.</>}
+        </p>
+      )}
 
       {/*
         STAYS WHEN EVERYTHING IS SAVED (D211, 13 Oct), finished rather than
@@ -247,10 +280,33 @@ export function SavedLessons() {
             Try again
           </button>
         </div>
-      ) : rows.length === 0 ? (
-        <p className="mt-8 text-center text-sm text-nevo-near-black/60">
-          There are no lessons to save yet.
-        </p>
+      ) : nothingToSave ? (
+        /*
+          THE FRAME'S EMPTY STATE (SE-168, audit 30 Nov), in its words. It was
+          one undrawn line, "There are no lessons to save yet.", with no way
+          on. Its one way on goes to the lessons, where a set lesson appears.
+        */
+        <div
+          data-downloads-empty
+          className="mt-9 flex flex-col items-center px-2.5 py-8 text-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500"
+        >
+          <span className="flex size-[62px] items-center justify-center rounded-full bg-nevo-violet/20 text-nevo-navy">
+            <Cloud aria-hidden className="size-[30px]" strokeWidth={1.9} />
+          </span>
+          <h2 className="mt-[18px] text-lg font-semibold text-nevo-near-black">
+            Nothing to save yet
+          </h2>
+          <p className="mt-[9px] max-w-[300px] text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/66">
+            When your teacher sets you lessons, they show up here to save.
+            Then you can keep them for when you&apos;re not online.
+          </p>
+          <Link
+            href="/student/lessons"
+            className="mt-[22px] inline-flex h-12 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-6 text-[15px] font-semibold text-nevo-cream transition-[filter] hover:brightness-108"
+          >
+            Go to my lessons
+          </Link>
+        </div>
       ) : (
         <ul className="mt-3">
           {rows.map((row) => {

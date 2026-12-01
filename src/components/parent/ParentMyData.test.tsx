@@ -102,10 +102,11 @@ describe("the rights go to the signed-in routes", () => {
     render(<ParentMyData />);
     await screen.findByText(/Tunde[’']s data on Nevo/i);
 
+    fireEvent.click(screen.getByRole("button", { name: "Object to Processing" }));
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "  Too much screen time  " } });
     fireEvent.click(screen.getByRole("button", { name: /Object to processing/i }));
 
-    expect(await screen.findByText(/within 48 hours/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Your request has been recorded and sent to the school\. They will reply to you directly\./)).toBeInTheDocument();
     expect(myObjection).toHaveBeenCalledWith("s-2", "Too much screen time");
     expect(exerciseRight).not.toHaveBeenCalled();
   });
@@ -114,7 +115,8 @@ describe("the rights go to the signed-in routes", () => {
     render(<ParentMyData />);
     fireEvent.click(await screen.findByRole("button", { name: /Request Amara[’']s data/i }));
 
-    expect(await screen.findByText(/Request submitted/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Your request has been recorded and sent to the school\. They will reply to you directly\./)).toBeInTheDocument();
+    expect(screen.queryByText(/within 5 working days/i)).toBeNull();
     expect(myDataRequest).toHaveBeenCalledWith("s-1");
   });
 
@@ -291,8 +293,20 @@ describe("restoring from the account (SCRUM-321)", () => {
     );
     expect(screen.queryByText("What you are agreeing to again")).toBeNull();
     expect(container.textContent).not.toMatch(/You withdrew/);
+    // D01c's line under Request is the withdrawing parent's; it told this one
+    // they had withdrawn. The right itself stays.
+    expect(container.textContent).not.toMatch(/after withdrawing consent/);
+    expect(screen.getByRole("button", { name: /Request Amara.s data/i })).toBeInTheDocument();
     expect(screen.queryByText(LINE)).toBeNull();
     expect(screen.queryByRole("button", { name: "Restore consent" })).toBeNull();
+  });
+
+  it("the guardian who withdrew is told they keep the right of access", async () => {
+    myConsents.mockResolvedValue([withdrawn()]);
+    render(<ParentMyData />);
+    expect(
+      await screen.findByText("You keep this right even after withdrawing consent."),
+    ).toBeInTheDocument();
   });
 
   it("a refusal says whose it is, in the server's words, and takes the button away", async () => {

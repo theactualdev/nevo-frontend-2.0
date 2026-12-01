@@ -1,7 +1,9 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
+import { legalHref, markLegalOpenedFrom } from "@/lib/legal/returns";
 import { useStillHere } from "@/hooks/useStillHere";
 import { CONFIRM_ONCE_MORE, ChildHeldLines, LINK_LIFETIME_LINE, isHeld } from "./childHeld";
 import { ApiError, apiErrorCode } from "@/lib/api/client";
@@ -144,9 +146,14 @@ export function childBirthDate(day: string, month: string, year: string): string
   return `${y}-${pad(m)}-${pad(d)}`;
 }
 
-/** D01b's date boxes: DD / MM / YYYY. */
+/**
+ * D01b's date boxes: DD / MM / YYYY. `w-full min-w-0` so each takes its grid
+ * track: an input keeps a browser width of about twenty characters, and the
+ * three of them pushed the row past the card - and the screen, on a tablet -
+ * at every width (24 Nov QA).
+ */
 const DOB_BOX =
-  "h-[52px] rounded-[10px] border-[1.5px] border-nevo-near-black/18 bg-nevo-cream-elevated px-3 text-center text-[16px] text-nevo-near-black outline-none focus:border-nevo-navy";
+  "h-[52px] w-full min-w-0 rounded-[10px] border-[1.5px] border-nevo-near-black/18 bg-nevo-cream-elevated px-3 text-center text-[16px] text-nevo-near-black outline-none focus:border-nevo-navy";
 
 export function ParentConsent({
   token,
@@ -165,6 +172,13 @@ export function ParentConsent({
    * finishing it - not "set up an account" from nothing.
    */
   const [accountCreated, setAccountCreated] = useState(false);
+  /**
+   * The account can already sign in (S36, live 30 Nov: the completion now
+   * carries the real value, which used to be always false) - a guardian whose
+   * account a sibling's consent already activated. Setting up would be untrue
+   * for them, so they go straight to sign-in.
+   */
+  const [accountReady, setAccountReady] = useState(false);
   /** Whether the server says nothing holds the child now (`ageCheck`). */
   const [startsNow, setStartsNow] = useState(false);
   /** The server's date-of-birth check holds the child (D01e). */
@@ -253,6 +267,7 @@ export function ParentConsent({
       const res = await parentApi.completeConsent(token, invitation.consentTypes, childDateOfBirth);
       setReceipt(res.receiptSentTo);
       setAccountCreated(res.parentAccountCreated === true);
+      setAccountReady(res.parentAccountReady === true);
       // "Can start learning" only on the server's word that nothing holds
       // the child (Lydia, 4 Nov: an untrue state is worse than a missing one).
       setStartsNow(res.ageCheck === "matched" || res.ageCheck === "resolved");
@@ -340,7 +355,7 @@ export function ParentConsent({
                 (copy pass, 7 Nov), then what's left (SCRUM-321). */}
             {held ? (
               <>
-                Thank you. {childLead} can&rsquo;t start just yet, and we&rsquo;ll tell you as
+                Thank you. {childLead}{" "}can&rsquo;t start just yet, and we&rsquo;ll tell you as
                 soon as that changes.
               </>
             ) : (
@@ -369,6 +384,11 @@ export function ParentConsent({
             )}
           </p>
 
+          {accountReady ? (
+            <Link href="/parent-sign-in" className={cn(PRIMARY, "mt-7 max-w-[340px]")}>
+              Sign in
+            </Link>
+          ) : (
           <AccountSetup
             token={token}
             /* The contact the SCHOOL entered. Passed down rather than asked
@@ -378,6 +398,7 @@ export function ParentConsent({
             contact={invitation.parentContact}
             onSkip={() => setPhase("skipped")}
           />
+          )}
 
           {receipt && (
             <p className="mt-6 text-center text-[12px] leading-[1.5] text-nevo-near-black/50">
@@ -401,10 +422,11 @@ export function ParentConsent({
           <h1 className="text-[23px] font-semibold leading-[1.3] tracking-[-0.01em] text-nevo-near-black">
             All done. Thank you.
           </h1>
-          {/* NO PROMISE OF "LATER FROM THE SAME LINK": re-opening it shows the
-              data page, which offers no account setup, so the promise was a
-              dead end (2 Nov audit). Words for a real way back are Lydia's to
-              give. And "can start learning" only on the server's word. */}
+          {/* NO PROMISE OF "LATER FROM THE SAME LINK" in words: none are
+              approved here. The way back is real now - re-opening the link
+              offers setup again, every time (L32, L101) - but this screen says
+              nothing it wasn't given. "Can start learning" only on the
+              server's word. */}
           {startsNow ? (
             <p className="mt-3 max-w-[320px] text-[15px] leading-[1.6] text-nevo-near-black/68">
               {childLead} can start learning with their class.
@@ -622,7 +644,9 @@ export function ParentConsent({
             ? `Add ${child}’s year of birth, then you can give your consent.`
             : dobNote === "impossible"
               ? "That date doesn’t look right. Please check the day and month."
-              : `Day, month and year. We ask this so Nevo stays right for ${child}’s age.`}
+              : // L80 (Lydia, 25 Nov): the main frames' longer line, which says why
+                // the date comes first. The frame's "her" is the child's name.
+                `Day, month and year. We ask this so Nevo stays right for ${child}’s age, and we need it before you give consent.`}
         </p>
       </fieldset>
 
@@ -671,6 +695,16 @@ export function ParentConsent({
         <br />
         Your details are never sold or shared beyond the school.
       </p>
+      {/* Entry 2 of Privacy & Terms ("from parent consent"). D01b draws no
+          link, so it is the destination frame's own name, as quietly as the
+          lines above it. */}
+      <Link
+        href={legalHref("privacy", "consent")}
+        onClick={() => markLegalOpenedFrom("consent")}
+        className="mt-1.5 cursor-pointer self-center text-[12px] font-medium text-nevo-navy underline underline-offset-2"
+      >
+        Privacy &amp; Terms
+      </Link>
     </Shell>
   );
 }
@@ -720,7 +754,7 @@ export function ParentConsent({
  *     ever surfaces it is a data bug with a visible symptom, which is better
  *     than a client that quietly keeps a withdrawn channel alive.
  */
-function AccountSetup({
+export function AccountSetup({
   token,
   contact,
   onSkip,
@@ -886,7 +920,9 @@ function AccountSetup({
         disabled={busy}
         onClick={() => void send(true)}
       >
-        Resend code
+        {/* Lydia, 19 Nov (L34): "Send it again", on both screens - the word
+            code is already on screen, and ParentSignIn says the same. */}
+        Send it again
       </button>
 
       {(error || resent) && (
@@ -932,7 +968,7 @@ function hasContact(inv: ParentInvitation): boolean {
  * title-caser: a real first name arrives already cased, and forcing case would
  * mangle names like "de Souza".
  */
-function sentenceCase(s: string): string {
+export function sentenceCase(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
@@ -953,3 +989,6 @@ function Shell({ children }: { children: React.ReactNode }) {
     </main>
   );
 }
+
+/** The consent screens' shell, for the screens a reopened link shows (L32). */
+export { Shell as ParentShell };

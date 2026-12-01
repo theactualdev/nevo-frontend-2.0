@@ -76,8 +76,13 @@ describe("a pause that lands while a child is reading", () => {
       screen.getByRole("dialog", { name: "Your Nevo account is on pause." }),
     ).toBeInTheDocument();
     expect(screen.getByText("If you have questions, talk to your teacher.")).toBeInTheDocument();
-    // Still there, not navigated away from: it is behind the scrim.
+    // Still there, not navigated away from: it is behind the scrim, faded
+    // as 28b draws it (opacity 0.55, saturate 0.9).
     expect(document.body.textContent).toContain("How a leaf makes food");
+    expect(document.querySelector("[data-pause-fade]")).toHaveClass(
+      "bg-nevo-cream/45",
+      "backdrop-saturate-90",
+    );
     // And the session is kept until Okay - clearing it here would turn the
     // lesson behind the scrim into the signed-out sample walkthrough.
     expect(clearSession).not.toHaveBeenCalled();

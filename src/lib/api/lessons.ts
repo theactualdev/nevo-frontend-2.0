@@ -52,6 +52,12 @@ export interface LessonSummary {
    */
   assignmentCount?: number;
   /**
+   * The classes this lesson is assigned to now (Teslim T11, live 21 Nov). It
+   * leaves out cancelled assignments, so it agrees with `assignmentCount`.
+   * Absent on an older deployment.
+   */
+  classNames?: string[];
+  /**
    * The lesson-wide sign-off, as the review itself says it (Teslim 294584b,
    * 27 Oct): key points, checks, guiding questions and rewrites all current.
    * Assign waits for it (Lydia, 25 Oct). Absent on an older deployment, and
@@ -618,6 +624,9 @@ export interface CheckReviewItem {
    * on a check whose answer came from the file.
    */
   masteryLevelAuthoredBy?: "person" | "nevo" | null;
+  /** The concept the check is about, where the parser named one (8c078a8). */
+  conceptId?: string | null;
+  conceptName?: string | null;
   /** Set only on a transfer item: which part of its set it is. */
   transferKind?: TransferKind | null;
   /** The situation a transfer item sets the concept in. */
@@ -934,6 +943,15 @@ export interface OfflineManifest {
   version: number;
   segmentCount: number;
   generatedAt: string;
+  /**
+   * When this download stops opening offline: issued plus fourteen days
+   * (safety v2, Teslim 9f4d763, 18 Nov). Absent from a backend before it, and
+   * a copy kept without one never opens offline - see `canOpenOffline`.
+   */
+  expiresAt?: string | null;
+  // NOT `includedSegmentIds`. The server keeps it on its own download record
+  // to check a held section against, but `OfflineManifestResponse` does not
+  // declare it, so it never reaches the client (9f4d763).
   packageUrl: string;
   /** Measured from the real archive, by the server. */
   sizeBytes?: number;
@@ -947,8 +965,27 @@ export interface OfflineManifest {
 
 /** `OfflineDownloadResponse`, from `POST /api/v1/lessons/{id}/download`. */
 export interface OfflineDownload {
+  /** The download, kept with the copy for its status check (safety v2). */
   id: string;
   manifest: OfflineManifest;
+}
+
+/**
+ * `OfflineDownloadStatus`, from `GET /api/v1/offline-downloads/{id}/status`
+ * (safety v2, Teslim 9f4d763, 18 Nov). Student only.
+ *
+ * `safety_revoked`: a section the package holds is now held for safety, and
+ * the copy is deleted before anything reads it. `expired`: past its fourteen
+ * days, and downloaded afresh. `current` - with `usable: true` - is the only
+ * answer that lets a copy be read. See `lib/offline/shelfCheck`.
+ */
+export interface OfflineDownloadStatus {
+  id: string;
+  usable: boolean;
+  reason: "current" | "expired" | "safety_revoked";
+  /** The server's clock when it answered. */
+  checkedAt: string;
+  expiresAt: string;
 }
 
 /** `LessonCompletionStatus` - the values progress rows come back with. */
@@ -1135,8 +1172,11 @@ export interface LessonQuestionAttempt {
   handoffTo?: "socratic_panel" | null;
   guidedPrompts?: SocraticHandoffPrompt[];
   /**
-   * Default false on the contract. True whenever there is a hand-off; false
-   * means there is none (B128), so the player opens no panel without it.
+   * "Always false. Panel completion never unlocks the section; retry the
+   * original check." (T9, live since ~20 Nov.) It was true whenever there was
+   * a hand-off (B128), and the player opened no panel without it. NOT READ:
+   * the hand-off is `handoffTo`, and the player sends the child back to the
+   * check itself (Lydia, 19 Nov, L13).
    */
   advanceAfterHandoff?: boolean;
   /**
@@ -1262,6 +1302,17 @@ export const lessonsApi = {
     api.blob(`/api/v1/lessons/${lessonId}/offline-package`),
 
   /**
+   * Whether a kept download may still be read (safety v2, Teslim 9f4d763).
+   * GET /api/v1/offline-downloads/{downloadId}/status - asked on a connection
+   * BEFORE any cached copy is read. A 404 is a download the server cannot
+   * vouch for, never a safe one. See `lib/offline/shelfCheck`.
+   */
+  offlineDownloadStatus: (downloadId: string) =>
+    api.get<OfflineDownloadStatus>(
+      `/api/v1/offline-downloads/${downloadId}/status`,
+    ),
+
+  /**
    * Approve one segment for students. Per SEGMENT, matching how the screen
    * walks the lesson, and per LESSON rather than per class - backend's ruling:
    * approve once and assign anywhere.
@@ -1342,6 +1393,24 @@ export const lessonsApi = {
     api.post<LessonReview>(
       `/api/v1/lessons/${lessonId}/checks/approve-all`,
       { expectedContentHash },
+    ),
+
+  /**
+   * C24's "Change level" (41c2f83): a teacher corrects a check's level; the
+   * answer is untouched. A section's check names its section; an
+   * end-of-lesson question must NOT (422 `assessment_has_no_segment`).
+   * The level becomes `person`-authored, and the checks sign-off is KEPT
+   * (SCRUM-308; S39, backend 90772ae, 30 Nov) - before S39 it re-opened.
+   * Refusals: 409 `unmarkable_question`; 404 `lesson_question_not_found`.
+   */
+  setCheckLevel: (
+    lessonId: string,
+    questionId: string,
+    body: { scope: "checkpoint" | "assessment"; masteryLevel: MasteryLevel; segmentId?: string },
+  ) =>
+    api.put<LessonReview>(
+      `/api/v1/lessons/${lessonId}/checks/${encodeURIComponent(questionId)}/level`,
+      body,
     ),
 
   /** The generated guiding questions, signed in the same step. */
@@ -1437,7 +1506,9 @@ export const lessonsApi = {
    * (Teslim's gate contract, 23 Oct).
    * POST /api/v1/lessons/{id}/sessions/{session}/break with `{action}`:
    * "start" pauses the sitting - a micro break, the contract's default - and
-   * "return" resumes it.
+   * "return" resumes it. "stop_for_day" ends the sitting for today: the
+   * server records the break, closes the sitting and writes the lesson
+   * `exited` (Lydia, 25 Nov, L60).
    *
    * THE SERVER RECORDS THIS BREAK ITSELF: its `break_start` on start and its
    * `break_end` on return, both with the trigger `student_request`, and the
@@ -1448,7 +1519,7 @@ export const lessonsApi = {
   controlBreak: (
     lessonId: string,
     sessionId: string,
-    action: "start" | "return",
+    action: "start" | "return" | "stop_for_day",
   ) =>
     api.post<BreakControlResponse>(
       `/api/v1/lessons/${lessonId}/sessions/${sessionId}/break`,

@@ -97,6 +97,14 @@ export function AccountPauseHost() {
           </DialogPrimitive.Content>
         ) : (
           <>
+            {/* 28b: the lesson behind is faded and a touch desaturated
+                (opacity 0.55, saturate 0.9) before the scrim - a cream wash
+                at 45% over a cream page is that fade. */}
+            <div
+              aria-hidden
+              data-pause-fade
+              className="fixed inset-0 z-50 bg-nevo-cream/45 backdrop-saturate-90 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300"
+            />
             <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-nevo-near-black/40 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300" />
             <DialogPrimitive.Content
               data-nevo-console="student"

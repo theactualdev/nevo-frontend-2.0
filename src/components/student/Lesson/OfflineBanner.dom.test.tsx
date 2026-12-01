@@ -14,15 +14,14 @@ afterEach(() => {
 });
 
 describe("the lesson's offline banner", () => {
-  it("says the lesson keeps working, and claims no save", () => {
+  it("says only that the device is offline: no save, and no promise the lesson keeps working (SL-004)", () => {
     vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
     render(<OfflineBanner />);
 
     const banner = screen.getByRole("status");
-    expect(banner).toHaveTextContent(
-      /^You're offline\. Your lesson keeps working\.$/,
-    );
+    expect(banner).toHaveTextContent(/^You're offline\.$/);
     expect(banner.textContent).not.toMatch(/sav/i);
+    expect(banner.textContent).not.toMatch(/keeps working/i);
   });
 
   it("is not there while the device is online", () => {

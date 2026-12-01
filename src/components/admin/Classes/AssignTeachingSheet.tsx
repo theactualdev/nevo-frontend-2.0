@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { NevoSelect } from "@/components/shared/NevoSelect";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   classesApi,
   type AdminClass,
@@ -116,6 +117,7 @@ export function AssignTeachingSheet({
   onClose: () => void;
   onAssigned: () => void;
 }) {
+  const failureId = useId();
   const [subjects, setSubjects] = useState<Read<SchoolSubject[]>>({ state: "loading" });
   const [classes, setClasses] = useState<Read<AdminClass[]>>(
     given ? { state: "ready", value: given } : { state: "loading" },
@@ -371,9 +373,30 @@ export function AssignTeachingSheet({
   const anyDone = Object.values(outcomes).some((o) => o.state === "done");
   const someFailed = phase === "settled" && !allDone;
   const n = tickedClasses.length;
-  const cta = subject
-    ? `Assign ${subject.displayName} to ${n} ${n === 1 ? "class" : "classes"}`
-    : "Assign teacher";
+  /*
+   * SCRUM-40's "Primary conflict" state: "the commit label becomes 'Assign and
+   * make Primary'" (backlog 81) - whenever the notice below shows, for any
+   * ticked class.
+   */
+  const primaryConflict =
+    role === "primary" &&
+    tickedClasses.some((c) => {
+      const incumbent = incumbentOf(c.id);
+      return Boolean(incumbent && incumbent.teacherId !== teacherId);
+    });
+  /*
+   * L83 (Lydia, 25 Nov): name the teacher - "Assign {teacher} to Mathematics
+   * in 2 classes." Before a teacher's name is known (their read still out, or
+   * failed) it keeps the words it had, rather than naming nobody.
+   */
+  const classCount = `${n} ${n === 1 ? "class" : "classes"}`;
+  const cta = primaryConflict
+    ? "Assign and make Primary"
+    : subject
+      ? teacherName
+        ? `Assign ${teacherName} to ${subject.displayName} in ${classCount}`
+        : `Assign ${subject.displayName} to ${classCount}`
+      : "Assign teacher";
   const roleLegend =
     n === 1 ? `Role in ${tickedClasses[0].name}` : n > 1 ? "Role in these classes" : "Role";
   const subtitle =
@@ -404,12 +427,19 @@ export function AssignTeachingSheet({
           </div>
         ) : someFailed ? (
           <>
-            <FailureLine>
+            <FailureLine id={failureId}>
               {anyDone
                 ? "Some of that went through. What didn’t is marked beside each class."
                 : "That didn’t go through. Your choices are still here."}
             </FailureLine>
-            <button type="button" onClick={submit} className={PRIMARY_BTN}>
+            <button
+              type="button"
+              onClick={submit}
+              // Named by the failure beside it, so it is never one of two
+              // bare "Try again"s to a screen reader (see ReadFailed).
+              aria-describedby={failureId}
+              className={PRIMARY_BTN}
+            >
               Try again
             </button>
             <button type="button" onClick={anyDone ? onAssigned : onClose} className={GHOST_BTN}>
@@ -449,25 +479,25 @@ export function AssignTeachingSheet({
           <p className="m-0 text-[15px] font-semibold text-nevo-near-black">{door.teacher.name}</p>
         ) : (
           <>
-            <select
+            <NevoSelect
               aria-label="Teacher"
               value={teacherId}
-              onChange={(e) => chooseTeacher(e.target.value)}
+              onValueChange={chooseTeacher}
               disabled={phase !== "idle"}
-              className={ASSIGN_SELECT}
-            >
-              <option value="">Choose a teacher</option>
-              {teachers.state === "ready"
-                ? teachers.value
-                    // A removed teacher has no console to teach in.
-                    .filter((t) => t.status !== "deactivated")
-                    .map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.status === "invited" ? `${t.name} (invited)` : t.name}
-                      </option>
-                    ))
-                : null}
-            </select>
+              placeholder="Choose a teacher"
+              options={
+                teachers.state === "ready"
+                  ? teachers.value
+                      // A removed teacher has no console to teach in.
+                      .filter((t) => t.status !== "deactivated")
+                      .map((t) => ({
+                        value: t.id,
+                        label: t.status === "invited" ? `${t.name} (invited)` : t.name,
+                      }))
+                  : []
+              }
+              triggerClassName={ASSIGN_SELECT}
+            />
             {teachers.state === "loading" ? (
               <p className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/45">
                 Looking up your staff&hellip;
@@ -480,7 +510,7 @@ export function AssignTeachingSheet({
               </p>
             ) : teachers.value.find((t) => t.id === teacherId)?.status === "invited" ? (
               <p className={ASSIGN_HINT}>
-                {teacherName ?? "This teacher"} hasn&rsquo;t joined yet. This assignment takes
+                {teacherName ?? "This teacher"}{" "}hasn&rsquo;t joined yet. This assignment takes
                 effect when they join.
               </p>
             ) : null}
@@ -522,25 +552,22 @@ export function AssignTeachingSheet({
             })}
           </div>
         ) : (
-          <select
+          <NevoSelect
             id="assign-subject"
             value={subjectId}
-            onChange={(e) => {
-              setSubjectId(e.target.value);
+            onValueChange={(v) => {
+              setSubjectId(v);
               setTeacherAdd(null);
             }}
             disabled={phase !== "idle" || subjects.state !== "ready"}
-            className={ASSIGN_SELECT}
-          >
-            <option value="">Choose a subject</option>
-            {subjects.state === "ready"
-              ? subjects.value.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.displayName}
-                  </option>
-                ))
-              : null}
-          </select>
+            placeholder="Choose a subject"
+            options={
+              subjects.state === "ready"
+                ? subjects.value.map((s) => ({ value: s.id, label: s.displayName }))
+                : []
+            }
+            triggerClassName={ASSIGN_SELECT}
+          />
         )}
         {subjects.state === "failed" ? (
           <ReadFailed className="mt-2" what="your school's subject list" onRetry={loadSubjects} />
@@ -576,7 +603,7 @@ export function AssignTeachingSheet({
           ) : (
             <div className="mt-2">
               <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/62">
-                {who} doesn&rsquo;t teach {subject.displayName} yet, so it can&rsquo;t be
+                {who} doesn&rsquo;t teach {subject.displayName}{" "}yet, so it can&rsquo;t be
                 assigned. Add {subject.displayName} to {who}&rsquo;s subjects and it&rsquo;s ready.
               </p>
               {teacherAdd?.phase === "failed" ? (

@@ -761,7 +761,7 @@ export function WarmUpRun({
         <div className="flex min-h-0 flex-1 items-center justify-center px-5 pb-10 sm:px-7">
           {/* The frame's column (`cw`): the width on a phone, 440px on a
               tablet and 480px on a desktop. It was 480px from tablet up. */}
-          <div className="flex w-full max-w-[440px] flex-col items-center gap-[26px] lg:max-w-[480px]">
+          <div className="flex w-full max-w-[440px] flex-col items-center gap-[26px] xl:max-w-[480px]">
             <WarmUpTask
               dimension={dimension}
               band={band}
@@ -1392,7 +1392,10 @@ function SingleChoice({
                   picked === i
                     ? "border-nevo-violet bg-nevo-violet text-nevo-near-black"
                     : soft
-                      ? "border-nevo-violet bg-nevo-cream text-nevo-violet"
+                      ? // D174, as 09f fixed the baseline's: the words in
+                        // Violet-Ink. The Warm-Up Run Frame still draws them
+                        // #9a9ccb, which fails 4.5:1 on cream.
+                        "border-nevo-violet bg-nevo-cream text-nevo-violet-text"
                       : "border-nevo-navy bg-nevo-cream text-nevo-navy",
                 )}
               >

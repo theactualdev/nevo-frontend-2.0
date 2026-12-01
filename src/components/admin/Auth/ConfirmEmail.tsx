@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import { NevoLockup } from "@/components/shared/NevoLockup";
 import { ApiError } from "@/lib/api/client";
 import { getSession } from "@/lib/auth/session";
@@ -190,6 +191,7 @@ export function ConfirmEmail({ token }: { token: string }) {
    * way proves nothing, so it keeps the frame's part-way line.
    */
   const [signedOut, setSignedOut] = useState(false);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   /*
    * The request alone. No synchronous setState, because this runs from an
@@ -202,6 +204,7 @@ export function ConfirmEmail({ token }: { token: string }) {
     emailConfirmationApi
       .verify(token)
       .then((s) => {
+        if (!mounted.current) return;
         setState(s);
         setPhase("done");
         /*
@@ -221,21 +224,24 @@ export function ConfirmEmail({ token }: { token: string }) {
         }
         Promise.all([emailConfirmationApi.read(), schoolApi.get().catch(() => null)])
           .then(([mine, school]) => {
+            if (!mounted.current) return;
             if ((mine.status === "pending" || mine.status === "expired") && mine.email) {
               setOwn({ email: mine.email, school: school?.name?.trim() || null });
             }
           })
           .catch((err: unknown) => {
+            if (!mounted.current) return;
             // The session has ended: signed out after all.
             if (err instanceof ApiError && err.status === 401) setSignedOut(true);
           });
       })
       .catch(() => {
+        if (!mounted.current) return;
         // Deliberately NOT `status: "invalid"`. We do not know that.
         setState(null);
         setPhase("unreachable");
       });
-  }, [token]);
+  }, [token, mounted]);
 
   useEffect(() => {
     run();
@@ -344,8 +350,13 @@ export function ConfirmEmail({ token }: { token: string }) {
               </p>
             ) : null}
             {/* Signed in and waiting after an invalid link, Send a new link is
-                the only control (Lydia, 13d) - they're signed in already. */}
-            {OFFERS_SIGN_IN[state.status] && !(state.status === "invalid" && own) ? (
+                the only control (Lydia, 13d) - they're signed in already. And
+                SIGNED IN AFTER AN EXPIRED ONE (backlog 95): D01b's AC-03 has
+                no Sign in, only Send a new link - this drew a navy Sign in
+                above it, two navy primaries where she rules one (22 Oct). */}
+            {OFFERS_SIGN_IN[state.status] &&
+            !(state.status === "invalid" && own) &&
+            !(state.status === "expired" && !signedOut) ? (
               <Link
                 href="/auth/admin"
                 className="mt-7 flex h-[52px] cursor-pointer items-center rounded-[10px] bg-nevo-navy px-6 text-[15px] font-semibold text-nevo-cream transition-[filter] hover:brightness-110 active:brightness-93"
@@ -444,8 +455,10 @@ export function ConfirmEmail({ token }: { token: string }) {
                   * Before that this sentence pointed at nothing: the only
                   * caller of the address change was the setup wizard, which a
                   * signed-in admin never sees again.
+                  *
+                  * NOT ON AN EXPIRED LINK: Lydia dropped it there (L70, 25 Nov).
                   */}
-                {state.status === "invalid" && own ? null : (
+                {(state.status === "invalid" && own) || state.status === "expired" ? null : (
                   <p className="m-0 max-w-[340px] text-[13.5px] leading-[1.55] text-nevo-near-black/55">
                     Wrong address? Sign in and you can change it there.
                   </p>

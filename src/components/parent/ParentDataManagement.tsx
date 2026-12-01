@@ -1,7 +1,9 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { legalHref, markLegalOpenedFrom } from "@/lib/legal/returns";
 import { ApiError, apiErrorCode, apiErrorMessage } from "@/lib/api/client";
 import {
   parentApi,
@@ -57,6 +59,27 @@ const QUIET =
   "mt-2.5 w-full rounded-[10px] border border-nevo-navy/25 px-5 py-3 text-[15px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45";
 
 /**
+ * A data request's and an objection's confirmation (Lydia 19 Nov, L35,
+ * approved by Olayinka). It replaced "You will receive
+ * {child}'s data within 5 working days" and "We will respond within 48 hours
+ * to the email address your school has for you": the server records the
+ * request and the SCHOOL answers it, so a promised address and window
+ * described something Nevo does not do.
+ */
+const REQUEST_RECORDED =
+  "Your request has been recorded and sent to the school. They will reply to you directly.";
+
+/**
+ * What each card says BEFORE it is sent - Lydia's words (28 Nov, L93 for
+ * L43): "Your request goes to the school, and they will reply to you
+ * directly", in place of the passive, two-verb line built from L35's. They
+ * used to promise a copy emailed to an address and a review within 48 hours -
+ * what L35 took out of the confirmations. Once sent, the confirmation takes
+ * its place, so a card never says both.
+ */
+const REQUEST_GOES_TO_SCHOOL = "Your request goes to the school, and they will reply to you directly.";
+
+/**
  * The four transparency sections. Content is the parental-notice material
  * SCRUM-80 lists; counsel drafts the final wording, so this is deliberately
  * factual and free of framework names.
@@ -75,18 +98,25 @@ const SECTIONS: { heading: string; body: (child: string) => string }[] = [
   {
     heading: "Where data is processed",
     /*
-     * THE FACTUAL HALF, CORRECTED (Lydia, 11 Nov; register row 11). The
-     * database is in London and the service that runs the lessons in
-     * Frankfurt; the website is "served from" Virginia, her words, "because a
-     * parent should not have to think about servers". The LEGAL wording is
-     * today's, untouched: the US adequacy clause stays on the United States,
-     * and "Those transfers…" goes out as it stands - what it covers is
-     * counsel's. No files clause: nothing "to be confirmed" ships. The AI
-     * provider, narration, email, the delivery network and payments join the
-     * line once Teslim says where each runs.
+     * THE FACTUAL HALF, KEPT TRUE (Lydia, 11 Nov, item 6; register row 11):
+     * "corrected today rather than waiting for the rest of the line", and it
+     * "cannot ship with a location to be confirmed in it".
+     *
+     * 19 Nov: the database moved to Render Postgres in Frankfurt (Teslim, 16
+     * Nov; live /health `databaseHost` …frankfurt-postgres.render.com, read
+     * 19 Nov 12:16Z), so "the United Kingdom (London)" was untrue. The
+     * service that runs the lessons now runs on Heroku in a region not yet
+     * known, so its clause is LEFT OUT until Teslim names it - never a guess.
+     *
+     * The website is "served from" Virginia, her words, "because a parent
+     * should not have to think about servers". The LEGAL wording is today's,
+     * untouched: the US adequacy clause stays on the United States, and
+     * "Those transfers…" goes out as it stands - what it covers is counsel's.
+     * No files clause. The AI provider, narration, email, the delivery
+     * network and payments join the line once Teslim says where each runs.
      */
     body: () =>
-      "Some processing happens outside Nigeria. The database is in the United Kingdom (London), and the service that runs the lessons is in Germany (Frankfurt). The website is served from the United States (Virginia), which has no adequacy decision from the NDPC. Those transfers are made under Standard Contractual Clauses.",
+      "Some processing happens outside Nigeria. The database is in Germany (Frankfurt). The website is served from the United States (Virginia), which has no adequacy decision from the NDPC. Those transfers are made under Standard Contractual Clauses.",
   },
   {
     heading: "How long data is kept",
@@ -180,6 +210,13 @@ export function ParentDataManagement({
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState("");
   /**
+   * D01c's objection card opens on a tap (backlog 114): the frame draws it
+   * closed, with the box only once the parent has chosen to object, and its
+   * open state has no way to close it again. The words inside are unchanged -
+   * they are request wording, counsel's.
+   */
+  const [objecting, setObjecting] = useState(false);
+  /**
    * The server said this consent is another guardian's to withdraw (403,
    * SCRUM-306) - its own words, or its plainest. Trying again can't work, so
    * the card goes and this stands in its place.
@@ -267,7 +304,7 @@ export function ParentDataManagement({
   // which is real in the data. A `??` fallback does not help: the field is
   // always present, so the literal flows straight into whatever sentence it
   // lands in. Mid-sentence that reads correctly; at the head of a heading it
-  // renders "your child's data on Nevo" with a lowercase y.
+  // renders "your child's Data on Nevo" with a lowercase y.
   const child = invitation.studentFirstName;
   const childLead = sentenceCase(child);
   // Suspended on ARRIVAL as well as after the act. A parent who withdrew last
@@ -379,14 +416,20 @@ export function ParentDataManagement({
         <div className={`${CARD} mt-3.5`}>
           <h3 className={H3}>Request {child}&rsquo;s Data</h3>
           {/* Kept deliberately: the right of access SURVIVES withdrawal of
-              consent, and the frame says so in as many words. */}
-          <p className={BODY}>
-            You keep this right even after withdrawing consent.
-          </p>
+              consent, and the frame says so in as many words - to the parent
+              who withdrew. A guardian who didn't (`notTheirsToRestore`, as the
+              heading above) is told they withdrew by it, so for them it says
+              nothing: no frame draws their words, and none are invented. */}
+          {notTheirsToRestore ? null : (
+            <p className={BODY}>
+              You keep this right even after withdrawing consent.
+            </p>
+          )}
           {outcome?.right === "request_data" && phase === "done" ? (
             <p className={NOTE}>
-              Request submitted. You will receive {child}&rsquo;s data within 5
-              working days.
+              {/* Lydia, 19 Nov (L35): what actually happens - the server
+                  records it and the school answers. No address, no window. */}
+              {REQUEST_RECORDED}
             </p>
           ) : (
             <button
@@ -413,22 +456,18 @@ export function ParentDataManagement({
       ) : null}
       <div className={CARD}>
         <h1 className="text-[21px] font-semibold tracking-[-0.015em] text-nevo-near-black">
-          {childLead}&rsquo;s data on Nevo
+          {/* D01c: "Amara's Data on Nevo", title case like every card
+              title under it. */}
+          {childLead}&rsquo;s Data on Nevo
         </h1>
-        <p className={BODY}>
-          {invitation
-            ? `${invitation.schoolName} enrolled ${child} on Nevo.`
-            : "Your child’s school enrolled them on Nevo."}{" "}
-          This page explains what that means, and lets you act on it.
-        </p>
-        {/* A tokenised link can be forwarded. Naming the parent the school
-            recorded lets someone who received it in error see that at once.
-            FLAGGED TO DESIGN: the wording is ours, not from a frame. */}
-        {invitation?.parentName && (
-          <p className="mt-2.5 text-[13px] text-nevo-near-black/50">
-            This link was sent to {invitation.parentName}.
+        {/* D01c's line under the title (backlog 112), where this page
+            used to write its own two sentences and an undrawn "This link was
+            sent to {parent}." */}
+        {invitation.schoolName?.trim() ? (
+          <p className="mt-1 text-[14px] text-nevo-violet">
+            Enrolled by {invitation.schoolName}
           </p>
-        )}
+        ) : null}
       </div>
 
       <div className="mt-3.5 overflow-hidden rounded-[14px] bg-nevo-cream-elevated shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
@@ -479,14 +518,13 @@ export function ParentDataManagement({
 
       <div className={`${CARD} mt-3.5`}>
         <h3 className={H3}>Request {child}&rsquo;s Data</h3>
-        <p className={BODY}>
-          We will prepare a copy of {child}&rsquo;s data and send it to the
-          email address your school has for you.
-        </p>
+        {outcome?.right === "request_data" && phase === "done" ? null : (
+          <p className={BODY}>{REQUEST_GOES_TO_SCHOOL}</p>
+        )}
         {outcome?.right === "request_data" && phase === "done" ? (
           <p className={NOTE}>
-            Request submitted. You will receive {child}&rsquo;s data within 5
-            working days.
+            {/* Lydia, 19 Nov (L35). */}
+            {REQUEST_RECORDED}
           </p>
         ) : (
           <button
@@ -500,23 +538,51 @@ export function ParentDataManagement({
         )}
       </div>
 
-      <div className={`${CARD} mt-3.5`}>
-        <h3 className={H3}>Object to Processing</h3>
-        <p className={BODY}>
-          Tell us your concern. We will review it within 48 hours.
-        </p>
+      <div className={`${CARD} relative mt-3.5`}>
+        {/*
+          * ONE BUTTON BY THIS NAME AT A TIME. Closed, the card's title is the
+          * disclosure (aria-expanded, as D01c's row opens on a tap). Open, the
+          * title is only a heading again - the frame's open card has no way to
+          * close it - so a screen reader meets "Object to processing" once,
+          * on the button that sends. Both names are the frame's and the page's
+          * own; no new words.
+          */}
+        {objecting || (outcome?.right === "object" && phase === "done") ? (
+          <h3 className={H3}>Object to Processing</h3>
+        ) : (
+          <h3 className={`${H3} flex items-center justify-between gap-3`}>
+            {/* The whole card opens it, as D01c's row does. */}
+            <button
+              type="button"
+              aria-expanded={false}
+              onClick={() => setObjecting(true)}
+              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-[14px] after:content-['']"
+            >
+              Object to Processing
+            </button>
+            <span aria-hidden className="text-nevo-violet">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </span>
+          </h3>
+        )}
+        {outcome?.right === "object" && phase === "done" ? null : (
+          <p className={BODY}>{`Tell us your concern. ${REQUEST_GOES_TO_SCHOOL}`}</p>
+        )}
         {outcome?.right === "object" && phase === "done" ? (
           <p className={NOTE}>
-            Objection submitted. We will respond within 48 hours to the email
-            address your school has for you.
+            {/* Lydia, 19 Nov (L35): the objection's confirmation too. */}
+            {REQUEST_RECORDED}
             {/* The contract answers "did my words go anywhere". If it says no,
                 say no - promising a recorded concern that was dropped is the
                 exact failure this textarea was withheld for. */}
             {outcome.reasonGiven && !outcome.reasonRecorded
-              ? " We could not attach your note to this request, so please repeat it when we contact you."
+              ? // Lydia 25 Nov (L44): the school replies, so "when they reply".
+                " We could not attach your note to this request, so please repeat it when they reply."
               : ""}
           </p>
-        ) : (
+        ) : objecting ? (
           <>
             <label
               htmlFor="objection-reason"
@@ -528,6 +594,9 @@ export function ParentDataManagement({
               </span>
             </label>
             <textarea
+              /* Opened by the parent's own tap, so the box takes the focus -
+                 where the toggle they pressed was. */
+              autoFocus
               id="objection-reason"
               value={reason}
               maxLength={2000}
@@ -544,7 +613,7 @@ export function ParentDataManagement({
               {phase === "sending" ? "Sending…" : "Object to processing"}
             </button>
           </>
-        )}
+        ) : null}
       </div>
 
       {invitation.canWithdraw === false ? null : notTheirs ? (
@@ -552,21 +621,37 @@ export function ParentDataManagement({
           {notTheirs}
         </p>
       ) : (
-      <div className={`${CARD} mt-3.5`}>
-        <h3 className={H3}>Withdraw Consent</h3>
-        {!confirming ? (
-          <>
-            <p className={BODY}>
-              This will immediately suspend {child}&rsquo;s access to Nevo.
-            </p>
+      <div className={`${CARD} relative mt-3.5`}>
+        {/*
+          * D01c DRAWS THIS AS A ROW, like Object to Processing: the title and
+          * a chevron, the whole card opening on a tap. It carried a button of
+          * its own as well, which the frame never drew. Same disclosure as the
+          * objection card above - closed, the title is the button; open, it
+          * is a heading again and "Withdraw consent" is only the one that acts.
+          */}
+        {confirming ? (
+          <h3 className={H3}>Withdraw Consent</h3>
+        ) : (
+          <h3 className={`${H3} flex items-center justify-between gap-3`}>
             <button
               type="button"
-              className={QUIET}
+              aria-expanded={false}
               onClick={() => setConfirming(true)}
+              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-[14px] after:content-['']"
             >
-              Withdraw consent
+              Withdraw Consent
             </button>
-          </>
+            <span aria-hidden className="text-nevo-violet">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M9 6l6 6-6 6" />
+              </svg>
+            </span>
+          </h3>
+        )}
+        {!confirming ? (
+          <p className={BODY}>
+            This will immediately suspend {child}&rsquo;s access to Nevo.
+          </p>
         ) : (
           <>
             {/* Lydia's line for before withdrawing (copy pass, 7 Nov). */}
@@ -651,7 +736,18 @@ function withdrawalSentence(decidedAt: string | null): string {
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-dvh bg-nevo-cream px-5 py-8 text-nevo-near-black">
-      <div className="mx-auto w-full max-w-[560px]">{children}</div>
+      <div className="mx-auto w-full max-w-[560px]">
+        {/* D01c's wordmark, above the card (backlog 112). */}
+        <Image
+          src="/brand/nevo-wordmark.png"
+          alt="Nevo"
+          width={344}
+          height={116}
+          priority
+          className="mb-[22px] h-5 w-auto"
+        />
+        {children}
+      </div>
     </main>
   );
 }
@@ -705,6 +801,17 @@ function Footer({ school }: { school: DataSubject | null }) {
         >
           ndpc.gov.ng
         </a>
+      </p>
+      {/* The portal's persistent Privacy & Terms link (backlog 116), on the
+          link page and the signed-in page alike. */}
+      <p className="m-0 mt-1.5">
+        <Link
+          href={legalHref("privacy", "parent-data")}
+          onClick={() => markLegalOpenedFrom("parent-data")}
+          className="font-medium text-nevo-navy underline underline-offset-2"
+        >
+          Privacy &amp; Terms
+        </Link>
       </p>
     </div>
   );

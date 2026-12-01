@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { TextSegment } from "./TextSegment";
+import { SLOWER_PAUSE_LINE, TextSegment } from "./TextSegment";
 import { DENSITY } from "@/lib/constants";
 import type { TextContent } from "@/lib/types";
 import { visibleText } from "@/test/visibleText";
@@ -380,6 +380,9 @@ describe("the payload's boxes, where the frame draws them (SCRUM-224, D24)", () 
       slowerSteps: ["A leaf catches light.", "It takes in water.", "It makes sugar."],
     };
     render(<TextSegment content={stepped} density={DENSITY.SLOWER} />);
+    // One step at a time (17j): on to the last.
+    fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
+    fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
 
     expect(screen.getByText("It makes sugar.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "chlorophyll" })).toBeNull();
@@ -447,7 +450,9 @@ describe("the payload's boxes, where the frame draws them (SCRUM-224, D24)", () 
         density={DENSITY.SLOWER}
       />,
     );
-    expect(screen.getByRole("button", { name: "Tap to continue" })).toBeInTheDocument();
+    // 17j's pause card under the part, not the accommodation's Tap to continue.
+    expect(screen.getByRole("button", { name: "Keep going" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tap to continue" })).toBeNull();
     expect(screen.queryByText(CHUNKS[1].text)).toBeNull();
 
     expect(screen.queryByRole("button", { name: "chlorophyll" })).toBeNull();
@@ -749,7 +754,7 @@ describe("reading support in the boxes (frame 17, UDL · reading)", () => {
       const line = screen.getByText(words).className;
       expect(line).toMatch(/(^|\s)text-\[18px\]/);
       expect(line).toMatch(/(^|\s)sm:text-\[18px\]/);
-      expect(line).toMatch(/(^|\s)lg:text-\[19px\]/);
+      expect(line).toMatch(/(^|\s)xl:text-\[19px\]/);
     }
   });
 
@@ -759,7 +764,7 @@ describe("reading support in the boxes (frame 17, UDL · reading)", () => {
 
     const step = screen.getByText("A plant makes its own food.").className;
     expect(step).toMatch(/(^|\s)text-\[18px\]/);
-    expect(step).toMatch(/(^|\s)lg:text-\[19px\]/);
+    expect(step).toMatch(/(^|\s)xl:text-\[19px\]/);
     expect(step).toMatch(/tracking-\[0\.02em\]/);
     // The card's own line height, as the frame keeps it.
     expect(step).toMatch(/(^|\s)leading-\[1\.6\]/);
@@ -867,5 +872,199 @@ describe("an authored callout, under a view with or without its own", () => {
       expect(screen.getAllByText(RULE.text), String(density)).toHaveLength(1);
       unmount();
     }
+  });
+});
+
+/**
+ * L7 (Lydia, 19 Nov; 17e, kept): UNDER THE ATTENTION ACCOMMODATION A PART IS
+ * ONE OF THE SERVER'S READING GROUPS, with a pause only after a group it
+ * marks `pauseAfter` - the player's own screen since 24 Nov (Hub), so the
+ * reading hands it up. Slower stays one chunk at a time.
+ */
+describe("the attention accommodation's reading groups", () => {
+  const GROUPS = [
+    { id: "g1", chunkIds: ["c1", "c2"], pauseAfter: true },
+    { id: "g2", chunkIds: ["c3"], pauseAfter: false },
+  ];
+  const grouped = (over: Partial<TextContent> = {}) =>
+    content({ readingChunks: CHUNKS, readingGroups: GROUPS, ...over });
+
+  it("shows a whole group as one part, its chunks together", () => {
+    render(<TextSegment content={grouped()} density={null} attention />);
+
+    expect(screen.getByText("Plants make their own food.")).toBeInTheDocument();
+    expect(screen.getByText("They use sunlight to do it.")).toBeInTheDocument();
+    expect(screen.queryByText("Oxygen is what they give out.")).toBeNull();
+  });
+
+  it("hands a group marked pauseAfter to the player's pause, back on the next group", () => {
+    const onReadingPause = vi.fn();
+    render(
+      <TextSegment content={grouped()} density={null} attention onReadingPause={onReadingPause} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+
+    expect(onReadingPause).toHaveBeenCalledWith(1);
+    // No card in the reading: 17e draws the pause as its own screen.
+    expect(screen.queryByRole("heading", { name: "A good place to pause" })).toBeNull();
+    // Not the chunk flow's breathing pause.
+    expect(screen.queryByText(/Take a breath/)).toBeNull();
+  });
+
+  it("goes straight on where the group is not marked", () => {
+    const onReadingPause = vi.fn();
+    render(
+      <TextSegment
+        content={grouped({
+          readingGroups: [
+            { id: "g1", chunkIds: ["c1"], pauseAfter: false },
+            { id: "g2", chunkIds: ["c2", "c3"], pauseAfter: false },
+          ],
+        })}
+        density={null}
+        attention
+        onReadingPause={onReadingPause}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+
+    expect(onReadingPause).not.toHaveBeenCalled();
+    expect(screen.getByText("Oxygen is what they give out.")).toBeInTheDocument();
+  });
+
+  it("opens on the group a pause or a break came back to", () => {
+    render(<TextSegment content={grouped()} density={null} attention readingResumeAt={1} />);
+
+    expect(screen.getByText("Oxygen is what they give out.")).toBeInTheDocument();
+    expect(screen.queryByText("Plants make their own food.")).toBeNull();
+  });
+
+  it("keeps Slower one chunk at a time, whatever the groups (L7)", () => {
+    render(<TextSegment content={grouped()} density={DENSITY.SLOWER} attention />);
+
+    expect(screen.getByText("Plants make their own food.")).toBeInTheDocument();
+    expect(screen.queryByText("They use sunlight to do it.")).toBeNull();
+  });
+
+  /*
+   * Hub, 24 Nov (rule 5): the engine marks `pauseAfter` for the attention
+   * accommodation AND for a sitting at lower depth, with or without it. A
+   * marked group is read by groups for any child; with none marked, the one
+   * passage, as before.
+   */
+  it("reads a child without the accommodation by group where the server marks a pause", () => {
+    const onReadingPause = vi.fn();
+    render(<TextSegment content={grouped()} density={null} onReadingPause={onReadingPause} />);
+
+    expect(screen.getByText("Plants make their own food.")).toBeInTheDocument();
+    expect(screen.queryByText("Oxygen is what they give out.")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+    expect(onReadingPause).toHaveBeenCalledWith(1);
+  });
+
+  it("leaves a child without the accommodation the one passage where no group is marked", () => {
+    render(
+      <TextSegment
+        content={grouped({
+          readingGroups: [
+            { id: "g1", chunkIds: ["c1", "c2"], pauseAfter: false },
+            { id: "g2", chunkIds: ["c3"], pauseAfter: false },
+          ],
+        })}
+        density={null}
+      />,
+    );
+
+    expect(screen.getByText("Oxygen is what they give out.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tap to continue" })).toBeNull();
+  });
+
+  it("keeps Slower one chunk at a time where the server marks a pause, too", () => {
+    render(<TextSegment content={grouped()} density={DENSITY.SLOWER} />);
+
+    expect(screen.getByText("Plants make their own food.")).toBeInTheDocument();
+    expect(screen.queryByText("They use sunlight to do it.")).toBeNull();
+  });
+});
+
+/**
+ * 17j (design handoff, 28 Nov): Slower holds one step on screen with the
+ * pause card beneath it - a dot, "Take your time.", Keep going - for the
+ * authored step cards and the server's chunks alike. The attention
+ * accommodation keeps its own rest between parts (37c).
+ */
+describe("Slower, one step at a time (17j)", () => {
+  const stepped = content({
+    body: { default: "Plants feed themselves.", [DENSITY.SLOWER]: "One small step at a time." },
+    slowerSteps: ["A leaf catches light.", "It takes in water.", "It makes sugar."],
+  });
+
+  it("holds the first authored step alone, numbered with no total, the pause card beneath it", () => {
+    render(<TextSegment content={stepped} density={DENSITY.SLOWER} />);
+
+    expect(screen.getByText("A leaf catches light.")).toBeInTheDocument();
+    expect(screen.queryByText("It takes in water.")).toBeNull();
+    expect(screen.queryByText("It makes sugar.")).toBeNull();
+    const step = document.querySelector("[data-slower-step]")!;
+    expect(step.textContent).toBe("1A leaf catches light.");
+    expect(document.body.textContent).not.toMatch(/of 3|1\/3/);
+
+    const card = document.querySelector("[data-slower-pause]")!;
+    expect(card.textContent).toBe(`${SLOWER_PAUSE_LINE}Keep going`);
+    expect(SLOWER_PAUSE_LINE).toBe("Take your time.");
+    expect(
+      step.compareDocumentPosition(card) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("puts the next step in its place on Keep going, the one before gone, and no card under the last", () => {
+    render(<TextSegment content={stepped} density={DENSITY.SLOWER} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
+    expect(screen.queryByText("A leaf catches light.")).toBeNull();
+    expect(document.querySelector("[data-slower-step]")!.textContent).toBe(
+      "2It takes in water.",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
+    expect(screen.getByText("It makes sugar.")).toBeInTheDocument();
+    expect(document.querySelector("[data-slower-pause]")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Keep going" })).toBeNull();
+  });
+
+  it("keeps the server's part on screen with the card beneath, and no rest between parts", () => {
+    const onChunkSeen = vi.fn();
+    render(
+      <TextSegment
+        content={content({ readingChunks: CHUNKS })}
+        density={DENSITY.SLOWER}
+        onChunkSeen={onChunkSeen}
+      />,
+    );
+
+    expect(screen.getByText(CHUNKS[0].text)).toBeInTheDocument();
+    expect(screen.getByText(SLOWER_PAUSE_LINE)).toBeInTheDocument();
+
+    see("c1", "in");
+    fireEvent.click(screen.getByRole("button", { name: "Keep going" }));
+
+    // Straight to the next part: not the attention accommodation's rest.
+    expect(screen.queryByText(/Take a breath/)).toBeNull();
+    expect(screen.getByText(CHUNKS[1].text)).toBeInTheDocument();
+    // The part is passed as the child moves on from it, as before.
+    expect(onChunkSeen.mock.calls.slice(0, 2)).toEqual([
+      ["c1", "entered"],
+      ["c1", "passed"],
+    ]);
+  });
+
+  it("leaves the attention accommodation its own rest between parts", () => {
+    render(
+      <TextSegment content={content({ readingChunks: CHUNKS })} density={null} attention />,
+    );
+
+    expect(screen.queryByText(SLOWER_PAUSE_LINE)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+    expect(screen.getByText("Take a breath. Ready when you are.")).toBeInTheDocument();
   });
 });

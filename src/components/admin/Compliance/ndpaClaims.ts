@@ -72,6 +72,7 @@
 
 import type { StudentConsent } from "@/lib/api/students";
 import { withoutRecordedConsent } from "../Students/ConsentPill";
+import { ERASURE_LINE } from "../Students/EraseRecordModal";
 
 /**
  * Coverage is counted with the ROSTER'S OWN function, deliberately.
@@ -336,23 +337,27 @@ export function ndpaClaims(inputs: NdpaInputs): NdpaClaim[] {
       verification: "product",
     },
     /*
-     * PULLED 14 SEP, PENDING A REWRITE BY DESIGN AND COUNSEL.
+     * RIGHT TO ERASURE, RESTORED (30 Nov audit, admin-insight-073) with
+     * Lydia's words (4 Nov, answer 27: "for the right to erasure, wherever
+     * the product states it, use..."), the same `ERASURE_LINE` the erase
+     * dialog and the roster say.
      *
-     * It read: "A parent or guardian can request erasure of their child's
-     * account data at any time; requests are actioned within the window agreed
-     * with counsel."
+     * It was pulled on 14 Sep because the old text described a PARENT's
+     * erasure request, which the contract has no such right for. Her words
+     * describe what deleting a record does when the school asks - true, and
+     * what `DELETE /api/v1/students/{id}` does.
      *
-     * A parent cannot exercise that. `ParentRightType` is
-     * `request_data | object | withdraw_consent` - there is no erasure value,
-     * and the string "erasure" does not appear anywhere in the deployed
-     * contract. The nearest real mechanism is
-     * `DELETE /api/v1/students/{student_id}` ("Anonymize Student"), which only
-     * a school administrator can invoke.
-     *
-     * Describing a right the product does not offer, on the screen a school
-     * shows a regulator, is the worst version of this console's oldest
-     * mistake. Absent until the replacement wording arrives.
+     * No count chip: D22's "1 in progress" reads an erasure request log, and
+     * there is none (the rights log has no erasure type). And not D22's
+     * "Erasure request log" as evidence, for the same reason - the evidence
+     * is the deletion and backup jobs, in this screen's existing words.
      */
+    {
+      title: "Right to erasure",
+      mechanism: ERASURE_LINE,
+      evidence: "Retention policy, deletion jobs",
+      verification: "product",
+    },
     {
       title: "Subprocessors",
       mechanism:

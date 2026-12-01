@@ -1,9 +1,13 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/shared/BrandMarks";
 
-/** D128, frame `Nevo Wrong Door Frame` state `parent`, verbatim. */
+/**
+ * D128, frame `Nevo Wrong Door Frame` state `parent`, verbatim. Its heading
+ * since 26 Nov (design d45d0f0): "a heading should ask rather than claim to
+ * know what it is inferring", and now matches the button beneath it.
+ */
 export const WRONG_DOOR_PARENT_COPY = {
-  heading: "This is the student door",
+  heading: "Looking for the parent portal?",
   line: "This is where students sign in. Parents have their own door.",
   go: "Go to the parent portal",
   back: "Back to sign in",

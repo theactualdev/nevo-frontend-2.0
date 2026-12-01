@@ -1,8 +1,10 @@
 "use client";
 
+import { NevoSelect } from "@/components/shared/NevoSelect";
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import {
   classesApi,
   type AdminClass,
@@ -12,7 +14,15 @@ import { intelligenceApi, type AttentionFlag } from "@/lib/api/intelligence";
 import { escalationsApi, type Escalation } from "@/lib/api/escalations";
 import { teachersApi } from "@/lib/api/teachers";
 import { TeacherConcerns } from "./TeacherConcerns";
-import { studentsApi, type AdminStudentRow } from "@/lib/api/students";
+import {
+  accommodationsApi,
+  studentsApi,
+  type AccommodationType,
+  type AdminStudentRow,
+} from "@/lib/api/students";
+import { accommodationCopy } from "@/lib/constants/accommodations";
+import { DECLARED_OBSERVATION_WINDOW_DAYS, inTheLast } from "@/lib/constants/observations";
+import { ReadFailed } from "../ReadFailed";
 import { YEAR_GROUPS, yearGroupLabel } from "@/lib/constants/yearGroups";
 import { cn } from "@/lib/utils";
 import {
@@ -27,6 +37,7 @@ import { LEARNING_SUPPORT_REQUIRED, refusedWith } from "@/lib/api/learningSuppor
 import { WriteFailed } from "../WriteFailed";
 import {
   CARD,
+  GHOST_BTN,
   PRIMARY_BTN,
   PlusIcon,
   ROW_DIVIDER,
@@ -88,10 +99,17 @@ import { lookOfChild } from "@/lib/profile/rosterLook";
  * count. See `lib/adaptationWindow.ts`: `limit` caps at 100, and
  * `AdaptationEventLogResponse.total` carries NO DESCRIPTION in the deployed
  * spec, so termination is on a short page and `total` is not consulted at all.
- * A partial or failed read renders NO figures rather than a floor.
+ * A partial or failed read renders NO figures rather than a floor. And only
+ * for a Learning Support holder: a learner's adaptation history is the role's
+ * (SCRUM-247), so a viewer without it - or one whose role isn't known yet -
+ * sees no per-child count (backlog 40).
  *
- * TODO(api): a list-scoped accommodations read, for ACTIVE SUPPORT. That is
- * the one of the three that genuinely costs a call per learner.
+ * ACTIVE SUPPORT IS BUILT (backlog 40) from `GET /api/v1/accommodations`, one
+ * read for the whole school, Learning Support-gated. REDUCED: D08b draws
+ * short support names ("Audio scaffolding", "Extended pacing"), and the
+ * contract carries `reading | attention | numerical`. Those words beside a
+ * child's name are the label Zero-Tag forbids, so each is the same sentence
+ * the profile uses, with Nevo as its subject (`accommodations.ts`). Raised.
  */
 
 type Phase = "loading" | "ready" | "failed" | "denied";
@@ -136,10 +154,11 @@ export function SencoView() {
   /*
    * Marking a flag as seen needs it too (13 Oct): only a holder can say
    * learning support saw it. Known up front from the holders read, or learned
-   * from the refusal itself when that read did not answer.
+   * from a refusal itself when that read did not answer - a refused "Mark as
+   * seen", or the Active support read refused for the role.
    */
-  const [ackRefused, setAckRefused] = useState(false);
-  const lacksRole = ls?.viewerHoldsIt === false || ackRefused;
+  const [roleRefused, setRoleRefused] = useState(false);
+  const lacksRole = ls?.viewerHoldsIt === false || roleRefused;
   const [flags, setFlags] = useState<AttentionFlag[]>([]);
   /** Teachers' concerns: null until read, and a failed read is its own state. */
   const [concerns, setConcerns] = useState<Escalation[] | null>(null);
@@ -169,9 +188,16 @@ export function SencoView() {
    * only "failed", and `undefined` doubled as both "fine" and "still in the
    * air" - so selecting a class before its request landed printed "No profiles
    * match", the same false absence, in a different window.
+   *
+   * "refused" is the server's 403 (`class_students_forbidden`, S14, 25 Nov):
+   * an admin with neither roster nor SENCO access nor a Learning Support
+   * grant. It is about the VIEWER, not the class - the route never asks which
+   * class an admin wants - so no retry can succeed, and nothing that rides on
+   * this read (class line, lessons finished, the class and year filters) is
+   * drawn for them.
    */
   const [classRead, setClassRead] = useState<
-    Record<string, "pending" | "ok" | "failed">
+    Record<string, "pending" | "ok" | "failed" | "refused">
   >({});
   /*
    * Lessons finished, per learner, from the SAME per-class read that builds
@@ -198,42 +224,103 @@ export function SencoView() {
     string,
     number
   > | null>(null);
-
-  const loadConcerns = useCallback(() => {
-    escalationsApi
-      .allOpen()
-      .then(({ open, complete }) => {
-        setConcerns(open);
-        setConcernsRead(complete);
-        setConcernsFailed(false);
+  /*
+   * ACTIVE SUPPORT per learner (backlog 40), and how its read went - its own
+   * state, so each outcome draws what it draws on purpose (Hub, 26 Nov):
+   *  - "ok": a line on each learner Nevo adjusts something for;
+   *  - "failed": said once above the list, because a learner with no line
+   *    would otherwise look the same as one Nevo adjusts nothing for;
+   *  - "refused": the server's 403. For this read that is the role
+   *    (`learning_support_role_required`, backend 608b880): what Nevo adjusts
+   *    for a named child is Learning Support's to see. The nothing-state - no
+   *    line on any row, no failure line, no retry that could not succeed -
+   *    and, as a refused "Mark as seen" does, it tells the screen the role is
+   *    missing when the holders read did not answer.
+   * It used to be one boolean, and a refusal drew nothing only because any
+   * 403 cleared it (its test sent a code the server never sends).
+   */
+  const [support, setSupport] = useState<Record<string, AccommodationType[]> | null>(null);
+  const [supportRead, setSupportRead] = useState<"pending" | "ok" | "failed" | "refused">(
+    "pending",
+  );
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
+  const readSupport = useCallback(() => {
+    // The failure line clears when a read answers, not when one starts.
+    accommodationsApi
+      .listActive()
+      .then((rows) => {
+        if (!mounted.current) return;
+        setSupport(Object.fromEntries(rows.map((r) => [r.studentId, r.active])));
+        setSupportRead("ok");
       })
-      .catch(() => {
-        setConcerns(null);
-        setConcernsFailed(true);
+      .catch((err: unknown) => {
+        if (!mounted.current) return;
+        setSupport(null);
+        if (refusedWith(err, LEARNING_SUPPORT_REQUIRED)) setRoleRefused(true);
+        setSupportRead(failureKind(err) === "denied" ? "refused" : "failed");
       });
-    teachersApi
-      .list()
-      .then((ts) => setTeacherNames(Object.fromEntries(ts.map((t) => [t.id, t.name]))))
-      .catch(() => setTeacherNames({}));
-  }, []);
-
-  const load = useCallback(() => {
-    // Their own read, their own failure: a concern list that didn't answer
-    // must not hold Nevo's flags or the profiles behind it.
-    loadConcerns();
-    /*
-     * Its own read, its own failure. This pages the whole week's log, so it is
-     * the slowest thing on the screen and must never hold the profiles behind
-     * it - the list renders, and the figures appear when they are trustworthy.
-     */
+  }, [mounted]);
+  /*
+   * ADAPTATIONS THIS WEEK, unread: said above the list, as Active support's
+   * failure is (Hub, 26 Nov) - a row with no figure must not read as a quiet
+   * week. A refusal is the viewer's scope, which no retry changes, so it draws
+   * nothing; and the cap (more of the week than we page) is not a failure
+   * either, so it stays the silent nothing `collectAdaptationWindow` returns.
+   */
+  const [adaptationsFailed, setAdaptationsFailed] = useState(false);
+  const readAdaptations = useCallback(() => {
+    // Its own read, its own failure. This pages the whole week's log, so it is
+    // the slowest thing on the screen and must never hold the profiles behind
+    // it - the list renders, and the figures appear when they are trustworthy.
+    // The failure line clears when a read answers, not when one starts.
     const from = windowStart(Date.now());
     collectAdaptationWindow((offset) =>
       schoolIntelligenceApi
         .adaptationLog({ dateFrom: from, limit: 100, offset })
         .then((log) => ({ events: log.events, total: log.total })),
     )
-      .then((w) => setAdaptationsWeek(w.complete ? w.perLearner : null))
-      .catch(() => setAdaptationsWeek(null));
+      .then((w) => {
+        if (!mounted.current) return;
+        setAdaptationsWeek(w.complete ? w.perLearner : null);
+        setAdaptationsFailed("error" in w && failureKind(w.error) !== "denied");
+      })
+      .catch((err: unknown) => {
+        if (!mounted.current) return;
+        setAdaptationsWeek(null);
+        setAdaptationsFailed(failureKind(err) !== "denied");
+      });
+  }, [mounted]);
+
+  const loadConcerns = useCallback(() => {
+    escalationsApi
+      .allOpen()
+      .then((read) => {
+        if (!mounted.current) return;
+        setConcerns(read.open);
+        setConcernsRead(read.complete);
+        setConcernsFailed(false);
+      })
+      .catch(() => {
+        if (!mounted.current) return;
+        setConcerns(null);
+        setConcernsFailed(true);
+      });
+    teachersApi
+      .list()
+      .then((ts) => {
+        if (mounted.current) setTeacherNames(Object.fromEntries(ts.map((t) => [t.id, t.name])));
+      })
+      .catch(() => {
+        if (mounted.current) setTeacherNames({});
+      });
+  }, [mounted]);
+
+  const load = useCallback(() => {
+    // Their own read, their own failure: a concern list that didn't answer
+    // must not hold Nevo's flags or the profiles behind it.
+    loadConcerns();
+    readSupport();
+    readAdaptations();
 
     /*
      * EVERY FLAG, NOT THE FIRST FIFTY. This read `getFlags({ limit: 50 })` and
@@ -254,6 +341,7 @@ export function SencoView() {
       classesApi.list(),
     ])
       .then(([f, s, c]) => {
+        if (!mounted.current) return;
         setFlags(f.flags);
         setFlagsComplete(f.complete);
         setStudents(s);
@@ -283,6 +371,7 @@ export function SencoView() {
           classesApi
             .classStudents(klass.id)
             .then((inClass) => {
+              if (!mounted.current) return;
               setClassOf((prev) => {
                 const next = { ...prev };
                 inClass.forEach((st) => {
@@ -300,13 +389,19 @@ export function SencoView() {
               });
               setClassRead((prev) => ({ ...prev, [klass.id]: "ok" }));
             })
-            .catch(() =>
-              setClassRead((prev) => ({ ...prev, [klass.id]: "failed" })),
-            );
+            .catch((err: unknown) => {
+              if (!mounted.current) return;
+              setClassRead((prev) => ({
+                ...prev,
+                [klass.id]: failureKind(err) === "denied" ? "refused" : "failed",
+              }));
+            });
         });
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, [loadConcerns]);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(failureKind(err));
+      });
+  }, [loadConcerns, readSupport, readAdaptations, mounted]);
 
   useEffect(() => {
     load();
@@ -326,6 +421,19 @@ export function SencoView() {
   /** Every concern was read, so a count is a total and "none" is true. */
   const concernsComplete = concerns !== null && concernsRead;
   const concernsClear = concernsComplete && openConcerns.length === 0;
+  /*
+   * WHOSE LISTS THESE ARE (Hub, 26 Nov). The server answers a viewer without
+   * Learning Support with less than the school's lists, and says nothing in
+   * either response about having narrowed them (backend 608b880):
+   *  - flags narrow to the classes they teach, when they also teach;
+   *  - teachers' concerns narrow to the ones sent to them or about their own
+   *    classes.
+   * So "Nothing needs your attention right now" and a flag or concern TOTAL -
+   * claims about the school - are made only to a holder, whose lists are not
+   * narrowed. Anyone else, or anyone whose role isn't known yet, gets what was
+   * read as a floor, and no all-clear.
+   */
+  const listsAreTheSchools = ls?.viewerHoldsIt === true;
 
   /** The year groups this school's classes actually use, in enum order. */
   const years = useMemo(() => {
@@ -335,19 +443,30 @@ export function SencoView() {
     return YEAR_GROUPS.filter((y) => seen.has(y));
   }, [classes]);
 
+  /*
+   * The server refused this viewer the class rosters (see `classRead`). A
+   * class or year filter can then only ever answer "No profiles match" - an
+   * absence the school's records never stated - so neither is offered, and a
+   * choice made before the refusal landed stops applying.
+   */
+  const rosterRefused = useMemo(
+    () => Object.values(classRead).includes("refused"),
+    [classRead],
+  );
+
   const profiles = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return students
-      .filter((s) => (classId ? classOf[s.id] === classId : true))
+      .filter((s) => (classId && !rosterRefused ? classOf[s.id] === classId : true))
       .filter((s) => {
-        if (!year) return true;
+        if (!year || rosterRefused) return true;
         // A learner whose class we have not resolved is not evidence of any
         // year group, so a year filter leaves them out rather than guessing.
         const c = classById.get(classOf[s.id] ?? "");
         return c?.yearGroup === year;
       })
       .filter((s) => (needle ? s.name.toLowerCase().includes(needle) : true));
-  }, [students, search, classId, year, classOf, classById]);
+  }, [students, search, classId, year, classOf, classById, rosterRefused]);
 
   /*
    * PESSIMISTIC, AND DELIBERATELY SO.
@@ -384,7 +503,7 @@ export function SencoView() {
         ),
       )
       .catch((err: unknown) => {
-        if (refusedWith(err, LEARNING_SUPPORT_REQUIRED)) setAckRefused(true);
+        if (refusedWith(err, LEARNING_SUPPORT_REQUIRED)) setRoleRefused(true);
         else setAckFailed(true);
       })
       .finally(() => setAcking(null));
@@ -403,7 +522,7 @@ export function SencoView() {
         ),
       )
       .catch((err: unknown) => {
-        if (refusedWith(err, LEARNING_SUPPORT_REQUIRED)) setAckRefused(true);
+        if (refusedWith(err, LEARNING_SUPPORT_REQUIRED)) setRoleRefused(true);
         else setAckFailed(true);
       })
       .finally(() => setAcking(null));
@@ -522,7 +641,7 @@ export function SencoView() {
           ) : null}
           <TeacherConcerns
             open={openConcerns}
-            complete={concernsComplete}
+            complete={concernsComplete && listsAreTheSchools}
             failed={concernsFailed}
             studentName={(e) => byId.get(e.studentId)?.name ?? e.studentFirstName?.trim() ?? "A student"}
             describeClass={describeClass}
@@ -550,8 +669,9 @@ export function SencoView() {
             </div>
           ) : openFlags.length === 0 ? (
             // The all-clear waits for the concerns too: open ones are shown
-            // above, and a failed or partial read is never "nothing".
-            !concernsClear ? null : (
+            // above, and a failed or partial read is never "nothing". Nor is
+            // a narrowed one (`listsAreTheSchools`).
+            !concernsClear || !listsAreTheSchools ? null : (
             <div className={cn(CARD, "mt-6 px-6 py-14 text-center")}>
               {/* The frame's mark, which every sibling admin empty state has
                   and this one did not - so the calmest screen in the console
@@ -579,7 +699,9 @@ export function SencoView() {
                   what="Progress reports"
                 />
               ) : (
-                <Link href="/admin/senco/export" className={cn(PRIMARY_BTN, "mx-auto mt-6")}>
+                /* D08 draws this as a ghost: the header's "Progress report"
+                   is the screen's one navy (30 Nov audit, admin-insight-004). */
+                <Link href="/admin/senco/export" className={cn(GHOST_BTN, "mx-auto mt-6")}>
                   Create a progress report
                 </Link>
               )}
@@ -590,8 +712,9 @@ export function SencoView() {
               <div className="mt-7 flex items-center justify-between gap-4">
                 <SectionHeading>Flagged by Nevo</SectionHeading>
                 <span className="text-[13px] text-nevo-near-black/50">
-                  {/* A floor is never shown as a total. */}
-                  {flagsComplete
+                  {/* A floor is never shown as a total - and a narrowed
+                      list is a floor (`listsAreTheSchools`). */}
+                  {flagsComplete && listsAreTheSchools
                     ? `${openFlags.length} to look at`
                     : `At least ${openFlags.length} to look at`}
                 </span>
@@ -685,55 +808,71 @@ export function SencoView() {
                   className="min-w-0 flex-1 border-none bg-transparent outline-none"
                 />
               </label>
-              <label className={FILTER_PILL}>
-                <span className="sr-only">Filter by class</span>
-                <select
+              {/* Not offered when the rosters were refused (`rosterRefused`). */}
+              {rosterRefused ? null : (
+                <NevoSelect
+                  aria-label="Filter by class"
                   value={classId}
-                  onChange={(e) => setClassId(e.target.value)}
-                  className="cursor-pointer appearance-none bg-transparent outline-none"
-                >
-                  <option value="">All classes</option>
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onValueChange={setClassId}
+                  options={[
+                    { value: "", label: "All classes" },
+                    ...classes.map((c) => ({ value: c.id, label: c.name })),
+                  ]}
+                  triggerClassName={FILTER_PILL}
+                />
+              )}
               {/* A YEAR GROUP IS HOW A SENCo THINKS ABOUT THIS LIST, and the
                   screen offered only search and class. The options are the
                   year groups this school's own classes actually use, in the
                   enum's order - never the full canonical seventeen, which
                   would offer a SENCo levels their school does not run. */}
-              {years.length > 1 ? (
-                <label className={FILTER_PILL}>
-                  <span className="sr-only">Filter by year group</span>
-                  <select
-                    value={year}
-                    onChange={(e) => setYear(e.target.value)}
-                    className="cursor-pointer appearance-none bg-transparent outline-none"
-                  >
-                    <option value="">All year groups</option>
-                    {years.map((y) => (
-                      <option key={y} value={y}>
-                        {yearGroupLabel(y) ?? y}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+              {years.length > 1 && !rosterRefused ? (
+                <NevoSelect
+                  aria-label="Filter by year group"
+                  value={year}
+                  onValueChange={setYear}
+                  options={[
+                    { value: "", label: "All year groups" },
+                    ...years.map((y) => ({ value: y, label: yearGroupLabel(y) ?? y })),
+                  ]}
+                  triggerClassName={FILTER_PILL}
+                />
               ) : null}
             </div>
+
+            {/* ACTIVE SUPPORT unread: said once, above the rows, so a learner
+                with no line isn't read as one Nevo adjusts nothing for. A
+                refusal says nothing here (`supportRead`). */}
+            {supportRead === "failed" ? (
+              <ReadFailed
+                className="mt-4"
+                what="what Nevo is adjusting for each learner"
+                onRetry={readSupport}
+              />
+            ) : null}
+            {/* ADAPTATIONS THIS WEEK unread, likewise - to a holder only, the
+                one viewer shown the figure (SCRUM-247). "The adaptation log"
+                is the name D21 and its no-access line already use. */}
+            {adaptationsFailed && ls?.viewerHoldsIt === true ? (
+              <ReadFailed
+                className="mt-4"
+                what="the adaptation log"
+                onRetry={readAdaptations}
+              />
+            ) : null}
 
             <div className={cn(CARD, "mt-4")}>
               {profiles.length === 0 ? (
                 <div className="px-6 py-12 text-center">
-                  {classId && classRead[classId] === "failed" ? (
+                  {/* With the rosters refused no class filter applies, so
+                      only the search can have emptied the list. */}
+                  {classId && !rosterRefused && classRead[classId] === "failed" ? (
                     <p className="m-0 text-sm text-nevo-near-black/62">
                       We couldn&rsquo;t read that class&rsquo;s roster just now,
                       so there&rsquo;s nothing to show here yet &ndash; this is
                       not a record that the class has no profiles.
                     </p>
-                  ) : classId && classRead[classId] !== "ok" ? (
+                  ) : classId && !rosterRefused && classRead[classId] !== "ok" ? (
                     /* Still in the air. Not an answer, so not a claim. */
                     <p className="m-0 text-sm text-nevo-near-black/62">
                       Still reading that class&rsquo;s roster&hellip;
@@ -794,21 +933,40 @@ export function SencoView() {
                           {describeClass(s.id)}
                         </div>
                       ) : null}
+                      {/* ACTIVE SUPPORT, as the profile says it: what Nevo
+                          does, never a word about the child. Only from a
+                          read that answered; an enum value this console
+                          hasn't been taught is skipped, never shown raw. */}
+                      {supportRead === "ok" && support && (support[s.id] ?? []).some((a) => accommodationCopy(a)) ? (
+                        <ul data-active-support className="m-0 mt-1 list-none p-0 text-[13px] leading-[1.5] text-nevo-near-black/66">
+                          {(support[s.id] ?? []).map((a) =>
+                            accommodationCopy(a) ? <li key={a}>{accommodationCopy(a)}</li> : null,
+                          )}
+                        </ul>
+                      ) : null}
                     </div>
                     {/* ABSENT, NOT ZERO. A learner whose class roster has not
                         answered - or failed - is simply not in `lessonsDone`,
                         and gets no figure at all. Rendering "0" or a dash here
-                        would attribute the silence to the child. */}
-                    {typeof lessonsDone[s.id] === "number" ? (
+                        would attribute the silence to the child.
+
+                        AND NEVER WITHOUT ITS WINDOW (S22, Hub 25 Nov): the
+                        server counts the last 30 days and the contract does
+                        not say so, so "12 lessons finished" read as a total.
+                        Left out until a window is declared, then said with it. */}
+                    {typeof lessonsDone[s.id] === "number" && inTheLast(DECLARED_OBSERVATION_WINDOW_DAYS) ? (
                       <span className="flex-none text-[13px] text-nevo-near-black/55">
-                        {`${lessonsDone[s.id]} ${lessonsDone[s.id] === 1 ? "lesson" : "lessons"} finished`}
+                        {`${lessonsDone[s.id]} ${lessonsDone[s.id] === 1 ? "lesson" : "lessons"} finished ${inTheLast(DECLARED_OBSERVATION_WINDOW_DAYS)}`}
                       </span>
                     ) : null}
                     {/* Only once the WHOLE week has been read. A zero here is
                         a real zero - nobody adapted anything for this learner
                         in seven days - which is why the partial case renders
                         nothing at all rather than a low number. */}
-                    {adaptationsWeek ? (
+                    {/* And only for a Learning Support holder (SCRUM-247): a
+                        learner's adaptation history is the role's. Unknown
+                        role, no figure. */}
+                    {adaptationsWeek && ls?.viewerHoldsIt === true ? (
                       <span className="flex-none text-[13px] text-nevo-near-black/55">
                         {`${adaptationsWeek[s.id] ?? 0} this week`}
                       </span>

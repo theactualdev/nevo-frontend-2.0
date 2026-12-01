@@ -213,13 +213,15 @@ describe("assigning from the finish screen", () => {
     expect(screen.queryByRole("link", { name: "Assign to a class" })).not.toBeInTheDocument();
   });
 
+  // Where Assign is still offered below - here, a review that does not say
+  // whether it is complete, so no C07j block is drawn (LU-04 and LU-04b offer
+  // the way into the review instead; see the finish tests).
   it("names the step that holds it after the tap, and goes back to it (SCRUM-319)", async () => {
     review.mockResolvedValue({
       lessonId: "l-1",
       keyPoints: [],
       outstandingCount: 0,
       readyToAssign: false,
-      reviewComplete: false,
       outstandingReviewSteps: ["rewrites"],
     });
     render(<UploadResult lesson={LESSON} fileName="fractions.pdf" onUploadAnother={vi.fn()} />);
@@ -247,7 +249,7 @@ describe("assigning from the finish screen", () => {
 
   // Lydia, 25 Oct: Assign waits for the lesson-wide sign-off, here as on the
   // lesson page. `readyToAssign` alone let an unreviewed lesson go.
-  it("waits for the lesson-wide sign-off, and says the review is what waits", async () => {
+  it("waits for the lesson-wide sign-off: LU-04 offers the review, not Assign", async () => {
     review.mockResolvedValue({
       lessonId: "l-1",
       keyPoints: [],
@@ -261,8 +263,12 @@ describe("assigning from the finish screen", () => {
     } as LessonDetailResponse;
     render(<UploadResult lesson={settled} fileName="fractions.pdf" onUploadAnother={vi.fn()} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Assign to a class" }));
-    expect(await screen.findByText("Review this lesson to assign it.")).toBeInTheDocument();
+    // C07j LU-04 (audit, 30 Nov): its two actions are the screen's - Review
+    // lesson and Upload another - and Assign, which the review holds, is not
+    // offered beside them. What waits is said: nothing reaches the class
+    // until the teacher has been through it.
+    expect(await screen.findByText("Nothing reaches your class until you have been through it.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Assign to a class" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Assign to a class" })).not.toBeInTheDocument();
     // Backlog item 19: and the way in, rather than a line with nothing to press -
     // C07j LU-04's own "Review lesson" since 6 Nov, so not offered twice.
@@ -376,18 +382,82 @@ describe("a re-read a safety check stopped", () => {
     awaitParseRun.mockResolvedValue({
       status: "failed",
       finished: true,
-      failureReason: "Our safety check could not run, so the lesson has not been prepared.",
-      reasonCode: "safety_check_unavailable",
+      failureReason: "Preparing this lesson took longer than we allow.",
+      reasonCode: "preparation_timeout",
     });
     show();
 
     tryAgain();
 
-    expect(
-      await screen.findByText("Our safety check could not run, so the lesson has not been prepared."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("Preparing this lesson took longer than we allow.")).toBeInTheDocument();
     expect(screen.queryByText(LINE)).not.toBeInTheDocument();
     expect(screen.queryByText(REREAD)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try that again" })).toBeInTheDocument();
+  });
+});
+
+/**
+ * A RE-READ THE SAFETY CHECK COULD NOT RUN ON (`safety_check_unavailable`;
+ * Lydia, 16 Nov). Her line above the earlier reading, in place of the
+ * server's sentence, and - unlike a hold - the same lesson can go again.
+ */
+describe("a re-read the safety check could not run on", () => {
+  const UNCHECKED =
+    "Nevo could not run its safety check on this re-reading, so what you see below is still the earlier reading. Try again shortly.";
+  const NOTHING_TO_SHOW =
+    "Nevo could not run its safety check on this lesson, so it has not proposed sections. Nothing has reached your class. Try again shortly.";
+  const SERVER =
+    "Our safety check could not run, so the lesson has not been prepared. Nothing is wrong with your file - please try again shortly.";
+  const failed = {
+    status: "failed",
+    finished: true,
+    failureReason: SERVER,
+    incidentId: "ca8435c98d08",
+    reasonCode: "safety_check_unavailable",
+  };
+
+  it("says Lydia's line above the earlier reading, not the server's sentence", async () => {
+    awaitParseRun.mockResolvedValue(failed);
+    render(
+      <UploadResult lesson={LESSON} fileName="fractions.pdf" onUploadAnother={vi.fn()} onRegenerated={vi.fn()} />,
+    );
+
+    tryAgain();
+
+    const said = await screen.findByText(UNCHECKED);
+    expect(said.compareDocumentPosition(screen.getAllByText(/Fractions 3/)[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText(SERVER)).not.toBeInTheDocument();
+    expect(screen.getByText("ca8435c98d08").closest("p")).toHaveTextContent(/^Reference ca8435c98d08$/);
+  });
+
+  it("keeps Try that again, and sends the same lesson", async () => {
+    awaitParseRun.mockResolvedValue(failed);
+    render(
+      <UploadResult lesson={LESSON} fileName="fractions.pdf" onUploadAnother={vi.fn()} onRegenerated={vi.fn()} />,
+    );
+
+    tryAgain();
+    await screen.findByText(UNCHECKED);
+    awaitParseRun.mockClear();
+    tryAgain();
+
+    await waitFor(() => expect(awaitParseRun).toHaveBeenCalledTimes(1));
+  });
+
+  it("says the upload screens' line where the lesson has nothing to show", async () => {
+    awaitParseRun.mockResolvedValue(failed);
+    render(
+      <UploadResult
+        lesson={{ ...LESSON, segments: [], segmentCount: 0 } as LessonDetailResponse}
+        fileName="fractions.pdf"
+        onUploadAnother={vi.fn()}
+        onRegenerated={vi.fn()}
+      />,
+    );
+
+    tryAgain();
+
+    expect(await screen.findByText(NOTHING_TO_SHOW)).toBeInTheDocument();
+    expect(screen.queryByText(UNCHECKED)).not.toBeInTheDocument();
   });
 });

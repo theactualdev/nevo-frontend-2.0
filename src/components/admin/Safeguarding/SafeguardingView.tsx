@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { aboutAChild, categoryLabel, safetyApi, type SafetyEvent } from "@/lib/api/safety";
 import { getSession } from "@/lib/auth/session";
+import { useStillHere } from "@/hooks/useStillHere";
 import { cn } from "@/lib/utils";
 import { useLearningSupport } from "../LearningSupport/useLearningSupport";
 import { NoAccess, failureKind } from "../NoAccess";
+import { ReadFailed } from "../ReadFailed";
 import { withBack } from "../back";
 
 /**
@@ -56,20 +58,30 @@ export function SafeguardingView() {
   /** More entries may sit behind the last one read. */
   const [more, setMore] = useState(false);
   const [paging, setPaging] = useState(false);
+  /**
+   * The last "Show earlier entries" did not answer. Said under the list, with
+   * the entries already shown kept (Hub, 25 Nov) - it used to be swallowed, so
+   * the list simply stopped, as if there were nothing earlier.
+   */
+  const [earlierFailed, setEarlierFailed] = useState(false);
   const [acking, setAcking] = useState<string | null>(null);
   const [ackFailed, setAckFailed] = useState<string | null>(null);
   const [me] = useState(() => getSession()?.userId ?? null);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   const read = useCallback(() => {
     safetyApi
       .events({ limit: PAGE })
       .then((rows) => {
+        if (!mounted.current) return;
         setEvents(rows);
         setMore(rows.length >= PAGE);
         setPhase("ready");
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, []);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(failureKind(err));
+      });
+  }, [mounted]);
 
   useEffect(() => {
     read();
@@ -84,13 +96,14 @@ export function SafeguardingView() {
     const last = events[events.length - 1];
     if (!last || paging) return;
     setPaging(true);
+    setEarlierFailed(false);
     safetyApi
       .events({ limit: PAGE, before: last.createdAt })
       .then((rows) => {
         setEvents((prev) => [...prev, ...rows.filter((r) => !prev.some((p) => p.id === r.id))]);
         setMore(rows.length >= PAGE);
       })
-      .catch(() => undefined)
+      .catch(() => setEarlierFailed(true))
       .finally(() => setPaging(false));
   };
 
@@ -195,15 +208,15 @@ export function SafeguardingView() {
                   className={cn(
                     "rounded-xl",
                     seen
-                      ? "bg-nevo-cream-elevated px-6 py-[22px] shadow-[0_2px_8px_rgba(0,0,0,0.05)] max-lg:px-5 max-lg:py-[18px]"
-                      : "bg-nevo-navy px-7 py-6 shadow-[0_8px_32px_rgba(0,0,0,0.16)] max-lg:px-[22px] max-lg:py-5",
+                      ? "bg-nevo-cream-elevated px-6 py-[22px] shadow-[0_2px_8px_rgba(0,0,0,0.05)] max-xl:px-5 max-xl:py-[18px]"
+                      : "bg-nevo-navy px-7 py-6 shadow-[0_8px_32px_rgba(0,0,0,0.16)] max-xl:px-[22px] max-xl:py-5",
                   )}
                 >
-                  <div className="flex items-start justify-between gap-4 max-lg:flex-col max-lg:gap-2.5">
+                  <div className="flex items-start justify-between gap-4 max-xl:flex-col max-xl:gap-2.5">
                     <div className="min-w-0">
                       <span
                         className={cn(
-                          "block text-[19px] font-semibold tracking-[-0.01em] max-lg:text-[17px]",
+                          "block text-[19px] font-semibold tracking-[-0.01em] max-xl:text-[17px]",
                           seen ? "text-nevo-near-black" : "text-nevo-cream",
                         )}
                       >
@@ -282,7 +295,9 @@ export function SafeguardingView() {
             })}
           </ul>
 
-          {more ? (
+          {more && earlierFailed && !paging ? (
+            <ReadFailed className="mt-5 text-center" what="the earlier entries" onRetry={earlier} />
+          ) : more ? (
             <div className="mt-5 flex justify-center">
               <button
                 type="button"
@@ -310,7 +325,7 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 
 function Heading() {
   return (
-    <h2 className="m-0 text-[28px] font-semibold tracking-[-0.018em] text-nevo-near-black max-lg:text-[24px]">
+    <h2 className="m-0 text-[28px] font-semibold tracking-[-0.018em] text-nevo-near-black max-xl:text-[24px]">
       Safeguarding
     </h2>
   );

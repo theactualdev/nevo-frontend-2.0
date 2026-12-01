@@ -122,7 +122,7 @@ describe("Learning Support on a teacher's record", () => {
     render(<TeacherDetailView teacherId="t1" />);
     expect(
       await screen.findByText(
-        "Folake Adeyemi is the only person in your school with Learning Support, so their access can't be removed. Give Learning Support to someone else first, then remove their access.",
+        "Folake Adeyemi is the only person in your school with Learning Support, so their access can't be removed yet. Give Learning Support to someone else first, then remove their access.",
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove admin-side access" })).toBeDisabled();

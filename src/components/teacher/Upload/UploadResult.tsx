@@ -11,7 +11,13 @@ import type { LessonDetailResponse } from "@/lib/api/lessons";
 import { SplitSourceNotice } from "@/components/teacher/Library/SplitSourceNotice";
 import { stillToCheck } from "@/components/teacher/Library/LessonDetailActions";
 import { assignRefusal, reviewHrefFor } from "@/lib/lessons/signOff";
-import { IncidentLine, SAFETY_HELD_LINE, SAFETY_HELD_REREAD_LINE } from "./ParseFallback";
+import {
+  IncidentLine,
+  SAFETY_HELD_LINE,
+  SAFETY_HELD_REREAD_LINE,
+  SAFETY_UNAVAILABLE_LINE,
+  SAFETY_UNAVAILABLE_REREAD_LINE,
+} from "./ParseFallback";
 import { FinishBlock } from "./FinishBlock";
 import { finishView } from "@/components/teacher/LessonReview/reviewModel";
 
@@ -97,6 +103,24 @@ export function UploadResult({
    * above that lesson; item 6's line only where the lesson has nothing to show.
    */
   const rereadHeld = regenerate.state === "failed" && regenerate.reasonCode === "safety_held";
+  /*
+   * A RE-READ THE CHECK COULD NOT RUN ON (`safety_check_unavailable`; Lydia,
+   * 16 Nov): her line in the same place, above the earlier reading, in place of
+   * the server's sentence below. Unlike a hold it can be sent again, so "Try
+   * that again" stays. With no earlier reading to point at, the upload screens'
+   * own couldn't-run line (11 Nov, item 7), as the held case does.
+   */
+  const rereadUnchecked =
+    regenerate.state === "failed" && regenerate.reasonCode === "safety_check_unavailable";
+  const rereadSafetyLine = rereadHeld
+    ? segments.length > 0
+      ? SAFETY_HELD_REREAD_LINE
+      : SAFETY_HELD_LINE
+    : rereadUnchecked
+      ? segments.length > 0
+        ? SAFETY_UNAVAILABLE_REREAD_LINE
+        : SAFETY_UNAVAILABLE_LINE
+      : null;
   /* SCRUM-319: Assign stays pressable; a tap while held explains it. */
   const [explained, setExplained] = useState(false);
   const refusal = assignRefusal(lesson.id, verdict.outstandingSteps);
@@ -109,10 +133,28 @@ export function UploadResult({
   const read = !checking && !verdict.failed && verdict.signedOff !== null ? verdict.review : null;
   const drawn = read ? finishView(read, segments) : null;
   const finish = drawn && (drawn.stage !== "reviewed" || !blocked) ? drawn : null;
+  /*
+   * LU-04 AND LU-04b ARE THE SCREEN'S ACTIONS (audit, 30 Nov). Their frames
+   * draw two each - Review lesson and Upload another; Continue review and
+   * Back to my library - and the row below added a second navy "Assign to a
+   * class", "Open the lesson", another "Upload another" and the "Saved to
+   * your library" card under them: two primaries on one screen (Lydia, 22 Oct
+   * and L94), one of them an Assign the review is still holding. Under those
+   * two, only what the frames' own note keeps - the split notice and "Try
+   * that again" - and what a re-read says.
+   *
+   * LU-04c keeps "Upload another" under its Assign and View in library,
+   * which its frame does not draw: SCRUM-172 put it there ("Assign to a class
+   * as the primary action, upload another as the secondary"), and a SCRUM
+   * spec beats a frame. No spec put the "Saved to your library" card on any
+   * of the three, and each says the same thing in its own words, so it is
+   * drawn only where no finish block is.
+   */
+  const ownActions = finish !== null && finish.stage !== "reviewed";
 
   return (
     <div className="mx-auto w-full max-w-[820px] px-6 pb-10">
-      {rereadHeld && (
+      {rereadSafetyLine && (
         <div
           role="status"
           className="mb-5 w-full rounded-[12px] border-l-[3px] border-nevo-violet bg-nevo-violet/16 px-[18px] py-4"
@@ -120,7 +162,7 @@ export function UploadResult({
           {/* Lydia's words, not the server's sentence, and the reference
               beneath (11 Nov, item 7), as on the upload screens. */}
           <p className="text-[14.5px] leading-[1.55] text-nevo-near-black/82">
-            {segments.length > 0 ? SAFETY_HELD_REREAD_LINE : SAFETY_HELD_LINE}
+            {rereadSafetyLine}
           </p>
           <IncidentLine id={regenerate.incident} className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/50" />
         </div>
@@ -161,6 +203,7 @@ export function UploadResult({
         }
       />
 
+      {!finish && (
       <div className="mt-5 flex max-w-[660px] items-start gap-3.5 rounded-[12px] bg-nevo-cream-elevated px-[22px] py-5 shadow-elevation-1">
         <span className="mt-px shrink-0 text-nevo-navy">
           <svg
@@ -193,6 +236,7 @@ export function UploadResult({
           </p>
         </div>
       </div>
+      )}
 
       {/* NO "Parsed {n} lesson segments for teacher review." (Lydia, 10 Nov:
           "the parsed-segments line is dropped"). It was `confirmationSummary`, one
@@ -222,7 +266,7 @@ export function UploadResult({
             Review in five steps
           </Link>
         )}
-        {finish?.stage === "reviewed" ? null : blocked ? (
+        {finish?.stage === "reviewed" || ownActions ? null : blocked ? (
           <button
             type="button"
             onClick={() => setExplained(true)}
@@ -239,7 +283,7 @@ export function UploadResult({
             Assign to a class
           </Link>
         )}
-        {finish?.stage !== "reviewed" && (
+        {finish?.stage !== "reviewed" && !ownActions && (
           <Link
             href={`/teacher/lessons/${lesson.id}`}
             className="inline-flex h-[50px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-[22px] text-[15px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/6"
@@ -260,7 +304,7 @@ export function UploadResult({
             {rereading ? "Reading it again…" : "Try that again"}
           </button>
         )}
-        {finish?.stage !== "unstarted" && (
+        {finish?.stage !== "unstarted" && !ownActions && (
           <button
             type="button"
             onClick={onUploadAnother}
@@ -271,7 +315,7 @@ export function UploadResult({
         )}
       </div>
 
-      {blocked && !checking && explained && (
+      {blocked && !checking && explained && !ownActions && (
         <div role="status" className="mt-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <p className="text-[13px] font-medium text-nevo-navy">
             {refusal.line ?? stillToCheck(verdict.outstanding, sections.remaining, awaitingReview)}
@@ -293,7 +337,7 @@ export function UploadResult({
         </p>
       )}
 
-      {regenerate.state === "failed" && !rereadHeld && (
+      {regenerate.state === "failed" && !rereadSafetyLine && (
         <>
           <p className="mt-3 max-w-[62ch] text-[14px] leading-[1.55] text-nevo-near-black/68">
             {/* The server's reason leads where the parse gave one - as it

@@ -356,6 +356,33 @@ describe("the breathing pause", () => {
       vi.useRealTimers();
     }
   });
+
+  it("draws the frame's quiet ring above its line, with no countdown (37c, handoff 28 Nov)", () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <LessonPlayer lesson={LESSON} plan={planWith({ attention: true })} />,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+
+      const ring = document.querySelector("[data-rest-ring]");
+      expect(ring).not.toBeNull();
+      expect(ring).toHaveAttribute("aria-hidden");
+      const line = screen.getByText("Take a breath. Ready when you are.");
+      expect(
+        ring!.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      // Nothing counts down to the way on.
+      expect(document.body.textContent).not.toMatch(/\d+\s*(s|sec|seconds)\b/);
+      act(() => {
+        vi.advanceTimersByTime(4_000);
+      });
+      expect(screen.getByRole("button", { name: "Continue" })).toBeEnabled();
+      expect(screen.getByRole("button", { name: "Continue" })).toHaveClass("font-semibold");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
 
 describe("the reading accommodation beyond the text segment (D30, audit 46)", () => {
@@ -402,7 +429,7 @@ describe("the reading accommodation beyond the text segment (D30, audit 46)", ()
     expect(typeOf("Listen to this.")).toContain("leading-[2]");
     expect(typeOf("Listen to this.")).toContain("text-[18px]");
     // Never smaller than it is drawn for everyone: 19px on a desktop stays.
-    expect(typeOf("Listen to this.")).toContain("lg:text-[19px]");
+    expect(typeOf("Listen to this.")).toContain("xl:text-[19px]");
   });
 
   it("leaves both as drawn when it is off", () => {

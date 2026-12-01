@@ -523,7 +523,8 @@ describe("setting up a parent account", () => {
   it("says a resent code retires the one before it", async () => {
     // A parent looking at two messages has to know which one still works.
     await reachCodeStep();
-    fireEvent.click(screen.getByRole("button", { name: /Resend code/i }));
+    // Lydia, 19 Nov (L34): "Send it again", as on ParentSignIn.
+    fireEvent.click(screen.getByRole("button", { name: "Send it again" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       /no longer works/i,
@@ -603,6 +604,56 @@ describe("an account the consent created", () => {
     await screen.findByText(/that[’']s all we needed/i);
     fireEvent.click(screen.getByRole("button", { name: /Maybe later/i }));
     expect(screen.queryByText(/later from the same link/i)).toBeNull();
+  });
+});
+
+/*
+ * S36 (live 30 Nov): the completion now carries the real parentAccountReady.
+ * A guardian whose account a sibling's consent already activated can sign in
+ * today, so "set up" would be untrue: they go straight to sign-in.
+ */
+describe("an account that can already sign in", () => {
+  beforeEach(() => {
+    completeConsent.mockResolvedValue({
+      invitationId: "inv-1",
+      parentLinkId: "pl-1",
+      parentId: "p-1",
+      studentId: "s-1",
+      confirmedTypes: ["data_processing"],
+      completedAt: "2026-09-08T10:00:00Z",
+      receiptSentTo: null,
+      parentAccountCreated: true,
+      parentAccountReady: true,
+    });
+  });
+
+  it("offers Sign in, and no setup", async () => {
+    render(<ParentConsent token={TOKEN} invitation={inv()} />);
+    giveConsent();
+    await screen.findByText(/that[’']s all we needed/i);
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/parent-sign-in");
+    expect(screen.queryByRole("button", { name: /^Continue$/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Maybe later/i })).toBeNull();
+    expect(requestCode).not.toHaveBeenCalled();
+  });
+
+  it("not ready keeps the setup, as before", async () => {
+    completeConsent.mockResolvedValueOnce({
+      invitationId: "inv-1",
+      parentLinkId: "pl-1",
+      parentId: "p-1",
+      studentId: "s-1",
+      confirmedTypes: ["data_processing"],
+      completedAt: "2026-09-08T10:00:00Z",
+      receiptSentTo: null,
+      parentAccountCreated: true,
+      parentAccountReady: false,
+    });
+    render(<ParentConsent token={TOKEN} invitation={inv()} />);
+    giveConsent();
+    await screen.findByText(/that[’']s all we needed/i);
+    expect(screen.getByRole("button", { name: /^Continue$/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 });
 
@@ -833,11 +884,12 @@ describe("the child's date of birth", () => {
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   const yes = () => screen.getByRole("button", { name: /Yes, I give my consent/ });
 
-  it("is asked before consent, in the frame's words, with the child's name for 'her' (R1)", () => {
+  // L80 (Lydia, 25 Nov): the main frames' longer line, not R1's short one.
+  it("is asked before consent, in the main frames' words, with the child's name for 'her'", () => {
     const { container } = render(<ParentConsent token={TOKEN} invitation={inv()} />);
     expect(visibleText(container)).toMatch(/Amara ?'s date of birth/);
     expect(visibleText(container)).toMatch(
-      /Day, month and year\. We ask this so Nevo stays right for Amara's age\./,
+      /Day, month and year\. We ask this so Nevo stays right for Amara's age, and we need it before you give consent\./,
     );
     expect(yes()).toBeDisabled();
   });
@@ -893,5 +945,17 @@ describe("the child's date of birth", () => {
     giveConsent();
     await screen.findByText(/Amara can.t start just yet/);
     expect(visibleText(container)).not.toMatch(/can start learning/);
+  });
+});
+
+// Privacy & Terms' Entry 2, "from parent consent" (backlog 56).
+describe("Privacy & Terms from the consent", () => {
+  it("links to it, saying where it was opened from", () => {
+    render(<ParentConsent token={TOKEN} invitation={inv()} />);
+
+    const link = screen.getByRole("link", { name: "Privacy & Terms" });
+    expect(link).toHaveAttribute("href", "/legal/privacy?from=consent");
+    // The consent token stays in the consent's own address, never this one.
+    expect(link.getAttribute("href")).not.toContain(TOKEN);
   });
 });

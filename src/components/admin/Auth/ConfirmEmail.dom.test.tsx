@@ -178,6 +178,8 @@ describe("D01b's own copy", () => {
     expect(visibleText(container)).toMatch(/f\.adebayo@brightgate\.edu\.ng/);
     // The server's one-liner knows neither fact, so it must not win here.
     expect(visibleText(container)).not.toMatch(/Ran out/);
+    // L70 (Lydia, 25 Nov): an expired link has no "Wrong address?" line.
+    expect(visibleText(container)).not.toMatch(/Wrong address/);
   });
 
   it("does not print a null address when the server named nobody", async () => {
@@ -436,5 +438,20 @@ describe("an expired link opened signed out (AC-03c)", () => {
     expect(visibleText(container)).toMatch(
       /Confirmation links last 48 hours\. We can send a fresh one to f\.adebayo@brightgate\.edu\.ng\./,
     );
+  });
+  /*
+   * BACKLOG 95: signed in, it drew a navy Sign in above the navy Send a new
+   * link - two primaries where Lydia rules one (22 Oct), and a sign-in for
+   * somebody already signed in. D01b's AC-03 has no Sign in.
+   */
+  it("signed in, offers no Sign in: Send a new link is the one primary", async () => {
+    signedIn();
+    verify.mockResolvedValue(
+      state({ status: "expired", email: "f.adebayo@brightgate.edu.ng", message: "Ran out." }),
+    );
+    render(<ConfirmEmail token="t1" />);
+
+    expect(await screen.findByRole("button", { name: /Send a new link/ })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
 });

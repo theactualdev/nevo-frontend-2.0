@@ -6,12 +6,12 @@ import { ChevronLeft, Clock, MessageCircle, Send } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { NevoKeyboard, useNevoKeyboardDock } from "@/components/shared";
 import { SampleRegion } from "@/components/shared/SampleRegion";
-import { useDraggablePill } from "./useDraggablePill";
 import { useAskNevoHistory } from "@/hooks/useAskNevoHistory";
 import { useHasSession } from "@/hooks/useHasSession";
 import { askNevoApi, asUuid } from "@/lib/api";
 import {
   allowanceSpent,
+  roleRefused,
   safetyStop,
   type AnswerBlock,
   type SafetyStop,
@@ -24,6 +24,9 @@ import { LessonContext } from "@/context/LessonContext";
 import { useAuth, useSignals } from "@/hooks";
 import { SIGNAL_EVENT_TYPES } from "@/lib/constants";
 import { cn, randomId } from "@/lib/utils";
+
+/** Where a dragged launcher was kept, before L6 fixed it in place. */
+const RETIRED_OFFSET_KEY = "nevo.asknevo.offset";
 
 /**
  * Board 26's launcher mark, on both the docked button and the corner pill.
@@ -108,6 +111,23 @@ const ALLOWANCE_SPENT =
   "You've asked everything for today. You can ask again tomorrow.";
 
 /**
+ * What a child is told when this account may not ask at all (Lydia, 25 Nov,
+ * L55): the server's `ask_role_forbidden`. Her words, never the server's
+ * message, which names a role and means nothing to a child. Not a failure
+ * either: "try again in a moment" sends a child back to something that
+ * cannot work.
+ */
+const NOT_ON_THIS_ACCOUNT = "Ask Nevo is not available on this account.";
+/*
+ * AND IT STANDS ALONE (Lydia, 28 Nov, L95): "Take the prompts and the box
+ * away. The line alone, with the way back. Leaving the input in place invites
+ * a child to ask again and be refused again, which is the worst version of a
+ * refusal." So it takes the drawer's body, as the safety stop does, and
+ * nothing to ask with is drawn under it while the drawer is open. The way
+ * back is the drawer's own close.
+ */
+
+/**
  * Mock reply engine - calm, canned, and honest about its limits. The
  * SIGNED-OUT walkthrough's fallback only: the live assistant is asked first
  * (`askNevoApi.ask`), and a question it does not answer for a visitor is
@@ -181,13 +201,21 @@ export function AskNevo() {
   const [signalSession] = useState(() => randomId());
   const { trackEvent } = useSignals(signalSession, undefined, "ask_nevo");
   const [open, setOpen] = useState(false);
-  // One per breakpoint because they are different sizes and clamp differently,
-  // but they share a stored offset - only ever one of them is on screen, and a
-  // child who moves it on their own device means it for that device.
-  const compactRef = useRef<HTMLButtonElement>(null);
-  const fullRef = useRef<HTMLButtonElement>(null);
-  const compact = useDraggablePill(compactRef, () => setOpen(true));
-  const full = useDraggablePill(fullRef, () => setOpen(true));
+  /*
+   * FIXED IN PLACE, NEVER DRAGGED (Lydia, 19 Nov, L6; reconfirmed 28 Nov,
+   * L87, her 25 Nov "keep it draggable" withdrawn): "A draggable launcher
+   * gets moved by accident, lands over content, and the child cannot find it
+   * again. It also makes its position unpredictable for any instruction
+   * anyone gives about it." The place a child once dragged it to was kept on
+   * the device; it is let go, so nothing still reads it.
+   */
+  useEffect(() => {
+    try {
+      window.localStorage.removeItem(RETIRED_OFFSET_KEY);
+    } catch {
+      // Private mode, blocked storage: there is nothing kept to let go of.
+    }
+  }, []);
   const [messages, setMessages] = useState<Message[]>([]);
   const [thinking, setThinking] = useState(false);
   const [input, setInput] = useState("");
@@ -209,6 +237,8 @@ export function AskNevo() {
    * something new. See `StopScreen`.
    */
   const [stop, setStop] = useState<SafetyStop | null>(null);
+  /** This account may not ask (L55): the line alone, and nothing to ask with (L95). */
+  const [accountRefused, setAccountRefused] = useState(false);
   const signedIn = useHasSession();
   const history = useAskNevoHistory(open && signedIn);
   const kb = useNevoKeyboardDock();
@@ -265,6 +295,8 @@ export function AskNevo() {
     let spent = false;
     /** The safety check stopped it: not a failure either, and never retried. */
     let stopped: SafetyStop | null = null;
+    /** This account may not ask (L55): not a failure, and no retry fixes it. */
+    let refused = false;
     const answer = askNevoApi
       .ask(
         {
@@ -282,6 +314,9 @@ export function AskNevo() {
       .catch((cause) => {
         spent = allowanceSpent(cause);
         stopped = safetyStop(cause);
+        refused = roleRefused(cause);
+        // The server's line, for every reason (Lydia, 26 Nov; backend
+        // c1b775d): see `StopScreen`.
         return null;
       });
     /*
@@ -321,6 +356,13 @@ export function AskNevo() {
       if (stopped) {
         setMessages((m) => m.filter((message) => message !== asked));
         setStop(stopped);
+        setThinking(false);
+        return;
+      }
+      // L95: not a turn in the thread either - the line alone, in its place.
+      if (refused) {
+        setMessages((m) => m.filter((message) => message !== asked));
+        setAccountRefused(true);
         setThinking(false);
         return;
       }
@@ -370,33 +412,29 @@ export function AskNevo() {
   return (
     <>
       {/* Idle affordances - docked button (mobile), corner pill (desktop).
-          Both can be dragged out of the way and stay where they are put; see
-          `useDraggablePill` for why that is the child's call and not ours. */}
+          Fixed where the frame puts them (L6, above): a tap opens the
+          drawer, and nothing moves them. The corner pill is frame 26's
+          "Idle · corner pill - Desktop" from xl: 52 high, 22 in from each
+          side, 16px words, a 20 sparkle 10 from them, and its own softer
+          shadow (on-screen QA, 24 Nov - it was the tablet's smaller pill,
+          made taller). The tablet's stays as it was: the frame draws none.
+          On a phone it rests at 26b's right 16, bottom 80 (L87: "fixed at
+          26b's resting positions") - one 16 step above the 64 nav, where it
+          sat at 18/82, off the 4/8/16/24/32 scale. Its size stays as live. */}
       <button
         type="button"
         aria-label="Ask Nevo"
-        ref={compactRef}
-        style={compact.style}
-        {...compact.handlers}
-        className={cn(
-          "fixed right-[18px] bottom-[82px] z-30 flex size-[52px] cursor-pointer items-center justify-center rounded-full bg-nevo-navy text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform] hover:brightness-108 md:hidden",
-          // No press-scale mid-drag: it would fight the finger.
-          compact.dragging ? "cursor-grabbing" : "active:scale-[0.96]",
-        )}
+        onClick={() => setOpen(true)}
+        className="fixed right-4 bottom-20 z-30 flex size-[52px] cursor-pointer items-center justify-center rounded-full bg-nevo-navy text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform] hover:brightness-108 active:scale-[0.96] md:hidden"
       >
         {SPARKLE("size-6")}
       </button>
       <button
         type="button"
-        ref={fullRef}
-        style={full.style}
-        {...full.handlers}
-        className={cn(
-          "fixed right-6 bottom-6 z-30 hidden h-11 cursor-pointer items-center gap-2 rounded-full bg-nevo-navy px-[18px] text-sm font-medium text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform] hover:brightness-108 md:flex",
-          full.dragging ? "cursor-grabbing" : "active:scale-[0.98]",
-        )}
+        onClick={() => setOpen(true)}
+        className="fixed right-6 bottom-6 z-30 hidden h-11 cursor-pointer items-center gap-2 rounded-full bg-nevo-navy px-[18px] text-sm font-medium text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform] hover:brightness-108 active:scale-[0.98] md:flex xl:right-8 xl:bottom-8 xl:h-[52px] xl:gap-2.5 xl:px-[22px] xl:text-base xl:shadow-[0_8px_32px_rgba(43,43,47,0.20)]"
       >
-        {SPARKLE("size-[18px]")}
+        {SPARKLE("size-[18px] xl:size-5")}
         Ask Nevo
       </button>
 
@@ -411,7 +449,7 @@ export function AskNevo() {
           // phone the sheet was as tall as its content rather than the
           // frame's 88%. `sm:h-full!` is emitted after it, so wider screens
           // still get the full-height side panel.
-          className="flex h-[88%]! flex-col gap-0 rounded-t-[16px] border-0! bg-nevo-cream p-0 text-nevo-near-black shadow-[0_-8px_32px_rgba(0,0,0,0.16)] sm:inset-x-auto! sm:top-0! sm:right-0! sm:left-auto! sm:h-full! sm:w-[412px] sm:rounded-none! sm:shadow-[-8px_0_32px_rgba(0,0,0,0.16)] lg:w-[460px]"
+          className="flex h-[88%]! flex-col gap-0 rounded-t-[16px] border-0! bg-nevo-cream p-0 text-nevo-near-black shadow-[0_-8px_32px_rgba(0,0,0,0.16)] sm:inset-x-auto! sm:top-0! sm:right-0! sm:left-auto! sm:h-full! sm:w-[412px] sm:rounded-none! sm:shadow-[-8px_0_32px_rgba(0,0,0,0.16)] xl:w-[460px]"
         >
           {/* Header */}
           {/*
@@ -447,7 +485,7 @@ export function AskNevo() {
               open an empty list that looks like a child with no conversations
               rather than a visitor with no account.
             */}
-            {signedIn && view === "chat" && (
+            {signedIn && view === "chat" && !accountRefused && (
               <button
                 type="button"
                 aria-label="Past conversations"
@@ -480,6 +518,8 @@ export function AskNevo() {
                 />
               )}
             </div>
+          ) : accountRefused ? (
+            <StopScreen message={NOT_ON_THIS_ACCOUNT} />
           ) : stop ? (
             <StopScreen message={stop.message} />
           ) : (
@@ -603,6 +643,7 @@ export function AskNevo() {
             new", so history is somewhere to look rather than somewhere to be
             stuck. Typing from a transcript returns to the live thread.
           */}
+          {!accountRefused && (
           <div className="shrink-0 border-t border-nevo-near-black/8 px-4 py-3">
             <div
               className={cn(
@@ -647,8 +688,9 @@ export function AskNevo() {
               </button>
             </div>
           </div>
+          )}
 
-          {kb.open && (
+          {kb.open && !accountRefused && (
             <NevoKeyboard
               layout="qwerty"
               onKey={(c) => setInput((v) => v + c)}
@@ -669,6 +711,16 @@ export function AskNevo() {
 /**
  * THE SAFETY STOP'S OWN SCREEN (SCRUM-259): the server's words and nothing
  * else, in the drawer's body where the thread was.
+ *
+ * FOR EVERY REASON (Lydia, 26 Nov, shipped by the backend in c1b775d, live
+ * in 6c6b3fc). A child's block carries one of two reasons - names_person, or
+ * trusted_adult for everything else and anything in doubt - and its
+ * `message` is her line for that reason. "Three lines would hand a child a
+ * map of where the welfare threshold sits; two tells them only that names
+ * are treated specially." So the app has no line of its own for any reason:
+ * the 25 Nov override (L46's "other" line, and her 11 Nov names line) is
+ * gone, and a reason this build has never seen still reads the server's
+ * words.
  *
  * NO FRAME DRAWS THIS STATE. Frame 26's states are entry, conversation,
  * thinking, cannot-help and the three history views. The ticket allowed it to

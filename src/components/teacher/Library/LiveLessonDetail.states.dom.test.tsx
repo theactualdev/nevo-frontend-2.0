@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { LessonDetailResponse, LessonSegment } from "@/lib/api/lessons";
 
 const { useLessonReview, useSegmentReview } = vi.hoisted(() => ({
@@ -815,9 +815,18 @@ describe("a lesson whose review could not be read", () => {
     expect(screen.queryByText("Ready when you are")).not.toBeInTheDocument();
     expect(screen.queryByText("Ready")).not.toBeInTheDocument();
     expect(
-      screen.getByText("We couldn’t load the review just now. Try again in a moment."),
+      screen.getByText(/^We couldn’t load the review just now. Try again in a moment./),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Nothing is wrong with the lesson/)).not.toBeInTheDocument();
+  });
+
+  // Backlog item 34: a line that says "try again" gives the teacher something to press.
+  it("offers Try again beside it", () => {
+    reviewState({ failed: true });
+    show();
+
+    const line = screen.getByText(/^We couldn’t load the review just now/);
+    expect(within(line).getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
   it("draws no ready card over a review that said no", () => {
@@ -840,5 +849,40 @@ describe("the server's parsed-segments line", () => {
     );
 
     expect(screen.queryByText(/Parsed 7 lesson segments/)).not.toBeInTheDocument();
+  });
+});
+
+// C06b's "Assigned to" card, alone (Lydia, 19 Nov, L18; backlog 14).
+describe("the lesson page's Assigned to card", () => {
+  const withClasses = (classes: unknown[]) =>
+    render(
+      <LiveLessonDetail
+        lesson={LESSON}
+        modules={[]}
+        assignments={[]}
+        classes={classes as never}
+      />,
+    );
+
+  it("names every class the lesson went to", () => {
+    withClasses([
+      { id: "c-1", name: "JSS 2A", yearGroup: null, studentCount: 30 },
+      { id: "c-2", name: "JSS 2B", yearGroup: null, studentCount: 28 },
+    ]);
+
+    const card = document.querySelector("[data-assigned-to]") as HTMLElement;
+    expect(card).toHaveTextContent("Assigned toJSS 2A · JSS 2B");
+  });
+
+  it("draws neither of C06b's other two cards, which have no figures", () => {
+    withClasses([{ id: "c-1", name: "JSS 2A", yearGroup: null, studentCount: 30 }]);
+
+    expect(screen.queryByText("Finished so far")).not.toBeInTheDocument();
+    expect(screen.queryByText("Opened")).not.toBeInTheDocument();
+  });
+
+  it("is not there for a lesson in no class", () => {
+    withClasses([]);
+    expect(document.querySelector("[data-assigned-to]")).toBeNull();
   });
 });

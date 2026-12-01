@@ -87,6 +87,21 @@ vi.mock("@/lib/api/students", () => ({
 vi.mock("@/lib/api/intelligence", () => ({
   intelligenceApi: { allFlags: () => Promise.resolve({ flags: [], complete: true }) },
 }));
+// Requests from parents: the compliance tile's "N findings to review" (L51).
+const rightsLog = vi.fn();
+vi.mock("@/lib/api/consents", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/consents")>();
+  return { ...actual, consentsApi: { ...actual.consentsApi, rightsLog: (q: unknown) => rightsLog(q) } };
+});
+// D26's figures, for the Overview's quiet line into them (backlog 48).
+const transformation = vi.fn();
+vi.mock("@/lib/api/analytics", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/analytics")>();
+  return {
+    ...actual,
+    analyticsApi: { ...actual.analyticsApi, getSchoolTransformation: (id: string) => transformation(id) },
+  };
+});
 
 const AUDIT = {
   schoolId: "sch1",
@@ -109,7 +124,21 @@ const NARRATIVE = {
 
 beforeEach(() => {
   academicConfig = {};
+  transformation.mockReset();
+  transformation.mockResolvedValue({
+    scope: "school",
+    scopeId: "sch1",
+    selfRegulation: { value: 78, previous: 75, trend: "up", learnerCount: 240 },
+    calibration: { reason: "Not measurable", needed: "A self-assessment" },
+    flexibility: null,
+    efficiency: null,
+    learnerCount: 240,
+    reportingFloor: 5,
+    suppressed: false,
+  });
   audit.mockReset();
+  rightsLog.mockReset();
+  rightsLog.mockResolvedValue({ entries: [], total: 0, limit: 100, offset: 0 });
   adaptationLog.mockReset();
   narrative.mockReset();
   overview.mockReset();
@@ -186,6 +215,8 @@ describe("a compliance audit that fails", () => {
     fireEvent.click(copy);
 
     const pasted = writeText.mock.calls[0][0] as string;
+    // Markdown on the clipboard, the headline as its heading (23 Nov).
+    expect(pasted).toMatch(/^# \S/);
     expect(pasted).toMatch(/Two hundred and forty students/);
     expect(pasted).not.toMatch(/Diagnostic labels stored/);
   });
@@ -240,7 +271,29 @@ describe("the early-life variant", () => {
     // The snapshot's zeros are greyed; the compliance one stays navy.
     expect(muted.length).toBeGreaterThan(0);
     expect(navy.length).toBe(1);
-    expect(navy[0].className).toMatch(/text-\[38px\]/);
+    // D04's sizes: 40 from 1280, 32 below (SCRUM-347).
+    expect(navy[0].className).toMatch(/(^|\s)xl:text-\[40px\]/);
+    expect(navy[0].className).toMatch(/(^|\s)text-\[32px\]/);
+  });
+
+  /*
+   * D04 DRAWS THE COMPLIANCE CARD AS A ROW (Lydia, 16 Nov, SCRUM-347): the
+   * numeral left, the words beside it, "What we store" on the right from 1280
+   * and under the words below it. One link, moved by the grid, never two.
+   */
+  it("is D04's row: numeral, words, and one 'What we store' placed by the grid", async () => {
+    const { container } = render(<OverviewView />);
+    await waitFor(() => expect(container.querySelector("[data-compliance-row]")).not.toBeNull());
+    const row = container.querySelector("[data-compliance-row]") as HTMLElement;
+    expect(row.className).toMatch(/(^|\s)grid-cols-\[auto_minmax\(0,1fr\)\](\s|$)/);
+    expect(row.className).toMatch(/xl:grid-cols-\[auto_minmax\(0,1fr\)_auto\]/);
+    const links = [...row.querySelectorAll("a")].filter((a) => /What we store/.test(a.textContent ?? ""));
+    expect(links).toHaveLength(1);
+    expect(links[0].className).toMatch(/(^|\s)col-start-2(\s|$)/);
+    expect(links[0].className).toMatch(/xl:col-start-3/);
+    expect(links[0].className).toMatch(/xl:row-start-1/);
+    // The unit is the words' heading, beside the numeral, as drawn.
+    expect(row.children[1].textContent).toMatch(/^Diagnostic labels stored/);
   });
 });
 
@@ -428,5 +481,75 @@ describe("the teachers tile", () => {
     await waitFor(() => expect(visibleText(container)).toMatch(/Teachers/));
     await waitFor(() => expect(teacherList).toHaveBeenCalled());
     expect(visibleText(container)).not.toMatch(/with a Nevo account|set up so far/);
+  });
+});
+
+// D04's quiet line into School transformation (backlog 48).
+describe("the School transformation line", () => {
+  it("reads the school's own figures and says one, under the compliance row", async () => {
+    const { container } = render(<OverviewView />);
+
+    await waitFor(() => expect(container.querySelector("[data-transformation-line]")).not.toBeNull());
+    const line = container.querySelector("[data-transformation-line]")!;
+    await waitFor(() =>
+      expect(line.textContent).toContain(
+        "Lessons seen through 78%, better than the four weeks before (75%).",
+      ),
+    );
+    expect(transformation).toHaveBeenCalledWith("sch1");
+    expect(line).toHaveAttribute("href", "/admin/reports/transformation");
+    const compliance = container.querySelector("[data-compliance-row]")!;
+    expect(compliance.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("costs nothing else on the page when its read fails", async () => {
+    transformation.mockRejectedValue(new Error("500"));
+    const { container } = render(<OverviewView />);
+
+    await waitFor(() => expect(container.querySelector("[data-transformation-line]")).not.toBeNull());
+    expect(visibleText(container)).not.toMatch(/Lessons seen through/);
+    expect(visibleText(container)).toMatch(/Students enrolled/);
+    expect(visibleText(container)).not.toMatch(/couldn't load your school's overview/i);
+  });
+});
+
+/*
+ * L51 (Lydia, 25 Nov): the tile's "N findings to review" counts what
+ * Compliance lists - requests from parents not yet resolved - never the
+ * internal audit scan's findings, which are ruled off-screen.
+ */
+describe("the compliance tile's findings to review (L51)", () => {
+  const request = (id: string, resolvedAt: string | null) => ({
+    id,
+    studentId: "s1",
+    studentName: "Amara Obi",
+    parentId: "p1",
+    parentName: "Ada Obi",
+    requestType: "request_data",
+    reasonRecorded: false,
+    status: resolvedAt ? "resolved" : "pending",
+    createdAt: "2026-11-20T09:00:00Z",
+    resolvedAt,
+  });
+
+  it("counts the parents' requests still open, not the scan's findings", async () => {
+    audit.mockResolvedValue({ ...AUDIT, compliant: false, findings: [{}, {}, {}] });
+    rightsLog.mockResolvedValue({
+      entries: [request("r1", null), request("r2", null), request("r3", "2026-11-22T09:00:00Z")],
+      total: 3,
+      limit: 100,
+      offset: 0,
+    });
+    const { container } = render(<OverviewView />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/2 findings to review/));
+    expect(visibleText(container)).not.toMatch(/3 findings to review/);
+  });
+
+  it("says nothing about findings when the requests can't be read - never the scan's count", async () => {
+    audit.mockResolvedValue({ ...AUDIT, compliant: false, findings: [{}, {}, {}] });
+    rightsLog.mockRejectedValue(new Error("500"));
+    const { container } = render(<OverviewView />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Checked/));
+    expect(visibleText(container)).not.toMatch(/to review/);
   });
 });

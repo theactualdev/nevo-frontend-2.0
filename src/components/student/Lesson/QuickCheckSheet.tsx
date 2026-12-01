@@ -58,6 +58,12 @@ export const RETEACH_COPY = {
   again: "Let's try it a different way",
   waysLine:
     "Here are some other ways to look at it. Take any of them, as many times as you like.",
+  /**
+   * A second miss with no way in to offer (Lydia, 16 Nov): exactly this, in
+   * place of "Let's try it a different way", and no invented help. A missing
+   * format is SCRUM-331's to fix, not this line's.
+   */
+  noWayIn: "Not quite. Have another look at this one.",
   shortBreak: "Take a short break",
   /** 17f's fourth way: the Socratic panel, offered at the third miss. */
   talk: "Talk it through",
@@ -527,7 +533,7 @@ export function QuickCheckSheet({
         // and leave the panel pinned to the bottom-left while the centering
         // translate still applies. On the phone the sheet takes vertical
         // drags for its pull (`touch-pan-x`) and keeps pinch zoom.
-        className="gap-0 rounded-t-[16px] border-0! bg-nevo-cream px-6 pt-3 pb-7 text-nevo-near-black shadow-[0_-8px_32px_rgba(0,0,0,0.16)] max-sm:touch-pan-x max-sm:touch-pinch-zoom sm:inset-x-auto! sm:top-1/2 sm:bottom-auto! sm:left-1/2! sm:w-[560px] sm:max-w-[calc(100%-48px)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[16px] sm:px-8 sm:py-7 sm:shadow-[0_8px_32px_rgba(0,0,0,0.16)] lg:w-[600px] lg:px-10"
+        className="gap-0 rounded-t-[16px] border-0! bg-nevo-cream px-6 pt-3 pb-7 text-nevo-near-black shadow-[0_-8px_32px_rgba(0,0,0,0.16)] max-sm:touch-pan-x max-sm:touch-pinch-zoom sm:inset-x-auto! sm:top-1/2 sm:bottom-auto! sm:left-1/2! sm:w-[560px] sm:max-w-[calc(100%-48px)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[16px] sm:px-8 sm:py-7 sm:shadow-[0_8px_32px_rgba(0,0,0,0.16)] xl:w-[600px] xl:px-10"
       >
         {/* Drag handle — sheet form only */}
         <div className="mx-auto mb-[18px] h-1 w-8 rounded-full bg-nevo-near-black/30 sm:hidden" />
@@ -557,7 +563,10 @@ export function QuickCheckSheet({
         )}
         <SheetTitle
           className={cn(
-            "mt-3 text-[19px] leading-[1.35] font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[21px]",
+            "mt-3 text-[19px] leading-[1.35] font-semibold tracking-[-0.01em] sm:text-[21px]",
+            // Once the retry lands right the question steps back and the
+            // explanation is what is read (qc-reteach-done: the title at 50%).
+            box?.after === "right" ? "text-nevo-near-black/50" : "text-nevo-near-black",
             reading && READING_HEADING,
           )}
         >
@@ -660,6 +669,14 @@ export function QuickCheckSheet({
 /**
  * The re-teach box itself (17f): the frame's cream card, then the options and
  * the action under it. See `box` above for what each state shows and why.
+ *
+ * ITS OPTIONS ARE THE SHEET'S OWN CARDS (design handoff, 28 Nov: 17f is four
+ * states of the check sheet). "The child's new pick is the sheet's own
+ * outlined option, not a navy fill. The outline is the system's vocabulary
+ * for a chosen answer and the fill was local to that one file." So the
+ * earlier pick is outlined while it is held (qc-reteach), the new pick takes
+ * the outline and the earlier one goes back to plain (qc-reteach-retry), and
+ * every option stays pressable while the child is choosing.
  */
 function ReteachBox({
   box,
@@ -699,11 +716,15 @@ function ReteachBox({
 }) {
   const asking = box.after === "asking";
   const right = box.after === "right";
+  // A second miss with nothing to offer: "a different way" would be untrue.
+  const noWayIn = box.after === "again" && ways.length === 0 && !talk;
   const title = right
     ? RETEACH_COPY.done
     : asking
       ? RETEACH_COPY.title
-      : RETEACH_COPY.again;
+      : noWayIn
+        ? RETEACH_COPY.noWayIn
+        : RETEACH_COPY.again;
   const body = cn("text-[14px] leading-[1.5] text-nevo-near-black/82", reading && READING_BODY);
   return (
     <div data-reteach-box={box.after}>
@@ -798,23 +819,16 @@ function ReteachBox({
               const picked = box.pick === option.id;
               const held = box.pick === null && box.held === option.id;
               return (
-                <button
+                <AnswerOption
                   key={option.id}
-                  type="button"
-                  aria-pressed={picked}
-                  onClick={() => onPick(option.id)}
-                  className={cn(
-                    "flex h-[50px] w-full cursor-pointer items-center rounded-[10px] px-4 text-left text-[15px]",
-                    picked
-                      ? "bg-nevo-navy font-semibold text-nevo-cream"
-                      : held
-                        ? "border-[1.5px] border-nevo-navy/40 bg-nevo-cream-elevated font-medium text-nevo-near-black"
-                        : "border-[1.5px] border-nevo-near-black/16 bg-nevo-cream font-medium text-nevo-near-black/80",
-                    reading && READING_BODY,
-                  )}
-                >
-                  {option.label}
-                </button>
+                  label={option.label}
+                  reading={reading}
+                  tone={picked || held ? "navy" : "idle"}
+                  selected={picked}
+                  pressable
+                  className="cursor-pointer"
+                  onSelect={() => onPick(option.id)}
+                />
               );
             })}
           </div>

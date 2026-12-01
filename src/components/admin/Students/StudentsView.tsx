@@ -1,5 +1,6 @@
 "use client";
 
+import { NevoSelect } from "@/components/shared/NevoSelect";
 import Image from "next/image";
 import Link from "next/link";
 import { withBack } from "../back";
@@ -13,8 +14,10 @@ import { cn } from "@/lib/utils";
 import {
   ConsentPill,
   mayRequestConsent,
-  withoutRecordedConsent,
+  outstandingConsent,
+  withdrawnCount,
   consentDateLine,
+  consentGiven,
 } from "./ConsentPill";
 import {
   bulkConsentLines,
@@ -36,10 +39,12 @@ import {
   ROW_DIVIDER,
 } from "../Roster/primitives";
 import { useSetupGate } from "@/hooks";
+import { useStillHere } from "@/hooks/useStillHere";
 import { SignInDetailsDownload } from "./SignInDetailsDownload";
 import { ERASURE_LINE } from "./EraseRecordModal";
 import { ChildAvatar } from "../Roster/ChildAvatar";
 import { lookOfChild } from "@/lib/profile/rosterLook";
+import { ConsentFormDownload } from "./ConsentFormDownload";
 
 /**
  * D7 Students - the school roster.
@@ -134,6 +139,14 @@ export function StudentsView() {
   const [confirmingBulk, setConfirmingBulk] = useState(false);
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null);
   const [bulkResult, setBulkResult] = useState<BulkConsentTally | null>(null);
+  /**
+   * The last bulk send's students, and whether the roster is narrowed to the
+   * ones it could not reach for want of a parent email (D07's
+   * `filterNoEmail`, backlog 62). Each row's own request state says which.
+   */
+  const [lastBulk, setLastBulk] = useState<string[]>([]);
+  const [missingEmailOnly, setMissingEmailOnly] = useState(false);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   const load = useCallback((cid: string, inactive: boolean) => {
     Promise.all([
@@ -144,6 +157,7 @@ export function StudentsView() {
       classesApi.list(),
     ])
       .then(([rows, cls]) => {
+        if (!mounted.current) return;
         setStudents(rows);
         setClasses(cls);
         setPhase("ready");
@@ -159,24 +173,28 @@ export function StudentsView() {
           cls.map((c) =>
             studentsApi
               .list({ classId: c.id, includeInactive: inactive })
-              .then((inClass) =>
+              .then((inClass) => {
+                if (!mounted.current) return;
                 setClassOf((prev) => {
                   const next = { ...prev };
                   inClass.forEach((s) => {
                     next[s.id] = c.id;
                   });
                   return next;
-                }),
-              ),
+                });
+              }),
           ),
-        ).then((results) =>
+        ).then((results) => {
+          if (!mounted.current) return;
           setClassReads(
             results.some((r) => r.status === "rejected") ? "partial" : "done",
-          ),
-        );
+          );
+        });
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, []);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(failureKind(err));
+      });
+  }, [mounted]);
 
   useEffect(() => {
     load(classId, includeInactive);
@@ -212,16 +230,18 @@ export function StudentsView() {
     ageChecksApi
       .held()
       .then((rows) => {
+        if (!mounted.current) return;
         setDobNotes(new Set(rows.map((r) => r.studentId)));
         setDobDiffers(new Set(rows.filter((r) => r.differs === true).map((r) => r.studentId)));
         setHoldsRead(true);
       })
       .catch(() => {
+        if (!mounted.current) return;
         setDobNotes(new Set());
         setDobDiffers(new Set());
         setHoldsRead(false);
       });
-  }, []);
+  }, [mounted]);
 
   /** Everyone on the roster who is not deactivated - what the header counts. */
   const enrolled = useMemo(
@@ -229,16 +249,50 @@ export function StudentsView() {
     [students],
   );
 
+  /*
+   * CONSENT, FOLDED INTO THE ROSTER (Lydia 19 Nov, L24, approved by
+   * Olayinka): D25's tallies at the top - cleared, outstanding, and how each
+   * was given - rather than a page of their own. Counts of the school's own
+   * records over everyone enrolled, read as sent; nothing is scored.
+   * "Outstanding" is what the school can still chase, and a withdrawn consent
+   * is its own tally (L53, 25 Nov) - only the parent can lift it.
+   */
+  const tallies = useMemo(() => {
+    const confirmed = enrolled.filter((s) => s.consent?.status === "confirmed");
+    return {
+      cleared: confirmed.length,
+      outstanding: outstandingConsent(enrolled),
+      withdrawn: withdrawnCount(enrolled),
+      digital: confirmed.filter((s) => consentGiven(s.consent?.channel ?? null) === "digital").length,
+      written: confirmed.filter((s) => consentGiven(s.consent?.channel ?? null) === "written").length,
+    };
+  }, [enrolled]);
+
   const classById = useMemo(
     () => new Map(classes.map((c) => [c.id, c])),
     [classes],
   );
 
+  // The last bulk send's students it could not reach: no parent email.
+  const missingEmail = new Set(
+    lastBulk.filter((id) => {
+      const kind = consentStateFor(id).kind;
+      return kind === "noContact" || kind === "needsEmail";
+    }),
+  );
+  const missingEmailKey = [...missingEmail].join(",");
+
   const visible = useMemo(() => {
     const needle = search.trim().toLowerCase();
+    const onlyIds = missingEmailOnly ? new Set(missingEmailKey.split(",")) : null;
     return students
+      .filter((s) => !onlyIds || onlyIds.has(s.id))
       .filter((s) => {
         if (!consent) return true;
+        // L24: the school-wide outstanding list is this filter, on this view -
+        // and, as its tally, never a withdrawn consent (L53).
+        if (consent === "outstanding")
+          return Boolean(s.consent) && s.consent.status !== "confirmed" && s.consent.status !== "withdrawn";
         /*
          * NO "no record at all" OPTION, and there was one for a day.
          *
@@ -249,6 +303,10 @@ export function StudentsView() {
          * row - a filter that always returns nothing, which is worse than no
          * filter, because it reads as a school with nothing in that state.
          */
+        // L24 (Lydia, 25 Nov): how a CONFIRMED consent was given - the
+        // tallies' own rule, so the list and its count agree.
+        if (consent === "written" || consent === "digital")
+          return s.consent.status === "confirmed" && consentGiven(s.consent.channel ?? null) === consent;
         return s.consent.status === consent;
       })
       .filter((s) =>
@@ -258,7 +316,7 @@ export function StudentsView() {
             (s.admissionNumber ?? "").toLowerCase().includes(needle)
           : true,
       );
-  }, [students, search, consent]);
+  }, [students, search, consent, missingEmailOnly, missingEmailKey]);
 
   /**
    * A row that can be ticked: the same rule as its own "Send request", and
@@ -289,6 +347,8 @@ export function StudentsView() {
     const ids = chosen.map((s) => s.id);
     setConfirmingBulk(false);
     setBulkResult(null);
+    setLastBulk(ids);
+    setMissingEmailOnly(false);
     setBulkProgress({ done: 0, total: ids.length });
     sendConsentMany(ids, (done) => setBulkProgress({ done, total: ids.length })).then((tally) => {
       setBulkProgress(null);
@@ -298,7 +358,7 @@ export function StudentsView() {
   };
 
   const filtering = Boolean(
-    search.trim() || classId || includeInactive || consent,
+    search.trim() || classId || includeInactive || consent || missingEmailOnly,
   );
 
   return (
@@ -316,19 +376,8 @@ export function StudentsView() {
                     header had with archived classes. Both counts are over
                     enrolled students only. */}
                 {enrolled.length} enrolled
-                {/* Was "N can't begin lessons yet", which is not true of
-                    `not_sent` or `pending` - see `withoutRecordedConsent`.
-                    This says what the school's own records show, which is the
-                    thing an admin can actually act on. */}
-                {withoutRecordedConsent(enrolled) > 0 ? (
-                  <>
-                    {" · "}
-                    <span className="text-nevo-navy">
-                      {withoutRecordedConsent(enrolled)}
-                      {" without recorded consent"}
-                    </span>
-                  </>
-                ) : null}
+                {/* The consent count moved into D25's tallies below (L24): one
+                    number, said once, as "outstanding". */}
                 {/* D07 (96cd4b4): the held children, one quiet link to D30. */}
                 {dobNotes.size > 0 ? (
                   <>
@@ -371,6 +420,30 @@ export function StudentsView() {
             </div>
           ) : null}
         </div>
+
+        {/*
+          * D25 PC-03's header control, on the roster (backlog 50): the blank
+          * consent form, for a family who'd rather sign on paper. D25's other
+          * two - Record written consent and Upload signed forms - wait on
+          * Lydia (L97): a written consent is recorded from the child's own
+          * record, and there is no route to upload forms in bulk.
+          */}
+        {phase === "ready" && enrolled.length > 0 ? (
+          <ConsentFormDownload className="mt-4" />
+        ) : null}
+
+        {/* D25 PC-03's tallies, on the roster (Lydia 19 Nov, L24). */}
+        {phase === "ready" && enrolled.length > 0 ? (
+          <div data-consent-tallies className="mt-5 flex flex-wrap gap-3">
+            <Tally n={String(tallies.cleared)} label="cleared" />
+            <Tally n={String(tallies.outstanding)} label="outstanding" />
+            <Tally n={String(tallies.withdrawn)} label="withdrawn" />
+            <Tally
+              n={`${tallies.digital} digital · ${tallies.written} written`}
+              label="how it was given"
+            />
+          </div>
+        ) : null}
 
         <PausedNote className="mt-3" />
 
@@ -431,40 +504,40 @@ export function StudentsView() {
                 />
               </label>
 
-              <label className={FILTER_PILL}>
-                <span className="sr-only">Filter by class</span>
-                <select
-                  value={classId}
-                  onChange={(e) => setClassId(e.target.value)}
-                  className="cursor-pointer appearance-none bg-transparent outline-none"
-                >
-                  <option value="">All classes</option>
-                  {classes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <NevoSelect
+                aria-label="Filter by class"
+                value={classId}
+                onValueChange={setClassId}
+                options={[
+                  { value: "", label: "All classes" },
+                  ...classes.map((c) => ({ value: c.id, label: c.name })),
+                ]}
+                triggerClassName={FILTER_PILL}
+              />
 
-              <label className={FILTER_PILL}>
-                <span className="sr-only">Filter by consent</span>
-                <select
-                  value={consent}
-                  onChange={(e) => setConsent(e.target.value)}
-                  className="cursor-pointer appearance-none bg-transparent outline-none"
-                >
-                  <option value="">Any consent</option>
-                  {/* The pills' own words, so a filter and the rows it narrows
-                      say the same thing - D07's options are "Confirmed",
-                      "Pending", "Not sent". These read "Recorded", "Asked, no
-                      reply yet", "Not asked yet" beside pills that did not. */}
-                  <option value="confirmed">Confirmed</option>
-                  <option value="pending">Pending</option>
-                  <option value="not_sent">Not sent</option>
-                  <option value="withdrawn">Withdrawn</option>
-                </select>
-              </label>
+              <NevoSelect
+                aria-label="Filter by consent"
+                value={consent}
+                onValueChange={setConsent}
+                options={[
+                  { value: "", label: "Any consent" },
+                  /* D25's own word, and Lydia's 19 Nov route for chasing
+                     consent across the school (L24). */
+                  { value: "outstanding", label: "Outstanding" },
+                  /* The pills' own words, so a filter and the rows it narrows
+                     say the same thing - D07's options are "Confirmed",
+                     "Pending", "Not sent". These read "Recorded", "Asked, no
+                     reply yet", "Not asked yet" beside pills that did not. */
+                  { value: "confirmed", label: "Confirmed" },
+                  { value: "pending", label: "Pending" },
+                  { value: "not_sent", label: "Not sent" },
+                  { value: "withdrawn", label: "Withdrawn" },
+                  // L24 (25 Nov): the tallies' "how it was given", as filters.
+                  { value: "written", label: "Written" },
+                  { value: "digital", label: "Digital" },
+                ]}
+                triggerClassName={FILTER_PILL}
+              />
 
               <button
                 type="button"
@@ -509,19 +582,36 @@ export function StudentsView() {
                     {line}
                   </p>
                 ))}
+                {/* D07's way to the ones without an email (backlog 62). */}
+                {bulkResult.noEmail > 0 && missingEmail.size > 0 && !missingEmailOnly ? (
+                  <button
+                    type="button"
+                    onClick={() => setMissingEmailOnly(true)}
+                    className="mt-1 cursor-pointer text-[13.5px] font-semibold text-nevo-navy underline-offset-2 hover:underline"
+                  >
+                    View students missing an email address
+                  </button>
+                ) : null}
               </div>
             ) : null}
 
-            <div className={cn(CARD, "mt-[18px]")}>
+            {/*
+              * NEVER A NAME SQUEEZED TO ONE LETTER (24 Nov QA). At 768 the fixed
+              * consent, status and action tracks left the name about 40px, so
+              * every row read "A", "C", "T". Each track now has a floor and the
+              * table keeps 860px, which fits the card from 1024 (D07's tablet
+              * frame) up; narrower, it scrolls sideways inside its card.
+              */}
+            <div className={cn(CARD, "mt-[18px] overflow-x-auto")}>
               {/* Four tracks, matching the rows. Consent sits BEFORE status
                   deliberately: it is the question D07 exists to answer, and the
                   two are easy to conflate when read side by side. */}
               <div
                 className={cn(
-                  "grid gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50",
+                  "grid min-w-[860px] gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50",
                   maySend
-                    ? "grid-cols-[20px_1.5fr_0.9fr_1fr_112px_112px_136px]"
-                    : "grid-cols-[1.5fr_0.9fr_1fr_112px_112px_136px]",
+                    ? "grid-cols-[20px_minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_112px_112px_136px]"
+                    : "grid-cols-[minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_112px_112px_136px]",
                 )}
               >
                 {maySend ? (
@@ -565,6 +655,7 @@ export function StudentsView() {
                       setClassId("");
                       setConsent("");
                       setIncludeInactive(false);
+                      setMissingEmailOnly(false);
                     }}
                     className="mt-3 cursor-pointer text-sm font-semibold text-nevo-navy hover:opacity-75"
                   >
@@ -595,10 +686,10 @@ export function StudentsView() {
                     <div
                       key={s.id}
                       className={cn(
-                        "grid items-center gap-4 transition-colors hover:bg-nevo-navy/[0.03]",
+                        "grid min-w-[860px] items-center gap-4 transition-colors hover:bg-nevo-navy/[0.03]",
                         maySend
-                          ? "grid-cols-[20px_1.5fr_0.9fr_1fr_112px_112px_136px] pl-6"
-                          : "grid-cols-[1.5fr_0.9fr_1fr_112px_112px_136px]",
+                          ? "grid-cols-[20px_minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_112px_112px_136px] pl-6"
+                          : "grid-cols-[minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_112px_112px_136px]",
                         i < visible.length - 1 && ROW_DIVIDER,
                       )}
                     >
@@ -812,6 +903,21 @@ export function StudentsView() {
   );
 }
 
+/**
+ * One of D25's tallies: a figure over its plain label. Navy, never an alarm
+ * colour - "outstanding" states a position, it doesn't accuse.
+ */
+function Tally({ n, label }: { n: string; label: string }) {
+  return (
+    <div className={cn(CARD, "min-w-[140px] flex-[1_1_140px] px-[18px] py-3.5")}>
+      <div className="text-[20px] leading-tight font-semibold tracking-[-0.01em] text-nevo-navy">
+        {n}
+      </div>
+      <div className="mt-1 text-[12.5px] text-nevo-near-black/58">{label}</div>
+    </div>
+  );
+}
+
 function EmptyState({ onEnrol, paused }: { onEnrol: () => void; paused: boolean }) {
   return (
     /*
@@ -829,12 +935,18 @@ function EmptyState({ onEnrol, paused }: { onEnrol: () => void; paused: boolean 
           className="mx-auto mb-3 h-[200px] w-auto object-contain"
           priority
         />
+        {/*
+          D07's title, and Lydia's line under it (L37, 25 Nov). D07's own -
+          "Consent requests come after - nothing goes out to families until
+          you're ready." - promised what doesn't hold for a child added
+          mid-term: SCRUM-156 sends consent requests at activation.
+        */}
         <h3 className="m-0 text-xl font-semibold text-nevo-near-black">
-          No students yet
+          No students enrolled yet
         </h3>
         <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/64">
-          Enrol your students one at a time, or upload your roster and Nevo
-          adds them all. Each one gets their own way in.
+          Add your students here. Consent requests go to families when your
+          school is active.
         </p>
         <div className="mt-6 flex justify-center gap-3">
           <button type="button" onClick={onEnrol} disabled={paused} className={PRIMARY_BTN}>

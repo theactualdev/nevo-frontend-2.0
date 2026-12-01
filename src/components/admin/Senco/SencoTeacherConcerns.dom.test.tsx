@@ -169,6 +169,10 @@ describe("Escalated by a teacher", () => {
     render(<SencoView />);
     expect(await screen.findByText(EMPTY)).toBeInTheDocument();
     expect(screen.getByText(/When a teacher escalates a student, or Nevo notices a pattern/)).toBeInTheDocument();
+    // D08's ghost: the header's "Progress report" is the one navy (admin-insight-004).
+    expect(screen.getByRole("link", { name: "Create a progress report" }).className).not.toMatch(
+      /(^|\s)bg-nevo-navy(\s|$)/,
+    );
   });
 
   it("switches its controls off without Learning Support, beside the one line saying why", async () => {

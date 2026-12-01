@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import {
   classesApi,
   type AdminClass,
   type AssignedTeacher,
-  type ClassStudent,
 } from "@/lib/api/classes";
+import { studentsApi, type AdminStudentRow } from "@/lib/api/students";
+import { ReadFailed } from "../ReadFailed";
 import { yearGroupLabel } from "@/lib/constants/yearGroups";
 import { cn } from "@/lib/utils";
 import { longDate } from "@/lib/dates";
@@ -34,11 +36,13 @@ import { AssignTeachingSheet } from "./AssignTeachingSheet";
 import { ClassSubjects } from "./ClassSubjects";
 import { ClassFormSheet } from "./ClassFormSheet";
 import { NoAccess, failureKind } from "../NoAccess";
+import { RecordGone, isRecordGone } from "../RecordGone";
 import { BackLink } from "../BackLink";
 import { withBack, type Back } from "../back";
 import { WriteFailed } from "../WriteFailed";
 import { ChildAvatar } from "../Roster/ChildAvatar";
 import { lookOfChild } from "@/lib/profile/rosterLook";
+import { untaughtSubjects } from "./untaught";
 
 /**
  * D5b Class detail - one class, everything true about it.
@@ -59,6 +63,16 @@ import { lookOfChild } from "@/lib/profile/rosterLook";
  * had simply never declared it, so the field arrived on every response and was
  * discarded. `ConsentPill` renders it on every row below.
  *
+ * THE STUDENTS ARE THE ADMIN'S OWN LIST, `GET /students?classId=` (Olayinka's
+ * TO-DO item 5, 24 Nov: "none of the classes load when clicked on"). This read
+ * `GET /classes/{id}/students`, which is the TEACHER console's: it needs the
+ * teacher scope, which no admin holds, and since backend 6b5d4968 (29 Oct) an
+ * assignment to the class as well. Every admin got a refusal, and because the
+ * three reads were one `Promise.all`, the refusal took the whole class down -
+ * every class, for every admin. The admin list carries all this section draws
+ * (name, consent, the child's look), and it fails on its own now: a lost
+ * student list is said in its section, never as a class that can't be opened.
+ *
  * The concern behind that marker was right and still governs: an absent consent
  * object reads as "Unknown", never as "Not sent", and `status` is never dressed
  * up as consent. Getting that wrong misstates a legal fact about a child.
@@ -78,7 +92,8 @@ import { lookOfChild } from "@/lib/profile/rosterLook";
  * and nothing carries an `endedAt`). Those are what would make it a history.
  */
 
-type Phase = "loading" | "ready" | "failed" | "denied";
+/** `gone`: the class's own read answered 404 - D28, never a retry. */
+type Phase = "loading" | "ready" | "failed" | "denied" | "gone";
 
 export function ClassDetailView({
   classId,
@@ -91,11 +106,30 @@ export function ClassDetailView({
   const [phase, setPhase] = useState<Phase>("loading");
   const [klass, setKlass] = useState<AdminClass | null>(null);
   const [teachers, setTeachers] = useState<AssignedTeacher[]>([]);
-  const [students, setStudents] = useState<ClassStudent[]>([]);
+  const [students, setStudents] = useState<AdminStudentRow[]>([]);
+  /** The students' own read - its failure is the section's, not the class's. */
+  const [studentsPhase, setStudentsPhase] = useState<"loading" | "ready" | "failed">("loading");
   const [assigning, setAssigning] = useState(false);
   const [editing, setEditing] = useState(false);
   /** D24 / D01b: every change to a class pauses while setup is unfinished. */
-  const { writesPaused } = useSetupGate();
+  const { writesPaused, pause } = useSetupGate();
+  /*
+   * EXCEPT EDIT CLASS, WHILE A SCHOOL WAITS TO BE ACTIVE (N8; Lydia, 11 Nov:
+   * "What has to exist instead is renaming a class in the roster itself
+   * after Confirm. A typo found later is an ordinary administrative
+   * correction"). A class only exists before activation because Confirm made
+   * it, so this is exactly the after-Confirm window.
+   *
+   * HELD UNTIL T18 (Teslim 2e55663, live 20 Nov). Activation used to find a
+   * class by its name, so a rename here split it: a new class under the old
+   * spelling took the students. Each roster row now holds its class by id,
+   * and activation never writes the file's name back. PATCH /classes has no
+   * activation gate of its own.
+   *
+   * An unconfirmed address still pauses it (D01b AC-05): that pause is about
+   * who is making the change, not about the class.
+   */
+  const editPaused = writesPaused && pause !== "not_active";
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
   /*
@@ -109,6 +143,7 @@ export function ClassDetailView({
   const [removeBusy, setRemoveBusy] = useState(false);
   const [restoring, setRestoring] = useState(false);
   const [restoreFailed, setRestoreFailed] = useState(false);
+  const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
   /*
    * RETURNS ITS CHAIN. It did not, so `.then(load)` on the restore resolved in
@@ -117,20 +152,41 @@ export function ClassDetailView({
    * the guard was added to close, still open, and a refused duplicate then
    * printed "nothing has changed" about a class that HAD been restored.
    */
+  const loadStudents = useCallback(
+    () =>
+      studentsApi
+        .list({ classId })
+        .then((s) => {
+          if (!mounted.current) return;
+          setStudents(s);
+          setStudentsPhase("ready");
+        })
+        .catch(() => {
+          if (mounted.current) setStudentsPhase("failed");
+        }),
+    [classId, mounted],
+  );
+
   const load = useCallback(() => {
-    return Promise.all([
-      classesApi.get(classId),
-      classesApi.classTeachers(classId),
-      classesApi.classStudents(classId),
-    ])
-      .then(([c, t, s]) => {
+    // Only the class's own 404 says the record is gone (D28).
+    let gone = false;
+    const record = classesApi.get(classId).catch((err: unknown) => {
+      gone = isRecordGone(err);
+      throw err;
+    });
+    const page = Promise.all([record, classesApi.classTeachers(classId)])
+      .then(([c, t]) => {
+        if (!mounted.current) return;
         setKlass(c);
         setTeachers(t);
-        setStudents(s);
         setPhase("ready");
       })
-      .catch((err: unknown) => setPhase(failureKind(err)));
-  }, [classId]);
+      .catch((err: unknown) => {
+        if (mounted.current) setPhase(gone ? "gone" : failureKind(err));
+      });
+    // Settles either way, so the chain still waits for every read.
+    return Promise.all([page, loadStudents()]).then(() => undefined);
+  }, [classId, loadStudents, mounted]);
 
   useEffect(() => {
     load();
@@ -153,6 +209,14 @@ export function ClassDetailView({
     return (
       <Wrapper>
         <NoAccess what="this class" />
+      </Wrapper>
+    );
+  }
+
+  if (phase === "gone") {
+    return (
+      <Wrapper>
+        <RecordGone what="class" back={back} />
       </Wrapper>
     );
   }
@@ -189,9 +253,17 @@ export function ClassDetailView({
   }
 
   const archived = Boolean(klass.archivedAt);
+  /** The class's subjects nobody teaches yet, when that can be known. */
+  const untaught = teachers.length > 0 ? untaughtSubjects(klass.subjects, teachers) : null;
   // Where the provider owns the class list, membership is read-only and archive
   // is absent - the school does not hand-edit a synced roster.
   const ssoSourced = klass.source === "roster_sync";
+  /**
+   * Whether the header's own action is paused - Restore on an archived class,
+   * Edit class otherwise (a synced class has neither) - which decides where
+   * the paused line goes (L57).
+   */
+  const headerPaused = archived ? writesPaused : !ssoSourced && editPaused;
 
   const meta = [
     yearGroupLabel(klass.yearGroup),
@@ -263,7 +335,7 @@ export function ClassDetailView({
           <button
             type="button"
             onClick={() => setEditing(true)}
-            disabled={writesPaused}
+            disabled={editPaused}
             className={GHOST_BTN}
           >
             Edit class
@@ -271,7 +343,14 @@ export function ClassDetailView({
         ) : null}
       </div>
 
-      <PausedNote className="mt-3" />
+      {/*
+        * L57 (Lydia, 25 Nov): the paused line sits under the first thing it
+        * pauses. Here only while the header's own action is paused - Edit
+        * class (any pause but `not_active`) or an archived class's Restore.
+        * Before the school is active, Edit class is pressable, so the line
+        * moves down to Subjects, the first section that is paused. Same words.
+        */}
+      {headerPaused ? <PausedNote className="mt-3" /> : null}
 
       {ssoSourced ? (
         <p className="mt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
@@ -290,8 +369,11 @@ export function ClassDetailView({
         */}
       <div className="mt-[30px]">
         <SectionHeading>Subjects this class takes</SectionHeading>
+        {headerPaused ? null : <PausedNote className="mt-2" />}
       </div>
-      <div className={cn(CARD, "mt-3.5 px-[22px] py-5")}>
+      {/* overflow-visible: the subject list opens out over this card, and the
+          house CARD clips for its corners - it cut the list off (TO-DO 6). */}
+      <div className={cn(CARD, "mt-3.5 overflow-visible px-[22px] py-5")}>
         <ClassSubjects
           key={klass.subjects.join("\u0000")}
           klass={klass}
@@ -396,9 +478,6 @@ export function ClassDetailView({
                   <div className="mt-3 rounded-[10px] bg-nevo-violet/[0.18] px-4 py-3">
                     <p className="m-0 text-[13.5px] leading-[1.5] text-nevo-navy">
                       {name} will no longer see {klass.name} in their console
-                      {teachers.length === 1
-                        ? ", and the class will have no teacher until you assign one"
-                        : ""}
                       {/* SCRUM-40: "His notes on these students stay with the
                           school." This read "Nothing about the students
                           changes", which is a different and weaker claim - it
@@ -408,6 +487,15 @@ export function ClassDetailView({
                           "removing a teacher does not remove or hide what they
                           wrote", so the fact exists and was simply not said. */}
                       . Their notes on these students stay with the school.
+                      {/* SCRUM-40's LAST TEACHER line, fixed copy - "do not
+                          paraphrase" (backlog 79). It was folded into the
+                          sentence above as our own clause. */}
+                      {teachers.length === 1 ? (
+                        <>
+                          {" "}This will leave {klass.name}{" "}without a teacher.
+                          You can assign someone whenever you&rsquo;re ready.
+                        </>
+                      ) : null}
                     </p>
                     <div className="mt-3 flex gap-2.5">
                       <button
@@ -457,6 +545,40 @@ export function ClassDetailView({
             );
           })
         )}
+        {/*
+          * D05's "No teacher yet" row (backlog 27): once anyone teaches here,
+          * the subjects nobody does were invisible. Only when it can be
+          * known - see `untaughtSubjects` - and only while some are left.
+          */}
+        {untaught && untaught.length > 0 ? (
+          <div
+            data-untaught
+            className="flex items-center gap-3.5 border-t border-nevo-near-black/[0.07] px-[22px] py-[15px]"
+          >
+            <span
+              aria-hidden
+              className="size-[38px] flex-none rounded-full border-[1.5px] border-nevo-near-black/20"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="text-[15px] font-semibold text-nevo-near-black/70">
+                No teacher yet
+              </div>
+              <div className="text-[13px] leading-[1.45] text-nevo-near-black/58">
+                {untaught.join(", ")}
+              </div>
+            </div>
+            {!archived && !ssoSourced ? (
+              <button
+                type="button"
+                onClick={() => setAssigning(true)}
+                disabled={writesPaused}
+                className="flex-none cursor-pointer text-[14px] font-semibold text-nevo-navy hover:underline disabled:cursor-default disabled:opacity-50 disabled:hover:no-underline"
+              >
+                Assign
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </div>
       {/* Worded identically to the same note on teacher detail: SCRUM-40's
           mirror rule says the second door is a mirror, not a variant. */}
@@ -479,7 +601,18 @@ export function ClassDetailView({
       </div>
 
       <div className={cn(CARD, "mt-3.5")}>
-        {students.length === 0 ? (
+        {studentsPhase === "loading" ? (
+          <div aria-busy="true" className="h-[68px] animate-pulse" />
+        ) : studentsPhase === "failed" ? (
+          <ReadFailed
+            className="px-[22px] py-6"
+            what="this class’s students"
+            onRetry={() => {
+              setStudentsPhase("loading");
+              void loadStudents();
+            }}
+          />
+        ) : students.length === 0 ? (
           <div className="px-[22px] py-6">
             <p className="m-0 text-sm text-nevo-near-black/62">
               Nobody is enrolled in this class yet.
@@ -500,9 +633,9 @@ export function ClassDetailView({
         ) : (
           students.map((s, i) => (
             <Link
-              key={s.studentId}
+              key={s.id}
               // Back on the student's page returns here, as the admin left it.
-              href={withBack(`/admin/students/${s.studentId}`, {
+              href={withBack(`/admin/students/${s.id}`, {
                 href: back ? withBack(`/admin/classes/${classId}`, back) : `/admin/classes/${classId}`,
                 label: klass.name,
               })}
@@ -513,10 +646,9 @@ export function ClassDetailView({
             >
               <ChildAvatar look={lookOfChild(s)} size={32} />
               <span className="flex-1 truncate text-[14.5px] font-semibold text-nevo-near-black">
-                {s.displayName}
+                {s.name}
               </span>
-              {/* The same pill the roster shows, from a field that was on the
-                  wire all along - see `ClassStudent.consent`. */}
+              {/* The same pill the Students list shows, from the same row. */}
               <ConsentPill consent={s.consent} />
             </Link>
           ))
@@ -534,9 +666,12 @@ export function ClassDetailView({
           >
             Archive this class
           </button>
+          {/* D05's words (backlog 27). "Never deleted" is the narrower claim
+              and plainly true; the confirm it promises is `ArchiveConfirm`. */}
           <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/55">
             Archiving keeps the records but removes the class from active lists.
-            Students and their progress are not affected.
+            Students and their progress are never deleted - you&rsquo;ll be asked
+            to confirm.
           </p>
         </div>
       ) : null}

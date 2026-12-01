@@ -18,6 +18,8 @@ import { useSessionLapse } from "@/hooks/useSessionLapse";
 import { useSessionRefresh } from "@/hooks/useSessionRefresh";
 import { flushPendingProgress } from "@/lib/lessons/pendingProgress";
 import { flushPendingBaseline } from "@/lib/profiling/pendingBaseline";
+import { forgetChecks } from "@/lib/offline/savedLessons";
+import { checkShelf } from "@/lib/offline/shelfCheck";
 import { arrivedWithoutSession, getSession } from "@/lib/auth/session";
 import {
   WAITING_ROUTE,
@@ -92,7 +94,7 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
    *
    * Here rather than only in the player, because a child who gave up on a
    * lesson while offline may never open that lesson again - and their position
-   * still belongs in Home's "Pick up where you left off" list. Any student
+   * still belongs in Home's in-progress card. Any student
    * screen is enough.
    */
   useEffect(() => {
@@ -126,6 +128,26 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
     window.addEventListener("online", flush);
     return () => window.removeEventListener("online", flush);
   }, []);
+  /*
+   * EVERY SAVED LESSON IS CHECKED ON EACH CONNECTION (safety v2, Teslim 18
+   * Nov): at sign-in, and whenever the connection comes back. A copy held for
+   * safety is deleted, an expired one downloaded afresh, and none is read
+   * before its check - see `lib/offline/shelfCheck`. A connection forgets the
+   * last one's checks: each speaks for one connection. `onLine` false is
+   * certain, so nothing is asked then; true proves nothing, and a request
+   * with no response changes nothing.
+   */
+  useEffect(() => {
+    const check = () => {
+      const owner = getSession()?.userId;
+      if (!owner || navigator.onLine === false) return;
+      forgetChecks();
+      void checkShelf(owner);
+    };
+    check();
+    window.addEventListener("online", check);
+    return () => window.removeEventListener("online", check);
+  }, []);
   // The chrome calls the student by their own name, not the fixture's.
   const student = useDisplayName();
   // The look the child chose on Profile; the navy circle until they choose.
@@ -155,12 +177,14 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
 
   // Sidebar defaults collapsed (matches the server render, so no hydration
   // mismatch), then opens on desktop after mount. Tablet stays collapsed for room.
+  // THE DESKTOP STARTS AT 1,280 (Lydia, 16 Nov, SCRUM-347): 1,024-1,279 is the
+  // wide tablet, on the tablet's 64px rail. It opened at 1,024.
   const [collapsed, setCollapsed] = useState(true);
   useEffect(() => {
     // Client-only media read, once on mount — the deliberate way to pick a
     // hydration-safe default (server can't know the viewport width).
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCollapsed(!window.matchMedia("(min-width: 1024px)").matches);
+    setCollapsed(!window.matchMedia("(min-width: 1280px)").matches);
   }, []);
 
   if (isFullScreen(pathname)) {
@@ -201,7 +225,9 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       data-nevo-console="student"
-      className="group/shell flex h-[100dvh] bg-nevo-cream text-nevo-near-black"
+      // ABOVE 1,440 IT HOLDS AND CENTRES (Lydia, 16 Nov, SCRUM-347): the rail
+      // and the content stop growing at 1,440, centred on the page's cream.
+      className="group/shell mx-auto flex h-[100dvh] w-full max-w-[1440px] bg-nevo-cream text-nevo-near-black"
     >
       {/* Sidebar — tablet & desktop */}
       <div className="hidden shrink-0 md:block">
@@ -290,8 +316,8 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
           //
           // Mobile: the nav below is py-1.5 + size-10 + gap-1.5 + a 3px
           // indicator = 61px, plus its wrapper's pb-3 = 73px. The trigger is
-          // `bottom-[82px]` and 52px tall, so it occupies 82-134px off the
-          // viewport - intruding 61px into this region. Desktop has no nav, so
+          // `bottom-20` (80px, 26b) and 52px tall, so it occupies 80-132px off
+          // the viewport - intruding 59px into this region. Desktop has no nav, so
           // this region reaches the viewport floor and the 44px pill at
           // `bottom-6` intrudes 68px. A few px of margin on each.
           //
@@ -339,8 +365,8 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
           docked: the launcher is `fixed` over the bottom of the screen, which
           is where that keyboard is, so it sat on the keys a child was typing
           with. Its sheet portals out of here, so an open one is unaffected.
-          `invisible`, not `hidden`: the launcher keeps its box, so a resize
-          while it is away clamps a dragged one against where it really is. */}
+          `invisible`, not `hidden`: the launcher keeps its box while it is
+          away. */}
       {pathname !== PROFILE_HREF && (
         <div className="not-pointer-fine:group-has-[[data-nevo-hide-nav]]/shell:invisible">
           <AskNevo />

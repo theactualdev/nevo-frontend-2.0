@@ -588,6 +588,28 @@ export function LiveLessonDetail({
           )}
         </div>
 
+        {/*
+          * C06b'S "ASSIGNED TO" CARD, ALONE (Lydia, 19 Nov, L18; backlog 14):
+          * "Two empty cards teach a teacher the product is broken." C06b draws
+          * three - Assigned to, Finished so far, Opened - and only the first
+          * has a source (`lesson.classes`). The other two wait for the
+          * server's fields. On C06b's own grid, so the card keeps the
+          * frame's size. No classes, no card: absence, not "nowhere".
+          */}
+        {classes.length > 0 ? (
+          <div className="mt-[18px] grid grid-cols-2 gap-2.5 xl:mt-6 xl:grid-cols-3 xl:gap-3.5">
+            <div
+              data-assigned-to
+              className="min-w-0 rounded-[12px] bg-nevo-cream-elevated px-4 py-3.5 shadow-elevation-1 xl:px-5 xl:py-[18px]"
+            >
+              <span className="text-[12px] text-nevo-near-black/55 xl:text-[13px]">Assigned to</span>
+              <div className="mt-1 text-[14.5px] font-semibold text-nevo-near-black xl:mt-[5px] xl:text-[16px]">
+                {classes.map((c) => c.name).join(" · ")}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {/* BEFORE the review, because it changes what the review IS. A
             teacher checking key points drawn from their own pasted text is
             doing something different from checking Nevo's reading of it. */}
@@ -681,7 +703,11 @@ export function LiveLessonDetail({
           /* Without "Nothing is wrong with the lesson": the review is how we
              would know, and it is the read that failed. */
           <p className="mt-4 max-w-[660px] text-[14.5px] leading-[1.55] text-nevo-near-black/68">
-            We couldn&rsquo;t load the review just now. Try again in a moment.
+            We couldn&rsquo;t load the review just now. Try again in a moment.{" "}
+            {/* Backlog item 34, its other half: the line said to try again
+                and gave nothing to press. The same reload as the line about
+                who has the lesson. */}
+            <TryAgain />
           </p>
         )}
 
@@ -715,50 +741,11 @@ export function LiveLessonDetail({
         )}
 
         {/*
-          WHERE THIS LESSON WENT - all of it, per design's ruling of 24 Sep.
-          A list rather than tabs: a teacher checking a mis-assignment is
-          looking for the class, and one tab at a time hides the answer behind
-          a click.
-
-          Absent is not empty. An older deployment sends no `classes` at all,
-          and drawing "not assigned to any class" over that would be inventing
-          the one fact this section exists to report.
+          "Where this lesson went" stood here: every class again, as a list,
+          straight after the "Assigned to" card above. Lydia, 25 Nov (L85):
+          "The same fact twice, back to back, is the thing to remove rather
+          than reconcile." Dropped; "Assigned to" stays.
         */}
-        {classes.length > 0 && (
-          <>
-            <h3 className={cn(SECTION_H, "mt-8")}>Where this lesson went</h3>
-            <ul className="mt-3 flex list-none flex-col gap-0 overflow-hidden rounded-[12px] bg-nevo-cream-elevated p-0 shadow-elevation-1">
-              {classes.map((c, i) => (
-                <li
-                  key={c.id}
-                  className={cn(
-                    "flex items-center gap-3 px-[18px] py-3",
-                    i < classes.length - 1 &&
-                      "border-b border-nevo-near-black/7",
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate text-[14.5px] font-medium text-nevo-near-black">
-                    {c.name}
-                    {c.yearGroup && (
-                      <span className="ml-2 font-normal text-nevo-near-black/50">
-                        {c.yearGroup}
-                      </span>
-                    )}
-                  </span>
-                  {/* Distinct children, per the contract - not assignment
-                      rows. Absent means we were not told, and 0 children is a
-                      class the lesson reached nobody in, so neither may be
-                      rendered as the other. */}
-                  {typeof c.studentCount === "number" && (
-                    <span className="shrink-0 text-[13px] whitespace-nowrap text-nevo-near-black/55">
-                      {`${c.studentCount} ${c.studentCount === 1 ? "student" : "students"}`}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
 
         <h3 className={cn(SECTION_H, "mt-8")}>
           {/* C06b's two headings: what is in the lesson before anyone has

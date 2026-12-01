@@ -143,11 +143,23 @@ describe("the access sheet, the person's record", () => {
     expect(new Set(updateScopes.mock.calls[0][1])).toEqual(new Set(["roster", "billing", "senco"]));
   });
 
-  it("keeps the old checkbox when who holds it can't be read", async () => {
-    holders.mockRejectedValue(new Error("down"));
+  /*
+   * BACKLOG 87: it kept the old SENCo checkbox, as if that were the answer.
+   * A failed read says so in Learning Support's place, and asks again.
+   */
+  it("says who holds it couldn't be read, in its place, and asks again", async () => {
+    holders.mockRejectedValueOnce(new Error("down"));
     const sheet = await openSheet("Gbenga Adebayo");
-    expect(within(sheet).getByText("SENCo / Learning Support")).toBeInTheDocument();
+
+    expect(
+      within(sheet).getByText(/We couldn.t read who holds Learning Support just now/),
+    ).toBeInTheDocument();
+    expect(within(sheet).queryByText("SENCo / Learning Support")).toBeNull();
     expect(within(sheet).queryByRole("switch")).toBeNull();
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Try again" }));
+
+    await waitFor(() => expect(within(sheet).getByRole("switch")).toBeInTheDocument());
   });
 });
 
@@ -166,8 +178,41 @@ describe("taking access away from the only holder", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Remove access" })[1]);
     expect(
       await screen.findByText(
-        "Gbenga Adebayo is the only person in your school with Learning Support, so their access can't be removed. Give Learning Support to someone else first, then remove their access.",
+        "Gbenga Adebayo is the only person in your school with Learning Support, so their access can't be removed yet. Give Learning Support to someone else first, then remove their access.",
       ),
     ).toBeInTheDocument();
+  });
+});
+
+/*
+ * L86 (Lydia, 25 Nov): at least one administrator holds Learning Support.
+ * Gbenga is the only admin holding it, a teacher holds it too: Remove access
+ * says why at once, offers no confirm, and sends nothing.
+ */
+describe("taking access away from the only administrator holding it (L86)", () => {
+  const TEACHER_HOLDS = { ...GBENGA_HOLDS, userId: "u-tunde", name: "Tunde Bello", role: "teacher" };
+
+  it("is refused before the confirm, with the reason", async () => {
+    holders.mockResolvedValue(ls({ holders: [GBENGA_HOLDS, TEACHER_HOLDS] }));
+    render(<AdminTeamView />);
+    await screen.findByText("Gbenga Adebayo");
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove access" })[0]);
+    expect(
+      await screen.findByText(
+        "Gbenga Adebayo is the only administrator in your school with Learning Support, so their access can't be removed yet. Give Learning Support to another administrator first, then remove their access.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/will no longer be able to open the admin areas/)).toBeNull();
+    expect(deactivate).not.toHaveBeenCalled();
+  });
+
+  it("opens the confirm as before when another administrator holds it", async () => {
+    holders.mockResolvedValue(
+      ls({ holders: [GBENGA_HOLDS, { ...GBENGA_HOLDS, userId: "u-chidi", name: "Chidi Adebayo" }] }),
+    );
+    render(<AdminTeamView />);
+    await screen.findByText("Gbenga Adebayo");
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove access" })[0]);
+    expect(await screen.findByText(/Gbenga Adebayo will no longer be able to open the admin areas/)).toBeInTheDocument();
   });
 });
