@@ -441,3 +441,47 @@ describe("the reading accommodation beyond the text segment (D30, audit 46)", ()
     expect(typeOf("Listen to this.")).not.toContain("leading-[2]");
   });
 });
+
+/**
+ * 37C AS A STATE OF THE PLAYER (QA 30; the Lesson Player Frame's `rest`):
+ * the chrome stays - exit, title, progress - and the rest takes the column's
+ * place, with no section heading, no controls and no arrows. Continue comes
+ * back at the next part.
+ */
+describe("the rest between parts, inside the player (37c)", () => {
+  it("is a state of the player, and Continue comes back at the next part", () => {
+    vi.useFakeTimers();
+    try {
+      render(<LessonPlayer lesson={LESSON} plan={planWith({ attention: true })} />);
+      expect(screen.getByText("One idea here.")).toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+
+      expect(document.querySelector("[data-player-state='rest']")).not.toBeNull();
+      expect(screen.getByRole("button", { name: "Exit lesson" })).toBeInTheDocument();
+      expect(screen.queryByRole("heading", { name: "Numerators" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(PAUSE_MS);
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+      expect(document.querySelector("[data-player-state='rest']")).toBeNull();
+      expect(screen.getByRole("heading", { name: "Numerators" })).toBeInTheDocument();
+      expect(screen.getByText("A second idea here.")).toBeInTheDocument();
+      expect(screen.queryByText("One idea here.")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("asks before leaving from the rest, as anywhere in a lesson", () => {
+    render(<LessonPlayer lesson={LESSON} plan={planWith({ attention: true })} />);
+    fireEvent.click(screen.getByRole("button", { name: "Tap to continue" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Exit lesson" }));
+
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+});

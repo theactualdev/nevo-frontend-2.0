@@ -164,6 +164,7 @@ export function TextSegment({
   onChunkSeen,
   readingResumeAt,
   onReadingPause,
+  onReadingRest,
 }: {
   content: TextContent;
   density: Density | null;
@@ -181,6 +182,12 @@ export function TextSegment({
    * See `ReadingPauseScreen`.
    */
   onReadingPause?: (resumeAt: number) => void;
+  /**
+   * 37c: a part read under the attention accommodation, and tapped on from -
+   * the player's own rest state (`RestState`), back at part `resumeAt` after
+   * it. Absent, the rest is drawn here, in the column, as it was.
+   */
+  onReadingRest?: (resumeAt: number) => void;
   /**
    * How much of the body the child has actually been shown, 0-100.
    *
@@ -289,6 +296,8 @@ export function TextSegment({
       chunks={chunks}
       className={bodyType}
       reading={reading}
+      startAt={readingResumeAt}
+      onRest={onReadingRest}
       // The child's own Slower: 17j's pause card between the parts, not the
       // attention accommodation's rest.
       slower={density === DENSITY.SLOWER && !steps}
@@ -852,6 +861,8 @@ function ChunkedBody({
   chunks,
   className,
   reading,
+  startAt,
+  onRest,
   slower = false,
   onReadProgress,
   onChunkSeen,
@@ -859,6 +870,10 @@ function ChunkedBody({
   chunks: readonly { id: string; text: string }[];
   className: string;
   reading: boolean;
+  /** The part to open on, where the player's rest left the child (37c). */
+  startAt?: number;
+  /** The player's rest between parts (37c): back at `resumeAt` after it. */
+  onRest?: (resumeAt: number) => void;
   /**
    * The child asked for Slower (17j): the part stays on screen with the
    * pause card beneath it, and Keep going shows the next - no "Tap to
@@ -870,7 +885,9 @@ function ChunkedBody({
   onChunkSeen?: OnChunkSeen;
 }) {
   const parts = chunks.map((c) => c.text);
-  const [part, setPart] = useState(0);
+  const [part, setPart] = useState(() =>
+    Math.min(Math.max(startAt ?? 0, 0), Math.max(chunks.length - 1, 0)),
+  );
   const [pausing, setPausing] = useState(false);
   const [pauseReady, setPauseReady] = useState(false);
   const shown = useRef<HTMLElement>(null);
@@ -978,6 +995,12 @@ function ChunkedBody({
           type="button"
           onClick={() => {
             if (chunkId) markPassed(chunkId);
+            // The player's own rest state, in its chrome (37c), where it
+            // draws one; this column's otherwise.
+            if (onRest) {
+              onRest(part + 1);
+              return;
+            }
             setPausing(true);
           }}
           className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy/8 px-5 text-[14px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/12 active:scale-[0.99]"
