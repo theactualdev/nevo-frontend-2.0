@@ -98,6 +98,34 @@ describe("a batch file a safety check stopped", () => {
     expect(screen.queryByRole("button", { name: /send this one again/i })).not.toBeInTheDocument();
   });
 
+  /*
+   * HELD AT THE FIRST CHECK (S43, `safety_held_at_source`): nothing was read,
+   * so not "stopped partway" - the server's sentence up to its invitation and
+   * Lydia's one route (11 Nov) - and no resend, which would be refused again.
+   */
+  it("says the at-source line for a file held at the first check, and no resend", async () => {
+    list.mockResolvedValue([
+      {
+        id: "u-1",
+        status: "failed",
+        reasonCode: "safety_held_at_source",
+        failureReason: SERVER_HELD,
+        incidentId: "ca8435c98d08",
+      },
+    ]);
+
+    await toResults();
+
+    expect(
+      screen.getByText(
+        "Our safety check held this file back, so the lesson has not been prepared. If that looks wrong, use Share feedback in the sidebar and we will look at the check rather than at your material.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/stopped partway|tell us/i)).not.toBeInTheDocument();
+    expect(screen.getByText("ca8435c98d08").closest("p")).toHaveTextContent(/^Reference ca8435c98d08$/);
+    expect(screen.queryByRole("button", { name: /send this one again/i })).not.toBeInTheDocument();
+  });
+
   it("says Lydia's could-not-run line, and keeps the resend", async () => {
     list.mockResolvedValue([
       {

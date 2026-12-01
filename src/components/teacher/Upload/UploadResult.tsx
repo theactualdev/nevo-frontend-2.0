@@ -14,6 +14,7 @@ import { assignRefusal, reviewHrefFor } from "@/lib/lessons/signOff";
 import {
   IncidentLine,
   SAFETY_HELD_LINE,
+  SAFETY_HELD_AT_SOURCE_LINE,
   SAFETY_HELD_REREAD_LINE,
   SAFETY_UNAVAILABLE_LINE,
   SAFETY_UNAVAILABLE_REREAD_LINE,
@@ -102,7 +103,16 @@ export function UploadResult({
    * it only when it finishes. Lydia, 10 Nov (item 4): the re-read's own line,
    * above that lesson; item 6's line only where the lesson has nothing to show.
    */
-  const rereadHeld = regenerate.state === "failed" && regenerate.reasonCode === "safety_held";
+  /*
+   * HELD AT THE FIRST CHECK on a re-read (`safety_held_at_source`, S43) is a
+   * hold too, with no way to send it again. Above an earlier reading it says
+   * the re-read's own line, as it did before the server split the codes; with
+   * nothing to show, the at-source line rather than "stopped partway".
+   */
+  const rereadHeldAtSource =
+    regenerate.state === "failed" && regenerate.reasonCode === "safety_held_at_source";
+  const rereadHeld =
+    (regenerate.state === "failed" && regenerate.reasonCode === "safety_held") || rereadHeldAtSource;
   /*
    * A RE-READ THE CHECK COULD NOT RUN ON (`safety_check_unavailable`; Lydia,
    * 16 Nov): her line in the same place, above the earlier reading, in place of
@@ -115,7 +125,9 @@ export function UploadResult({
   const rereadSafetyLine = rereadHeld
     ? segments.length > 0
       ? SAFETY_HELD_REREAD_LINE
-      : SAFETY_HELD_LINE
+      : rereadHeldAtSource
+        ? SAFETY_HELD_AT_SOURCE_LINE
+        : SAFETY_HELD_LINE
     : rereadUnchecked
       ? segments.length > 0
         ? SAFETY_UNAVAILABLE_REREAD_LINE

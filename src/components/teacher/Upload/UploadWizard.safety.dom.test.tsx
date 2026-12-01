@@ -144,6 +144,47 @@ describe.each([
 });
 
 /*
+ * HELD AT THE FIRST CHECK (S43, backend 541a136): the check that reads the
+ * teacher's own file refused it - `safety_held_at_source`. Nothing was read,
+ * so never "stopped partway". The server's sentence up to its invitation, then
+ * Lydia's one route where a check refused something (11 Nov, item 1) in place
+ * of "tell us the reference below", the reference beneath, and no way to send
+ * it again: a refusal refuses again.
+ */
+const AT_SOURCE =
+  "Our safety check held this file back, so the lesson has not been prepared. If that looks wrong, use Share feedback in the sidebar and we will look at the check rather than at your material.";
+
+describe.each([
+  ["a single lesson", SINGLE],
+  ["a unit", UNIT],
+])("a hold at the first check on %s", (_name, scope) => {
+  it("says the server's sentence with Lydia's route, never stopped partway", async () => {
+    stopped("safety_held_at_source", SERVER_HELD);
+
+    startUpload(scope);
+
+    expect(await screen.findByText(AT_SOURCE)).toBeInTheDocument();
+    expect(screen.queryByText(/stopped partway/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/tell us/i)).not.toBeInTheDocument();
+  });
+
+  it("says the reference beneath it, with no way to send it again", async () => {
+    stopped("safety_held_at_source", SERVER_HELD);
+
+    startUpload(scope);
+
+    await screen.findByText(AT_SOURCE);
+    expect(screen.getByText("ca8435c98d08").closest("p")).toHaveTextContent(/^Reference ca8435c98d08$/);
+    expect(screen.queryByRole("button", { name: /Try this file again/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Try another file/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to my library" })).toHaveAttribute(
+      "href",
+      "/teacher/lessons",
+    );
+  });
+});
+
+/*
  * The check could not run: Lydia's line (11 Nov, item 7), in place of the
  * server's sentence, and the same file again, never another one.
  */

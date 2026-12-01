@@ -7,7 +7,12 @@ import { uploadsApi, type BatchResult, type UploadReasonCode } from "@/lib/api/u
 import { getToken } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 import { useSystemMessages } from "@/components/shared/SystemMessages";
-import { IncidentLine, SAFETY_HELD_LINE, SAFETY_UNAVAILABLE_LINE } from "./ParseFallback";
+import {
+  IncidentLine,
+  SAFETY_HELD_AT_SOURCE_LINE,
+  SAFETY_HELD_LINE,
+  SAFETY_UNAVAILABLE_LINE,
+} from "./ParseFallback";
 
 /**
  * C07h Bulk Curriculum Ingestion: a whole term's scheme of work at once.
@@ -962,8 +967,12 @@ export function BulkIngestion() {
                                           Nov, item 6), never the server's. */}
                                       {/* The check could not run: Lydia's
                                           line (11 Nov, item 7). */}
+                                      {/* Held at the first check: never
+                                          "stopped partway" (S43). */}
                                       {died
-                                        ? died.reasonCode === "safety_held"
+                                        ? died.reasonCode === "safety_held_at_source"
+                                          ? SAFETY_HELD_AT_SOURCE_LINE
+                                          : died.reasonCode === "safety_held"
                                           ? SAFETY_HELD_LINE
                                           : died.reasonCode === "safety_check_unavailable"
                                             ? SAFETY_UNAVAILABLE_LINE
@@ -987,6 +996,7 @@ export function BulkIngestion() {
                                       it is refused again. */}
                                   {canAct &&
                                     died?.reasonCode !== "safety_held" &&
+                                    died?.reasonCode !== "safety_held_at_source" &&
                                     (died ? (
                                       <button
                                         type="button"

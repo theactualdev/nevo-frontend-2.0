@@ -20,6 +20,7 @@ import {
   SAFETY_UNAVAILABLE_LINE,
   ParseFallback,
   SAFETY_HELD_LINE,
+  SAFETY_HELD_AT_SOURCE_LINE,
   type FallbackKind,
 } from "./ParseFallback";
 import { LiveModuleReview } from "./LiveModuleReview";
@@ -468,6 +469,14 @@ export function UploadWizard() {
   const heldBySafety =
     staged.failed && staged.failureKind === "parse" && staged.reasonCode === "safety_held";
   /**
+   * HELD AT THE FIRST CHECK (`safety_held_at_source`, S43): the same stop
+   * screen - no "Try this file again", a refusal refuses again - with the
+   * at-source line, never "stopped partway". It fell through to the parse
+   * that "stopped partway" once the server split the two codes.
+   */
+  const heldAtSource =
+    staged.failed && staged.failureKind === "parse" && staged.reasonCode === "safety_held_at_source";
+  /**
    * "TRY ANOTHER FILE" ONLY WHERE THE FILE IS THE CAUSE - the single lesson's
    * rule (`ParseFallback`: it "belongs to the UNREADABLE screen"), now the
    * unit card's too (Hub, 9 Nov). That is a file the server refused, or one it
@@ -515,7 +524,9 @@ export function UploadWizard() {
             kind:
               staged.failureKind === "request"
                 ? "unreachable"
-                : heldBySafety
+                : heldAtSource
+                  ? "safetyHeldAtSource"
+                  : heldBySafety
                   ? "safetyHeld"
                   : staged.reasonCode && UNREADABLE_REASONS.has(staged.reasonCode)
                     ? "unreadable"
@@ -1213,13 +1224,15 @@ export function UploadWizard() {
                to the ladder's own height, and only the signed-out demo (one
                level up, no wrapper) was ever centred. */
             <div className="flex min-h-full w-full flex-col">
-              {heldBySafety ? (
+              {heldBySafety || heldAtSource ? (
                 /* The unit's card for a safety stop: Lydia's line, the
                    reference beneath it (11 Nov, item 7), and the way back to
                    the library, as on the single lesson's screen. No "Try
                    another file". */
                 <div className="w-full rounded-[16px] bg-nevo-cream-elevated p-8 shadow-elevation-1">
-                  <p className="text-[15px] leading-[1.6] text-nevo-near-black">{SAFETY_HELD_LINE}</p>
+                  <p className="text-[15px] leading-[1.6] text-nevo-near-black">
+                    {heldAtSource ? SAFETY_HELD_AT_SOURCE_LINE : SAFETY_HELD_LINE}
+                  </p>
                   <IncidentLine id={staged.incident} />
                   <div className="mt-5">
                     <BackToLibrary />

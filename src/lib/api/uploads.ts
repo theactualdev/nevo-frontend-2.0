@@ -175,8 +175,18 @@ export type UploadReasonCode =
   | "save_failed"
   | "output_limit"
   | "partial_reading"
-  /** A safety check refused the lesson's own text (86f8e10). It refuses again. */
+  /**
+   * A safety check held the lesson Nevo prepared from the file, partway through
+   * (86f8e10; since 541a136 a later hold only - the file passed its own check).
+   * It refuses again.
+   */
   | "safety_held"
+  /**
+   * The FIRST check, the one that reads the teacher's own file, held it
+   * (backend 541a136, S43). Nothing was read, so nothing stopped partway. It
+   * refuses again.
+   */
+  | "safety_held_at_source"
   /** The safety check could not run. Trying again shortly works. */
   | "safety_check_unavailable"
   | "unclassifiable_question"
