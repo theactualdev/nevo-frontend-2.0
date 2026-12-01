@@ -169,8 +169,8 @@ describe("online, the server holds the keys and marks, so nothing is dropped for
       "From cold to hot",
     ]);
     expect(check).not.toHaveProperty("correctId");
-    // The note is ours, not an explanation nobody sent.
-    expect(check?.correctNote).toBe("That's it - you've got this one.");
+    // Not an explanation nobody sent: the re-teach box's "That's it" (L117).
+    expect(check?.correctNote).toBe("That's it");
     expect(check).not.toHaveProperty("explanation");
   });
 
