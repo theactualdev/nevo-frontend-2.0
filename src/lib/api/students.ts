@@ -50,6 +50,15 @@ export interface StudentProfileResponse {
   /** Free-form in the spec; not read. */
   profile: Record<string, unknown> | null;
   openFlagCount: number;
+  /**
+   * Whether the viewer teaches this child (S55, backend b9142de). False for a
+   * Learning Support holder looking at a child outside their classes - C20's
+   * boundary. Absent from an older server, and then nothing is assumed.
+   */
+  viewerTeaches?: boolean;
+  /** The child's classes, by name, for C20's boundary line. */
+  classNames?: string[];
+  classes?: { id: string; name: string; yearGroup?: string | null }[];
 }
 
 export interface LearnerProfile {

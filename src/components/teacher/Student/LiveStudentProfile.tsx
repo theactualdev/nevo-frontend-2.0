@@ -236,6 +236,20 @@ export function LiveStudentProfile({
     realSessions.length === 0 &&
     observations.length === 0;
   const first = student.firstName?.trim() || name.split(" ")[0] || "them";
+  /*
+   * C20'S BOUNDARY (S55, backend b9142de; audit tc-163): a holder of Learning
+   * Support looking at a child they do not teach. C20 draws a panel in place
+   * of the teaching views - "lesson views, concept mastery and recent
+   * sessions stay with" the child's own teachers - and no Recommend a lesson
+   * or Flag for support. The Learning Support section below stays. Only on
+   * the server's word (`viewerTeaches: false`): absent, nothing is assumed.
+   * The server still answers the teaching reads; whether it should narrow
+   * them is Lydia's (Hub, 1 Dec), so this hides them rather than refusing.
+   */
+  const boundary = Boolean(state.learningSupport) && state.profile?.viewerTeaches === false;
+  const boundaryClasses = new Intl.ListFormat("en-GB", { type: "conjunction" }).format(
+    (state.profile?.classNames ?? []).map((c) => c.trim()).filter(Boolean),
+  );
   /** The sessions section's own failure line, for any section that failed. */
   const failedLine = `We couldn${"’"}t load these just now. Nothing has changed for ${student.firstName ?? "them"}, so you can try again in a moment.`;
   /**
@@ -358,7 +372,9 @@ export function LiveStudentProfile({
           </div>
 
           {/* C08's order: the primary action first. `flex-wrap` since 15 Sep -
-              a third action turned a bare row into one that ran off a tablet. */}
+              a third action turned a bare row into one that ran off a tablet.
+              Not at C20's boundary: they belong to the child's own teachers. */}
+          {!boundary && (
           <div className="flex flex-wrap items-center gap-2.5 max-md:hidden">
             <button
               type="button"
@@ -381,7 +397,28 @@ export function LiveStudentProfile({
                 and it is the wording Lydia replaced on the flag card (11 Nov).
                 A message is still a tap away in Connect. */}
           </div>
+          )}
         </div>
+
+        {/* C20's boundary panel, in place of the teaching views. The frame's
+            line with the child's name where it says "her" (Lydia, 14 Oct:
+            "Naming the child rather than saying 'she' is right"). */}
+        {boundary && (
+          <div className="mt-[26px] flex items-start gap-[13px] rounded-[12px] bg-nevo-violet/14 px-[18px] py-4">
+            <span aria-hidden className="mt-px shrink-0 text-nevo-navy">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <rect x="5" y="11" width="14" height="9" rx="2" />
+                <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+              </svg>
+            </span>
+            <p className="m-0 text-[14.5px] leading-[1.55] text-nevo-near-black/78">
+              {`You\u2019re seeing ${first} for learning support. ${first}\u2019s lesson views, concept mastery and recent sessions stay with ${first}\u2019s own teachers${boundaryClasses ? ` in ${boundaryClasses}` : ""}.`}
+            </p>
+          </div>
+        )}
+
+        {!boundary && (
+        <>
 
         {/* C08's noticing banner, in the frame's own treatment: the violet
             left rule, Nevo's sentences, and nothing of ours added to them.
@@ -540,10 +577,17 @@ export function LiveStudentProfile({
           Recommend a lesson
         </button>
 
+        </>
+        )}
+
         {/* B2 draws none of what follows: mastery, what Nevo is offering,
             sessions, adaptations and the help-seeking line are for a bigger
             screen. */}
         <div className="max-md:hidden">
+        {/* The teaching views, which C20's boundary keeps with the child's
+            own teachers. Learning Support, below, stays. */}
+        {!boundary && (
+        <>
         {concepts.length === 0 && read("mastery") === "failed" && (
           <>
             <h3 className={cn(SECTION_H, "mt-[26px] xl:mt-9")}>Concept mastery</h3>
@@ -787,6 +831,9 @@ export function LiveStudentProfile({
               </p>
             )}
           </section>
+        )}
+
+        </>
         )}
 
         {/*
