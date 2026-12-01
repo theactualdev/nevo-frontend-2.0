@@ -594,8 +594,6 @@ function Active({
    * been sent theirs.
    */
   const failures = activated?.deliveryFailures ?? [];
-  const missed = (kind: "teacher_invitation" | "parent_request") =>
-    failures.filter((f) => f.kind === kind).map((f) => f.name);
   return (
     <>
       <h2 className="mt-1.5 text-[23px] font-semibold tracking-[-0.018em] text-nevo-near-black xl:text-[28px]">
@@ -644,8 +642,11 @@ function Active({
       ) : null}
       <DeliveryWarnings
         className="mt-3.5"
-        teacherNames={missed("teacher_invitation")}
-        parentNames={missed("parent_request")}
+        teacherNames={failures.filter((f) => f.kind === "teacher_invitation").map((f) => f.name)}
+        // A parent request's failure names the CHILD (its userId is the student).
+        consentRequests={failures
+          .filter((f) => f.kind === "parent_request")
+          .map((f) => ({ studentId: f.userId, name: f.name }))}
       />
 
       {/*

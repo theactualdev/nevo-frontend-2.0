@@ -115,14 +115,15 @@ describe("OB-05's What just happened", () => {
         deliveryFailures: [
           { kind: "teacher_invitation", userId: "t1", name: "Ada Obi" },
           { kind: "teacher_invitation", userId: "t2", name: "Tunde Bello" },
-          { kind: "parent_request", userId: "p1", name: "Ngozi Okafor" },
+          { kind: "parent_request", userId: "s-7", name: "Amara Okafor" },
         ],
       }),
     );
     const text = visibleText(container);
     expect(text).toMatch(/16 teacher invitations sent/);
     expect(text).toMatch(/Some invitations didn.t send: Ada Obi and Tunde Bello\. You can send them again from Invitations/);
-    expect(text).toMatch(/Some consent requests didn.t send: Ngozi Okafor\./);
+    expect(text).toMatch(/Some consent requests didn.t send:\s*Amara Okafor\s*\./);
+    expect(screen.getByRole("link", { name: "Amara Okafor" })).toHaveAttribute("href", "/admin/students/s-7");
     expect(screen.getByRole("link", { name: "Invitations" })).toHaveAttribute("href", "/admin/invitations");
   });
 
