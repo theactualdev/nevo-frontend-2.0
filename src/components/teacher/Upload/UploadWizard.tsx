@@ -14,12 +14,9 @@ import {
 } from "@/lib/uploads/followedUploads";
 import { cn } from "@/lib/utils";
 import {
-  BackToLibrary,
   FALLBACK_HEADINGS,
-  IncidentLine,
   SAFETY_UNAVAILABLE_LINE,
   ParseFallback,
-  SAFETY_HELD_LINE,
   type FallbackKind,
 } from "./ParseFallback";
 import { LiveModuleReview } from "./LiveModuleReview";
@@ -467,23 +464,6 @@ export function UploadWizard() {
    */
   const heldBySafety =
     staged.failed && staged.failureKind === "parse" && staged.reasonCode === "safety_held";
-  /**
-   * "TRY ANOTHER FILE" ONLY WHERE THE FILE IS THE CAUSE - the single lesson's
-   * rule (`ParseFallback`: it "belongs to the UNREADABLE screen"), now the
-   * unit card's too (Hub, 9 Nov). That is a file the server refused, or one it
-   * found nothing in to read (`UNREADABLE_REASONS`).
-   *
-   * Every other stopped parse - a safety check that could not run, a timeout, a
-   * fault of ours, a stop with no code - sends the same file again, as "Try
-   * this file again". Lydia, 9 Nov, item 6: a stop that is not the file's fault
-   * must not teach a teacher to distrust their own material. The card offered
-   * "Try another file" for every stopped parse until now.
-   */
-  const anotherFile =
-    staged.failureKind === "file" ||
-    (staged.failureKind === "parse" &&
-      staged.reasonCode != null &&
-      UNREADABLE_REASONS.has(staged.reasonCode));
 
   /**
    * The fallback screen, and which failure it is about, from either source.
@@ -500,11 +480,12 @@ export function UploadWizard() {
   const fallback: { kind: FallbackKind } | null =
     phase === "fallback"
       ? { kind: fallbackKind }
-      : !isBlock &&
-          phase === "processing" &&
+      : phase === "processing" &&
           staged.failed &&
-          // A refused file goes back to the file step (T65), not here.
-          staged.failureKind !== "file"
+          // A refused single file goes back to the file step (T65), not here.
+          // A unit's refusal is routed there by its own outcome (above); one
+          // the poll reports instead is C07f's unreadable file.
+          (isBlock || staged.failureKind !== "file")
         ? {
             /*
              * A parse that stopped because the file held nothing to read
@@ -517,7 +498,8 @@ export function UploadWizard() {
                 ? "unreachable"
                 : heldBySafety
                   ? "safetyHeld"
-                  : staged.reasonCode && UNREADABLE_REASONS.has(staged.reasonCode)
+                  : staged.failureKind === "file" ||
+                      (staged.reasonCode && UNREADABLE_REASONS.has(staged.reasonCode))
                     ? "unreadable"
                     : "parseFailed",
           }
@@ -669,7 +651,10 @@ export function UploadWizard() {
       void staged
         .start(file, scope === "single" ? "lesson" : scope, subject || undefined)
         .then((outcome) => {
-          if (isBlock) return;
+          /*
+           * The same for a unit as for a single lesson (tl-c07f-03): C07f is
+           * the unit's own path, and its unreadable state is the unit's too.
+           */
           /*
            * READ, AND NOTHING IN IT (400). A scan, or a file with no text:
            * C07f's "We couldn't read this file", with another file and the
@@ -934,7 +919,12 @@ export function UploadWizard() {
           incident={staged.incident}
           blockName={blockName}
           onBack={() => setPhase("file")}
-          onTryAnother={() => setPhase("file")}
+          // Another file starts afresh: the failed upload is let go, as the
+          // unit's own card did (tl-c07f-03).
+          onTryAnother={() => {
+            staged.reset();
+            setPhase("file");
+          }}
           onContinueAnyway={() => setPhase("blockParsed")}
           onRetrySameFile={tryAgain}
         />
@@ -1207,93 +1197,15 @@ export function UploadWizard() {
               file never landed has no id, so it fell through to the demo
               ladder below - stuck on its first rung for ever, over a failure
               nobody was told about. */}
-          {phase === "processing" && isBlock && (staged.uploadId || staged.failed) && (
+          {phase === "processing" && isBlock && !fallback && (staged.uploadId || staged.failed) && (
             /* A flex column at full height, so the ladder - `flex-1` inside -
                centres both ways as C07e draws it. A plain block here collapsed
                to the ladder's own height, and only the signed-out demo (one
                level up, no wrapper) was ever centred. */
             <div className="flex min-h-full w-full flex-col">
-              {heldBySafety ? (
-                /* The unit's card for a safety stop: Lydia's line, the
-                   reference beneath it (11 Nov, item 7), and the way back to
-                   the library, as on the single lesson's screen. No "Try
-                   another file". */
-                <div className="w-full rounded-[16px] bg-nevo-cream-elevated p-8 shadow-elevation-1">
-                  <p className="text-[15px] leading-[1.6] text-nevo-near-black">{SAFETY_HELD_LINE}</p>
-                  <IncidentLine id={staged.incident} />
-                  <div className="mt-5">
-                    <BackToLibrary />
-                  </div>
-                </div>
-              ) : staged.failed ? (
-                /*
-                  TWO FAILURES, TWO SENTENCES.
-
-                  This said "We couldn't read that one" over both a parse
-                  that failed and a request that never landed - so our own
-                  server being unreachable was reported as a fault in the
-                  teacher's file, and the advice was to go and find another
-                  one. Backend asked for the split on 18 Sep.
-                */
-                <div className="w-full rounded-[16px] bg-nevo-cream-elevated p-8 shadow-elevation-1">
-                  <h3 className="text-[17px] font-semibold text-nevo-near-black">
-                    {/* Three answers, because a refused file, a parse that
-                        stopped and a call that never landed are three
-                        different things to be told. */}
-                    {staged.failureKind === "request"
-                      ? "We couldn’t reach Nevo just then"
-                      : staged.failureKind === "file"
-                        ? "We couldn’t read that one"
-                        : "Nevo couldn’t finish that one"}
-                  </h3>
-                  <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
-                    {/* `error` USED TO LEAD HERE AND CANNOT: it carries a
-                        database driver's exception, which nobody had seen
-                        until the status route stopped answering 500 on 23 Sep.
-                        `failureReason` can, and does - it is the field that
-                        promises prose, added 24 Sep because this screen asked
-                        for one. Ours stands where the server gave none, which
-                        is every failure that is not the parse's own. */}
-                    {/* The check could not run: Lydia's line (11 Nov). */}
-                    {(staged.reasonCode === "safety_check_unavailable"
-                      ? SAFETY_UNAVAILABLE_LINE
-                      : staged.failureReason) ??
-                      (staged.failureKind === "request"
-                        ? "Nothing is wrong with your file, and nothing you did is lost. Try again in a moment."
-                        : staged.failureKind === "file"
-                          ? "Nevo couldn’t find lesson text in that file. A PDF, Word file or slides with readable text works best."
-                          : "The reading started and stopped partway. Nothing you did is lost.")}
-                  </p>
-                  {/* The unit path's own failure card. Same line, same
-                      reason: a 500 is the one failure we can say nothing
-                      useful about, so the least we can do is let a teacher
-                      report it precisely. */}
-                  <IncidentLine id={staged.incident} />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (!anotherFile) {
-                        tryAgain();
-                        return;
-                      }
-                      staged.reset();
-                      setPhase("file");
-                    }}
-                    className="mt-5 h-[46px] cursor-pointer rounded-[10px] bg-nevo-navy px-5 text-sm font-semibold text-nevo-cream transition-[filter] hover:brightness-93"
-                  >
-                    {/* Sending the same file again is the right move when
-                        the call failed or the parse stopped for a reason of
-                        ours; a different one is only worth suggesting when
-                        this file could not be read. The labels are the single
-                        lesson's. */}
-                    {staged.failureKind === "request"
-                      ? "Try again"
-                      : anotherFile
-                        ? "Try another file"
-                        : "Try this file again"}
-                  </button>
-                </div>
-              ) : rungFor(staged.stage) >= 0 ? (
+              {/* A unit's failures are C07f's own screens now
+                  (`fallback`, tl-c07f-03/-04), not cards of their own. */}
+              {rungFor(staged.stage) >= 0 ? (
                 /*
                  * THE LADDER, ON THE LIVE PATH. It used to render only when
                  * there was NO real upload id - so the one teacher who saw the

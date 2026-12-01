@@ -444,7 +444,9 @@ describe("the same failures on a whole unit", () => {
 
     startUnitUpload();
 
-    expect(screen.getByText(/couldn’t read that one/i)).toBeInTheDocument();
+    // C07f's own unreadable screen, as the single lesson's (tl-c07f-03).
+    expect(screen.getByText(/couldn’t read this file/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "See supported formats" })).toBeInTheDocument();
     expect(
       screen.queryByText(/started and stopped partway/i),
     ).not.toBeInTheDocument();
@@ -460,7 +462,8 @@ describe("the same failures on a whole unit", () => {
 
     startUnitUpload();
 
-    expect(screen.getByText(/couldn’t finish that one/i)).toBeInTheDocument();
+    // C07f's stopped-parse screen, as the single lesson's.
+    expect(screen.getByText(/couldn’t finish reading this one/i)).toBeInTheDocument();
   });
 
   it("keeps the server's error off the block screen too", () => {
