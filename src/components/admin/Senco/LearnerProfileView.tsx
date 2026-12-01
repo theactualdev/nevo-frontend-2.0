@@ -397,7 +397,11 @@ export function LearnerProfileView({
     [student.firstName, student.lastName].filter(Boolean).join(" ").trim() ||
     student.loginIdentifier ||
     "This learner";
-  const firstName = student.firstName ?? name.split(" ")[0];
+  /*
+   * The read's first name, or else the FULL name - never its first word (Hub,
+   * 1 Dec: "never derive a first name on the device").
+   */
+  const firstName = student.firstName?.trim() || name;
   const cls = classes.find((c) => student.classIds.includes(c.id));
   /*
    * Derived, not stored: setting a "loading" phase inside the effect that

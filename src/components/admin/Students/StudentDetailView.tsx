@@ -368,7 +368,11 @@ export function StudentDetailView({
     [student.firstName, student.lastName].filter(Boolean).join(" ").trim() ||
     student.loginIdentifier ||
     "This student";
-  const firstName = student.firstName ?? name.split(" ")[0];
+  /*
+   * The read's first name, or else the FULL name - never its first word (Hub,
+   * 1 Dec: "never derive a first name on the device").
+   */
+  const firstName = student.firstName?.trim() || name;
   const consentState = consentStateFor(studentId);
   const consentLine = reminding
     ? consentReminderLine(consentState, firstName)
@@ -950,6 +954,7 @@ export function StudentDetailView({
         <MoveStudentSheet
           studentId={student.id}
           studentName={name}
+          firstName={student.firstName}
           currentClass={currentClass}
           classes={classes}
           onClose={() => setMoving(false)}
@@ -1034,6 +1039,7 @@ export function StudentDetailView({
         <EraseRecordModal
           studentId={student.id}
           studentName={name}
+          firstName={student.firstName}
           onClose={() => setErasing(false)}
           /* THE ERASURE SAID NOTHING. Permanently deleting a child's record
              returned to the roster in silence, so the one irreversible action

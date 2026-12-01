@@ -57,11 +57,14 @@ type Phase = "idle" | "erasing" | "failed";
 export function EraseRecordModal({
   studentId,
   studentName,
+  firstName: readFirstName,
   onClose,
   onErased,
 }: {
   studentId: string;
   studentName: string;
+  /** The read's first name, from the record that opens this - never derived here. */
+  firstName?: string | null;
   onClose: () => void;
   onErased: () => void;
 }) {
@@ -69,7 +72,8 @@ export function EraseRecordModal({
   const [phase, setPhase] = useState<Phase>("idle");
   const [touched, setTouched] = useState(false);
 
-  const firstName = studentName.split(" ").filter(Boolean)[0] ?? studentName;
+  // The read's first name, or else the full name - never its first word.
+  const firstName = readFirstName?.trim() || studentName;
   const matches = typed.trim() === studentName.trim();
   const mismatch = touched && typed.trim().length > 0 && !matches;
 

@@ -356,7 +356,11 @@ export function IepExporterView({
   };
 
   const student = students.find((s) => s.id === studentId);
-  const firstName = student?.name.split(" ").filter(Boolean)[0] ?? "this learner";
+  /*
+   * The roster row carries only the full name, so the full name - never its
+   * first word (Hub, 1 Dec: "never derive a first name on the device").
+   */
+  const firstName = student?.name?.trim() || "this learner";
 
   /*
    * A failed guardian read is NOT a child without a family.

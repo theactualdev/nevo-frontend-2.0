@@ -34,6 +34,7 @@ type Phase = "idle" | "moving" | "failed" | "done";
 export function MoveStudentSheet({
   studentId,
   studentName,
+  firstName: readFirstName,
   currentClass,
   classes,
   onClose,
@@ -41,6 +42,8 @@ export function MoveStudentSheet({
 }: {
   studentId: string;
   studentName: string;
+  /** The read's first name, from the record that opens this - never derived here. */
+  firstName?: string | null;
   currentClass: AdminClass | null;
   classes: AdminClass[];
   onClose: () => void;
@@ -49,7 +52,8 @@ export function MoveStudentSheet({
   const [destination, setDestination] = useState("");
   const [phase, setPhase] = useState<Phase>("idle");
 
-  const firstName = studentName.split(" ").filter(Boolean)[0] ?? studentName;
+  // The read's first name, or else the full name - never its first word.
+  const firstName = readFirstName?.trim() || studentName;
   const options = classes.filter(
     (c) => c.id !== currentClass?.id && !c.archivedAt,
   );

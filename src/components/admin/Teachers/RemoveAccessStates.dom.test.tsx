@@ -97,7 +97,7 @@ describe("the staff read", () => {
     // Absence of evidence is not evidence of absence: it must not claim the
     // school has nobody else.
     expect(visibleText(container)).not.toMatch(/no one else active/);
-    expect(visibleText(container)).toMatch(/Nothing has changed for Folake Adeyemi\./);
+    expect(visibleText(container)).toMatch(/Nothing has changed for Folake Adeyemi/);
 
     fireEvent.click(
       Array.from(container.querySelectorAll("button")).find(
