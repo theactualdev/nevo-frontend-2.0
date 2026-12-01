@@ -230,9 +230,21 @@ export function SignUpStep({
           />
         </div>
 
+        {/*
+          * D01'S "PRIMARY CONTACT" GROUP (audit 30 Nov, AO-001): a rule, the
+          * eyebrow, then "Full name" and "Email address" - the frame's words
+          * for the two fields SCRUM-39 lists as "admin full name, work email"
+          * (it names the fields; the frame gives their labels). "Role" beside
+          * the name is not built (L71, above). The eyebrow's ink is /68, not
+          * the frame's /45: 2.6:1 on cream is under AA for 12px text.
+          */}
+        <div aria-hidden className="h-px bg-nevo-near-black/8" />
+        <p className="-mb-1 text-xs font-semibold tracking-[0.06em] text-nevo-near-black/68 uppercase">
+          Primary contact
+        </p>
         <div>
           <label htmlFor="ob-name" className={FIELD_LABEL}>
-            Your full name
+            Full name
           </label>
           <input
             id="ob-name"
@@ -248,7 +260,7 @@ export function SignUpStep({
 
         <div>
           <label htmlFor="ob-email" className={FIELD_LABEL}>
-            Work email address
+            Email address
           </label>
           <input
             id="ob-email"
