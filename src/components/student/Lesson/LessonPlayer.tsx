@@ -164,7 +164,7 @@ import {
 import { TeacherNote } from "./TeacherNote";
 import { TextSegment, readingShape, type OnChunkSeen } from "./TextSegment";
 import { ReadingPauseScreen } from "./ReadingPauseScreen";
-import { EndedState, ReviewDoneState } from "./PlayerStates";
+import { EndedState, ResumeState, ReviewDoneState } from "./PlayerStates";
 import { VisualSegment } from "./VisualSegment";
 import type { MediaFailReason } from "./useMediaSource";
 
@@ -409,6 +409,7 @@ export function LessonPlayer({
   assignmentId,
   startAt = 0,
   placeUnknown = false,
+  resumed = false,
   progressRow = null,
   lastWorkedAt = null,
   adaptSegments,
@@ -467,6 +468,12 @@ export function LessonPlayer({
    * not their place. The opening segment is then not written until they move.
    */
   placeUnknown?: boolean;
+  /**
+   * `startAt` IS THE CHILD'S OWN SAVED PLACE (17h; Lydia, 1 Dec, L112 c): the
+   * route's word, false for a start again after a reroute. Part way in, the
+   * lesson opens on "Welcome back" first - see `resumedPartWay`.
+   */
+  resumed?: boolean;
   /**
    * The child's newest progress row for this lesson, from the dashboard read
    * before the first frame: where the after-lesson check was left, and until
@@ -907,14 +914,27 @@ export function LessonPlayer({
   // Segments are the lesson itself; the assessment takes over the screen once
   // the last segment is done (growth framing — never a score), then completion.
   // Review sessions open on their entry screen first (37d).
+  /*
+   * A LESSON STOPPED PART WAY OPENS ON "WELCOME BACK" (17h; Lydia, 1 Dec,
+   * L112 c): reopened at the child's own saved place (`resumed`, never a
+   * default `placeUnknown` gave), past its first section. Not a review or a
+   * finished lesson, which open at the top (`opening` is 0), and not a check
+   * left part way, which opens straight back into its question (B82). The
+   * lesson starts on "Carry on from here": until then no section is on
+   * screen, so its clock, its focus events and the engagement signals - all
+   * kept to the segments phase - count nothing (rule 4's clock included).
+   */
+  const resumedPartWay = resumed && !placeUnknown && opening > 0;
   const [phase, setPhase] = useState<
-    "review-entry" | "segments" | "assessment" | "complete"
+    "review-entry" | "resume-entry" | "segments" | "assessment" | "complete"
   >(
     review
       ? "review-entry"
       : checkOpensAt !== null
         ? "assessment"
-        : "segments",
+        : resumedPartWay
+          ? "resume-entry"
+          : "segments",
   );
   // Exiting mid-lesson goes through the leave dialog, not straight out.
   const [leaveOpen, setLeaveOpen] = useState(false);
@@ -3836,7 +3856,7 @@ export function LessonPlayer({
    * middle of a lesson like any other.
    */
   const inPlayerChrome = (
-    state: "pause" | "review-entry" | "review-done" | "ended",
+    state: "pause" | "review-entry" | "resume-entry" | "review-done" | "ended",
     body: ReactNode,
     onExit: () => void,
   ) => (
@@ -3924,6 +3944,28 @@ export function LessonPlayer({
         // was opened from (Olayinka, 14 Oct), Home when that was not said.
         setEnding({ completionStatus: "exited", exitPosition: first.id });
         exitTo(reviewDoneHref);
+      },
+    );
+  }
+
+  /*
+   * 17h, inside the player (L112 c): "Welcome back", then "Carry on from
+   * here" starts the lesson at the saved place. The exit goes straight out,
+   * as from the review's entry (Hub, 30 Nov): nothing has started on this
+   * visit, so nothing is lost - and leaving is still recorded as leaving, at
+   * the place the child stopped, as the leave dialog records it.
+   */
+  if (phase === "resume-entry") {
+    return inPlayerChrome(
+      "resume-entry",
+      <ResumeState onCarryOn={() => setPhase("segments")} />,
+      () => {
+        if (!finished) {
+          endFocusEvents();
+          reportProgress(LESSON_STATUS.EXITED, { segment: index });
+        }
+        setEnding({ completionStatus: "exited", exitPosition: segment.id });
+        exitTo(HOME_HREF);
       },
     );
   }
