@@ -338,6 +338,12 @@ export interface AdminStudentRow {
   status: string;
   ageBand: string | null;
   /**
+   * The child's guardians by name (L48, S19; backend b9142de), for D07's
+   * Parent / guardian column. Lydia, 25 Nov: "they may show". Absent from an
+   * older answer.
+   */
+  guardianNames?: string[];
+  /**
    * REQUIRED AND NON-NULL, confirmed against the deployed spec on 16 Sep.
    *
    * This was `consent?: StudentConsent | null`, on the belief that an older
