@@ -504,13 +504,24 @@ describe("restoring access is the parent's, never the school's", () => {
   it("signed in, there's no sign-in link - Restore is right there", () => {
     render(
       <ParentDataManagement
-        invitation={inv({ status: "withdrawn" })}
+        invitation={{ ...inv({ status: "withdrawn" }), restorable: true }}
         act={vi.fn()}
         restore={vi.fn()}
       />,
     );
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
     expect(screen.getByRole("button", { name: "Restore consent" })).toBeInTheDocument();
+  });
+
+  /*
+   * S44 (live b9142de): "give permission again" only when the server says it
+   * still can be - restorable true - never on the field's absence.
+   */
+  it("signed in, with no word that it can still be restored, offers no Restore", () => {
+    render(
+      <ParentDataManagement invitation={inv({ status: "withdrawn" })} act={vi.fn()} restore={vi.fn()} />,
+    );
+    expect(screen.queryByRole("button", { name: "Restore consent" })).toBeNull();
   });
 
   it("before a withdrawal, says the parent can restore it themselves later - Lydia's copy-pass line", () => {
@@ -609,7 +620,7 @@ describe("the request button's words", () => {
  * alone (S44's `restorable: false`).
  */
 describe("a withdrawal past the point of restoring", () => {
-  const PAST = () => inv({ status: "withdrawn", restorable: false });
+  const PAST = () => ({ ...inv({ status: "withdrawn" }), restorable: false });
 
   it("says it can't be undone now, and offers the data request in her words", () => {
     render(<ParentDataManagement token={TOKEN} invitation={PAST()} />);
@@ -636,7 +647,7 @@ describe("a withdrawal past the point of restoring", () => {
 
   it("draws nothing of it for a restorable withdrawal either", () => {
     render(
-      <ParentDataManagement token={TOKEN} invitation={inv({ status: "withdrawn", restorable: true })} />,
+      <ParentDataManagement token={TOKEN} invitation={{ ...inv({ status: "withdrawn" }), restorable: true }} />,
     );
 
     expect(screen.queryByText(/can\u2019t be undone now/)).toBeNull();
