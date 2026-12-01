@@ -16,6 +16,7 @@ import type {
 import { activityWithheld, WITHHELD_ROW } from "@/lib/lessons/activityWithheld";
 import { cn } from "@/lib/utils";
 import { LessonDetailActions } from "./LessonDetailActions";
+import { checksStepHrefFor } from "@/lib/lessons/signOff";
 import { SplitSourceNotice } from "./SplitSourceNotice";
 import { useSystemMessages } from "@/components/shared/SystemMessages";
 import { useLessonReview } from "@/hooks/useLessonReview";
@@ -442,11 +443,6 @@ export function LiveLessonDetail({
               ]
             : []),
         ].filter((g) => g.segments.length > 0);
-  const students = new Set(assignments.map((a) => a.studentId)).size;
-  const nextDue = assignments
-    .map((a) => a.dueAt)
-    .filter((d): d is string => Boolean(d))
-    .sort()[0];
 
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
@@ -534,14 +530,15 @@ export function LiveLessonDetail({
                   currently about. C06b draws "sections", but the number is
                   `segmentCount` (Hub, 9 Nov: say segments). */}
               {/* C06b's header leads with the subject, as the card does. */}
+              {/* C06b's meta, as drawn: "Mathematics · This term · 6
+                  sections" - the subject and the count. "This term" has no
+                  field. "Assigned to N students" and "Due ..." went (audit
+                  30 Nov, tl-c06b-01): ours since 30 Aug, and the frame puts
+                  who it is assigned to on the Assigned to card, not here. */}
               {lesson.subject && `${lesson.subject} · `}
               {waiting > 0 && review.keyPoints.length > 0
                 ? plural(review.keyPoints.length, "key point", "key points")
                 : plural(lesson.segmentCount, "segment", "segments")}
-              {students > 0 &&
-                ` · Assigned to ${students} ${students === 1 ? "student" : "students"}`}
-              {nextDue &&
-                ` · Due ${new Date(nextDue).toLocaleDateString("en-GB", { day: "numeric", month: "long" })}`}
             </span>
           </div>
           {assignable && (
@@ -556,6 +553,8 @@ export function LiveLessonDetail({
             /* C06b's "Edit the lesson" (backlog item 15): the committed
                lesson's structure page, which renames and reorders it. */
             editHref={`/teacher/lessons/${lesson.id}/structure`}
+            /* C06b's "Checks and levels", on every state (7 Nov). */
+            checksHref={checksStepHrefFor(lesson.id)}
             /* THE GATE IS `readyToAssign`, and the count is only what the
                line says. Backend asked for the split by name: a client that
                decides "ready" for itself is how this ticket started. */

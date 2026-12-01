@@ -327,3 +327,25 @@ describe("C06b's notice when one step is left", () => {
     expect(screen.queryByText(/still waiting for you|last step left/)).toBeNull();
   });
 });
+
+/**
+ * tl-c06b-03 (audit 30 Nov): C06b's "Checks and levels", beside "Pictures and
+ * narration", to the review's checks step.
+ */
+describe("C06b's Checks and levels", () => {
+  it("links to the review's checks step where it is given", () => {
+    render(
+      <LessonDetailActions lessonId="l-1" ready checksHref="/teacher/lessons/l-1/review?step=3" />,
+    );
+
+    expect(screen.getByRole("link", { name: "Checks and levels" })).toHaveAttribute(
+      "href",
+      "/teacher/lessons/l-1/review?step=3",
+    );
+  });
+
+  it("is not drawn where none is given", () => {
+    render(<LessonDetailActions lessonId="l-1" ready />);
+    expect(screen.queryByRole("link", { name: "Checks and levels" })).toBeNull();
+  });
+});
