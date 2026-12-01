@@ -67,6 +67,11 @@ export interface SignalSessionEnvelope {
 export interface SignalBatchReceipt {
   sessionId: string;
   acceptedEvents: number;
+  /**
+   * S52: the lesson was taken off the child's list while they were in it.
+   * Its `lessonWithdrawnReason` is the teacher's and is never read here.
+   */
+  lessonWithdrawn?: boolean;
 }
 
 /**

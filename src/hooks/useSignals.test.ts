@@ -26,7 +26,7 @@ type SubmitBatch = (
   envelope: Envelope,
   events: Event[],
   options?: Record<string, unknown>,
-) => Promise<{ sessionId: string; acceptedEvents: number }>;
+) => Promise<{ sessionId: string; acceptedEvents: number; lessonWithdrawn?: boolean }>;
 const submitBatch = vi.fn<SubmitBatch>(async (_envelope, events) => ({
   sessionId: "s",
   acceptedEvents: events.length,
@@ -1086,5 +1086,32 @@ describe("a stream on a door, with another child's session stored", () => {
     const [, events, options] = submitBatch.mock.calls[0];
     expect(events.some((e) => e.payload?.theirs === true)).toBe(true);
     expect(options).toMatchObject({ keepalive: true, token: "tok-held" });
+  });
+});
+
+/**
+ * S52 (Teslim, b9142de): the batch's receipt says when the lesson was taken
+ * off the child's list while they were in it - the player ends it after the
+ * part on screen.
+ */
+describe("useSignals - a lesson taken back while it is open (S52)", () => {
+  it("reports the receipt's lessonWithdrawn, and nothing before it", async () => {
+    signIn();
+    submitBatch.mockImplementationOnce(async (_envelope, events) => ({
+      sessionId: "s",
+      acceptedEvents: events.length,
+      lessonWithdrawn: true,
+    }));
+    const { result } = renderHook(() => useSignals(UUID, LESSON, "lesson"));
+    await answered();
+    expect(result.current.lessonWithdrawn).toBe(false);
+
+    await act(async () => {
+      result.current.trackEvent("time_on_segment", { segmentId: "seg-1", durationMs: 10 });
+      result.current.flush();
+    });
+    await act(async () => {});
+
+    expect(result.current.lessonWithdrawn).toBe(true);
   });
 });

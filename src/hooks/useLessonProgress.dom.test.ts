@@ -571,3 +571,41 @@ describe("useLessonProgress - one owed completion, sent once", () => {
     expect(pendingProgressFor(LESSON)).toBeNull();
   });
 });
+
+/**
+ * S52 (Teslim, b9142de): a lesson taken off the child's list answers 410
+ * `lesson_withdrawn` - its `message` the child's, its `reason` the teacher's.
+ */
+describe("useLessonProgress - a lesson taken off the child's list (S52)", () => {
+  const withdrawn = () =>
+    new ApiError(410, "Gone", {
+      detail: {
+        code: "lesson_withdrawn",
+        reason: "Moved to next term",
+        message: "Your teacher has taken this lesson off your list.",
+      },
+    });
+
+  it("says so, in the server's message for the child, when the session will not open", async () => {
+    vi.spyOn(lessonsApi, "startSession").mockRejectedValue(withdrawn());
+    const { result } = renderHook(() => useLessonProgress(LESSON, true));
+
+    await waitFor(() => expect(result.current.withdrawn).not.toBeNull());
+    expect(result.current.withdrawn).toEqual({
+      message: "Your teacher has taken this lesson off your list.",
+    });
+    // Not a failed open: nothing to say about saving, nothing held.
+    expect(result.current.completionFailed).toBe(false);
+  });
+
+  it("says so when a position is refused, and holds nothing to send again", async () => {
+    vi.spyOn(lessonsApi, "saveProgress").mockRejectedValue(withdrawn());
+    const { result } = renderHook(() => useLessonProgress(LESSON, true));
+    await waitFor(() => expect(result.current.sessionId).toBe("sess-1"));
+
+    act(() => result.current.report("in_progress", { segment: 2 }));
+
+    await waitFor(() => expect(result.current.withdrawn).not.toBeNull());
+    expect(pendingProgressFor(LESSON)).toBeNull();
+  });
+});

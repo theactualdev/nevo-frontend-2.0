@@ -922,6 +922,29 @@ export interface LessonSessionResponse {
  */
 export const COMPLETED_SESSION_UNAVAILABLE = "completed_session_unavailable";
 
+/**
+ * S52: THE LESSON WAS TAKEN OFF THE CHILD'S LIST - every assignment of it to
+ * them cancelled. The lesson routes (open session, progress save, attempts)
+ * answer 410 `{code: "lesson_withdrawn", reason, message}`. `message` is the
+ * server's line for the child; `reason` is the teacher's cancellation reason
+ * and is NEVER read here.
+ */
+export const LESSON_WITHDRAWN = "lesson_withdrawn";
+
+export interface LessonWithdrawal {
+  /** The server's line for the child; null where it sent none. */
+  message: string | null;
+}
+
+/** That 410, read by shape - and only its `message`. */
+export function lessonWithdrawnFrom(err: unknown): LessonWithdrawal | null {
+  if (!(err instanceof ApiError) || err.status !== 410) return null;
+  if (apiErrorCode(err.detail) !== LESSON_WITHDRAWN) return null;
+  const inner = (err.detail as { detail?: { message?: unknown } } | null)?.detail;
+  const message = typeof inner?.message === "string" ? inner.message.trim() : "";
+  return { message: message || null };
+}
+
 /** Whether a refused session open was that 409 - read by shape. */
 export function isCompletedSessionUnavailable(err: unknown): boolean {
   return (

@@ -82,7 +82,9 @@ import { isChunkable } from "@/lib/lessons/chunk";
 import {
   LESSON_STATUS,
   lessonsApi,
+  lessonWithdrawnFrom,
   type ComprehensionGate,
+  type LessonWithdrawal,
   type LessonQuestionAttempt,
   type SocraticHandoffPrompt,
   type LessonQuestionAttemptWrite,
@@ -256,6 +258,9 @@ const REROUTED = {
  * mid-segment, and not run to the end". Her words, settled. School-route
  * copy: it names the teacher, so it does not travel to a route with none.
  */
+/** S52: a sitting the server refused ends as left - nothing was completed. */
+const REFUSED_EXIT = { completionStatus: "exited" } as const;
+
 const WITHDRAWN_ENDING = {
   heading: "That's the end of this one for now.",
   note: "Your teacher is having another look at it.",
@@ -617,11 +622,19 @@ export function LessonPlayer({
     applied.current.count += 1;
     applied.current.lastAt = performance.now();
   }, []);
-  const { trackEvent } = useSignals(
+  /*
+   * S52: an answer refused because the lesson was taken off the child's list
+   * (see `takenBack`, below). With the session's own refusal, the sitting
+   * ends as left - `exited`, nothing completed - and the signal stream says
+   * so (`refusedAs`).
+   */
+  const [answerRefused, setAnswerRefused] = useState<LessonWithdrawal | null>(null);
+  const refusedAs = progress.withdrawn ?? answerRefused;
+  const { trackEvent, lessonWithdrawn: batchWithdrawn } = useSignals(
     progress.sessionId,
     lesson.id,
     "lesson",
-    ending ?? (reroute ? COMPLETED : null),
+    ending ?? (refusedAs ? REFUSED_EXIT : null) ?? (reroute ? COMPLETED : null),
     applied,
   );
   const { setActiveLesson } = useLesson();
@@ -2231,6 +2244,23 @@ export function LessonPlayer({
    * leaving is, at the part they finished: nothing about it was completed.
    */
   const [closedForSafety, setClosedForSafety] = useState(false);
+  /*
+   * S52: TAKEN OFF THE CHILD'S LIST ONLINE (Teslim, b9142de). A refusal -
+   * 410 `lesson_withdrawn` to the session's open, a progress save or an
+   * answer - ends the lesson now, on the ended state, with the server's own
+   * line for the child (`message`; its `reason` is the teacher's and is never
+   * shown). Nothing more is written: every write would be refused.
+   *
+   * The signal batch's `lessonWithdrawn` is taken as the saved copy's
+   * withdrawal is (L14, `withdrawn`): the part on screen finishes, and any
+   * move off it ends the lesson - "the ending arrives where an ending
+   * normally arrives" (17i).
+   */
+  const takenBack = withdrawn || batchWithdrawn;
+  useEffect(() => {
+    // The sitting is over: no focus event after it (Teslim, 9 Nov).
+    if (refusedAs) endFocusEvents();
+  }, [refusedAs, endFocusEvents]);
   const closeForSafety = () => {
     if (!review && !finished) {
       endFocusEvents();
@@ -2242,7 +2272,7 @@ export function LessonPlayer({
 
   const go = (next: number) => {
     if (next < 0 || next >= total) return;
-    if (withdrawn && next !== index) {
+    if (takenBack && next !== index) {
       closeForSafety();
       return;
     }
@@ -2308,7 +2338,7 @@ export function LessonPlayer({
 
   /** The forward move itself — next segment, then assessment, then done. */
   const continueAdvance = () => {
-    if (withdrawn) {
+    if (takenBack) {
       closeForSafety();
       return;
     }
@@ -2343,7 +2373,7 @@ export function LessonPlayer({
       trackEvent(SIGNAL_EVENT_TYPES.HINT_USED, { segmentId: segment.id });
     }
     // L14: closed now, not after a break between parts it no longer has.
-    if (withdrawn) {
+    if (takenBack) {
       closeForSafety();
       return;
     }
@@ -2443,7 +2473,7 @@ export function LessonPlayer({
      * check or the next part - once a part, a sitting. The engine set it
      * (rule 5). Not for a lesson closing for safety: that closes now.
      */
-    if (!pastPause && !withdrawn) {
+    if (!pastPause && !takenBack) {
       const shape = endPauseShape();
       if (shape) {
         setReadingResume({ segmentId: segment.id, at: shape.last });
@@ -3399,6 +3429,12 @@ export function LessonPlayer({
         return stored;
       },
       (cause: unknown) => {
+        // S52: the lesson was taken off the child's list - it ends now.
+        const gone = lessonWithdrawnFrom(cause);
+        if (gone) {
+          setAnswerRefused(gone);
+          return null;
+        }
         if (retryable(cause)) {
           holdAnswer(lesson.id, { sessionId: id, body: held }, owner);
           onFailed?.();
@@ -3909,7 +3945,7 @@ export function LessonPlayer({
 
 
   // L14: the part is finished and the lesson closes - see `closeForSafety`.
-  if (closedForSafety) {
+  if (closedForSafety || refusedAs) {
     // 17i inside the player (handoff, 28 Nov): its one control, Back to my
     // lessons, under a plain rule - and no Ask Nevo (see `EndedState`).
     const back = () => exitTo(LESSONS_HREF);
@@ -3917,7 +3953,12 @@ export function LessonPlayer({
       "ended",
       <EndedState
         heading={WITHDRAWN_ENDING.heading}
-        note={WITHDRAWN_ENDING.note}
+        /*
+         * The server's line where it took the lesson back online (S52);
+         * the saved copy's own where that was withdrawn (L14); and none
+         * where the batch said so with no line to say.
+         */
+        note={refusedAs?.message ?? (withdrawn ? WITHDRAWN_ENDING.note : null)}
         onDone={back}
       />,
       back,
