@@ -58,6 +58,13 @@ export function ParentReturnOffer({
 
   return (
     <ParentShell>
+      {/*
+        * D01e's phone frame pins the two buttons and the footer line to the
+        * foot of the screen (a flexible spacer, at least 16px, before them -
+        * QA 1 Dec). The column fills the phone's height, less the shell's own
+        * 28px above and below; on the desktop card it is an ordinary block.
+        */}
+      <div className="flex min-h-[calc(100dvh-3.5rem)] flex-col md:block md:min-h-0">
       <div className="flex justify-center">
         <Image
           src="/brand/nevo-wordmark.png"
@@ -102,7 +109,8 @@ export function ParentReturnOffer({
             </div>
           ) : null}
 
-          <div className="mt-8 flex flex-col gap-3">
+          <div aria-hidden className="min-h-4 flex-1 md:hidden" />
+          <div className="flex flex-col gap-3 md:mt-8">
             <button type="button" className={PRIMARY} onClick={() => setSettingUp(true)}>
               Set up my account
             </button>
@@ -115,6 +123,7 @@ export function ParentReturnOffer({
           </p>
         </>
       )}
+      </div>
     </ParentShell>
   );
 }
