@@ -12,8 +12,11 @@ import { api } from "./client";
  * marked). `clientSubmissionId` makes a send that is sent again the same
  * submission, not a second one.
  *
- * It never passes the check (`countsAsCheckPass` is always false): it is
- * evidence of the working, marked step by step.
+ * WHETHER IT PASSES THE CHECK IS THE SERVER'S WORD, `countsAsCheckPass`
+ * (Lydia, 1 Dec, L103: "A matched typed submission counts as the check's
+ * pass, decided on the server"). Live it is always false - evidence of the
+ * working, marked step by step - until S38 lands; nothing here passes a
+ * check on `status` alone.
  */
 export interface TypedPaperStep {
   stepId: string;
@@ -33,7 +36,8 @@ export interface TypedPaperWorkResponse {
   status: "matched" | "needs_work";
   marks: { stepId: string; matched: boolean }[];
   recordedAt: string;
-  countsAsCheckPass?: false;
+  /** S38: true where the server counts this submission as the check's pass. */
+  countsAsCheckPass?: boolean;
   source?: "typed_no_camera";
 }
 
