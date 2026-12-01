@@ -415,7 +415,7 @@ describe("too many attempts", () => {
     await enterAndSubmit();
 
     expect(
-      screen.getByRole("heading", { name: "Let's take a moment" }),
+      screen.getByRole("heading", { name: "Let's pause here" }),
     ).toBeInTheDocument();
     expect(screen.getByText(pauseNote)).toBeInTheDocument();
     expect(document.body.textContent).not.toMatch(/press Continue|Try again/);

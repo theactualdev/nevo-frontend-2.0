@@ -29,7 +29,13 @@ const picks = (capture: BaselineCapture, act?: string) =>
 /** jsdom has no speech at all, so the P1-3 activity needs one supplied. */
 const spoken: string[] = [];
 /** What was handed to speech, so a test can say when it finished. */
-const utterances: { text: string; onend?: () => void }[] = [];
+const utterances: {
+  text: string;
+  onend?: () => void;
+  onstart?: () => void;
+  onpause?: () => void;
+  onresume?: () => void;
+}[] = [];
 function giveJsdomAVoice() {
   spoken.length = 0;
   utterances.length = 0;
@@ -43,7 +49,7 @@ function giveJsdomAVoice() {
   };
   (window as unknown as { speechSynthesis: unknown }).speechSynthesis = {
     cancel: () => {},
-    speak: (u: { text: string; onend?: () => void }) => {
+    speak: (u: (typeof utterances)[number]) => {
       spoken.push(u.text);
       utterances.push(u);
     },
@@ -837,5 +843,48 @@ describe("SentenceDotModule - Not sure, as 09f draws it", () => {
     giveJsdomAVoice();
     render(<SentenceDotModule band="p13" onComplete={() => {}} />);
     expect(screen.getByRole("button", { name: /I don.t know/ })).toHaveClass("text-nevo-violet-text");
+  });
+});
+
+/**
+ * 09e (20 Nov; audit 30 Nov, SE-083): the heard sentence's three states, from
+ * what the device voice says it is doing - told apart by motion and ring,
+ * never in words, and "Listen carefully" in all three.
+ */
+describe("the heard sentence's listening head", () => {
+  const waves = () => document.querySelectorAll("[data-heard-wave]");
+  const ring = () => document.querySelector("[data-heard-ring]");
+  const glyph = () => document.querySelector("[data-heard-glyph]");
+
+  it("moves only once the voice has started, holds a still ring with the bars when paused, and goes quiet at the end", () => {
+    giveJsdomAVoice();
+    render(
+      <SentenceDotModule band="p13" capture={new BaselineCapture("heard")} onComplete={() => {}} />,
+    );
+    act(() => void vi.advanceTimersByTime(2000));
+    expect(utterances.length).toBeGreaterThan(0);
+    const u = utterances[utterances.length - 1];
+
+    // Asked for, not yet speaking: nothing implies sound.
+    expect(waves()).toHaveLength(0);
+
+    act(() => u.onstart?.());
+    expect(waves()).toHaveLength(2);
+    expect(ring()).toBeNull();
+    expect(glyph()).toHaveAttribute("data-heard-glyph", "speaker");
+
+    act(() => u.onpause?.());
+    expect(waves()).toHaveLength(0);
+    expect(ring()).not.toBeNull();
+    expect(glyph()).toHaveAttribute("data-heard-glyph", "bars");
+
+    act(() => u.onresume?.());
+    expect(waves()).toHaveLength(2);
+
+    act(() => u.onend?.());
+    expect(waves()).toHaveLength(0);
+    expect(ring()).toBeNull();
+    expect(glyph()).toHaveAttribute("data-heard-glyph", "speaker");
+    expect(screen.getByText("Listen carefully")).toBeInTheDocument();
   });
 });

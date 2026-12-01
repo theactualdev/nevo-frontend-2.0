@@ -525,7 +525,7 @@ describe("ReturningSignInScreen — when it does not work", () => {
     // D154 (9 Oct) "holds everywhere a child enters a PIN"; it replaced
     // 28c-7's wait line in this box.
     expect(
-      screen.getByRole("heading", { name: "Let's take a moment" }),
+      screen.getByRole("heading", { name: "Let's pause here" }),
     ).toBeVisible();
     expect(
       screen.getByText("Let's wait a little before trying again."),
@@ -1053,7 +1053,7 @@ describe("the form as 00c draws it", () => {
     await signInNow();
 
     expect(
-      screen.getByText("Try again in a minute."),
+      screen.getByText("You can try your PIN again in 1 minute."),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
 
@@ -1066,7 +1066,7 @@ describe("the form as 00c draws it", () => {
       await vi.advanceTimersByTimeAsync(1_500);
     });
     expect(
-      screen.queryByText("Try again in a minute."),
+      screen.queryByText("You can try your PIN again in 1 minute."),
     ).toBeNull();
     expect(document.querySelector("[data-held-pin]")).toBeNull();
   });

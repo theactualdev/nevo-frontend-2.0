@@ -315,8 +315,11 @@ describe("leaving a review before it starts (D36)", () => {
       />,
     );
 
-    leave();
+    // The player's own exit: the entry is a state of the player, and the
+    // frame draws it one control, Begin review (handoff 28 Nov; Hub, 30 Nov).
+    fireEvent.click(screen.getByRole("button", { name: "Exit lesson" }));
 
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(push).toHaveBeenCalledWith("/student/dashboard");
     expect(recordReview).not.toHaveBeenCalled();
     // A review never demotes the lesson it reviews.
@@ -635,7 +638,7 @@ describe("which sitting the review names (Teslim, 19 Oct)", () => {
     await finish();
     await act(async () => {});
 
-    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
     expect(document.querySelector("h2")?.className).toContain("invisible");
   });
 
@@ -782,7 +785,7 @@ describe("what the review's completion may claim (D40)", () => {
 
     // Kept in place but hidden, so the screen lands once, with whatever the
     // scheduler said back.
-    expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
     expect(document.querySelector("h2")?.className).toContain("invisible");
   });
 

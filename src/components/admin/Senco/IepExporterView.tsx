@@ -988,7 +988,9 @@ export function IepExporterView({
                         type="button"
                         disabled={!g.parentId || phase === "sharing"}
                         onClick={() => g.parentId && share(g.parentId)}
-                        className={PRIMARY_BTN}
+                        // Equal items take no navy (Lydia, 28 Nov, L94; 30 Nov
+                        // audit, admin-insight-008): one Share per guardian.
+                        className={GHOST_BTN}
                       >
                         {phase === "sharing" ? "Sending…" : "Share"}
                       </button>

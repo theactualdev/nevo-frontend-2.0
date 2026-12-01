@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import {
@@ -159,7 +160,7 @@ export function ParentRequests() {
                 <li
                   key={r.id}
                   className={cn(
-                    "relative flex items-center gap-[18px] overflow-hidden rounded-xl bg-nevo-cream-elevated py-[18px] pr-[22px] shadow-[0_2px_8px_rgba(0,0,0,0.05)]",
+                    "relative flex items-start gap-[18px] overflow-hidden rounded-xl bg-nevo-cream-elevated py-[18px] pr-[22px] shadow-[0_2px_8px_rgba(0,0,0,0.05)]",
                     pending ? "pl-[26px]" : "pl-[22px]",
                   )}
                 >
@@ -173,6 +174,23 @@ export function ParentRequests() {
                     <div className="mt-[5px] text-[13px] text-nevo-near-black/55">
                       {longDate(r.createdAt)}
                     </div>
+                    {/*
+                      * D22b: "each finding routes to the thing that resolves
+                      * it" - a pending parent request, to the child's record
+                      * (30 Nov audit, admin-insight-078). The id rides in the
+                      * address only; the row still names no one.
+                      */}
+                    {pending && r.studentId ? (
+                      <Link
+                        href={`/admin/students/${encodeURIComponent(r.studentId)}`}
+                        className="mt-2 inline-flex items-center gap-[5px] text-[13px] font-semibold text-nevo-navy hover:underline"
+                      >
+                        Open the student record
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                          <path d="M9 6l6 6-6 6" />
+                        </svg>
+                      </Link>
+                    ) : null}
                   </div>
                   <span
                     className={cn(
