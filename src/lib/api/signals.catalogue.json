@@ -74,7 +74,7 @@
     "eventType": "break_suggested",
     "trigger": "Nevo offered a break.",
     "payload": [
-      "breakType: micro|movement|consolidation|full",
+      "breakType: micro|movement|consolidation|full|stop_for_day",
       "trigger"
     ],
     "serverWritten": false
@@ -83,7 +83,7 @@
     "eventType": "break_taken",
     "trigger": "The child accepted an offered break.",
     "payload": [
-      "breakType: micro|movement|consolidation|full",
+      "breakType: micro|movement|consolidation|full|stop_for_day",
       "trigger"
     ],
     "serverWritten": false
@@ -92,7 +92,7 @@
     "eventType": "break_declined",
     "trigger": "The child refused an offered break. Without this the engine cannot tell \"not now\" from no answer and may offer again a minute later.",
     "payload": [
-      "breakType: micro|movement|consolidation|full",
+      "breakType: micro|movement|consolidation|full|stop_for_day",
       "trigger"
     ],
     "serverWritten": false
@@ -101,7 +101,7 @@
     "eventType": "break_start",
     "trigger": "A break actually began.",
     "payload": [
-      "breakType: micro|movement|consolidation|full",
+      "breakType: micro|movement|consolidation|full|stop_for_day",
       "trigger"
     ],
     "serverWritten": false
@@ -110,7 +110,7 @@
     "eventType": "break_end",
     "trigger": "A break ended. With break_start this is how long it lasted, which is the part that says whether it helped.",
     "payload": [
-      "breakType: micro|movement|consolidation|full",
+      "breakType: micro|movement|consolidation|full|stop_for_day",
       "trigger",
       "durationMs"
     ],

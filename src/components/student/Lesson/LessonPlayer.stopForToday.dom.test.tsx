@@ -153,13 +153,33 @@ describe("the engine's stop for today", () => {
     expect(controlBreak).not.toHaveBeenCalled();
   });
 
-  it("sends no break event with a type the catalogue does not name", () => {
+  /*
+   * S28 (b9142de): the catalogue names `stop_for_day` in every break type set
+   * now, so its offer says what it says for the other breaks - shown, then
+   * taken or declined - and the break itself stays the server's.
+   */
+  const breakEvents = () =>
+    trackEvent.mock.calls
+      .filter(([type]) => String(type).startsWith("break_"))
+      .map(([type, payload]) => [type, (payload as { breakType?: string }).breakType]);
+
+  it("says the offer was shown, and taken, with its own break type (S28)", () => {
     open();
     fireEvent.click(screen.getByRole("button", { name: "Stop for today" }));
 
-    const breakTypes = trackEvent.mock.calls
-      .filter(([type]) => String(type).startsWith("break_"))
-      .map(([, payload]) => (payload as { breakType?: string }).breakType);
-    expect(breakTypes).not.toContain("stop_for_day");
+    expect(breakEvents()).toEqual([
+      ["break_suggested", "stop_for_day"],
+      ["break_taken", "stop_for_day"],
+    ]);
+  });
+
+  it("says the offer was declined, with its own break type (S28)", () => {
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Stay a little longer" }));
+
+    expect(breakEvents()).toEqual([
+      ["break_suggested", "stop_for_day"],
+      ["break_declined", "stop_for_day"],
+    ]);
   });
 });
