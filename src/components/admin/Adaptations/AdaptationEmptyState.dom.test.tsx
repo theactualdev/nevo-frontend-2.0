@@ -53,9 +53,11 @@ describe("the filtered-empty state", () => {
     );
 
     fireEvent.click(chip(container, "Suggested a break")!);
+    // D21's heading (admin-insight-068).
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/this kind and range/),
+      expect(visibleText(container)).toMatch(/Nothing matches these filters/),
     );
+    expect(visibleText(container)).toMatch(/Try widening the filters\./);
     // And never the flat claim about the whole school.
     expect(visibleText(container)).toMatch(/No adaptations of that kind/);
   });
@@ -67,9 +69,10 @@ describe("the filtered-empty state", () => {
     );
 
     fireEvent.click(chip(container, "Suggested a break")!);
-    await waitFor(() => expect(chip(container, "Show every kind")).toBeTruthy());
+    // D21's one way out.
+    await waitFor(() => expect(chip(container, "Clear filters")).toBeTruthy());
 
-    fireEvent.click(chip(container, "Show every kind")!);
+    fireEvent.click(chip(container, "Clear filters")!);
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/Nothing to show for this range/),
     );
@@ -84,6 +87,6 @@ describe("the filtered-empty state", () => {
       ),
     );
     expect(visibleText(container)).not.toMatch(/of that kind/);
-    expect(chip(container, "Show every kind")).toBeUndefined();
+    expect(chip(container, "Clear filters")).toBeUndefined();
   });
 });

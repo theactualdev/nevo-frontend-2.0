@@ -405,8 +405,15 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
     setExpanded(null);
   };
 
-  /** Clearing the kind filter, from the row of chips or from the empty state. */
+  /** Clearing the kind filter, from the row of chips. */
   const clearTypes = () => {
+    setTypes([]);
+    setExpanded(null);
+  };
+
+  /** D21's "Clear filters": the class and the kinds. The range stays. */
+  const clearFilters = () => {
+    setClassId("");
     setTypes([]);
     setExpanded(null);
   };
@@ -632,44 +639,35 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
            * school, produced by a control they had set two rows above - and
            * was offered no way back from it. The type filter arrived after
            * this branch was written and nothing here noticed.
+           *
+           * D21's WORDS where a class or kind is set (audit admin-insight-068):
+           * "Nothing matches these filters", "Try widening the filters." and
+           * one "Clear filters". The first sentence stays ours, because the
+           * frame's "this week" would be untrue for any other range. With no
+           * class or kind set the frame draws nothing, so ours stand.
            */
           <div className={cn(CARD, "mt-5 px-[26px] py-8 text-center")}>
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
-              {classId && types.length > 0
-                ? "Nothing to show for these filters"
-                : types.length > 0
-                  ? "Nothing to show for this kind and range"
-                  : classId
-                    ? "Nothing to show for this class and range"
-                    : "Nothing to show for this range"}
+              {classId || types.length > 0 ? "Nothing matches these filters" : "Nothing to show for this range"}
             </h3>
             <p className="mx-auto mt-2 max-w-[46ch] text-sm leading-[1.55] text-nevo-near-black/62">
               {types.length > 0
-                ? `No adaptations of that kind were made${scope} ${words}. Try a wider range, or show every kind.`
+                ? `No adaptations of that kind were made${scope} ${words}. Try widening the filters.`
                 : classId
-                  ? `No adaptations were made${scope} ${words}. Try a wider range, or show all classes.`
+                  ? `No adaptations were made${scope} ${words}. Try widening the filters.`
                   : `No adaptations were made ${words}. Try a wider range, or check back once lessons are running.`}
             </p>
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-              {classId && (
+            {(classId || types.length > 0) && (
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
                 <button
                   type="button"
-                  onClick={() => pickClass("")}
+                  onClick={clearFilters}
                   className="h-[42px] cursor-pointer rounded-[10px] border-[1.5px] border-nevo-navy/30 px-4 text-[13.5px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/6"
                 >
-                  Show all classes
+                  Clear filters
                 </button>
-              )}
-              {types.length > 0 && (
-                <button
-                  type="button"
-                  onClick={clearTypes}
-                  className="h-[42px] cursor-pointer rounded-[10px] border-[1.5px] border-nevo-navy/30 px-4 text-[13.5px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/6"
-                >
-                  Show every kind
-                </button>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         )}
 
