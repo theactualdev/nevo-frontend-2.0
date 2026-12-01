@@ -79,6 +79,27 @@ const fail = (status: number, code?: string) =>
 const primary = () =>
   screen.getByRole("button", { name: /^(Sign in|Try again)$/i });
 
+/* tc-020 (30 Nov): a closed account leaves the door for 28d's staff screen. */
+describe("a closed account", () => {
+  it("is sent to 28d, never told the password was wrong", async () => {
+    fail(401, "account_closed");
+    submit();
+
+    await vi.waitFor(() =>
+      expect(push).toHaveBeenCalledWith("/auth/admin/session-expired?reason=account_closed"),
+    );
+    expect(screen.queryByText(/Check them and try again/i)).not.toBeInTheDocument();
+  });
+
+  it("is not read from a pause", async () => {
+    fail(401, "account_paused");
+    submit();
+
+    await screen.findByText(/isn.t open at the moment/i);
+    expect(push).not.toHaveBeenCalledWith(expect.stringContaining("account_closed"));
+  });
+});
+
 describe("a paused account", () => {
   it("is not told the password was wrong", async () => {
     fail(401, "account_paused");

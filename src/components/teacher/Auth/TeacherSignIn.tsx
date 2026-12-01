@@ -12,7 +12,7 @@ import {
   knownRole,
   type ConsoleDoor,
 } from "@/lib/auth/consoleDoor";
-import { classifyLoginFailure } from "@/lib/auth/loginFailure";
+import { classifyStaffLoginFailure, STAFF_CLOSED_HREF } from "@/lib/auth/loginFailure";
 import { useAuth } from "@/hooks";
 import { cn } from "@/lib/utils";
 import { SystemMessage } from "@/components/shared/SystemMessage";
@@ -245,7 +245,13 @@ export function TeacherSignIn() {
             })
             .catch(() => {});
         }
-        const failure = classifyLoginFailure(err);
+        const failure = classifyStaffLoginFailure(err);
+        // A closed account (28d, tc-020): not a mismatch and not a retry -
+        // the door is left for the terminal screen.
+        if (failure === "closed") {
+          if (hereRef.current && attempt.current === mine) router.replace(STAFF_CLOSED_HREF.teacher);
+          return;
+        }
         setErrMsg(
           failure === "paused"
             ? PAUSED_MSG

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { NevoLockup } from "./NevoLockup";
+import { StaffAccountClosed } from "./StaffAccountClosed";
 import {
   sessionEndCopy,
   type SessionEndReason,
@@ -33,6 +34,8 @@ export function ConsoleSessionExpired({
   signInHref: string;
   reason?: SessionEndReason;
 }) {
+  // A closed account is 28d's own screen, not this one with other words.
+  if (reason === "closed") return <StaffAccountClosed />;
   const copy = sessionEndCopy(reason);
   return (
     <div className="relative flex min-h-[100dvh] flex-col bg-nevo-cream text-nevo-near-black">

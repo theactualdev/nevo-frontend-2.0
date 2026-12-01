@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import AdminSessionExpiredPage from "./page";
+import AdminSessionExpiredPage, { generateMetadata } from "./page";
 
 /**
  * The admin door always read `?next=`, and this screen's Sign in went to it
@@ -35,5 +35,18 @@ describe("the admin's session-expired screen", () => {
   it("does not trip over a repeated next", async () => {
     await show({ next: ["/admin/billing", "/admin/team"] });
     expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/auth/admin");
+  });
+});
+
+/* tc-020: a closed account's tab says so, not "Session expired". */
+describe("the tab's title", () => {
+  it("names a closed account, and keeps Session expired for the rest", async () => {
+    const title = async (reason?: string) =>
+      (await generateMetadata({ searchParams: Promise.resolve(reason ? { reason } : {}) })).title;
+
+    expect(await title("account_closed")).toBe("Your account is closed - Nevo");
+    expect(await title("account_paused")).toBe("Session expired - Nevo");
+    expect(await title("session_expired")).toBe("Session expired - Nevo");
+    expect(await title()).toBe("Session expired - Nevo");
   });
 });

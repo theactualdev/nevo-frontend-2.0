@@ -78,6 +78,20 @@ describe("which field is at fault (T207)", () => {
     expect(screen.getByLabelText("Password")).not.toHaveAttribute("aria-invalid");
   });
 
+  /* tc-020: not a mismatch and not a retry - 28d's staff screen. */
+  it("leaves for 28d when the account is closed, and calls it no mismatch", async () => {
+    loginPassword.mockRejectedValue(new ApiError(401, "no", { detail: { code: "account_closed" } }));
+    render(<TeacherSignIn />);
+    fill();
+    signIn();
+
+    await vi.waitFor(() =>
+      expect(replace).toHaveBeenCalledWith("/auth/teacher/session-expired?reason=account_closed"),
+    );
+    expect(screen.queryByText(/didn.t match/)).toBeNull();
+    expect(screen.getByLabelText("Password")).not.toHaveAttribute("aria-invalid");
+  });
+
   it("does not mark it when Nevo could not be reached", async () => {
     loginPassword.mockRejectedValue(new Error("network"));
     render(<TeacherSignIn />);

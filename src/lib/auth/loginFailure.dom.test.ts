@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   classifyLearnerLoginFailure,
   classifyLoginFailure,
+  classifyStaffLoginFailure,
+  STAFF_CLOSED_HREF,
   throttleEndsAt,
 } from "./loginFailure";
 import { ApiError } from "@/lib/api/client";
@@ -160,9 +162,44 @@ describe("classifyLearnerLoginFailure", () => {
     }
   });
 
-  it("leaves the staff classifier as it was", () => {
-    // No staff frame draws a closed state, and their doors' maps are typed on
-    // `LoginFailure`, which this ruling does not widen.
+  it("leaves the base classifier as it was", () => {
+    // The doors' maps are typed on `LoginFailure`, which neither ruling
+    // widens. The staff doors read a closed account through
+    // `classifyStaffLoginFailure` (tc-020), before those maps.
     expect(classifyLoginFailure(refusal("account_closed"))).toBe("credentials");
+  });
+});
+
+/*
+ * tc-020 (30 Nov): a staff door told a closed account its password did not
+ * match. 28d's staff version is where it goes - and only on account_closed.
+ */
+describe("a staff door's closed account", () => {
+  it("is closed on account_closed, on a 401 or a 403", () => {
+    expect(classifyStaffLoginFailure(refusal("account_closed"))).toBe("closed");
+    expect(
+      classifyStaffLoginFailure(new ApiError(403, "Forbidden", { detail: { code: "account_closed" } })),
+    ).toBe("closed");
+  });
+
+  it("never reads a pause as closed - the server sends account_paused for a closure today", () => {
+    expect(classifyStaffLoginFailure(refusal("account_paused"))).toBe("paused");
+  });
+
+  it("reads everything else as the staff doors always have", () => {
+    for (const cause of [
+      refusal("authentication_failed"),
+      refusal("too_many_attempts"),
+      refusal("some_future_code"),
+      new ApiError(500, "x", { detail: { code: "account_closed" } }),
+      new ApiError(0, "offline"),
+    ]) {
+      expect(classifyStaffLoginFailure(cause)).toBe(classifyLoginFailure(cause));
+    }
+  });
+
+  it("sends each console to its own 28d screen", () => {
+    expect(STAFF_CLOSED_HREF.teacher).toBe("/auth/teacher/session-expired?reason=account_closed");
+    expect(STAFF_CLOSED_HREF.admin).toBe("/auth/admin/session-expired?reason=account_closed");
   });
 });

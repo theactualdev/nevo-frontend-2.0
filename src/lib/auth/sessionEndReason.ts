@@ -25,12 +25,14 @@
  *    learner's `Account On Pause` frame one level up: a teacher is pointed at
  *    the school administrator exactly as a learner is pointed at their teacher.
  *    NO retry button, because retrying does nothing.
- *  - `account_closed` (B58, backend's 5 Oct answer; not yet in the deployed
- *    spec) is a sixth code and a second account state: a removed account,
- *    which no school can turn back on. The child's
- *    door says closed rather than on pause (D53). The STAFF screen has no
- *    closed state drawn, so it keeps the ordinary copy it showed this code
- *    before the code had a name - raised, not invented here.
+ *  - `account_closed` is a sixth code and a second account state: a closed
+ *    account, which no school can turn back on. The child's door says closed
+ *    rather than on pause (D53), and since 30 Nov the STAFF screen does too,
+ *    as 28d's staff version draws it (tc-020): terminal, no Sign in - see
+ *    `StaffAccountClosed`. The spec documents the code on every 401; the
+ *    server does not raise it yet (S54, backend's B58), and a closed account
+ *    still reaches us as `account_paused`. It is NEVER drawn from that: a
+ *    pause and a closure are different facts.
  *
  * A pure module, separate from the screen, because the mapping is the half that
  * can be wrong and a component that reaches Next's router cannot be rendered in
@@ -56,9 +58,9 @@ export interface SessionEndCopy {
   /** The small print under the button. Null when the state has none. */
   note: string | null;
   /**
-   * False only for `paused`. Every other state is resolved by signing in
-   * again; a paused account is not, and offering the button would invite the
-   * one action that cannot work.
+   * False for `paused` and `closed`. Every other state is resolved by signing
+   * in again; those two are not, and offering the button would invite the one
+   * action that cannot work.
    */
   offersSignIn: boolean;
 }
@@ -124,9 +126,17 @@ export function sessionEndCopy(reason: SessionEndReason): SessionEndCopy {
         offersSignIn: false,
       };
 
-    // NOT DRAWN for staff. What this code showed before it had a name, so the
-    // staff screens do not change under a learner ruling.
+    // 28d's staff version, word for word (tc-020). Terminal: no Sign in,
+    // because nothing on this side can reopen it. The second line is the
+    // frame's second body line, drawn as one by `StaffAccountClosed`.
     case "closed":
+      return {
+        heading: "Your account is closed",
+        body: "This account is closed and can no longer be used.",
+        note: "Your school can tell you more. Nevo cannot reopen it.",
+        offersSignIn: false,
+      };
+
     case "expired":
     default:
       return {
@@ -136,4 +146,13 @@ export function sessionEndCopy(reason: SessionEndReason): SessionEndCopy {
         offersSignIn: true,
       };
   }
+}
+
+/**
+ * The tab's title over a session-ended screen. A closed account's is its own,
+ * the frame's heading in the console's title pattern (Hub, 30 Nov): its tab
+ * said "Session expired" over 28d's "Your account is closed".
+ */
+export function sessionEndTitle(reason: SessionEndReason): string {
+  return reason === "closed" ? "Your account is closed - Nevo" : "Session expired - Nevo";
 }
