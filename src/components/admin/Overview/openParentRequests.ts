@@ -12,10 +12,13 @@ const MAX_PAGES = 20;
  * the two could disagree. Now both are the rights log: the requests no one has
  * resolved yet (`resolvedAt` unset, as Compliance's list marks Pending).
  *
- * The log has a total but no count by state and no state filter, so its pages
- * are read and the open ones counted - a count of the server's own rows, as
- * the roster's tallies are. Any failure, or more pages than any school has,
- * is NULL: unknown, and the tile then says nothing about requests at all.
+ * THE SERVER'S OWN COUNT (S26, backend b29c070): the log answers
+ * `countsByStatus`, so the first read gives the number - "open", where a
+ * state with none is absent rather than 0. An older server sends no counts,
+ * and then its pages are read and the open ones counted, a count of the
+ * server's own rows as the roster's tallies are. Any failure, or more pages
+ * than any school has, is NULL: unknown, and the tile then says nothing
+ * about requests at all.
  */
 export async function openParentRequests(): Promise<number | null> {
   let open = 0;
@@ -26,6 +29,7 @@ export async function openParentRequests(): Promise<number | null> {
     } catch {
       return null;
     }
+    if (page === 0 && log.countsByStatus) return log.countsByStatus.open ?? 0;
     open += log.entries.filter((e) => !e.resolvedAt).length;
     if (log.entries.length === 0 || (page + 1) * PAGE >= log.total) return open;
   }
