@@ -647,3 +647,56 @@ describe("tapping out of the re-teach box", () => {
     expect(screen.getByRole("button", { name: /Oxygen/ })).toBeInTheDocument();
   });
 });
+
+/**
+ * L103 (Lydia, 1 Dec): "Type what you worked out", a quiet secondary under
+ * the check's options, only where the check may be worked on paper.
+ */
+describe("typing what was worked out", () => {
+  const PAPER: QuickCheck = {
+    ...CHECK,
+    paper: { steps: [{ id: "st-1", prompt: "What is the bottom number?" }] },
+  };
+  const typed = { submit: vi.fn(), onPassed: vi.fn() };
+  const show = (check: QuickCheck, withTyped = true) =>
+    render(
+      <QuickCheckSheet
+        check={check}
+        open
+        onTapOut={() => {}}
+        onAnswered={byKey}
+        onContinue={() => {}}
+        onTakeBreak={() => {}}
+        typed={withTyped ? typed : undefined}
+      />,
+    );
+
+  it("is offered under the options, never as the primary, where paper work is allowed", () => {
+    show(PAPER);
+
+    const entry = screen.getByRole("button", { name: "Type what you worked out" });
+    expect(entry.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
+    fireEvent.click(entry);
+    expect(screen.getByRole("textbox", { name: "What is the bottom number?" })).toBeInTheDocument();
+    // The question stays; the options give way to the boxes.
+    expect(screen.getByText(CHECK.question)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Carbon dioxide" })).toBeNull();
+  });
+
+  it("is not offered where the check may not be worked on paper, or there is no sitting", () => {
+    show(CHECK);
+    expect(screen.queryByRole("button", { name: "Type what you worked out" })).toBeNull();
+    cleanup();
+
+    show(PAPER, false);
+    expect(screen.queryByRole("button", { name: "Type what you worked out" })).toBeNull();
+  });
+
+  it("is gone once the check is behind the child", () => {
+    show(PAPER);
+
+    fireEvent.click(screen.getByRole("button", { name: "Carbon dioxide" }));
+
+    expect(screen.queryByRole("button", { name: "Type what you worked out" })).toBeNull();
+  });
+});

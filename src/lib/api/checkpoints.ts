@@ -72,6 +72,15 @@ export interface ComprehensionCheckpoint {
    * current. On every student read. Absent is not reviewed.
    */
   teacherReviewed?: boolean;
+  /**
+   * WHETHER IT MAY BE WORKED ON PAPER (`PaperWorkOffer`, T6): derived by the
+   * server from exactly what its typed route enforces, so the offer and the
+   * route never disagree. `instruction` is the server's one sentence for the
+   * child where it is allowed.
+   */
+  paperWork?: { allowed: boolean; instruction?: string | null } | null;
+  /** The check's guided steps, approved ones only on a student read. */
+  guidedSteps?: { id: string; prompt: string }[] | null;
 }
 
 /**
@@ -230,5 +239,17 @@ export function toQuickCheck(
     // child (Lydia, 26 Oct); absent or false holds nothing.
     holds: checkpoint.teacherReviewed === true,
     ...(promptAudio ? { promptAudio } : {}),
+    // L103: typed from the check, only where the server allows paper work
+    // and there are steps to type - its word, never inferred here.
+    ...(checkpoint.paperWork?.allowed === true && checkpoint.guidedSteps?.length
+      ? {
+          paper: {
+            steps: checkpoint.guidedSteps.map((s) => ({ id: s.id, prompt: s.prompt })),
+            ...(checkpoint.paperWork.instruction?.trim()
+              ? { instruction: checkpoint.paperWork.instruction.trim() }
+              : {}),
+          },
+        }
+      : {}),
   };
 }

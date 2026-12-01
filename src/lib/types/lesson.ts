@@ -208,6 +208,12 @@ export interface QuickCheck {
    */
   promptAudio?: string;
   /**
+   * THE CHECK MAY BE WORKED ON PAPER AND TYPED (Lydia, 1 Dec, L103): its
+   * guided steps, in order, where the server's `paperWork.allowed` says so -
+   * the same conditions its typed route enforces (T6). Absent: no offer.
+   */
+  paper?: { steps: { id: string; prompt: string }[]; instruction?: string };
+  /**
    * The concept the check is about, from its checkpoint. A review session
    * skips the after-lesson questions - its inline checks ARE the recall - so
    * this is the only place a review learns which answers were about the

@@ -89,6 +89,7 @@ import {
   type ReteachingResponse,
   type SegmentChoiceWrite,
 } from "@/lib/api/lessons";
+import { paperWorkApi } from "@/lib/api/paperWork";
 import { WAY_IN_PRESSES, waysInFor, type WayIn } from "@/lib/lessons/waysIn";
 import { ApiError, apiErrorCode } from "@/lib/api/client";
 import { msUntilServerTime } from "@/lib/api/serverClock";
@@ -4795,6 +4796,39 @@ export function LessonPlayer({
             setCheckOpen(false);
             takeWay(way);
           }}
+          /*
+           * TYPED FROM THE CHECK (Lydia, 1 Dec, L103): the route needs the
+           * sitting, so only on a live one, and only for a check the server
+           * allows on paper (`check.paper`). A pass is the server's word
+           * (S38, `countsAsCheckPass`), and does what a right answer does:
+           * the check behind the child, the section once every one is.
+           */
+          typed={
+            live && progress.sessionId && checkShown.check.id && checkShown.check.paper
+              ? {
+                  submit: (steps, clientSubmissionId) =>
+                    paperWorkApi.submitTyped(lesson.id, {
+                      sessionId: progress.sessionId!,
+                      segmentId: segment.id,
+                      questionId: checkShown.check.id!,
+                      clientSubmissionId,
+                      steps,
+                    }),
+                  onPassed: () => {
+                    const { check, at } = checkShown;
+                    const here = segment.id;
+                    answeredRight.current.add(check.id ?? here);
+                    setOfferedHandoff((o) => (o?.segmentId === here ? null : o));
+                    setRightOn(here);
+                    setChecksDone((prev) =>
+                      new Map(prev).set(here, Math.max(at + 1, prev.get(here) ?? 0)),
+                    );
+                    if (at + 1 >= checksHere.length)
+                      setPassedChecks((prev) => new Set(prev).add(here));
+                  },
+                }
+              : undefined
+          }
           // The third miss's hand-off, on offer for the child to take (her 12).
           talkItThrough={
             offeredHandoff?.segmentId === segment.id

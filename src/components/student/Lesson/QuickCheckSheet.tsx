@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { AnswerCheck, AnswerOption } from "./AnswerOption";
 import { READING_BODY, READING_HEADING } from "./readingSupport";
 import { SpokenPrompt } from "./SpokenPrompt";
+import { TYPED_COPY, TypedWorkInCheck, type TypedWork } from "./TypedWorkInCheck";
 
 /** Whole milliseconds since a monotonic reading, or null without one. */
 function msSince(start: number | null): number | null {
@@ -201,8 +202,16 @@ export function QuickCheckSheet({
   ways = [],
   onTakeWay,
   talkItThrough,
+  typed,
 }: {
   check: QuickCheck;
+  /**
+   * TYPED FROM THE CHECK (Lydia, 1 Dec, L103): how to send the steps and what
+   * a pass does. Drawn only where the check may be worked on paper
+   * (`check.paper`) and this is given - a live sitting, which the route
+   * needs. See `TypedWorkInCheck`.
+   */
+  typed?: TypedWork;
   /**
    * The server's re-teaching for THIS check, from its reply to a miss
    * (`ReteachingResponse`) - what the re-teach box draws. Absent, a miss is
@@ -270,6 +279,8 @@ export function QuickCheckSheet({
   onTakeBreak: () => void;
 }) {
   const [chosenId, setChosenId] = useState<string | null>(null);
+  /** The child chose to type what they worked out (L103). */
+  const [typing, setTyping] = useState(false);
   /**
    * THE MARK ON THE PICK IN PLACE, as the answer's reply gave it (test 9):
    * undefined while it is on its way. The sheet never marks a pick itself.
@@ -592,6 +603,15 @@ export function QuickCheckSheet({
             retry={markWait}
             talk={talkItThrough}
           />
+        ) : typing && check.paper && typed ? (
+          <TypedWorkInCheck
+            steps={check.paper.steps}
+            instruction={check.paper.instruction}
+            reading={reading}
+            typed={typed}
+            onBackToOptions={() => setTyping(false)}
+            onContinue={onContinue}
+          />
         ) : (
           <>
         <div className="mt-[18px] flex flex-col gap-2.5">
@@ -609,6 +629,20 @@ export function QuickCheckSheet({
             />
           ))}
         </div>
+
+        {/* L103: typing what was worked out on paper - a quiet secondary
+            under the options, only where the server allows paper work, and
+            gone once the check is behind the child. */}
+        {check.paper && typed && !through && (
+          <button
+            type="button"
+            data-typed-entry
+            onClick={() => setTyping(true)}
+            className="mt-3 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] text-[14.5px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/6"
+          >
+            {TYPED_COPY.entry}
+          </button>
+        )}
 
         {/* Result note — plain text, lands instantly (results never animate).
             None for an answer the server could not mark: nothing is true to
