@@ -184,6 +184,10 @@ export interface PlanOption {
    * What this school would pay on this plan at today's headcount, as a cost
    * sheet (S33): its own rate on its current plan, the published one on the
    * other. Every figure is the server's.
+   *
+   * BEFORE ACTIVATION (S73, live e820f78): each plan's cost is what the pay
+   * step would invoice on it - the confirmed headcount at the school's own
+   * rate - so OB-03's quote matches the invoice Pay raises.
    */
   schoolCost?: Pricing | null;
 }
