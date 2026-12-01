@@ -751,6 +751,15 @@ describe("having a question first", () => {
     ).toHaveAttribute("href", "mailto:office@brightgate.edu.ng");
   });
 
+  // D01b's heading, word for word (30 Nov audit, parent-08).
+  it("asks in D01b's words: any question is welcome – the school can help", () => {
+    render(<ParentConsent token={TOKEN} invitation={inv()} />);
+    fireEvent.click(screen.getByRole("button", { name: /I have a question first/ }));
+    expect(
+      screen.getByRole("heading", { name: "Any question is welcome – Amara’s school can help." }),
+    ).toBeInTheDocument();
+  });
+
   it("degrades to prose when the school gave no contact details", () => {
     // Null for MOST schools today - they come from the billing contact. A
     // "reach the school directly:" heading with nothing under it is worse than

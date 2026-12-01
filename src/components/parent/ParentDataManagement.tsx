@@ -348,7 +348,7 @@ export function ParentDataManagement({
           ) : (
             <>
               <p className={BODY}>
-                {withdrawalSentence(invitation.decidedAt)}
+                {withdrawalSentence(invitation.decidedAt, childLead)}
               </p>
               <p className={BODY}>{RESTORE_LINE}</p>
               {/*
@@ -721,16 +721,18 @@ function formatDecided(iso: string): string {
 }
 
 /**
- * Built as one string so the comma cannot drift away from the clause before
- * it. Falls back to the undated sentence when `decidedAt` is null (a parent
- * mid-decision) or unparseable - saying WHEN is an improvement, not a
- * precondition for telling them their child is suspended.
+ * D01c's words: "You withdrew consent on {date}. {Child} can no longer access
+ * Nevo." - the child by name, not "they" (30 Nov audit, parent-29). Built as
+ * one string so the sentences cannot drift apart. Falls back to the undated
+ * sentence when `decidedAt` is null (a parent mid-decision) or unparseable -
+ * saying WHEN is an improvement, not a precondition for telling them their
+ * child is suspended.
  */
-function withdrawalSentence(decidedAt: string | null): string {
+function withdrawalSentence(decidedAt: string | null, child: string): string {
   const when = decidedAt ? formatDecided(decidedAt) : "";
   return when
-    ? `You withdrew consent on ${when}, so they can no longer access Nevo.`
-    : "You withdrew consent, so they can no longer access Nevo.";
+    ? `You withdrew consent on ${when}. ${child} can no longer access Nevo.`
+    : `You withdrew consent. ${child} can no longer access Nevo.`;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {

@@ -160,7 +160,7 @@ describe("when the withdrawal happened", () => {
 
     expect(
       screen.getByText(
-        /You withdrew consent on 3 September 2026, so they can no longer access Nevo\./,
+        /You withdrew consent on 3 September 2026\. Amara can no longer access Nevo\./,
       ),
     ).toBeInTheDocument();
   });
@@ -174,13 +174,14 @@ describe("when the withdrawal happened", () => {
     );
 
     expect(
-      screen.getByText(/^You withdrew consent, so they can no longer access Nevo\.$/),
+      screen.getByText(/^You withdrew consent\. Amara can no longer access Nevo\.$/),
     ).toBeInTheDocument();
   });
 
   it("renders no date rather than 'Invalid Date' on a bad value", () => {
     // The real trap: `decidedAt` truthy but unparseable makes the formatter
-    // return "", which used to emit "You withdrew consent on , so ...".
+    // return "", which used to emit "You withdrew consent on , so ..." - and
+    // would now emit "You withdrew consent on . Amara ...".
     render(
       <ParentDataManagement
         token={TOKEN}
@@ -188,7 +189,7 @@ describe("when the withdrawal happened", () => {
       />,
     );
 
-    expect(screen.getByText(/^You withdrew consent, so/)).toBeInTheDocument();
+    expect(screen.getByText(/^You withdrew consent\. Amara can no longer access Nevo\.$/)).toBeInTheDocument();
     expect(screen.queryByText(/Invalid Date/)).not.toBeInTheDocument();
   });
 });
