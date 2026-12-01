@@ -344,5 +344,8 @@ describe("an empty roster", () => {
       /Add your students here\. Consent requests go to families when your school is active\./,
     );
     expect(visibleText(container)).not.toMatch(/until you.re ready|Consent requests come after/);
+    // D07's button words (30 Nov audit, AO-060): no frame says "Enrol".
+    expect(screen.getByRole("button", { name: "Add a student" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Enrol a student/ })).toBeNull();
   });
 });

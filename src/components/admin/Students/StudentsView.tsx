@@ -394,7 +394,9 @@ export function StudentsView() {
             ) : null}
           </div>
           {/*
-            * D07/D24b: "Enrol a student" opens the add sheet here. It used to
+            * D07/D24b: "Add a student" (D07's words, 30 Nov audit AO-060 - it
+            * read "Enrol a student", which no frame draws) opens the add
+            * sheet here. It used to
             * leave for the invitation flow, which is a different mechanism -
             * the child accepts a link - and is still reachable from its own
             * place in the sidebar.
@@ -415,7 +417,7 @@ export function StudentsView() {
                 className={PRIMARY_BTN}
               >
                 <PlusIcon />
-                Enrol a student
+                Add a student
               </button>
             </div>
           ) : null}
@@ -951,7 +953,7 @@ function EmptyState({ onEnrol, paused }: { onEnrol: () => void; paused: boolean 
         <div className="mt-6 flex justify-center gap-3">
           <button type="button" onClick={onEnrol} disabled={paused} className={PRIMARY_BTN}>
             <PlusIcon />
-            Enrol a student
+            Add a student
           </button>
           {/*
             * WAS "Import from SSO", pointing at the IT surface - which came
