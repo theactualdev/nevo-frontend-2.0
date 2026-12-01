@@ -307,7 +307,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub: string
       <span className="text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase">
         {label}
       </span>
-      <div className="mt-2 text-[21px] font-semibold text-nevo-near-black">
+      <div className="mt-2.5 text-[22px] font-bold text-nevo-navy">
         {value}
       </div>
       <div className="mt-1 text-[13px] text-nevo-near-black/58">{sub}</div>
