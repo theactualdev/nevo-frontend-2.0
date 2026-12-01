@@ -18,6 +18,7 @@ import { readAcademic, schoolApi } from "@/lib/api/school";
 import { cn } from "@/lib/utils";
 import { NoAccess, failureKind } from "../NoAccess";
 import { BackLink } from "../BackLink";
+import { CloseIcon, PRIMARY_BTN } from "../Roster/primitives";
 import type { Back } from "../back";
 import { ReadFailed } from "../ReadFailed";
 import {
@@ -639,6 +640,10 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
            * one clearFilters, range included. The first sentence stays ours, because the
            * frame's "this week" would be untrue for any other range. With no
            * class or kind set the frame draws nothing, so ours stand.
+           *
+           * Clear filters is D21's navy primary with its x (Hub, 1 Dec): it is
+           * the one action on the page in this state. The chips above are
+           * navy where SELECTED - they say what is set, they are not actions.
            */
           <div className={cn(CARD, "mt-5 px-[26px] py-8 text-center")}>
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
@@ -653,11 +658,8 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
             </p>
             {(classId || types.length > 0) && (
               <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={clearFilters}
-                  className="h-[42px] cursor-pointer rounded-[10px] border-[1.5px] border-nevo-navy/30 px-4 text-[13.5px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/6"
-                >
+                <button type="button" onClick={clearFilters} className={PRIMARY_BTN}>
+                  <CloseIcon size={13} />
                   Clear filters
                 </button>
               </div>
