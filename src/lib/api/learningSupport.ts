@@ -48,6 +48,11 @@ export const LEARNING_SUPPORT_REQUIRED = "learning_support_role_required";
  * it - removing the role from the final holder, or deactivating them.
  */
 export const LAST_LEARNING_SUPPORT_HOLDER = "last_learning_support_holder";
+/**
+ * 409 (L86, S41, live b9142de): removing, handing over or deactivating the
+ * last ADMINISTRATOR who holds it. D03b frame 8's calm refusal.
+ */
+export const LAST_ADMIN_LS_HOLDER = "last_admin_learning_support_holder";
 /** 403: a grant to yourself. The console never offers one. */
 export const SELF_GRANT_FORBIDDEN = "learning_support_self_grant_forbidden";
 
@@ -67,6 +72,17 @@ export const learningSupportApi = {
    */
   grant: (userId: string) =>
     api.post<LearningSupportHolders>("/api/v1/learning-support/holders", { userId }),
+  /**
+   * L107's hand-over in ONE call (S41, live b9142de): grant `to` and take it
+   * from `from` together - atomic, and audited as a hand-over (the history
+   * row's `handedOverToUserId`). Errors: 404 `not_a_holder`, 422
+   * `invalid_handover`, 409 `last_admin_learning_support_holder`.
+   */
+  handOver: (to: string, from: string) =>
+    api.post<LearningSupportHolders>("/api/v1/learning-support/holders", {
+      userId: to,
+      replaceUserId: from,
+    }),
   remove: (userId: string) =>
     api.del<LearningSupportHolders>(
       `/api/v1/learning-support/holders/${encodeURIComponent(userId)}`,

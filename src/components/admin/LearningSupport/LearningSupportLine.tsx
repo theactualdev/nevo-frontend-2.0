@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, apiErrorMessage } from "@/lib/api/client";
 import {
+  LAST_ADMIN_LS_HOLDER,
   SELF_GRANT_FORBIDDEN,
   holderFor,
   lastAdminHolder,
@@ -197,7 +198,10 @@ export function LearningSupportLine({
             setHandOver(false);
             if (next) onChange(next);
           }}
-          onPartial={onChange}
+          onLastHolder={() => {
+            setHandOver(false);
+            setLastHolder(true);
+          }}
         />
       ) : null}
     </div>
@@ -304,33 +308,31 @@ type HandOverChoice = { kind: "give"; to: { userId: string; name: string } } | {
  * And a Confirm (her addition), so a mis-tap can't hand it over. "Another
  * administrator" throughout (L100's wording, which she ruled more precise).
  *
- * THE HAND-OVER IS TWO CALLS, GRANT THEN REMOVE (S41's single replace isn't
- * live). In that order a failure never leaves the school without an
- * administrator holder: a failed grant changed nothing; a failed removal
- * leaves both holding it, which is said plainly, and Confirm then tries the
- * removal alone.
+ * THE HAND-OVER IS ONE CALL (S41, live b9142de): the grant with
+ * `replaceUserId`, atomic and audited as handed over. It lands whole or not at
+ * all, so there is no half-done state to describe. A 409
+ * `last_admin_learning_support_holder` (L86) closes this for frame 8's calm
+ * refusal; anything else changed nothing and says so.
  */
 function HandOverDialog({
   name,
   holderId,
   candidates,
   onDone,
-  onPartial,
+  onLastHolder,
 }: {
   name: string;
   holderId: string;
   candidates: { userId: string; name: string }[];
   /** Closed: with the list as the server now has it, or null when nothing changed. */
   onDone: (next: LearningSupportHolders | null) => void;
-  /** The grant landed and the removal didn't - the list as it now stands. */
-  onPartial: (next: LearningSupportHolders) => void;
+  /** The server refused: it would leave no administrator holding it (frame 8). */
+  onLastHolder: () => void;
 }) {
   const titleId = useId();
   const [choice, setChoice] = useState<HandOverChoice | null>(null);
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
-  /** Given to this administrator, and still with `name` too. */
-  const [partialTo, setPartialTo] = useState<{ userId: string; name: string } | null>(null);
   const first = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -350,31 +352,17 @@ function HandOverDialog({
     }
     setWorking(true);
     setFailed(false);
-    if (partialTo) {
-      // Given already: only the removal is left to try.
-      learningSupportApi
-        .remove(holderId)
-        .then((next) => onDone(next))
-        .catch(() => setWorking(false));
-      return;
-    }
     learningSupportApi
-      .grant(choice.to.userId)
-      .then(
-        (afterGrant) =>
-          learningSupportApi
-            .remove(holderId)
-            .then((next) => onDone(next))
-            .catch(() => {
-              setPartialTo(choice.to);
-              onPartial(afterGrant);
-              setWorking(false);
-            }),
-        () => {
-          setFailed(true);
-          setWorking(false);
-        },
-      );
+      .handOver(choice.to.userId, holderId)
+      .then((next) => onDone(next))
+      .catch((err: unknown) => {
+        setWorking(false);
+        if (refusedWith(err, LAST_ADMIN_LS_HOLDER)) {
+          onLastHolder();
+          return;
+        }
+        setFailed(true);
+      });
   };
 
   const row = (selected: boolean) =>
@@ -431,7 +419,7 @@ function HandOverDialog({
         </p>
 
         <div role="radiogroup" aria-labelledby={titleId} className="mt-[22px] flex min-h-0 flex-col gap-2.5 overflow-y-auto">
-          {partialTo ? null : candidates.map((c, i) => (
+          {candidates.map((c, i) => (
             <button
               key={c.userId}
               ref={i === 0 ? first : undefined}
@@ -448,33 +436,27 @@ function HandOverDialog({
               </span>
             </button>
           ))}
-          {partialTo ? null : (
-            <button
-              ref={candidates.length === 0 ? first : undefined}
-              type="button"
-              role="radio"
-              aria-checked={choice?.kind === "leave"}
-              disabled={working}
-              onClick={() => setChoice({ kind: "leave" })}
-              className={row(choice?.kind === "leave")}
-            >
-              {mark(choice?.kind === "leave")}
-              <span className="flex-1 text-[15px] font-semibold text-nevo-near-black">
-                {`Leave it with ${name}`}
-              </span>
-            </button>
-          )}
-          {partialTo ? null : (
-            <>
-              <div className={cn(row(false), "cursor-default")} aria-disabled="true">
-                {mark(false)}
-                <span className="flex-1 text-[15px] font-semibold text-nevo-near-black">
-                  Remove it without giving it to anyone
-                </span>
-              </div>
-              {blocked}
-            </>
-          )}
+          <button
+            ref={candidates.length === 0 ? first : undefined}
+            type="button"
+            role="radio"
+            aria-checked={choice?.kind === "leave"}
+            disabled={working}
+            onClick={() => setChoice({ kind: "leave" })}
+            className={row(choice?.kind === "leave")}
+          >
+            {mark(choice?.kind === "leave")}
+            <span className="flex-1 text-[15px] font-semibold text-nevo-near-black">
+              {`Leave it with ${name}`}
+            </span>
+          </button>
+          <div className={cn(row(false), "cursor-default")} aria-disabled="true">
+            {mark(false)}
+            <span className="flex-1 text-[15px] font-semibold text-nevo-near-black">
+              Remove it without giving it to anyone
+            </span>
+          </div>
+          {blocked}
         </div>
 
         {failed ? (
@@ -482,17 +464,12 @@ function HandOverDialog({
             {FAILED}
           </p>
         ) : null}
-        {partialTo ? (
-          <p role="status" className="m-0 mt-3 text-[13.5px] leading-[1.5] text-nevo-navy">
-            {`${partialTo.name} now holds Learning Support, but it is still with ${name} too. Try removing it from ${name} again.`}
-          </p>
-        ) : null}
 
         <div className="mt-6 flex flex-none justify-end max-xl:mt-[22px]">
           <button
             type="button"
             onClick={confirm}
-            disabled={working || (!partialTo && !choice)}
+            disabled={working || !choice}
             aria-busy={working}
             className="inline-flex h-12 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[26px] text-[15px] font-semibold text-nevo-cream transition-[filter] hover:brightness-110 disabled:cursor-default disabled:opacity-50 max-xl:h-[46px] max-xl:px-6 max-xl:text-[14.5px]"
           >
