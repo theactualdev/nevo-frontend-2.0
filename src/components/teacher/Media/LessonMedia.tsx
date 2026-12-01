@@ -22,10 +22,16 @@ import { ReadFailed } from "@/components/teacher/shared/ReadFailed";
  * again." - and what a child gets now, including text alone. Removing
  * regenerates nothing and re-runs no review.
  *
- * THE UNDO LASTS WHILE THE TEACHER STAYS. It sits beside what it undoes for
- * as long as this screen is open and is gone once they leave, with the reduced
- * section standing alone - no countdown, no deadline drawn. The server keeps
- * its own window; if it has closed, the undo says so instead of pretending.
+ * THE UNDO LASTS AS LONG AS THE SERVER SAYS IT CAN (C06c, 7 Nov; audit,
+ * 30 Nov). "A withdrawal can be undone wherever the media is seen - on this
+ * visit or a later one - for as long as it stays restorable; once it is not,
+ * the reduced state stands alone, with no deadline or window shown." It used
+ * to be lost the moment the teacher left this screen. So a picture or
+ * recording taken out on an earlier visit comes back with its notice and its
+ * Undo while the media read says `canUndo`, and with neither once it does
+ * not. `undoAvailableUntil` is the server's, and never drawn. If the window
+ * has closed by the time Undo is pressed, the undo says so instead of
+ * pretending.
  */
 
 type Removal = { item: LessonMediaItem; restoring: boolean; refused: string | null };
@@ -111,6 +117,26 @@ export function LessonMedia({
   const [refused, setRefused] = useState<{ at: string; message: string } | null>(null);
   const sampler = useNarrationSampler();
 
+  /**
+   * A withdrawal from an earlier visit that can still be undone, as the media
+   * read says (`canUndo`) - the latest one for that section and kind. Only
+   * where that kind is not live in the section again: "gone from this lesson"
+   * beside a picture on screen would be untrue.
+   */
+  const undoableFromRead = (at: string): Removal | undefined => {
+    const [segmentId, kind] = at.split("|") as [string, MediaKind];
+    const segment = segments.find((s) => s.id === segmentId);
+    const live =
+      kind === "image" ? Boolean(segment?.visualVariant?.imageUrl) : Boolean(segment?.audioVariant?.audioUrl);
+    if (live) return undefined;
+    const item = items
+      .filter((m) => m.segmentId === segmentId && m.kind === kind && m.status === "withdrawn" && m.canUndo === true)
+      .sort((a, b) => Date.parse(b.withdrawnAt ?? b.createdAt) - Date.parse(a.withdrawnAt ?? a.createdAt))[0];
+    return item ? { item, restoring: false, refused: null } : undefined;
+  };
+  /** What a section and kind's undo stands on: this visit's removal, else the read's. */
+  const removalAt = (at: string): Removal | undefined => removed[at] ?? undoableFromRead(at);
+
   /** The approved media item for a section's live picture or recording, when there is one. */
   const itemFor = (segmentId: string, kind: MediaKind) =>
     items.find((m) => m.segmentId === segmentId && m.kind === kind && m.status === "approved");
@@ -172,18 +198,21 @@ export function LessonMedia({
   };
 
   const undo = async (at: string) => {
-    const r = removed[at];
+    const r = removalAt(at);
     if (!r || working) return;
     setWorking(at);
     setRemoved((all) => ({ ...all, [at]: { ...r, restoring: true, refused: null } }));
     try {
       await mediaApi.restore(lesson.id, r.item.id);
+      // Read first, then let the notice go: until the read lands it still
+      // says withdrawn, and the undo would flash back beside media that is
+      // already restored.
+      await reread().catch(() => {});
       setRemoved((all) => {
         const next = { ...all };
         delete next[at];
         return next;
       });
-      await reread().catch(() => {});
     } catch (err: unknown) {
       const detail = err instanceof ApiError ? err.detail : undefined;
       setRemoved((all) => ({
@@ -231,7 +260,7 @@ export function LessonMedia({
             const title = segment.title?.trim() || `Section ${index + 1}`;
             const parts = [...(picture ? ["1 picture"] : []), ...(recording ? ["narration"] : []), "text"];
             const notices = (["image", "audio"] as const)
-              .map((kind) => ({ kind, at: key(segment.id, kind), r: removed[key(segment.id, kind)] }))
+              .map((kind) => ({ kind, at: key(segment.id, kind), r: removalAt(key(segment.id, kind)) }))
               .filter((n) => n.r);
             const refusedHere = (kind: MediaKind) =>
               refused?.at === key(segment.id, kind) ? refused.message : null;
