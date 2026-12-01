@@ -12,10 +12,13 @@ import { CARD, CheckIcon } from "./primitives";
 import {
   billingApi,
   type Invoice,
+  type PlanOption,
+  type PricingPlan,
   type ReceivingAccount,
   type Subscription,
 } from "@/lib/api/billing";
 import { onboardingApi, type OnboardingState } from "@/lib/api/onboarding";
+import { apiErrorCode, ApiError } from "@/lib/api/client";
 import { schoolApi, type School } from "@/lib/api/school";
 import { formatMoney } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -71,6 +74,10 @@ export function ActivationView() {
    * "What just happened", and on a later visit nothing just did.
    */
   const [activated, setActivated] = useState<OnboardingState | null>(null);
+  /** S9: the two published plans, with this school's cost on each. */
+  const [options, setOptions] = useState<PlanOption[] | null>(null);
+  const [paying, setPaying] = useState(false);
+  const [payFailed, setPayFailed] = useState(false);
   const [rechecking, setRechecking] = useState(false);
   /** A re-read that failed, as distinct from one that found nothing new. */
   const [recheckFailed, setRecheckFailed] = useState(false);
@@ -134,6 +141,14 @@ export function ActivationView() {
       .catch(() => {
         if (mounted.current) setInvoices(null);
       });
+    billingApi
+      .planOptions()
+      .then((v) => {
+        if (mounted.current) setOptions(v);
+      })
+      .catch(() => {
+        if (mounted.current) setOptions(null);
+      });
   }, [mounted]);
 
   useEffect(() => {
@@ -178,6 +193,43 @@ export function ActivationView() {
        */
       .catch(() => setRecheckFailed(true))
       .finally(() => setRechecking(false));
+  };
+
+  /*
+   * S9: "Pay by bank transfer" raises the invoice at the chosen plan and
+   * moves the school on to OB-04. It charges nothing. A 409 means the server
+   * already moved on (a plan raised elsewhere, or no longer confirmed), so the
+   * screen reads where the school is rather than saying it failed.
+   */
+  const pay = (plan: PricingPlan) => {
+    setPaying(true);
+    setPayFailed(false);
+    onboardingApi
+      .pay(plan)
+      .then((s) => {
+        if (!mounted.current) return;
+        setState(s);
+        refreshGate();
+        // The invoice OB-04 shows was raised just now.
+        billingApi
+          .invoices()
+          .then((rows) => {
+            if (mounted.current) setInvoices(rows);
+          })
+          .catch(() => {});
+      })
+      .catch((err: unknown) => {
+        if (!mounted.current) return;
+        const code = err instanceof ApiError ? apiErrorCode(err.detail) : null;
+        if (code === "plan_already_chosen" || code === "not_confirmed") {
+          load();
+          return;
+        }
+        setPayFailed(true);
+      })
+      .finally(() => {
+        if (mounted.current) setPaying(false);
+      });
   };
 
   const activate = () => {
@@ -234,7 +286,15 @@ export function ActivationView() {
         {screen === "roster" ? (
           <NothingConfirmedYet />
         ) : screen === "cost" ? (
-          <Cost state={state} sub={sub} invoice={invoice} />
+          <Cost
+            state={state}
+            sub={sub}
+            invoice={invoice}
+            options={options}
+            paying={paying}
+            payFailed={payFailed}
+            onPay={pay}
+          />
         ) : screen === "waiting" ? (
           <Waiting
             state={state}
@@ -282,11 +342,35 @@ function Cost({
   state,
   sub,
   invoice,
+  options,
+  paying,
+  payFailed,
+  onPay,
 }: {
   state: OnboardingState;
   sub: Subscription | null;
   invoice: Invoice | null;
+  /** S9: the two published plans and this school's cost on each, or null unread. */
+  options: PlanOption[] | null;
+  paying: boolean;
+  payFailed: boolean;
+  onPay: (plan: PricingPlan) => void;
 }) {
+  /*
+   * OB-03'S TERM-OR-ANNUAL CHOICE (S9, L69): offered while the server says a
+   * plan can be chosen, and only with both plans read - the rates are the
+   * server's, never written here. The choice starts on the school's current
+   * plan; the price panel is the cost on the chosen one.
+   */
+  const annual = options?.find((o) => o.plan === "annual") ?? null;
+  const perTerm = options?.find((o) => o.plan === "per_term") ?? null;
+  const choosing = state.canChoosePlan === true && annual !== null && perTerm !== null;
+  // Picked by the admin, or else the plan the school is on (the read may land
+  // after the first render), or else the year.
+  const [picked, setPicked] = useState<PricingPlan | null>(null);
+  const chosen: PricingPlan = picked ?? options?.find((o) => o.current)?.plan ?? "annual";
+  const chosenOption = chosen === "annual" ? annual : perTerm;
+  const pricing = choosing ? chosenOption?.schoolCost ?? null : null;
   return (
     <>
       <h2 className="mt-1.5 text-[23px] font-semibold tracking-[-0.018em] text-nevo-near-black xl:text-[28px]">
@@ -335,7 +419,29 @@ function Cost({
         * carries its own students, rate, VAT and period; the cost sheet is
         * the fallback for a confirm that raised none.
         */}
-      {invoice ? (
+      {choosing && annual && perTerm ? (
+        <div role="radiogroup" aria-label="How your school pays" className="mb-3 flex gap-2 max-sm:flex-col">
+          <PlanChoice
+            selected={chosen === "annual"}
+            title="For the year"
+            line={`${formatMoney(annual.perStudentRate, annual.currency)} per student, one invoice`}
+            disabled={paying}
+            onSelect={() => setPicked("annual")}
+          />
+          <PlanChoice
+            selected={chosen === "per_term"}
+            title="By term"
+            line={`${formatMoney(perTerm.perStudentRate, perTerm.currency)} per student, each term`}
+            disabled={paying}
+            onSelect={() => setPicked("per_term")}
+          />
+        </div>
+      ) : null}
+      {pricing ? (
+        <div className="mt-4 xl:mt-0">
+          <CostSheet pricing={pricing} />
+        </div>
+      ) : invoice ? (
         <InvoiceBreakdown invoice={invoice} className="xl:mt-0" />
       ) : sub?.pricing ? (
         <div className="mt-4 xl:mt-0">
@@ -348,15 +454,76 @@ function Cost({
         </p>
       )}
 
-      <Link
-        href="/admin/billing"
-        className="mt-7 inline-flex h-[48px] cursor-pointer items-center rounded-[10px] bg-nevo-navy px-6 text-[15px] font-semibold text-nevo-cream transition-[filter] hover:brightness-110 xl:mt-5"
-      >
-        Pay by bank transfer
-      </Link>
+      {choosing ? (
+        <>
+          <button
+            type="button"
+            onClick={() => onPay(chosen)}
+            disabled={paying}
+            aria-busy={paying || undefined}
+            className="mt-7 inline-flex h-[48px] cursor-pointer items-center rounded-[10px] bg-nevo-navy px-6 text-[15px] font-semibold text-nevo-cream transition-[filter] hover:brightness-110 disabled:cursor-wait disabled:opacity-60 xl:mt-5"
+          >
+            Pay by bank transfer
+          </button>
+          {payFailed ? (
+            <p role="alert" className="m-0 mt-3 max-w-[56ch] text-[13.5px] leading-[1.55] text-nevo-navy">
+              We couldn&rsquo;t raise your invoice just now. Nothing has changed
+              and nothing has been charged &ndash; try again in a moment.
+            </p>
+          ) : null}
+        </>
+      ) : (
+        <Link
+          href="/admin/billing"
+          className="mt-7 inline-flex h-[48px] cursor-pointer items-center rounded-[10px] bg-nevo-navy px-6 text-[15px] font-semibold text-nevo-cream transition-[filter] hover:brightness-110 xl:mt-5"
+        >
+          Pay by bank transfer
+        </Link>
+      )}
       </div>
       </div>
     </>
+  );
+}
+
+/** One of OB-03's two plans, drawn as the frame draws them: a radio card. */
+function PlanChoice({
+  selected,
+  title,
+  line,
+  disabled,
+  onSelect,
+}: {
+  selected: boolean;
+  title: string;
+  line: string;
+  disabled: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="radio"
+      aria-checked={selected}
+      disabled={disabled}
+      onClick={onSelect}
+      className={cn(
+        "flex min-w-0 flex-1 cursor-pointer items-start gap-2.5 rounded-[10px] bg-nevo-cream-elevated text-left disabled:cursor-default",
+        selected ? "border-2 border-nevo-navy px-3.5 py-[11px]" : "border border-nevo-near-black/14 px-[15px] py-3",
+      )}
+    >
+      <span
+        aria-hidden
+        className={cn(
+          "mt-0.5 size-4 flex-none rounded-full",
+          selected ? "border-[5px] border-nevo-navy" : "border-2 border-nevo-near-black/28",
+        )}
+      />
+      <span className="min-w-0">
+        <span className="block text-[14px] font-semibold text-nevo-near-black">{title}</span>
+        <span className="block text-[12.5px] text-nevo-near-black/60">{line}</span>
+      </span>
+    </button>
   );
 }
 

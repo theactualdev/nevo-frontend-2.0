@@ -1,4 +1,5 @@
 import { api } from "./client";
+import type { PricingPlan } from "./billing";
 
 /**
  * D24 Getting to Active - where a school is between registering and paying.
@@ -188,6 +189,14 @@ export interface OnboardingState {
   teacherInvitationsSent?: number | null;
   parentRequestsSent?: number | null;
   deliveryFailures?: DeliveryFailure[];
+  /**
+   * S9 (live b9142de, 1 Dec; L69 keeps the pay step): Confirm raises nothing
+   * now. While `canChoosePlan`, OB-03 offers the year or the term, and
+   * `POST /onboarding/pay` raises the invoice at that plan and moves the
+   * school to `awaiting_payment`. `plan` is the one chosen, once it is.
+   */
+  canChoosePlan?: boolean;
+  plan?: PricingPlan | null;
 }
 
 /**
@@ -305,4 +314,13 @@ export const onboardingApi = {
    * be the console asserting what it thinks was staged.
    */
   confirm: () => api.post<OnboardingState>("/api/v1/onboarding/confirm"),
+
+  /**
+   * S9: raise the invoice at the plan the school chose, and move to
+   * `awaiting_payment`. It charges nothing. The same plan twice is
+   * idempotent; 409 `plan_already_chosen` (another plan already raised) or
+   * `not_confirmed`.
+   */
+  pay: (plan: PricingPlan) =>
+    api.post<OnboardingState>("/api/v1/onboarding/pay", { plan }),
 };

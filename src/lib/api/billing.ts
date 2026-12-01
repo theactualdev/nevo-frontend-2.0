@@ -174,6 +174,14 @@ export interface PlanOption {
   accessWindow: AccessWindow;
   currency: PricingCurrency;
   switchMethod: string;
+  /** S33: the plan this school is on now. */
+  current?: boolean;
+  /**
+   * S33: this school's own cost on the plan at its current headcount (the
+   * subscription's). Its own rate on its current plan; the published rate on
+   * the other.
+   */
+  schoolCost?: Pricing | null;
 }
 
 /** Which rate card a school is held to. */
