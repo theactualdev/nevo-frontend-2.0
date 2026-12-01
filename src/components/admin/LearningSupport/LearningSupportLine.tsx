@@ -395,7 +395,7 @@ function HandOverDialog({
   );
   const isGive = (c: { userId: string }) => choice?.kind === "give" && choice.to.userId === c.userId;
   const blocked = (
-    <div className="w-full rounded-[10px] bg-nevo-violet/14 px-[15px] py-3.5">
+    <div className="-mt-0.5 mb-0.5 w-full rounded-[10px] bg-nevo-violet/14 px-[15px] py-3.5">
       <p className="m-0 text-[13.5px] leading-[1.55] text-pretty text-nevo-violet-text">
         Safeguarding entries go to whoever holds Learning Support, so your school cannot be left
         without a holder. Give it to another administrator first, then you can remove it here.
