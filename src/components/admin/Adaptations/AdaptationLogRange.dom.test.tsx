@@ -165,7 +165,9 @@ describe("Clear filters", () => {
     await waitFor(() => expect(lastCall().classId).toBe("c1"));
     expect(lastCall().eventType).toHaveLength(1);
 
-    fireEvent.click(await button("Clear filters"));
+    // The bar's, first on the page: D21 draws a second Clear filters in the
+    // empty state below it, wired to the same reset (admin-insight-068).
+    fireEvent.click((await screen.findAllByRole("button", { name: "Clear filters" }))[0]);
     await waitFor(() => expect(lastCall().classId).toBeUndefined());
     expect(lastCall().eventType).toBeUndefined();
     expect(Math.round((Date.now() - Date.parse(lastCall().dateFrom)) / 864e5)).toBe(7);
