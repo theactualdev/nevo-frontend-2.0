@@ -156,3 +156,13 @@ describe("no observation guesses a child's pronoun", () => {
     }
   });
 });
+
+describe("a finished-lessons observation", () => {
+  it("says it as every frame since 12 Oct does", () => {
+    // C08, C14, C19, C20 and admin D08b (audit tc-058). The 15 Sep wording,
+    // "finishing the lessons they start", is in no frame now.
+    expect(OBSERVATION_COPY.completed_lessons.body("Amara")).toBe(
+      "Amara has been finishing lessons rather than leaving them open.",
+    );
+  });
+});
