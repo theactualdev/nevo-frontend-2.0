@@ -230,12 +230,23 @@ export function ParentRequests() {
               ) : null}
             </div>
           ) : null}
+          {/*
+            * D22b's note, with its info mark and in its words (QA 1 Dec). The
+            * clause after it said what D22b's page intro says - this section
+            * has no intro of its own - in words no frame draws; it is the
+            * intro's sentence now.
+            */}
           <div className="mt-5 flex items-start gap-[11px] rounded-xl bg-nevo-violet/[0.14] px-[17px] py-[15px]">
+            <span aria-hidden className="mt-px inline-flex flex-none text-nevo-navy">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 11v5M12 7.5v.5" />
+              </svg>
+            </span>
             <p className="m-0 text-[13px] leading-[1.6] text-pretty text-nevo-near-black/72">
               This view is category and status only, by design. Nothing that
-              could identify a child or their learning is shown at admin level;
-              the underlying records are held by your data officer under the
-              DPA.
+              could identify a child or their learning is shown at admin level.
+              The detail sits with your data officer, never here.
             </p>
           </div>
         </>
