@@ -367,11 +367,22 @@ export const parentApi = {
    * missing date never holds a child (Teslim ef7745c); what the check found
    * comes back as `ageCheck`.
    */
-  completeConsent: (token: string, grantedTypes: ConsentType[], childDateOfBirth?: string) =>
+  completeConsent: (
+    token: string,
+    grantedTypes: ConsentType[],
+    childDateOfBirth?: string,
+    /**
+     * The parent's own name, as they typed it (L115, Lydia 1 Dec): optional,
+     * kept on the consent record as `parent_name_on_form` - the name of who
+     * consented, in their spelling rather than the school's.
+     */
+    parentName?: string,
+  ) =>
     api.post<ParentConsentCompletion>("/api/v1/consents/parent/complete", {
       token,
       grantedTypes,
       ...(childDateOfBirth ? { childDateOfBirth } : {}),
+      ...(parentName ? { parentName } : {}),
     }),
 
   /**

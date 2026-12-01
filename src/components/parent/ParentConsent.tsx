@@ -152,6 +152,23 @@ export function childBirthDate(day: string, month: string, year: string): string
  * three of them pushed the row past the card - and the screen, on a tablet -
  * at every width (24 Nov QA).
  */
+/** The parent's name fields (L115), in the date boxes' own style, left-aligned. */
+const NAME_BOX =
+  "h-[52px] w-full min-w-0 rounded-[10px] border-[1.5px] border-nevo-near-black/18 bg-nevo-cream-elevated px-3.5 text-[16px] text-nevo-near-black outline-none focus:border-nevo-navy";
+
+/**
+ * The school's name for this parent, as the two fields' starting values (L115):
+ * nothing for the read's "Parent or guardian", which means the school gave
+ * none; otherwise split at the last space - a suggestion the parent sees and
+ * corrects, never shown anywhere as their name on its own.
+ */
+export function schoolNameParts(name: string | null | undefined): [string, string] {
+  const n = (name ?? "").trim();
+  if (!n || n === "Parent or guardian") return ["", ""];
+  const at = n.lastIndexOf(" ");
+  return at < 0 ? [n, ""] : [n.slice(0, at).trim(), n.slice(at + 1).trim()];
+}
+
 const DOB_BOX =
   "h-[52px] w-full min-w-0 rounded-[10px] border-[1.5px] border-nevo-near-black/18 bg-nevo-cream-elevated px-3 text-center text-[16px] text-nevo-near-black outline-none focus:border-nevo-navy";
 
@@ -195,6 +212,16 @@ export function ParentConsent({
   const [dobYear, setDobYear] = useState("");
   const [dobNote, setDobNote] = useState<"year" | "impossible" | null>(null);
   const dobEmpty = !dobDay.trim() && !dobMonth.trim() && !dobYear.trim();
+  /*
+   * THE PARENT'S OWN NAME (Lydia, 1 Dec, L115): D02's two fields, first name
+   * and surname, above the date of birth, joined into the one name the server
+   * keeps. Optional - nothing waits on it. Filled in only where the school
+   * gave a name: the read says "Parent or guardian" when it didn't, and that
+   * is not a name to show back to a parent as theirs. The school's one string
+   * is offered split at its last space; the parent sees and corrects it.
+   */
+  const [givenFirst, setGivenFirst] = useState(() => schoolNameParts(invitation.parentName)[0]);
+  const [givenLast, setGivenLast] = useState(() => schoolNameParts(invitation.parentName)[1]);
 
   // The API sends the LITERAL string "your child" when the school entered no
   // first name - it is a real row, not a hypothetical - so the name has to be
@@ -264,7 +291,13 @@ export function ParentConsent({
        * separately asked for. Needs a design ruling before that happens, not
        * after.
        */
-      const res = await parentApi.completeConsent(token, invitation.consentTypes, childDateOfBirth);
+      const typedName = [givenFirst.trim(), givenLast.trim()].filter(Boolean).join(" ");
+      const res = await parentApi.completeConsent(
+        token,
+        invitation.consentTypes,
+        childDateOfBirth,
+        typedName || undefined,
+      );
       setReceipt(res.receiptSentTo);
       setAccountCreated(res.parentAccountCreated === true);
       setAccountReady(res.parentAccountReady === true);
@@ -600,6 +633,39 @@ export function ParentConsent({
           </div>
         ))}
       </div>
+
+      {/* L115: D02's fields, above the date of birth. Optional. */}
+      <fieldset className="mt-[22px] flex min-w-0 flex-col border-0 p-0">
+        <legend className="p-0 text-[14.5px] font-semibold text-nevo-near-black">
+          {`About you, ${child}’s parent or carer`}
+        </legend>
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5 max-sm:grid-cols-1">
+          <label className="flex min-w-0 flex-col">
+            <span className="mb-1.5 text-[13px] font-medium text-nevo-near-black/72">
+              Your first name
+            </span>
+            <input
+              value={givenFirst}
+              autoComplete="given-name"
+              disabled={phase === "sending"}
+              onChange={(e) => setGivenFirst(e.target.value)}
+              className={NAME_BOX}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col">
+            <span className="mb-1.5 text-[13px] font-medium text-nevo-near-black/72">
+              Your surname
+            </span>
+            <input
+              value={givenLast}
+              autoComplete="family-name"
+              disabled={phase === "sending"}
+              onChange={(e) => setGivenLast(e.target.value)}
+              className={NAME_BOX}
+            />
+          </label>
+        </div>
+      </fieldset>
 
       <fieldset className="mt-[22px] flex min-w-0 flex-col border-0 p-0">
         <legend className="p-0 text-[14.5px] font-semibold text-nevo-near-black">

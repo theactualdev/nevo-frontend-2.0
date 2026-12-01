@@ -186,7 +186,8 @@ describe("giving consent", () => {
     render(<ParentConsent token={TOKEN} invitation={inv()} />);
     giveConsent();
 
-    expect(completeConsent).toHaveBeenCalledWith(TOKEN, ["data_processing"], "2013-03-12");
+    // The parent's name, as the school gave it, filled in and left as is (L115).
+    expect(completeConsent).toHaveBeenCalledWith(TOKEN, ["data_processing"], "2013-03-12", "Ngozi Okafor");
     expect(await screen.findByText(/that[’']s all we needed/i)).toBeInTheDocument();
   });
 
@@ -897,7 +898,7 @@ describe("the child's date of birth", () => {
   it("is sent as an ISO date with the consent (R2)", async () => {
     render(<ParentConsent token={TOKEN} invitation={inv()} />);
     giveConsent("5", "9", "2013");
-    expect(completeConsent).toHaveBeenCalledWith(TOKEN, ["data_processing"], "2013-09-05");
+    expect(completeConsent).toHaveBeenCalledWith(TOKEN, ["data_processing"], "2013-09-05", "Ngozi Okafor");
   });
 
   it("says a date that can't exist doesn't look right, and sends nothing (R3)", () => {
@@ -959,3 +960,43 @@ describe("Privacy & Terms from the consent", () => {
     expect(link.getAttribute("href")).not.toContain(TOKEN);
   });
 });
+
+/*
+ * L115 (Lydia, 1 Dec): the parent gives their own name at consent - D02's two
+ * fields, first name and surname, above the date of birth, joined into the one
+ * name the server keeps. Optional. Filled in only where the school gave a
+ * name: "Parent or guardian" is not a name to show back to a parent as theirs.
+ */
+describe("the parent's own name (L115)", () => {
+  it("asks above the date of birth, filled in from the school's name", () => {
+    render(<ParentConsent token={TOKEN} invitation={inv()} />);
+    expect(screen.getByRole("group", { name: "About you, Amara’s parent or carer" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Your first name")).toHaveValue("Ngozi");
+    expect(screen.getByLabelText("Your surname")).toHaveValue("Okafor");
+    const name = screen.getByLabelText("Your first name");
+    const day = screen.getByLabelText("Day");
+    expect(name.compareDocumentPosition(day) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("is blank where the school gave no name - never 'Parent or guardian'", () => {
+    render(<ParentConsent token={TOKEN} invitation={inv({ parentName: "Parent or guardian" })} />);
+    expect(screen.getByLabelText("Your first name")).toHaveValue("");
+    expect(screen.getByLabelText("Your surname")).toHaveValue("");
+  });
+
+  it("sends what the parent typed, joined into one name", async () => {
+    render(<ParentConsent token={TOKEN} invitation={inv({ parentName: "Parent or guardian" })} />);
+    fireEvent.change(screen.getByLabelText("Your first name"), { target: { value: " Adaeze " } });
+    fireEvent.change(screen.getByLabelText("Your surname"), { target: { value: "Nwosu" } });
+    giveConsent();
+    expect(completeConsent).toHaveBeenCalledWith(TOKEN, ["data_processing"], "2013-03-12", "Adaeze Nwosu");
+  });
+
+  it("is optional: left blank, no name is sent and consent still goes", async () => {
+    render(<ParentConsent token={TOKEN} invitation={inv({ parentName: "Parent or guardian" })} />);
+    giveConsent();
+    expect(completeConsent).toHaveBeenCalledWith(TOKEN, ["data_processing"], "2013-03-12", undefined);
+    expect(await screen.findByText(/that[’']s all we needed/i)).toBeInTheDocument();
+  });
+});
+
