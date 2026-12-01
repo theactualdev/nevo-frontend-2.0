@@ -53,6 +53,10 @@ describe("a child who asked for a new PIN", () => {
       "Student ID / Admission Number amara.o · BGA/2118",
     );
     expect(screen.getByText(/Amara asked for a new PIN/)).toBeInTheDocument();
+    // C19 B3, word for word (audit tc-149).
+    expect(
+      screen.getByText("Amara asked for a new PIN. Clear it now and Amara chooses a new one at the next sign-in."),
+    ).toBeInTheDocument();
     expect(screen.getByText("You won’t be able to see the new PIN. Only Amara will know it.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clear Amara’s PIN" })).toBeEnabled();
     expect(screen.getByRole("link", { name: "Not now" })).toHaveAttribute("href", "/teacher/classes/c-1");

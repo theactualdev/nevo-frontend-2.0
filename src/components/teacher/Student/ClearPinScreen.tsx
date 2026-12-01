@@ -177,7 +177,8 @@ function WithRoster({ studentId, classId }: { studentId: string; classId: string
           <>
             <p className="mt-6 text-[16px] leading-[1.55] text-nevo-near-black/82">
               {student.pinResetRequested
-                ? `${first} asked for a new PIN. Clear it now and ${first} chooses one at the next sign-in.`
+                ? // C19 B3's words (audit tc-149): "chooses a new one".
+                  `${first} asked for a new PIN. Clear it now and ${first} chooses a new one at the next sign-in.`
                 : `Clear ${first}’s PIN and ${first} chooses a new one at the next sign-in.`}
             </p>
             <div className="mt-4 flex items-start gap-[11px] rounded-[10px] bg-nevo-violet/14 px-[15px] py-[13px]">
