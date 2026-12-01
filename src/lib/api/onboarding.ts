@@ -123,6 +123,17 @@ export interface ClassMergeDecision {
   keepName?: string | null;
 }
 
+/**
+ * One file the school uploaded (S19, live b9142de; Lydia 25 Nov, L23: "Ask
+ * Teslim to store them"), so the upload panel's file line survives a reload.
+ */
+export interface ImportRecord {
+  kind: "teacher" | "student";
+  fileName: string;
+  rowCount: number;
+  uploadedAt: string;
+}
+
 export interface OnboardingState {
   stage: OnboardingStage;
   classes: DerivedClass[];
@@ -143,6 +154,8 @@ export interface OnboardingState {
   teacherDetailsFound?: FoundTeacher[];
   studentCount: number;
   rejected: RejectedRow[];
+  /** L23: the files uploaded, as stored. Absent from a server before S19. */
+  imports?: ImportRecord[];
   invoiceId: string | null;
   amountDue: string | null;
   currency: string | null;
