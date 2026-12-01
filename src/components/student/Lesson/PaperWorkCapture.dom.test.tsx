@@ -264,7 +264,7 @@ describe("sending the photo", () => {
 
     fireEvent.click(button("Use this photo"));
 
-    expect(await screen.findByText("Something went wrong. We're on it.")).toBeVisible();
+    expect(await screen.findByText("Something went wrong.")).toBeVisible();
     expect(
       screen.getByText(
         "Your photo is still here on your device. Try sending it again, or carry on and send it later.",
@@ -292,7 +292,7 @@ describe("sending the photo", () => {
     await toCamera();
     await snap();
     fireEvent.click(button("Use this photo"));
-    await screen.findByText("Something went wrong. We're on it.");
+    await screen.findByText("Something went wrong.");
 
     fireEvent.click(button("Continue without it"));
 

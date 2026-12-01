@@ -48,11 +48,13 @@ import {
  * - P7, a person in the photo: "There's someone in this one" / "Nevo only
  *   needs your page. Take it again with just your working in the frame, or
  *   carry on without it." Retake, and Continue without it in navy.
- * - P8, a send that fails: "Something went wrong. We're on it." / "Your
- *   photo is still here on your device. Try sending it again, or carry on
- *   and send it later." Its own state, so nothing calls a dropped connection
- *   an unreadable photo, and the photo is kept to send again: Try again
- *   leads in navy, with Continue without it the quiet line under it.
+ * - P8, a send that fails: "Something went wrong." / "Your photo is still
+ *   here on your device. Try sending it again, or carry on and send it
+ *   later." - "We're on it" dropped (Lydia, 1 Dec, L104: nothing reports a
+ *   failed send, so no one is on it). Its own state, so nothing calls a
+ *   dropped connection an unreadable photo, and the photo is kept to send
+ *   again: Try again leads in navy, with Continue without it the quiet line
+ *   under it.
  *
  * P9, read but the working needs more doing, in her words (28 Nov, L94):
  * "There's more to do on this one" / "Nevo read your page, and part of the
@@ -472,7 +474,7 @@ export function PaperWorkCapture({
       {step === "sendFailed" && photo && (
         <PhotoHeld
           url={photo.url}
-          title="Something went wrong. We're on it."
+          title="Something went wrong."
           body="Your photo is still here on your device. Try sending it again, or carry on and send it later."
           again="Try again"
           againLeads
