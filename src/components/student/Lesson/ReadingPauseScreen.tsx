@@ -54,14 +54,15 @@ export function ReadingPauseScreen({
         <h2
           id="reading-pause-heading"
           className={cn(
-            "text-xl font-semibold tracking-[-0.01em] text-pretty min-[800px]:text-2xl",
+            // The player frame's `pause` state (handoff, 28 Nov): 22/26/28.
+            "text-[22px] font-semibold tracking-[-0.01em] text-pretty min-[800px]:text-[26px] xl:text-[28px]",
             end && "mt-3",
           )}
         >
           A good place to pause
         </h2>
         {end && questionsNext && (
-          <p className="mt-2.5 text-[14.5px] leading-[1.6] text-pretty text-nevo-near-black/70 min-[800px]:text-base">
+          <p className="mt-2.5 text-base leading-[1.6] text-pretty text-nevo-near-black/70 min-[800px]:text-[18px] xl:text-[19px]">
             {READING_PAUSE_QUESTIONS}
           </p>
         )}
