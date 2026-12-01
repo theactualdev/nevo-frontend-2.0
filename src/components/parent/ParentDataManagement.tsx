@@ -413,35 +413,22 @@ export function ParentDataManagement({
             </>
           )}
         </div>
-        <div className={`${CARD} mt-3.5`}>
-          <h3 className={H3}>Request {child}&rsquo;s Data</h3>
-          {/* Kept deliberately: the right of access SURVIVES withdrawal of
-              consent, and the frame says so in as many words - to the parent
-              who withdrew. A guardian who didn't (`notTheirsToRestore`, as the
-              heading above) is told they withdrew by it, so for them it says
-              nothing: no frame draws their words, and none are invented. */}
-          {notTheirsToRestore ? null : (
-            <p className={BODY}>
-              You keep this right even after withdrawing consent.
-            </p>
-          )}
-          {outcome?.right === "request_data" && phase === "done" ? (
-            <p className={NOTE}>
-              {/* Lydia, 19 Nov (L35): what actually happens - the server
-                  records it and the school answers. No address, no window. */}
-              {REQUEST_RECORDED}
-            </p>
-          ) : (
-            <button
-              type="button"
-              className={PRIMARY}
-              disabled={phase === "sending"}
-              onClick={() => void exercise("request_data")}
-            >
-              {phase === "sending" ? "Sending…" : `Request ${child}’s data`}
-            </button>
-          )}
-        </div>
+        <RequestDataRow
+          child={child}
+          sending={phase === "sending"}
+          done={outcome?.right === "request_data" && phase === "done"}
+          onRequest={() => void exercise("request_data")}
+          // Kept deliberately: the right of access SURVIVES withdrawal of
+          // consent, and the frame says so in as many words - to the parent
+          // who withdrew. A guardian who didn't (`notTheirsToRestore`, as the
+          // heading above) is told they withdrew by it, so for them it says
+          // nothing: no frame draws their words, and none are invented.
+          line={
+            notTheirsToRestore
+              ? null
+              : "You keep this right even after withdrawing consent."
+          }
+        />
         <Footer school={invitation} />
       </Shell>
     );
@@ -516,27 +503,13 @@ export function ParentDataManagement({
         })}
       </div>
 
-      <div className={`${CARD} mt-3.5`}>
-        <h3 className={H3}>Request {child}&rsquo;s Data</h3>
-        {outcome?.right === "request_data" && phase === "done" ? null : (
-          <p className={BODY}>{REQUEST_GOES_TO_SCHOOL}</p>
-        )}
-        {outcome?.right === "request_data" && phase === "done" ? (
-          <p className={NOTE}>
-            {/* Lydia, 19 Nov (L35). */}
-            {REQUEST_RECORDED}
-          </p>
-        ) : (
-          <button
-            type="button"
-            className={PRIMARY}
-            disabled={phase === "sending"}
-            onClick={() => void exercise("request_data")}
-          >
-            {phase === "sending" ? "Sending…" : `Request ${child}’s data`}
-          </button>
-        )}
-      </div>
+      <RequestDataRow
+        child={child}
+        sending={phase === "sending"}
+        done={outcome?.right === "request_data" && phase === "done"}
+        onRequest={() => void exercise("request_data")}
+        line={REQUEST_GOES_TO_SCHOOL}
+      />
 
       <div className={`${CARD} relative mt-3.5`}>
         {/*
@@ -700,6 +673,60 @@ export function ParentDataManagement({
  * This only lifts the first character, which is all a sentence-initial
  * position needs.
  */
+/**
+ * D01c's "Request My Child's Data" ROW (audit 30 Nov, parent-22): the card is
+ * the control, with the chevron, as the frame draws it and as the Object row
+ * beside it is - it was a navy button inside a card. One tap sends it, as the
+ * frame's row does and the button did. Its line under the title is the
+ * caller's (`line`), and once the request is recorded the row gives way to
+ * Lydia's confirmation (19 Nov, L35): the server records it and the school
+ * answers, so no address and no window are promised.
+ */
+function RequestDataRow({
+  child,
+  line,
+  sending,
+  done,
+  onRequest,
+}: {
+  child: string;
+  line: string | null;
+  sending: boolean;
+  done: boolean;
+  onRequest: () => void;
+}) {
+  if (done) {
+    return (
+      <div className={`${CARD} mt-3.5`}>
+        <h3 className={H3}>Request {child}&rsquo;s Data</h3>
+        <p className={NOTE}>{REQUEST_RECORDED}</p>
+      </div>
+    );
+  }
+  return (
+    <div className={`${CARD} relative mt-3.5`}>
+      <h3 className={`${H3} flex items-center justify-between gap-3`}>
+        {/* The whole card sends it, as D01c's row does. */}
+        <button
+          type="button"
+          disabled={sending}
+          aria-busy={sending || undefined}
+          onClick={onRequest}
+          className="cursor-pointer text-left disabled:cursor-wait after:absolute after:inset-0 after:rounded-[14px] after:content-['']"
+        >
+          {sending ? "Sending…" : <>Request {child}&rsquo;s Data</>}
+        </button>
+        <span aria-hidden className="text-nevo-violet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M9 6l6 6-6 6" />
+          </svg>
+        </span>
+      </h3>
+      {line ? <p className={BODY}>{line}</p> : null}
+    </div>
+  );
+}
+
 function sentenceCase(s: string): string {
   return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
