@@ -164,6 +164,10 @@ export function SencoView() {
   const [concerns, setConcerns] = useState<Escalation[] | null>(null);
   /** Whether `concerns` is every open one, so a count and "none" are true. */
   const [concernsRead, setConcernsRead] = useState(false);
+  /** The server's `X-Narrowed` on the concerns read (S27); null where unsaid. */
+  const [concernsNarrowed, setConcernsNarrowed] = useState<boolean | null>(null);
+  /** The same for the flags read. */
+  const [flagsNarrowed, setFlagsNarrowed] = useState<boolean | null>(null);
   const [concernsFailed, setConcernsFailed] = useState(false);
   /** Who raised each concern, by teacher id; empty when the list can't be read. */
   const [teacherNames, setTeacherNames] = useState<Record<string, string>>({});
@@ -298,6 +302,7 @@ export function SencoView() {
         if (!mounted.current) return;
         setConcerns(read.open);
         setConcernsRead(read.complete);
+        setConcernsNarrowed(read.narrowed);
         setConcernsFailed(false);
       })
       .catch(() => {
@@ -344,6 +349,7 @@ export function SencoView() {
         if (!mounted.current) return;
         setFlags(f.flags);
         setFlagsComplete(f.complete);
+        setFlagsNarrowed(f.narrowed);
         setStudents(s);
         setClasses(c);
         setNow(Date.now());
@@ -432,8 +438,15 @@ export function SencoView() {
    * claims about the school - are made only to a holder, whose lists are not
    * narrowed. Anyone else, or anyone whose role isn't known yet, gets what was
    * read as a floor, and no all-clear.
+   *
+   * THE SERVER SAYS SO NOW (S27, backend b9142de): each list answers
+   * `X-Narrowed`. Its word decides, list by list - so an admin whose flags
+   * are not narrowed gets their total back - and the holder rule stands only
+   * where the header did not arrive.
    */
-  const listsAreTheSchools = ls?.viewerHoldsIt === true;
+  const holder = ls?.viewerHoldsIt === true;
+  const concernsAreTheSchools = typeof concernsNarrowed === "boolean" ? !concernsNarrowed : holder;
+  const flagsAreTheSchools = typeof flagsNarrowed === "boolean" ? !flagsNarrowed : holder;
 
   /** The year groups this school's classes actually use, in enum order. */
   const years = useMemo(() => {
@@ -641,7 +654,7 @@ export function SencoView() {
           ) : null}
           <TeacherConcerns
             open={openConcerns}
-            complete={concernsComplete && listsAreTheSchools}
+            complete={concernsComplete && concernsAreTheSchools}
             failed={concernsFailed}
             studentName={(e) => byId.get(e.studentId)?.name ?? e.studentFirstName?.trim() ?? "A student"}
             describeClass={describeClass}
@@ -670,8 +683,8 @@ export function SencoView() {
           ) : openFlags.length === 0 ? (
             // The all-clear waits for the concerns too: open ones are shown
             // above, and a failed or partial read is never "nothing". Nor is
-            // a narrowed one (`listsAreTheSchools`).
-            !concernsClear || !listsAreTheSchools ? null : (
+            // a narrowed one, of either list.
+            !concernsClear || !concernsAreTheSchools || !flagsAreTheSchools ? null : (
             <div className={cn(CARD, "mt-6 px-6 py-14 text-center")}>
               {/* The frame's mark, which every sibling admin empty state has
                   and this one did not - so the calmest screen in the console
@@ -713,8 +726,8 @@ export function SencoView() {
                 <SectionHeading>Flagged by Nevo</SectionHeading>
                 <span className="text-[13px] text-nevo-near-black/50">
                   {/* A floor is never shown as a total - and a narrowed
-                      list is a floor (`listsAreTheSchools`). */}
-                  {flagsComplete && listsAreTheSchools
+                      list is a floor (`flagsAreTheSchools`). */}
+                  {flagsComplete && flagsAreTheSchools
                     ? `${openFlags.length} to look at`
                     : `At least ${openFlags.length} to look at`}
                 </span>

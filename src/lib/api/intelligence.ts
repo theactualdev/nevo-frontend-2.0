@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, narrowedOf } from "./client";
 import type { LessonChoice, SegmentFormatChoice } from "./lessons";
 import type { AccommodationType } from "./students";
 
@@ -535,20 +535,27 @@ export const intelligenceApi = {
     maxPages = 10,
     /** `classId` is the server's own filter: one class's children only. */
     filter: { openOnly?: boolean; classId?: string } = {},
-  ): Promise<{ flags: AttentionFlag[]; complete: boolean }> => {
+  ): Promise<{ flags: AttentionFlag[]; complete: boolean; narrowed: boolean | null }> => {
     const PAGE = 200;
     const flags: AttentionFlag[] = [];
+    /* The server's word on whether this viewer's list is the school's (S27). */
+    let narrowed: boolean | null = null;
+    const note = (response: Response) => {
+      const said = narrowedOf(response);
+      if (said !== null) narrowed = narrowed === true ? true : said;
+    };
     for (let page = 0; page < maxPages; page += 1) {
       const batch = await api.get<AttentionFlag[]>("/api/intelligence/flags", {
         params: { ...filter, limit: PAGE, offset: page * PAGE },
+        onResponse: note,
       });
-      if (!Array.isArray(batch)) return { flags, complete: false };
+      if (!Array.isArray(batch)) return { flags, complete: false, narrowed };
       flags.push(...batch);
-      if (batch.length < PAGE) return { flags, complete: true };
+      if (batch.length < PAGE) return { flags, complete: true, narrowed };
     }
     // Ran out of pages with a full page still coming back: there is more we
     // have not seen, so say so rather than returning what we happen to hold.
-    return { flags, complete: false };
+    return { flags, complete: false, narrowed };
   },
 
   /**

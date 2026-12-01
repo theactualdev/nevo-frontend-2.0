@@ -378,6 +378,23 @@ export interface RequestOptions extends Omit<RequestInit, "body"> {
   params?: Record<string, QueryValue>;
   /** Override the environment base URL (e.g. a public endpoint on a different host). */
   baseUrl?: string;
+  /**
+   * Sees a SUCCESSFUL response before its body is read - for what a route
+   * says in a header rather than the body, such as `X-Narrowed` (S27). Never
+   * sent to fetch.
+   */
+  onResponse?: (response: Response) => void;
+}
+
+/**
+ * `X-Narrowed` (S27, backend b9142de): whether a list route answered this
+ * viewer with less than the school's list. Null where the header is absent
+ * or unreadable - an older server, or a proxy that drops it - and then the
+ * caller keeps its own rule.
+ */
+export function narrowedOf(response: Response): boolean | null {
+  const value = response.headers.get("X-Narrowed")?.trim().toLowerCase();
+  return value === "true" ? true : value === "false" ? false : null;
 }
 
 function buildUrl(
@@ -426,7 +443,7 @@ export async function request<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const { body, params, headers, baseUrl, ...rest } = options;
+  const { body, params, headers, baseUrl, onResponse, ...rest } = options;
   const url = buildUrl(path, params, baseUrl);
   const token = isAnonymousPath(path) ? undefined : await getAuthToken();
   /*
@@ -506,6 +523,7 @@ export async function request<T>(
     );
   }
 
+  onResponse?.(response);
   if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
