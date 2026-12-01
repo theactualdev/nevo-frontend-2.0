@@ -1097,7 +1097,10 @@ export function UploadWizard() {
               <p className="mt-3 text-[15.5px] leading-[1.55] text-nevo-near-black/66">
                 {isBlock
                   ? "Drop in the file. Nevo reads it, finds the lessons inside, then the sections and segments - you'll review each level."
-                  : "Drop in a PDF, Word doc or slides. Nevo reads it, then builds the read, listen and watch versions your students can choose from."}
+                  : // C07 step 2 (audit tl-c07-02, Hub 1 Dec): no read, listen and watch
+                    // versions are promised - formats are per section, and media is
+                    // often still being made. Its first half stands on its own.
+                    "Drop in a PDF, Word doc or slides. Nevo reads it."}
               </p>
               <input
                 ref={fileInput}
