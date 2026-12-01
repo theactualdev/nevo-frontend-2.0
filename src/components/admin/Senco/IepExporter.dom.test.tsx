@@ -128,3 +128,46 @@ describe("a refusal in the IEP exporter", () => {
     await waitFor(() => expect(visibleText(container)).toMatch(/don't have access to the IEP exporter/));
     expect(visibleText(container)).not.toMatch(/give it another try/);
   });
+
+  const draftFails = async (err: ApiError) => {
+    list.mockResolvedValue([student(1)]);
+    create.mockRejectedValue(err);
+    const view = render(<IepExporterView initialStudentId="s1" />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Generate draft" })).toBeInTheDocument());
+    fireEvent.change(view.container.querySelector("#iep-from")!, { target: { value: "2026-09-01" } });
+    fireEvent.change(view.container.querySelector("#iep-to")!, { target: { value: "2026-09-30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Generate draft" }));
+    return view;
+  };
+
+  // S18: an outage says the server's own sentence, which says try again later.
+  it("says the server's sentence when drafting is down for now", async () => {
+    const { container } = await draftFails(
+      new ApiError(503, "down", {
+        detail: {
+          code: "safety_check_unavailable",
+          message: "Nevo cannot complete its safety check right now. Please try again later.",
+        },
+      }),
+    );
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/Nevo cannot complete its safety check right now\. Please try again later\./),
+    );
+    expect(visibleText(container)).not.toMatch(/don't have access/);
+  });
+
+  // S18: a draft the safety review held is a 403 that is NOT about access, and
+  // the lesson wording the route sends with it is untrue of a draft Nevo wrote.
+  it("never calls a held draft a refusal of access, nor says the lesson wording", async () => {
+    const { container } = await draftFails(
+      new ApiError(403, "held", {
+        detail: {
+          code: "content_safety_blocked",
+          message: "This lesson content did not pass the safety review. Please review the wording and try again.",
+        },
+      }),
+    );
+    await waitFor(() => expect(visibleText(container)).toMatch(/Nothing has been shared/));
+    expect(visibleText(container)).not.toMatch(/don't have access/);
+    expect(visibleText(container)).not.toMatch(/lesson content|review the wording/i);
+  });
