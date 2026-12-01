@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { TryAgain } from "./TryAgain";
 import { ApiError } from "@/lib/api/client";
 import { getSession } from "@/lib/auth/session";
-import { parentApi, type ParentChild } from "@/lib/api/parent";
+import { parentApi, type ParentChild, type ParentLearningEvidence } from "@/lib/api/parent";
 import { ageChecksApi, holdStage } from "@/lib/api/ageChecks";
 import { ChildWeek } from "./ChildWeek";
 import { legalHref } from "@/lib/legal/returns";
@@ -47,8 +47,9 @@ export function ParentHome() {
   const [asks, setAsks] = useState<Set<string>>(() => new Set());
   /**
    * D02b's way in: how many concepts the server says each child has
-   * strengthened, read for the child on screen. Used only to decide whether
-   * the line shows - never displayed. Unread is none: no line.
+   * strengthened SINCE this guardian last looked (S57's `lastViewedAt`, all of
+   * them the first time), read for the child on screen. Used only to decide
+   * whether the line shows - never displayed. Unread is none: no line.
    */
   const [strengthened, setStrengthened] = useState<Map<string, number>>(() => new Map());
 
@@ -107,9 +108,10 @@ export function ParentHome() {
     let alive = true;
     // Its own read, and its own failure: an unread child shows no line.
     Promise.resolve()
-      .then(() => parentApi.learningEvidence(selected))
+      // markViewed=false: this look is the home's, not a visit to What changed.
+      .then(() => parentApi.learningEvidence(selected, { markViewed: false }))
       .then((e) => {
-        if (alive) setStrengthened((m) => new Map(m).set(selected, e.strengthenedConcepts.length));
+        if (alive) setStrengthened((m) => new Map(m).set(selected, newSince(e)));
       })
       .catch(() => undefined);
     return () => {
@@ -244,18 +246,24 @@ export function ParentHome() {
       ) : null}
 
       {/*
-        * D02b's way in. No frame draws one, so it takes the screen's own
-        * heading and sits where the date-check line does - and only when the
-        * server has strengthened something for this child. Nothing to show,
-        * no line (rule 5).
+        * D02b's way in, as D02 draws it since 7 Nov (parent-57): "See what's
+        * changed since you last looked", 14.5/600 with the navy chevron - only
+        * when the server has strengthened something for this child since this
+        * guardian last looked (S57). Nothing new, no line (rule 5).
         */}
       {selectedChild && strengthenedHere ? (
         <Link
           href={`/parent-portal/changes?child=${encodeURIComponent(selectedChild.studentId)}`}
-          className="mb-5 flex items-center justify-between gap-3 rounded-xl bg-nevo-cream-elevated px-5 py-4 text-[15px] font-semibold text-nevo-navy shadow-[0_2px_8px_rgba(0,0,0,0.05)] hover:bg-nevo-navy/[0.06]"
+          className="mb-5 flex min-h-11 items-center justify-between gap-3 rounded-[10px] bg-nevo-cream-elevated px-4 py-3.5 shadow-[0_2px_8px_rgba(0,0,0,0.05)] hover:bg-nevo-navy/[0.06]"
         >
-          What {selectedChild.firstName?.trim() || "your child"}&rsquo;s strengthened
-          <span aria-hidden>&rarr;</span>
+          <span className="text-[14.5px] font-semibold text-nevo-near-black">
+            See what&rsquo;s changed since you last looked
+          </span>
+          <span aria-hidden className="inline-flex flex-none text-nevo-navy">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 6l6 6-6 6" />
+            </svg>
+          </span>
         </Link>
       ) : null}
 
@@ -349,4 +357,18 @@ function Shell({
       </footer>
     </main>
   );
+}
+
+/**
+ * What the server has strengthened since this guardian last looked (S57): the
+ * concepts recorded after `lastViewedAt`, or all of them the first time. A
+ * date it can't read counts as new rather than hiding the way in.
+ */
+function newSince(e: ParentLearningEvidence): number {
+  const since = e.lastViewedAt ? Date.parse(e.lastViewedAt) : NaN;
+  if (Number.isNaN(since)) return e.strengthenedConcepts.length;
+  return e.strengthenedConcepts.filter((c) => {
+    const at = Date.parse(c.recordedAt);
+    return Number.isNaN(at) || at > since;
+  }).length;
 }
