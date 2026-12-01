@@ -121,3 +121,26 @@ describe("the scan's verdict card", () => {
   });
 });
 
+
+/*
+ * D22's claims (frames QA, 1 Dec): each claim its own card with a 42px icon
+ * tile and its chip, not one card with dividers. Words unchanged.
+ */
+describe("the verifiable claims (D22)", () => {
+  it("draws each claim as its own card, an icon tile first and the chip beside the title", async () => {
+    labels = 0;
+    const { container } = render(<ComplianceView />);
+    await waitFor(() =>
+      expect(container.textContent).toMatch(/Diagnostic labels stored/),
+    );
+    const tiles = container.querySelectorAll('span[class~="size-[42px]"] svg');
+    expect(tiles.length).toBeGreaterThanOrEqual(5);
+    for (const tile of tiles) {
+      const card = tile.closest("div.rounded-xl") as HTMLElement;
+      expect(card.className).toContain("shadow-");
+      expect(card.className).not.toContain("border-b");
+      expect(card.textContent).toMatch(/Evidence:/);
+    }
+    expect(container.textContent).toMatch(/Evidence:\s*Data-model audit, schema review\s*Last checked:/);
+  });
+});
