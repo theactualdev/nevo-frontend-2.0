@@ -14,9 +14,10 @@ import { api } from "./client";
  *
  * WHETHER IT PASSES THE CHECK IS THE SERVER'S WORD, `countsAsCheckPass`
  * (Lydia, 1 Dec, L103: "A matched typed submission counts as the check's
- * pass, decided on the server"). Live it is always false - evidence of the
- * working, marked step by step - until S38 lands; nothing here passes a
- * check on `status` alone.
+ * pass, decided on the server"). Live since S38 (b9142de, 1 Dec): true when
+ * every step matched, and then the server has recorded the check as passed,
+ * as a marked attempt through the same gate and mastery path as an online
+ * answer. Nothing here passes a check on `status` alone.
  */
 export interface TypedPaperStep {
   stepId: string;
