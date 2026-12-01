@@ -61,11 +61,9 @@ function isConfirmed(status: EmailConfirmationStatus | null): boolean {
  * never did the thing the person wanted.
  */
 export function ConfirmEmailStep({
-  schoolName,
   email,
   onDone,
 }: {
-  schoolName: string;
   email: string;
   onDone: () => void;
 }) {
@@ -172,9 +170,12 @@ export function ConfirmEmailStep({
 
   return (
     <>
+      {/* D01 AC-01's lead, word for word (audit 30 Nov, AO-003). It named
+          the school ("{school} has been created."), a line of ours from
+          23 Sep with no ruling behind it. */}
       <StepHeading
         title="Check your email"
-        sub={`${schoolName || "Your school"} has been created. We've sent a confirmation link to:`}
+        sub="Almost there. We've sent a confirmation link to:"
       />
       <p className="m-0 text-[15.5px] font-semibold break-all text-nevo-near-black">
         {current}
@@ -197,14 +198,19 @@ export function ConfirmEmailStep({
       ) : null}
 
       <div className="mt-6 flex flex-col gap-2">
-        <button
-          type="button"
-          onClick={resend}
-          disabled={resending}
-          className={WIZARD_PRIMARY}
-        >
-          {resending ? <Spinner /> : "Resend the link"}
-        </button>
+        {/* ONE NAVY PRIMARY AT A TIME (AO-003): while the right address is
+            being typed, "Use this address" is the action, so Resend steps
+            aside - "Keep {current}" brings it back. */}
+        {changing ? null : (
+          <button
+            type="button"
+            onClick={resend}
+            disabled={resending}
+            className={WIZARD_PRIMARY}
+          >
+            {resending ? <Spinner /> : "Resend the link"}
+          </button>
+        )}
         {/*
           * "THAT EMAIL ISN'T RIGHT - CHANGE IT", D01's own second action.
           *
