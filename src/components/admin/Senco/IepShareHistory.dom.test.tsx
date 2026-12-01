@@ -199,6 +199,8 @@ describe("IEP share history", () => {
     const { container } = render(<IepExporterView />);
     await reachShareCard();
     await waitFor(() => expect(screen.getByRole("button", { name: "Share" })).toBeEnabled());
+    // One Share per guardian: equal items take no navy (L94, admin-insight-008).
+    expect(screen.getByRole("button", { name: "Share" }).className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
     screen.getByRole("button", { name: "Share" }).click();
 
     await waitFor(() => expect(listShares).toHaveBeenCalledTimes(2));

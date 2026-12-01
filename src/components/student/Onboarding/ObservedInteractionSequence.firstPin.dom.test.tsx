@@ -279,7 +279,7 @@ describe("a first PIN the server refuses, and says why (B68)", () => {
     await choosePin();
 
     expect(
-      screen.getByRole("heading", { name: "Let's take a moment" }),
+      screen.getByRole("heading", { name: "Let's pause here" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Let's wait a little before trying again."),
