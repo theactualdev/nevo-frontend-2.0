@@ -152,7 +152,7 @@ describe("when the PIN route says why (B68)", () => {
     await renderRefused(cause);
 
     expect(
-      screen.getByRole("heading", { name: "Let's take a moment" }),
+      screen.getByRole("heading", { name: "Let's pause here" }),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Let's wait a little before trying again."),

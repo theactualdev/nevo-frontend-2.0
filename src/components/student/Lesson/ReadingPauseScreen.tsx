@@ -40,10 +40,11 @@ export function ReadingPauseScreen({
   onTakeBreak: () => void;
 }) {
   return (
-    <div className="flex min-h-[calc(100dvh/var(--nevo-text-zoom,1))] items-center justify-center bg-nevo-cream px-6 py-[26px] text-nevo-near-black motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 min-[800px]:p-10">
-      <section
+    // The card alone: the player draws it inside its own chrome (handoff,
+    // 28 Nov - the frame's `pause` state), centred where the column would be.
+    <section
         aria-labelledby="reading-pause-heading"
-        className="w-full max-w-[320px] rounded-[16px] bg-nevo-cream-elevated px-6 py-7 text-center shadow-[0_8px_32px_rgba(0,0,0,0.16)] min-[800px]:max-w-[440px] min-[800px]:px-8 min-[800px]:py-[34px]"
+        className="w-full max-w-[320px] rounded-[16px] bg-nevo-cream-elevated px-6 py-7 text-center shadow-[0_8px_32px_rgba(0,0,0,0.16)] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 min-[800px]:max-w-[440px] min-[800px]:px-8 min-[800px]:py-[34px]"
       >
         {end && (
           <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-nevo-near-black/50 uppercase">
@@ -81,6 +82,5 @@ export function ReadingPauseScreen({
           </button>
         </div>
       </section>
-    </div>
   );
 }

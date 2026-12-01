@@ -5,7 +5,7 @@ import { exportApi, STAFF_NOTE_MAX, type StaffNote } from "@/lib/api/export";
 import { useStillHere } from "@/hooks/useStillHere";
 import { ApiError, apiErrorMessage } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
-import { CARD, PRIMARY_BTN } from "../Roster/primitives";
+import { CARD, GHOST_BTN } from "../Roster/primitives";
 import { ReadFailed } from "../ReadFailed";
 import { WriteFailed } from "../WriteFailed";
 
@@ -138,7 +138,9 @@ export function StaffNotes({
             className="mt-2 w-full resize-y rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream p-3 text-[14px] leading-[1.6] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy disabled:opacity-60"
           />
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={add} disabled={!body.trim() || adding} className={PRIMARY_BTN}>
+            {/* Not navy: the draft's one navy is "Finalise report" (30 Nov
+                audit, admin-insight-007; Lydia 22 Oct, one navy primary). */}
+            <button type="button" onClick={add} disabled={!body.trim() || adding} className={GHOST_BTN}>
               {adding ? "Adding…" : "Add note"}
             </button>
             <span className="text-[12.5px] text-nevo-near-black/55">

@@ -1,20 +1,24 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ComponentProps } from "react";
-import { Leaf } from "lucide-react";
+import { ImageIcon, RotateCcw } from "lucide-react";
 import { IllustrationWrapper } from "@/components/shared";
 import { BREAK_PICTURES } from "@/components/shared/breakPictures";
 import { BREAK_TYPES, type BreakType } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 /**
- * A BREAK'S PICTURE THAT WILL NOT LOAD: ASKED FOR AGAIN, THEN THE TILE (Lydia,
- * 4 Nov: "reuse the lesson picture's behaviour, retry and then the tile").
- * It was left out, so the break's words stood alone where its picture had
- * been. Now it is asked for once more - its own address, so nothing to
- * re-issue, just a fresh request - and if that fails too, the lesson
- * picture's quiet tile takes its place (`VisualSegment`): cream-elevated,
- * the leaf, at the picture's own size, so nothing on the screen moves.
+ * A BREAK'S PICTURE THAT WILL NOT LOAD: A RETRY OFFERED, THEN THE TILE (Lydia,
+ * 4 Nov: "reuse the lesson picture's behaviour, retry and then the tile"), as
+ * frame 18 draws it the next day (audit 30 Nov, SL-189):
+ * - "Break picture didn't load - retry offered": the quiet tile at the
+ *   picture's own size - cream-elevated, a picture glyph - with Try again on
+ *   it. Pressed, the picture is asked for once more: its own address, so
+ *   nothing to re-issue, just a fresh request.
+ * - "Settled on the tile - the break still works without it": if that fails
+ *   too, the tile alone, and nothing more is offered.
+ * It had retried by itself, unseen, and settled on the lesson picture's leaf.
+ * The tile keeps the picture's shape, so nothing on the screen moves.
  */
 function BreakArt({
   className,
@@ -22,33 +26,50 @@ function BreakArt({
   height,
   ...art
 }: Omit<ComponentProps<typeof IllustrationWrapper>, "onError">) {
-  const [tries, setTries] = useState(0);
-  if (tries > 1) {
+  // Which request this is (the retry is a fresh one), and whether it failed.
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  if (failed) {
+    const offer = attempt === 0;
     return (
       <div
         data-break-tile
+        data-break-retry={offer || undefined}
         style={{ aspectRatio: `${width} / ${height}` }}
         className={cn(
           className,
-          "flex items-center justify-center rounded-[12px] bg-nevo-cream-elevated",
+          "flex flex-col items-center justify-center gap-3.5 rounded-[12px] bg-nevo-cream-elevated",
         )}
       >
-        <Leaf
+        <ImageIcon
           aria-hidden
-          className="size-[46px] text-nevo-violet"
+          className={cn("size-10", offer ? "text-nevo-navy/40" : "text-nevo-navy/35")}
           strokeWidth={1.6}
         />
+        {offer && (
+          <button
+            type="button"
+            onClick={() => {
+              setAttempt(1);
+              setFailed(false);
+            }}
+            className="inline-flex cursor-pointer items-center gap-[7px] text-[13.5px] font-semibold text-nevo-navy"
+          >
+            <RotateCcw aria-hidden className="size-3.5" strokeWidth={2.2} />
+            Try again
+          </button>
+        )}
       </div>
     );
   }
   return (
     <IllustrationWrapper
-      key={tries}
+      key={attempt}
       {...art}
       width={width}
       height={height}
       className={className}
-      onError={() => setTries((t) => t + 1)}
+      onError={() => setFailed(true)}
     />
   );
 }

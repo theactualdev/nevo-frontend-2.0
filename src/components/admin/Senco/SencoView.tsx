@@ -37,6 +37,7 @@ import { LEARNING_SUPPORT_REQUIRED, refusedWith } from "@/lib/api/learningSuppor
 import { WriteFailed } from "../WriteFailed";
 import {
   CARD,
+  GHOST_BTN,
   PRIMARY_BTN,
   PlusIcon,
   ROW_DIVIDER,
@@ -698,7 +699,9 @@ export function SencoView() {
                   what="Progress reports"
                 />
               ) : (
-                <Link href="/admin/senco/export" className={cn(PRIMARY_BTN, "mx-auto mt-6")}>
+                /* D08 draws this as a ghost: the header's "Progress report"
+                   is the screen's one navy (30 Nov audit, admin-insight-004). */
+                <Link href="/admin/senco/export" className={cn(GHOST_BTN, "mx-auto mt-6")}>
                   Create a progress report
                 </Link>
               )}

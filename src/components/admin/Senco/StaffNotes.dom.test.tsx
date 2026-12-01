@@ -79,6 +79,8 @@ describe("staff notes on a draft report", () => {
     render(<StaffNotes exportId="x1" firstName="Amara" editable />);
     await screen.findByLabelText("Your note");
     expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
+    // Not navy: the draft's one navy is "Finalise report" (admin-insight-007).
+    expect(screen.getByRole("button", { name: "Add note" }).className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
     fireEvent.change(screen.getByLabelText("Your note"), { target: { value: "   " } });
     expect(screen.getByRole("button", { name: "Add note" })).toBeDisabled();
   });
