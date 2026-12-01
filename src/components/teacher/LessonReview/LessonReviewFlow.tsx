@@ -446,11 +446,16 @@ export function LessonReviewFlow({
   /*
    * C25: a transfer set is reviewed on a screen of its own, reached from the
    * checks step (C24's link) and left by "Back to the checks". It replaces the
-   * steps and the footer; nothing on it signs anything - the set is accepted
-   * with the checks, by the checks step's one press.
+   * steps and the footer. Its own two controls approve the set as one or
+   * change one part (S40); a part not approved as a set is accepted with the
+   * checks, by the checks step's one press. The routes address a set by its
+   * concept, so a set with none is drawn without them.
    */
   const openSet = transferKey ? checks.transferSets.find((s) => s.key === transferKey) : undefined;
   if (openSet) {
+    const conceptId = openSet.conceptId;
+    const setWork = `set:${conceptId}`;
+    const refusedWork = flow.refused?.work;
     return (
       <TransferReview
         set={openSet}
@@ -458,6 +463,19 @@ export function LessonReviewFlow({
           setTransferKey(null);
           setStep(3);
         }}
+        controls={
+          conceptId
+            ? {
+                busy: flow.working !== null,
+                refused:
+                  refusedWork && (refusedWork === setWork || refusedWork.startsWith(`${setWork}:`))
+                    ? refusedHere(refusedWork)
+                    : null,
+                onApprove: () => void flow.approveSet(conceptId),
+                onReplace: (kind) => void flow.replacePart(conceptId, kind),
+              }
+            : undefined
+        }
       />
     );
   }
