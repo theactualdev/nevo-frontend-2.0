@@ -37,16 +37,26 @@ const TEXT_BTN =
 /** D01e, "Left and came back through the same link". */
 export function ParentReturnOffer({
   token,
-  invitation,
+  child,
+  contact,
+  ageCheck,
   onNotNow,
 }: {
   token: string;
-  invitation: ParentInvitation;
-  /** On to what the link shows a decided parent. Nothing is recorded. */
-  onNotNow: () => void;
+  /** The child's first name, or the server's "your child" where it sends none (R9). */
+  child: string;
+  /** The contact the school entered, where the code goes. */
+  contact: string;
+  /** Absent where the server didn't say (R9's 410): then nothing is held on screen. */
+  ageCheck?: ParentInvitation["ageCheck"];
+  /**
+   * On to what the link shows a decided parent. Nothing is recorded. Absent
+   * on a dead link (R9), which has nowhere on to go: then there is no "Not
+   * now", and setup's "Maybe later" comes back here.
+   */
+  onNotNow?: () => void;
 }) {
   const [settingUp, setSettingUp] = useState(false);
-  const child = invitation.studentFirstName;
   const childLead = sentenceCase(child);
   /*
    * A held child: Lydia's words (SCRUM-321), not the frame's "isn't learning
@@ -54,7 +64,7 @@ export function ParentReturnOffer({
    * what's left is the parent's confirmation, from the account this screen
    * now offers.
    */
-  const held = isHeld(invitation.ageCheck);
+  const held = isHeld(ageCheck);
 
   return (
     <ParentShell>
@@ -78,7 +88,11 @@ export function ParentReturnOffer({
 
       {settingUp ? (
         <div className="flex flex-col items-center">
-          <AccountSetup token={token} contact={invitation.parentContact} onSkip={onNotNow} />
+          <AccountSetup
+            token={token}
+            contact={contact}
+            onSkip={onNotNow ?? (() => setSettingUp(false))}
+          />
         </div>
       ) : (
         <>
@@ -114,9 +128,11 @@ export function ParentReturnOffer({
             <button type="button" className={PRIMARY} onClick={() => setSettingUp(true)}>
               Set up my account
             </button>
-            <button type="button" className={TEXT_BTN} onClick={onNotNow}>
-              Not now
-            </button>
+            {onNotNow ? (
+              <button type="button" className={TEXT_BTN} onClick={onNotNow}>
+                Not now
+              </button>
+            ) : null}
           </div>
           <p className="m-0 mt-3.5 text-center text-[12px] leading-[1.5] text-nevo-near-black/50">
             Any question is welcome &ndash; {child}&rsquo;s school can help.
@@ -135,15 +151,19 @@ export function ParentReturnOffer({
  * achievement"), the date the record carries, and one route out.
  */
 export function ConsentAlreadyGiven({
-  invitation,
+  decidedAt,
   onOpenData,
 }: {
-  invitation: ParentInvitation;
-  /** D01h's one route: the data page, where seeing and withdrawing live. */
+  /** When it was recorded: the read's `decidedAt`, or R9's `confirmedAt`. */
+  decidedAt: string | null | undefined;
+  /**
+   * D01h's one route: the data page, where seeing and withdrawing live -
+   * through the link, or through sign-in when the link is dead (R9).
+   */
   onOpenData: () => void;
 }) {
   // The date on the record, or no sentence at all - never "on ." (rule 5).
-  const recorded = longDate(invitation.decidedAt);
+  const recorded = longDate(decidedAt ?? null);
 
   return (
     <main
