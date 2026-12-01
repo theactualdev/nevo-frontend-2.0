@@ -144,8 +144,12 @@ export const escalationsApi = {
    * concerns stay on the list"). Nothing closes a concern (SCRUM-304); being
    * seen is not being closed. `complete` as for `allOpen`.
    */
-  all: async (maxPages = 10): Promise<{ concerns: Escalation[]; complete: boolean }> => {
-    const { rows, complete } = await pages(maxPages, {});
+  all: async (
+    maxPages = 10,
+    /** The server's own scope, as for `allOpen`: one child's (C20's profile). */
+    filter: { studentId?: string } = {},
+  ): Promise<{ concerns: Escalation[]; complete: boolean }> => {
+    const { rows, complete } = await pages(maxPages, { ...filter });
     return { concerns: rows, complete };
   },
 
