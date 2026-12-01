@@ -60,7 +60,7 @@ describe("the affective vocabulary this codebase is allowed", () => {
     }
   });
 
-  it("carries the contract's five, and nothing invented", () => {
+  it("carries the contract's six it draws, and nothing invented", () => {
     /*
      * THE AUTHORITY CHANGED ON 23 SEP, THE RULE DID NOT.
      *
@@ -78,6 +78,8 @@ describe("the affective vocabulary this codebase is allowed", () => {
     const CONTRACT = [
       "expand",
       "offer_hint",
+      // In `ProactiveAction` since the 23 Oct gate; drawn since 30 Nov (17d S4).
+      "rechunk",
       "show_socratic_panel",
       "simplify",
       "slower",

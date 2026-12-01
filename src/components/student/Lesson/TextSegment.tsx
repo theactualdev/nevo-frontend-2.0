@@ -155,6 +155,24 @@ export function readingShape(
   return { chunks, inParts, groups };
 }
 
+/**
+ * RE-CHUNKING'S PARTS (17d S4), or nothing where it has none to give: the
+ * server's chunks of the text on screen, two or more, where the body would
+ * otherwise read whole - not where it is already read in parts (the attention
+ * accommodation, Slower, the server's groups), which are one part at a time
+ * already. Never split here (B114); a body with fewer than two reads whole.
+ */
+export function rechunkParts(
+  content: TextContent,
+  density: Density | null | undefined,
+  attention: boolean,
+): readonly { id: string; text: string }[] | undefined {
+  const steps = density === DENSITY.SLOWER ? content.slowerSteps : undefined;
+  if (steps && steps.length > 0) return undefined;
+  const { chunks, inParts } = readingShape(content, density ?? null, attention);
+  return !inParts && chunks && chunks.length > 1 ? chunks : undefined;
+}
+
 export function TextSegment({
   content,
   density,
@@ -164,6 +182,7 @@ export function TextSegment({
   onChunkSeen,
   readingResumeAt,
   onReadingPause,
+  rechunkPart,
 }: {
   content: TextContent;
   density: Density | null;
@@ -196,6 +215,11 @@ export function TextSegment({
    * Only server chunks report - the on-device split has no ids to name.
    */
   onChunkSeen?: OnChunkSeen;
+  /**
+   * The engine's re-chunking (17d S4): the part of `rechunkParts` on screen,
+   * which the player's own chevrons move through. Absent, not re-chunked.
+   */
+  rechunkPart?: number;
 }) {
   const body = (density && content.body[density]) ?? content.body.default;
   const callouts = calloutsFor(content.callouts, density);
@@ -261,7 +285,22 @@ export function TextSegment({
     reading && [READING_BODY, READING_INK],
   );
 
-  const bodyBlock = groups && groups.length > 1 ? (
+  const rechunked =
+    rechunkPart === undefined
+      ? undefined
+      : rechunkParts(content, density, attention);
+
+  const bodyBlock = rechunked ? (
+    <RechunkedBody
+      key={body}
+      chunks={rechunked}
+      part={rechunkPart ?? 0}
+      className={bodyType}
+      reading={reading}
+      onReadProgress={onReadProgress}
+      onChunkSeen={onChunkSeen}
+    />
+  ) : groups && groups.length > 1 ? (
     <GroupedBody
       key={body}
       chunks={chunks!}
@@ -609,6 +648,66 @@ function ChunkedPassage({
  * Nothing is watched where the browser has no IntersectionObserver: no
  * reading is sent rather than a guessed one.
  */
+/**
+ * RE-CHUNKING, 17d S4 (Hub, 30 Nov): "A section that was one screen becomes
+ * several, with fewer items on each. It arrives mid-section with no
+ * announcement - no 'we've split this up', no chunk numbers, no '2 of 5'. The
+ * child simply finds fewer things on the screen and moves through them with
+ * the ordinary forward chevron." So: one server chunk on screen, the part the
+ * player says (`part`), and no control of its own - Next and Back are the
+ * way through. Each part reports as its chunk, as the other part flows' do:
+ * `entered` as it shows, `passed` as the child moves on past it; and how far
+ * through the parts they are is how far down the body they have seen (B90).
+ */
+function RechunkedBody({
+  chunks,
+  part,
+  className,
+  reading,
+  onReadProgress,
+  onChunkSeen,
+}: {
+  chunks: readonly { id: string; text: string }[];
+  part: number;
+  className: string;
+  reading: boolean;
+  onReadProgress?: (pct: number) => void;
+  onChunkSeen?: OnChunkSeen;
+}) {
+  const at = Math.max(0, Math.min(part, chunks.length - 1));
+  const total = chunks.length;
+  const shown = useRef<HTMLElement>(null);
+  const chunkId = chunks[at]?.id ?? "";
+  const markPassed = useChunkViews(shown, onChunkSeen, chunkId);
+  useEffect(() => {
+    onReadProgress?.(Math.round(((at + 1) / total) * 100));
+  }, [at, total, onReadProgress]);
+  // The part moved on from, forward, is passed.
+  const before = useRef(at);
+  useEffect(() => {
+    if (at > before.current) {
+      const left = chunks[before.current]?.id;
+      if (left) markPassed(left);
+    }
+    before.current = at;
+  }, [at, chunks, markPassed]);
+  return (
+    <div ref={shown as RefObject<HTMLDivElement | null>} className="mt-4">
+      <div
+        key={at}
+        data-chunk-id={chunkId}
+        data-rechunked
+        className={cn(
+          reading && "rounded-[12px] bg-[#e5dfd3] px-5 py-4",
+          "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300",
+        )}
+      >
+        <Paragraphs text={chunks[at]?.text ?? ""} className={className} />
+      </div>
+    </div>
+  );
+}
+
 function useChunkViews(
   watched: RefObject<HTMLElement | null>,
   onChunkSeen: OnChunkSeen | undefined,

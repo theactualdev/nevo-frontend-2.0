@@ -154,15 +154,27 @@ describe("what the instruction actually shows", () => {
   });
 
   it("carries the hint beside an action this client does not draw", () => {
-    // 23 Oct's sweep: the hint came under `rechunk` and `offer_modality_shift`,
-    // which resolve to no instruction here. The hint is the engine's words
-    // either way.
+    // 23 Oct's sweep: the hint came under `rechunk` and `offer_modality_shift`;
+    // the second still resolves to no instruction here. The hint is the
+    // engine's words either way.
+    const plan = toAdaptationPlan(
+      response("offer_modality_shift", {
+        hint: "Think about what moves, and through what.",
+      }),
+      lesson(),
+    );
+
+    expect(plan.adjustment ?? null).toBeNull();
+    expect(plan.hint).toBe("Think about what moves, and through what.");
+  });
+
+  it("carries rechunk as the instruction it is, with its hint (17d S4, 30 Nov)", () => {
     const plan = toAdaptationPlan(
       response("rechunk", { hint: "Think about what moves, and through what." }),
       lesson(),
     );
 
-    expect(plan.adjustment ?? null).toBeNull();
+    expect(plan.adjustment).toBe(ADJUSTMENT_ACTIONS.RECHUNK);
     expect(plan.hint).toBe("Think about what moves, and through what.");
   });
 
