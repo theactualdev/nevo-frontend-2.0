@@ -376,3 +376,76 @@ describe("a dead link, everything agreed (R9)", () => {
     expect(await screen.findByRole("heading", { name: "This link is no longer active" })).toBeInTheDocument();
   });
 });
+
+/*
+ * L108, WIRED (S62 and S65, live at backend b9142de, 1 Dec): a link that asks
+ * only cross-border transfer is Lydia's own request. "I agree" grants it; "Not
+ * now" records the decline and goes on to the data page; a later open, with
+ * declinedAt set, asks again in the same words.
+ */
+describe("a cross-border request (L108)", () => {
+  const CROSS = ["cross_border_transfer"] as ParentInvitation["consentTypes"];
+  const QUESTION = "Can Nevo keep your child’s work outside Nigeria?";
+
+  it("opens Lydia's request, not D01b", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "pending", consentTypes: CROSS }));
+    render(<ParentPortal token={TOKEN} />);
+    expect(await screen.findByRole("heading", { name: QUESTION })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /would like your okay/ })).toBeNull();
+    expect(completeConsent).not.toHaveBeenCalled();
+  });
+
+  it("I agree grants cross-border transfer alone, then the data page", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "pending", consentTypes: CROSS }));
+    completeConsent.mockResolvedValue({ confirmedTypes: ["cross_border_transfer"] });
+    render(<ParentPortal token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "I agree" }));
+    expect(await screen.findByRole("heading", { name: /Amara.s Data on Nevo/ })).toBeInTheDocument();
+    expect(completeConsent).toHaveBeenCalledTimes(1);
+    expect(completeConsent).toHaveBeenCalledWith(TOKEN, ["cross_border_transfer"]);
+  });
+
+  it("Not now sends nothing granted (S62 records the decline), then the data page", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "pending", consentTypes: CROSS }));
+    completeConsent.mockResolvedValue({ confirmedTypes: [], declinedTypes: ["cross_border_transfer"] });
+    render(<ParentPortal token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Not now" }));
+    expect(await screen.findByRole("heading", { name: /Amara.s Data on Nevo/ })).toBeInTheDocument();
+    expect(completeConsent).toHaveBeenCalledWith(TOKEN, []);
+  });
+
+  it("a later open after Not now asks again, in the same words and nothing new", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "pending", consentTypes: CROSS }));
+    const first = render(<ParentPortal token={TOKEN} />);
+    await screen.findByRole("heading", { name: QUESTION });
+    const before = document.body.textContent;
+    first.unmount();
+
+    getInvitation.mockResolvedValue(
+      inv({ status: "pending", consentTypes: CROSS, declinedAt: "2026-12-01T18:00:00Z" }),
+    );
+    render(<ParentPortal token={TOKEN} />);
+    await screen.findByRole("heading", { name: QUESTION });
+    expect(document.body.textContent).toBe(before);
+  });
+
+  it("a failed answer says so, changes nothing, and stays on the request", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "pending", consentTypes: CROSS }));
+    completeConsent.mockRejectedValue(new ApiError(503, "Unavailable"));
+    render(<ParentPortal token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "I agree" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(/Nothing has changed/);
+    expect(screen.getByRole("heading", { name: QUESTION })).toBeInTheDocument();
+  });
+
+  it("an agreed cross-border link is never asked again", async () => {
+    getInvitation.mockResolvedValue(
+      inv({ status: "confirmed", consentTypes: CROSS, decidedAt: "2026-11-14T10:00:00Z", parentAccountReady: true }),
+    );
+    render(<ParentPortal token={TOKEN} />);
+    expect(
+      await screen.findByRole("heading", { name: "You’ve already given consent for this." }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: QUESTION })).toBeNull();
+  });
+});

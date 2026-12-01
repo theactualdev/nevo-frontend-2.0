@@ -11,6 +11,7 @@ import {
 import { ParentConsent } from "./ParentConsent";
 import { ParentDataManagement } from "./ParentDataManagement";
 import { ConsentAlreadyGiven, ParentReturnOffer } from "./ParentReturn";
+import { CrossBorderRequest } from "./CrossBorderRequest";
 
 /**
  * The whole parent surface behind one tokenised link (SCRUM-80).
@@ -52,6 +53,8 @@ export function ParentPortal({ token }: { token: string }) {
   const [onward, setOnward] = useState(false);
   /** R9: a dead link whose every type was agreed - the 410's detail. */
   const [given, setGiven] = useState<ConsentAlreadyGivenDetail | null>(null);
+  /** L108's answer on its way, or not delivered. */
+  const [crossBorder, setCrossBorder] = useState<"idle" | "sending" | "failed">("idle");
 
   useEffect(() => {
     let cancelled = false;
@@ -140,6 +143,46 @@ export function ParentPortal({ token }: { token: string }) {
     );
   }
 
+  /*
+   * L108, WIRED (S62 and S65, live b9142de). A link that asks ONLY
+   * cross-border transfer, still undecided, is Lydia's own request - not
+   * D01b, whose one button would grant a consent it never names. Its status
+   * is its own type's now, so an agreed one reads `confirmed` and never comes
+   * here again. "I agree" grants it; "Not now" records the decline (the link
+   * stays usable, no account is made) and goes on to the data page; with
+   * `declinedAt` set, the next open asks again in the same words.
+   */
+  const crossBorderOnly =
+    invitation.consentTypes.length === 1 &&
+    invitation.consentTypes[0] === "cross_border_transfer";
+  if (crossBorderOnly && !onward && (invitation.status === "pending" || invitation.status === "not_sent")) {
+    const answer = async (agree: boolean) => {
+      setCrossBorder("sending");
+      try {
+        await parentApi.completeConsent(token, agree ? ["cross_border_transfer"] : []);
+        setCrossBorder("idle");
+        if (agree) setInvitation({ ...invitation, status: "confirmed", declinedAt: null });
+        setOnward(true);
+      } catch (e) {
+        const already = consentAlreadyGiven(e);
+        if (already) {
+          setGiven(already);
+          setPhase("given");
+          return;
+        }
+        setCrossBorder("failed");
+      }
+    };
+    return (
+      <CrossBorderRequest
+        sending={crossBorder === "sending"}
+        failed={crossBorder === "failed"}
+        onAgree={() => void answer(true)}
+        onNotNow={() => void answer(false)}
+      />
+    );
+  }
+
   // Only an affirmative decision moves a parent off the consent request.
   // `not_sent` and `pending` both mean "not decided yet" - see `consents.ts`,
   // where the same distinction is the whole of design's SCRUM-80 ruling.
@@ -174,7 +217,7 @@ export function ParentPortal({ token }: { token: string }) {
     }
   }
 
-  return decided ? (
+  return decided || (crossBorderOnly && onward) ? (
     <ParentDataManagement token={token} invitation={invitation} />
   ) : (
     <ParentConsent

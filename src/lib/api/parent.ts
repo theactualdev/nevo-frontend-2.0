@@ -96,6 +96,13 @@ export interface ParentInvitation {
   /** When the parent decided, null while they have not. */
   decidedAt: string | null;
   /**
+   * S62 (live b9142de, 1 Dec): set while the parent's "not now" stands -
+   * `status` is still `pending` - and null once they agree or if they never
+   * declined. A decline no longer uses the link up. Absent from a server
+   * before S62.
+   */
+  declinedAt?: string | null;
+  /**
    * This guardian can sign in today: the account is active and not
    * deactivated (S36, live 30 Nov at backend 90772ae). Until then it was true
    * for every parent who consented, since consent links an INVITED account
