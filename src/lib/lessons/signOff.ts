@@ -96,6 +96,14 @@ const STEP_NUMBER: Record<string, number> = {
   rewrites: 4,
 };
 
+/**
+ * C06b's "Checks and levels" (7 Nov, 928cf30): the review's checks step,
+ * where each check's answer and its level are read (audit 30 Nov,
+ * tl-c06b-03). The step C24 draws as its own screen.
+ */
+export const checksStepHrefFor = (lessonId: string) =>
+  `${reviewHrefFor(lessonId)}?step=${STEP_NUMBER.checks}`;
+
 const listed = (parts: string[]) =>
   parts.length <= 1 ? (parts[0] ?? "") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`;
 

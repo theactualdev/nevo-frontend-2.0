@@ -72,6 +72,7 @@ export function LessonDetailActions({
   variantsHref,
   mediaHref,
   editHref,
+  checksHref,
   compact = false,
   ready = true,
   signedOff = null,
@@ -88,6 +89,8 @@ export function LessonDetailActions({
    * where the lesson has live media to look at.
    */
   mediaHref?: string;
+  /** C06b's "Checks and levels": the review's checks step (tl-c06b-03). */
+  checksHref?: string;
   /** C06b's "Edit the lesson": the lesson's structure page, where it has one. */
   editHref?: string;
   compact?: boolean;
@@ -177,6 +180,14 @@ export function LessonDetailActions({
             className={`inline-flex cursor-pointer items-center rounded-[10px] px-3.5 font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
           >
             Pictures and narration
+          </Link>
+        )}
+        {checksHref && (
+          <Link
+            href={checksHref}
+            className={`inline-flex cursor-pointer items-center rounded-[10px] px-3.5 font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
+          >
+            Checks and levels
           </Link>
         )}
       </div>
