@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
 import type { BillingContact } from "@/lib/api/billing";
 import { ApiError } from "@/lib/api/client";
@@ -14,7 +14,38 @@ vi.mock("@/lib/api/billing", async (importOriginal) => {
   return { ...actual, billingApi: { ...actual.billingApi, contacts, removeContact } };
 });
 
+// The sheet saves at once here: what's under test is what the list says after.
+vi.mock("./BillingContactSheet", () => ({
+  BillingContactSheet: ({ onSaved }: { onSaved: (c: BillingContact) => void }) => (
+    <button
+      type="button"
+      onClick={() =>
+        onSaved({
+          id: "bc-3",
+          email: "accounts@brightgate.edu.ng",
+          phone: null,
+          addressLine1: "12 School Road",
+          addressLine2: null,
+          city: "Lagos",
+          region: null,
+          postalCode: null,
+          country: "Nigeria",
+        })
+      }
+    >
+      Save contact
+    </button>
+  ),
+}));
+
 import { BillingContacts } from "./BillingContacts";
+
+/** L119: Remove asks first, inline; this presses the row's Remove, then the line's. */
+async function removeAndConfirm(email: string, index = 0) {
+  fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[index]);
+  const line = await screen.findByText(`Remove ${email} as a billing contact?`);
+  fireEvent.click(within(line.parentElement as HTMLElement).getByRole("button", { name: "Remove" }));
+}
 
 /**
  * D11b "Who gets the invoices" (several contacts; Lydia, 4 Nov: yes), built to
@@ -67,7 +98,7 @@ describe("who gets the invoices", () => {
     render(<BillingContacts primaryId="bc-1" onChanged={onChanged} />);
     await screen.findByText("proprietor@brightgate.edu.ng");
     contacts.mockResolvedValue([c("bc-2", "proprietor@brightgate.edu.ng")]);
-    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    await removeAndConfirm("bursar@brightgate.edu.ng");
     await waitFor(() => expect(removeContact).toHaveBeenCalledWith("bc-1"));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     await waitFor(() => expect(screen.queryByText("bursar@brightgate.edu.ng")).toBeNull());
@@ -77,9 +108,39 @@ describe("who gets the invoices", () => {
     removeContact.mockRejectedValue(new Error("500"));
     render(<BillingContacts primaryId="bc-1" onChanged={vi.fn()} />);
     await screen.findByText("proprietor@brightgate.edu.ng");
-    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    await removeAndConfirm("bursar@brightgate.edu.ng");
     expect(await screen.findByText(/didn.t remove them, and nothing has changed/)).toBeInTheDocument();
     expect(screen.getByText("bursar@brightgate.edu.ng")).toBeInTheDocument();
+  });
+
+  /*
+   * L119 (Lydia, 1 Dec): Remove asks first - one line on the row, no modal -
+   * "Remove {name} as a billing contact?" with Remove and Keep. A contact
+   * stores no name, so {name} is its email, as the row shows it.
+   */
+  it("asks inline before removing, and Keep removes nothing", async () => {
+    render(<BillingContacts primaryId="bc-1" onChanged={vi.fn()} />);
+    await screen.findByText("proprietor@brightgate.edu.ng");
+    fireEvent.click(screen.getAllByRole("button", { name: "Remove" })[0]);
+    expect(
+      await screen.findByText("Remove bursar@brightgate.edu.ng as a billing contact?"),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(removeContact).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Keep" }));
+    expect(screen.queryByText(/as a billing contact\?/)).toBeNull();
+    expect(removeContact).not.toHaveBeenCalled();
+    expect(screen.getByText("bursar@brightgate.edu.ng")).toBeInTheDocument();
+  });
+
+  it("says who is now a billing contact once a new one saves (L119)", async () => {
+    render(<BillingContacts primaryId="bc-1" onChanged={vi.fn()} />);
+    await screen.findByText("proprietor@brightgate.edu.ng");
+    fireEvent.click(screen.getByRole("button", { name: "Add a contact" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save contact" }));
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      "accounts@brightgate.edu.ng is now a billing contact.",
+    );
   });
 
   it("with nobody on file, says invoices appear here only, in Lydia's words (SCRUM-321)", async () => {
@@ -125,7 +186,8 @@ describe("removing the last billing contact", () => {
       new ApiError(409, "Conflict", { detail: { code: "last_billing_contact", message: REFUSAL } }),
     );
     const { container } = render(<BillingContacts primaryId="bc-1" onChanged={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    await screen.findByRole("button", { name: "Remove" });
+    await removeAndConfirm("bursar@brightgate.edu.ng");
     expect(await screen.findByRole("alert")).toHaveTextContent(REFUSAL);
     expect(visibleText(container)).not.toMatch(/Try again|didn.t remove/);
     expect(visibleText(container)).toMatch(/bursar@brightgate\.edu\.ng/);
@@ -135,7 +197,8 @@ describe("removing the last billing contact", () => {
     contacts.mockResolvedValue([c("bc-1", "bursar@brightgate.edu.ng")]);
     removeContact.mockRejectedValue(new ApiError(500, "Server error", { detail: "boom" }));
     const { container } = render(<BillingContacts primaryId="bc-1" onChanged={vi.fn()} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Remove" }));
+    await screen.findByRole("button", { name: "Remove" });
+    await removeAndConfirm("bursar@brightgate.edu.ng");
     await waitFor(() => expect(visibleText(container)).toMatch(/didn.t remove them/));
     expect(screen.queryByRole("alert")).toBeNull();
   });

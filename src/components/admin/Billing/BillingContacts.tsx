@@ -53,6 +53,14 @@ export function BillingContacts({
   const [removeFailed, setRemoveFailed] = useState<string | null>(null);
   /** The server refused - the last contact (SCRUM-311) - in its own words. */
   const [removeRefused, setRemoveRefused] = useState<{ id: string; why: string } | null>(null);
+  /**
+   * L119 (Lydia, 1 Dec): Remove asks first, inline on the row, one line and
+   * no modal - "Remove {name} as a billing contact?" with Remove and Keep.
+   * A contact stores no name, so {name} is what the row shows: its email.
+   */
+  const [confirming, setConfirming] = useState<string | null>(null);
+  /** L119 (b): "{name} is now a billing contact." once a new one saves. */
+  const [added, setAdded] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -78,6 +86,8 @@ export function BillingContacts({
 
   const remove = (c: BillingContact) => {
     if (removing) return;
+    setConfirming(null);
+    setAdded(null);
     setRemoving(c.id);
     setRemoveFailed(null);
     setRemoveRefused(null);
@@ -168,6 +178,27 @@ export function BillingContacts({
                     That didn&rsquo;t remove them, and nothing has changed. Try again in a moment.
                   </p>
                 ) : null}
+                {confirming === c.id ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                    <span className="text-[13.5px] font-semibold text-nevo-near-black">
+                      {`Remove ${c.email} as a billing contact?`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => remove(c)}
+                      className="cursor-pointer text-[13.5px] font-semibold text-nevo-navy hover:underline"
+                    >
+                      Remove
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirming(null)}
+                      className="cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/55 hover:text-nevo-navy"
+                    >
+                      Keep
+                    </button>
+                  </div>
+                ) : null}
               </div>
               <div className="flex shrink-0 items-center gap-4">
                 <button
@@ -179,8 +210,12 @@ export function BillingContacts({
                 </button>
                 <button
                   type="button"
-                  onClick={() => remove(c)}
-                  disabled={removing !== null}
+                  onClick={() => {
+                    setConfirming(c.id);
+                    setRemoveFailed(null);
+                    setRemoveRefused(null);
+                  }}
+                  disabled={removing !== null || confirming === c.id}
                   className="cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/55 hover:text-nevo-navy disabled:cursor-default"
                 >
                   {removing === c.id ? "Removing…" : "Remove"}
@@ -205,11 +240,19 @@ export function BillingContacts({
         </div>
       ) : null}
 
+      {added ? (
+        <p role="status" className="m-0 mt-3 text-[13.5px] font-semibold text-nevo-navy">
+          {`${added} is now a billing contact.`}
+        </p>
+      ) : null}
+
       {sheet !== null ? (
         <BillingContactSheet
           contact={sheet === "new" ? null : sheet}
           onClose={() => setSheet(null)}
-          onSaved={() => {
+          onSaved={(saved) => {
+            // Only a NEW contact is "now a billing contact"; an edit isn't.
+            setAdded(sheet === "new" ? saved.email : null);
             setSheet(null);
             reread();
           }}
