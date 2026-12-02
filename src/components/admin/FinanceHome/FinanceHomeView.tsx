@@ -114,6 +114,7 @@ export function FinanceHomeView() {
   const rows = financeHomeRows(subscription, upcoming, invoices);
   const overdue = overdueCount(invoices);
   const unpaid = unpaidCount(invoices);
+  const hasStatus = invoices !== null && Boolean(overdue || unpaid === 0);
 
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
@@ -152,14 +153,43 @@ export function FinanceHomeView() {
         {phase === "ready" && subscription && (
           <>
             <div className={cn(CARD, "mt-[26px] px-[34px] py-[30px]")}>
+              {/*
+                * D18 LEADS WITH THE STATUS LINE (QA 1 Dec): the line at 19px/600
+                * with a 12px dot, then the amount in navy at 36px/700. Ours had
+                * the amount first and the line under it at 15px.
+                *
+                * SETTLED ONLY WHEN NOTHING IS UNPAID. An invoice that is issued
+                * and not yet due (`pending`) is neither overdue nor settled, and
+                * D18 draws no line for it - so none is drawn (rule 5) and "Worth
+                * a glance" says when it is due. Nor is one drawn when the invoice
+                * list did not answer; the note under the amount says so.
+                */}
+              {hasStatus ? (
+                <div className="mb-4 flex items-center gap-3">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "size-3 shrink-0 rounded-full",
+                      overdue ? "bg-nevo-violet" : "bg-nevo-near-black/28",
+                    )}
+                  />
+                  <span className="text-[19px] font-semibold tracking-[-0.01em] text-nevo-near-black">
+                    {overdue
+                      ? overdue === 1
+                        ? "One invoice hasn't been settled yet"
+                        : `${overdue} invoices haven't been settled yet`
+                      : "Your subscription is settled and up to date"}
+                  </span>
+                </div>
+              ) : null}
               <div className="flex items-baseline gap-2.5">
-                <span className="text-[34px] leading-none font-semibold tracking-[-0.02em] text-nevo-near-black">
+                <span className="text-[36px] leading-none font-bold tracking-[-0.02em] text-nevo-navy">
                   {formatMoney(
                     subscription.pricing.totalWithVat,
                     subscription.pricing.currency,
                   )}
                 </span>
-                <span className="text-[15px] text-nevo-near-black/58">
+                <span className="text-[18px] text-nevo-near-black">
                   {CADENCE[subscription.pricing.pricingPlan] ?? ""}
                 </span>
               </div>
@@ -177,32 +207,9 @@ export function FinanceHomeView() {
                   We couldn&rsquo;t read your invoice history just now, so this
                   doesn&rsquo;t say whether anything is outstanding.
                 </p>
-              ) : overdue || unpaid === 0 ? (
-                /*
-                 * SETTLED ONLY WHEN NOTHING IS UNPAID. An invoice that is
-                 * issued and not yet due (`pending`) is neither overdue nor
-                 * settled, and D18 draws no line for it - so none is drawn
-                 * (rule 5) and "Worth a glance" says when it is due.
-                 */
-                <div className="mt-3 flex items-center gap-2.5">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "size-[10px] shrink-0 rounded-full",
-                      overdue ? "bg-nevo-violet" : "bg-nevo-near-black/28",
-                    )}
-                  />
-                  <span className="text-[15px] text-nevo-near-black/72">
-                    {overdue
-                      ? overdue === 1
-                        ? "One invoice hasn't been settled yet"
-                        : `${overdue} invoices haven't been settled yet`
-                      : "Your subscription is settled and up to date"}
-                  </span>
-                </div>
               ) : null}
 
-              <p className="mt-3 max-w-[62ch] text-[14.5px] leading-[1.55] text-nevo-near-black/62">
+              <p className="mt-3 max-w-[62ch] text-[14.5px] leading-[1.65] text-nevo-near-black/72">
                 {`Billed on ${subscription.pricing.studentCount} student${subscription.pricing.studentCount === 1 ? "" : "s"} at ${formatMoney(subscription.pricing.perStudentRate, subscription.pricing.currency)} each, before VAT.`}
                 {longDate(subscription.contractEnd)
                   ? ` Your contract runs to ${longDate(subscription.contractEnd)}.`
@@ -300,7 +307,7 @@ function Tile({ label, value, sub }: { label: string; value: string; sub: string
       <span className="text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase">
         {label}
       </span>
-      <div className="mt-2 text-[21px] font-semibold text-nevo-near-black">
+      <div className="mt-2.5 text-[22px] font-bold text-nevo-navy">
         {value}
       </div>
       <div className="mt-1 text-[13px] text-nevo-near-black/58">{sub}</div>

@@ -100,6 +100,14 @@ describe("Finance home's status line", () => {
     );
     expect(visibleText(container)).not.toMatch(SETTLED);
   });
+
+  it("leads the card, above the amount, as D18 draws it (QA 1 Dec)", async () => {
+    invoiceList = [invoice("paid", "001")];
+    const { container } = render(<FinanceHomeView />);
+    await waitFor(() => expect(visibleText(container)).toMatch(SETTLED));
+    const text = visibleText(container);
+    expect(text.search(SETTLED)).toBeLessThan(text.search(/₦54,825,000/));
+  });
 });
 
 describe("Finance home's headline figure", () => {
