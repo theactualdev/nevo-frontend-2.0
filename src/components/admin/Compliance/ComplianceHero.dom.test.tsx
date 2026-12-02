@@ -91,3 +91,33 @@ describe("the compliance hero (D22)", () => {
     labels = 0;
   });
 });
+
+/*
+ * admin-insight-077 (30 Nov audit): the flagged verdict card promised "We're
+ * looking into it, and we'll come to you if anything is needed" - and nothing
+ * alerts anyone when a scan finds something. It now says when it checked,
+ * and nothing it can't keep.
+ */
+describe("the scan's verdict card", () => {
+  it("when a check flags something, says when it checked and promises nothing", async () => {
+    labels = 2;
+    const { container } = render(<ComplianceView />);
+    await waitFor(() =>
+      expect(container.textContent).toMatch(/The last check flagged something/),
+    );
+    expect(container.textContent).toMatch(/Checked 29 September[^.]*\.(?! Nothing)/);
+    expect(container.textContent).not.toMatch(/looking into it|come to you/);
+  });
+
+  it("when clean, says so as before", async () => {
+    labels = 0;
+    const { container } = render(<ComplianceView />);
+    await waitFor(() =>
+      expect(container.textContent).toMatch(/The last check came back clean/),
+    );
+    expect(container.textContent).toMatch(
+      /Checked 29 September[^.]*\. Nothing of the kind this check looks for is held about your students\./,
+    );
+  });
+});
+

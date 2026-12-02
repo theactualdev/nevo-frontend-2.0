@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Invoice, Subscription, UpcomingCharge } from "@/lib/api/billing";
-import { financeHomeRows, overdueCount } from "./financeHomeRows";
+import { financeHomeRows, overdueCount, unpaidCount } from "./financeHomeRows";
 
 /**
  * Every row here is a statement about a school's money, and `UpcomingCharge`
@@ -70,6 +70,20 @@ describe("overdueCount", () => {
     expect(
       overdueCount([invoice("paid"), invoice("overdue"), invoice("pending")]),
     ).toBe(1);
+  });
+});
+
+describe("unpaidCount", () => {
+  it("is null when the invoice list did not answer", () => {
+    expect(unpaidCount(null)).toBeNull();
+  });
+
+  it("counts pending as well as overdue - only paid is settled (admin-insight-111)", () => {
+    expect(
+      unpaidCount([invoice("paid"), invoice("overdue"), invoice("pending")]),
+    ).toBe(2);
+    expect(unpaidCount([invoice("paid"), invoice("pending")])).toBe(1);
+    expect(unpaidCount([invoice("paid")])).toBe(0);
   });
 });
 

@@ -258,9 +258,16 @@ export function ParentDateCheck() {
               <path d="M12 11v5" />
               <circle cx="12" cy="7.6" r="0.6" fill="currentColor" />
             </svg>
+            {/*
+              * Lydia's 13b, for the PARENT'S page (7 Nov: "On the parent's
+              * date-check page it stays as I gave it"), with the child's name
+              * for "her", as everywhere here. "Once the two dates agree" was
+              * not the rule: the hold clears when the records line up closely
+              * enough, which is the server's call (30 Nov audit, parent-38).
+              */}
             <span>
-              {first}&rsquo;s account isn&rsquo;t active yet. Once the two dates agree, {first} can get
-              started.
+              {first}&rsquo;s account isn&rsquo;t active yet. The hold can clear once {first}&rsquo;s
+              school&rsquo;s record and yours line up closely enough.
             </span>
           </p>
           {outcome === "failed" ? (

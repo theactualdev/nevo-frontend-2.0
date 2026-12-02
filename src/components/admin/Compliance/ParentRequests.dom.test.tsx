@@ -78,6 +78,25 @@ describe("Requests from parents", () => {
     expect(text).toMatch(/category and status only, by design/);
   });
 
+  /*
+   * admin-insight-078 (30 Nov audit): D22b routes each pending finding to
+   * what resolves it - a parent's request, to the child's record. The id is
+   * in the address only; the row still names no one.
+   */
+  it("routes each pending request to the student's record, and a resolved one nowhere", async () => {
+    rightsLog.mockResolvedValue(
+      page([
+        row({ id: "a", studentId: "s-amara" }),
+        row({ id: "b", studentId: "s-chidi", resolvedAt: "2026-09-03T10:00:00Z" }),
+      ]),
+    );
+    const { container } = render(<ParentRequests />);
+    const links = await screen.findAllByRole("link", { name: "Open the student record" });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute("href", "/admin/students/s-amara");
+    expect(visibleText(container)).not.toMatch(/Amara|Okafor|Ngozi/);
+  });
+
   it("says plainly when nothing has been asked, in D22b's words", async () => {
     rightsLog.mockResolvedValue(page([]));
     const { container } = render(<ParentRequests />);

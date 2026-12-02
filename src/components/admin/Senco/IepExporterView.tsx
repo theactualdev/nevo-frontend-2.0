@@ -978,15 +978,19 @@ export function IepExporterView({
                           {g.parentName}
                         </div>
                         <div className="truncate text-[13px] text-nevo-near-black/62">
-                          Guardian ·{" "}
-                          {g.accountCreated ? "account active" : "no account yet"}
+                          {/* AO-226's sibling: `accountCreated` doesn't
+                              mean active (S36), so no claim either way when
+                              it is true; "no account yet" is true when false. */}
+                          {g.accountCreated ? "Guardian" : "Guardian · no account yet"}
                         </div>
                       </div>
                       <button
                         type="button"
                         disabled={!g.parentId || phase === "sharing"}
                         onClick={() => g.parentId && share(g.parentId)}
-                        className={PRIMARY_BTN}
+                        // Equal items take no navy (Lydia, 28 Nov, L94; 30 Nov
+                        // audit, admin-insight-008): one Share per guardian.
+                        className={GHOST_BTN}
                       >
                         {phase === "sharing" ? "Sending…" : "Share"}
                       </button>

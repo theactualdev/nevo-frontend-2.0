@@ -316,8 +316,8 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
           //
           // Mobile: the nav below is py-1.5 + size-10 + gap-1.5 + a 3px
           // indicator = 61px, plus its wrapper's pb-3 = 73px. The trigger is
-          // `bottom-[82px]` and 52px tall, so it occupies 82-134px off the
-          // viewport - intruding 61px into this region. Desktop has no nav, so
+          // `bottom-20` (80px, 26b) and 52px tall, so it occupies 80-132px off
+          // the viewport - intruding 59px into this region. Desktop has no nav, so
           // this region reaches the viewport floor and the 44px pill at
           // `bottom-6` intrudes 68px. A few px of margin on each.
           //

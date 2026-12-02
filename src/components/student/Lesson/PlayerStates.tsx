@@ -1,0 +1,133 @@
+"use client";
+
+import { useContext, useEffect } from "react";
+import { LessonContext } from "@/context/LessonContext";
+import { cn } from "@/lib/utils";
+
+/**
+ * Two of the lesson player's quieter states, as the Lesson Player Frame draws
+ * them inside its own chrome (design handoff, 28 Nov: "Build one player ...
+ * and switch state"). The player draws the chrome - its exit, the title, the
+ * position line and the progress bar - and these the body under it. See
+ * `inPlayerChrome` in `LessonPlayer`.
+ */
+
+/**
+ * `ended` (17i): the lesson was taken back while the child was in it. "The
+ * mark is a plain rule rather than a tick or a cross: nothing was achieved
+ * and nothing went wrong, the thing simply stopped." One control, Back to my
+ * lessons. The heading and the line are Lydia's (19 Nov, L14).
+ *
+ * NO ASK NEVO OVER IT (Hub, 24 Nov): the drawer here would be scoped to the
+ * lesson just withdrawn, and the server's lesson overview reads every
+ * section's title back, held ones included (S11) - so, unlike the review's
+ * states, this one never allows it.
+ */
+export function EndedState({
+  heading,
+  note,
+  onDone,
+}: {
+  heading: string;
+  note: string;
+  onDone: () => void;
+}) {
+  return (
+    <div className="flex w-full max-w-[440px] flex-col items-center">
+      <span
+        aria-hidden
+        data-ended-mark
+        className="flex size-[60px] items-center justify-center rounded-full bg-nevo-violet/22 text-nevo-navy"
+      >
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5 12h14" />
+        </svg>
+      </span>
+      <h2 className="mt-5 text-[22px] leading-[1.3] font-semibold tracking-[-0.012em] text-pretty text-nevo-near-black sm:text-[26px]">
+        {heading}
+      </h2>
+      <p className="mt-2.5 text-base leading-[1.55] text-pretty text-nevo-near-black/70 sm:text-[17px]">
+        {note}
+      </p>
+      <button
+        type="button"
+        onClick={onDone}
+        className="mt-[26px] h-14 w-full cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99]"
+      >
+        Back to my lessons
+      </button>
+    </div>
+  );
+}
+
+/**
+ * `review-done` (37d): a review session's ending, in the player it ran in.
+ * The frame's mark - a navy disc with a tick - its heading, its line and one
+ * control, Done.
+ *
+ * THE WORDS ARE ONLY WHAT THE SCHEDULER CONFIRMED (D40; Lydia, 26 Oct #8),
+ * passed in from `reviewCompletionCopy`: the frame's level-aware headings
+ * need a level the review's write does not return (raised, 30 Nov). A
+ * heading that waits on that write keeps its space, hidden, until it lands;
+ * the line under it is live, so a reader hears it arrive.
+ *
+ * Its line is at the house's /70, not the frame's /60: 3.7:1 on cream is
+ * under AA for the one sentence on the screen (as the rest's, 30 Nov).
+ *
+ * Ask Nevo may sit over it, as over any ending (IA 31; Lydia, 17 Oct).
+ */
+export function ReviewDoneState({
+  heading,
+  headingHeld = false,
+  note,
+  onDone,
+}: {
+  heading: string;
+  headingHeld?: boolean;
+  note?: string;
+  onDone: () => void;
+}) {
+  const allowAskNevo = useContext(LessonContext)?.setAskNevoAllowed;
+  useEffect(() => {
+    if (!allowAskNevo) return;
+    allowAskNevo(true);
+    return () => allowAskNevo(false);
+  }, [allowAskNevo]);
+
+  return (
+    <div className="flex w-full max-w-[440px] flex-col items-center">
+      <span
+        aria-hidden
+        data-review-done-mark
+        className="mb-6 flex size-16 items-center justify-center rounded-full bg-nevo-navy text-nevo-cream motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:duration-300"
+      >
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20 6L9 17l-5-5" />
+        </svg>
+      </span>
+      <h2
+        aria-hidden={headingHeld || undefined}
+        className={cn(
+          "text-[22px] leading-[1.3] font-semibold tracking-[-0.01em] text-pretty text-nevo-near-black sm:text-[26px]",
+          headingHeld && "invisible",
+        )}
+      >
+        {heading}
+      </h2>
+      <div aria-live="polite">
+        {note && (
+          <p className="mt-2.5 text-base leading-[1.55] text-pretty text-nevo-near-black/70 sm:text-[17px]">
+            {note}
+          </p>
+        )}
+      </div>
+      <button
+        type="button"
+        onClick={onDone}
+        className="mt-7 h-11 cursor-pointer rounded-[10px] bg-nevo-navy px-7 text-[15px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.98]"
+      >
+        Done
+      </button>
+    </div>
+  );
+}

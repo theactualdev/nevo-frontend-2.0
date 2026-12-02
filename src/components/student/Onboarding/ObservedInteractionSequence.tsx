@@ -37,6 +37,7 @@ import { DomainProbeStep } from "@/components/student/Profiling/DomainProbeModul
 import { ProfilingIntro } from "@/components/student/Profiling/ProfilingIntro";
 import { QuestSegments } from "@/components/student/Profiling/QuestMap";
 import { Letterbox } from "@/components/student/Shell/Letterbox";
+import { ErrorScreen } from "@/components/shared/SystemScreens";
 import {
   WaitingOnConsent,
   type WaitingHold,
@@ -78,6 +79,9 @@ const ENTRY = "/student/onboarding/school";
  * transition copy and the PIN step differ, driven by the session
  * (`user.method`), never a URL param.
  */
+/** Where Go back goes from a Module 4 that failed: the gate is there. */
+const LESSONS = "/student/lessons";
+
 export function ObservedInteractionSequence() {
   /*
    * A SESSION THAT IS NOT THIS RUN'S ENDS BEFORE THE RUN READS IT (19 Oct
@@ -187,6 +191,13 @@ export function ObservedInteractionSequence() {
   const [segments, setSegments] = useState<number>(ONBOARDING_MODULES.length);
   /** Held by the PIN route at the end of the run (B68), in place as 05 holds. */
   const [held, setHeld] = useState<WaitingHold | null>(null);
+  /**
+   * Module 4 ended `failed` (SE-211): its read failed, it had nothing to ask
+   * while still owed, or the subject was refused. The count of tries keys a
+   * fresh Module 4 on Try again, which reads it again from the start.
+   */
+  const [probeFailed, setProbeFailed] = useState(false);
+  const [probeTries, setProbeTries] = useState(0);
   /**
    * The capture session the profiling run parked its trials under.
    *
@@ -423,18 +434,43 @@ export function ObservedInteractionSequence() {
    * that fails does the same, as it did: Complete with the three done, and
    * the gate brings the child back to finish (`OnboardingResume`). So does
    * nothing to ask while readiness still holds Module 4 owed (Teslim, 21 Oct:
-   * not a no-bank signal; `nothingToAsk` ends `failed`): this run makes the
-   * account and always goes on, Complete fills only the three that were
-   * done, and the gate, not this run, decides that Module 4 is still owed.
+   * not a no-bank signal; `nothingToAsk` ends `failed`).
+   *
+   * BUT A MODULE 4 THAT ENDED `failed` NEVER REACHES COMPLETE (SE-211, audit
+   * 30 Nov). Complete says "All set. Nevo is ready for you." and You're In
+   * follows, while Module 4 is still owed and the first lesson answers 409
+   * `onboarding_required` - a screen saying something untrue (Lydia, 4 Nov).
+   * So a read that failed, nothing to ask while owed, or a refused subject
+   * says what the resume path says for the same ending (`OnboardingResume`):
+   * the house error, whose Try again reads Module 4 again, and whose Go back
+   * goes to the lessons, where the gate brings the child back to finish.
+   * Only `sat` and the server's `absent` (no bank) go on to Complete.
    */
+  if (index === 3 && probeFailed) {
+    return (
+      <ErrorScreen
+        retry={() => {
+          setProbeFailed(false);
+          setProbeTries((n) => n + 1);
+        }}
+        onBack={() => router.replace(LESSONS)}
+      />
+    );
+  }
+
   if (index === 3) {
     return (
       <Letterbox>
         <QuestSegments.Provider value={segments}>
           <DomainProbeStep
+            key={probeTries}
             stretchFirst
             track={profiling.trackEvent}
             onDone={(outcome) => {
+              if (outcome === "failed") {
+                setProbeFailed(true);
+                return;
+              }
               if (outcome !== "sat") setSegments(ONBOARDING_MODULES.length - 1);
               advance();
             }}

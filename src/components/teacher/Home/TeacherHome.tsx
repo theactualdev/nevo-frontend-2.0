@@ -80,6 +80,15 @@ export function TeacherHome() {
   // name rather than borrowing one.
   const identity = useCurrentUser();
   const greetName = signedIn ? identity?.name : MOCK_TEACHER.name;
+  /*
+   * C03, A NEW TEACHER WITH NO CLASSES (drawn 5 Nov; audit tc-023): "Welcome
+   * to Nevo", the school above it in place of the date, no school code, and
+   * the one forward step - the lesson library. It greeted "Welcome back" with
+   * a line of ours and nothing to press. The school is named where the
+   * profile has it; without it, "your school".
+   */
+  const school = signedIn ? identity?.school?.trim() || null : null;
+  const schoolName = school ?? "your school";
   // Live flags, with the fixtures reserved for the designed screens and the
   // failure fallback. A teacher with no classes has nothing to flag either way.
   const {
@@ -135,13 +144,21 @@ export function TeacherHome() {
             {/* B1 draws no date line and no school code: on a phone this
                 is a page a notification opened, finished one-handed. */}
             <span className="text-[13px] text-nevo-near-black/55 max-md:hidden xl:text-[13.5px]">
-              {todayLine()}
+              {noClasses && school ? school : todayLine()}
             </span>
             <h1 className="mt-1 text-[23px] font-semibold tracking-[-0.015em] text-nevo-near-black max-md:mt-1 max-md:text-[22px] xl:text-[26px]">
-              {greetName ? `Welcome back, ${greetName}` : "Welcome back"}
+              {noClasses
+                ? greetName
+                  ? `Welcome to Nevo, ${greetName}`
+                  : "Welcome to Nevo"
+                : greetName
+                  ? `Welcome back, ${greetName}`
+                  : "Welcome back"}
             </h1>
           </div>
-          {signedIn && identity?.schoolCode && (
+          {/* C03's new teacher draws no school code: there is no class yet
+              for a child to sign in to. */}
+          {signedIn && identity?.schoolCode && !noClasses && (
             <div className="flex shrink-0 flex-col items-end gap-1 rounded-[12px] bg-nevo-cream-elevated px-3.5 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.06)] max-md:hidden xl:px-4 xl:py-3">
               <span className="text-xs font-semibold tracking-[0.05em] text-nevo-near-black/55 uppercase">
                 School code
@@ -171,10 +188,64 @@ export function TeacherHome() {
         )}
 
         {noClasses && (
-          <p className="mt-2.5 max-w-[560px] text-[15.5px] leading-[1.55] text-nevo-near-black/62">
-            You don&rsquo;t have any classes yet. When your school adds you to
-            one, your students&rsquo; week will show up here.
-          </p>
+          <>
+            {/* Desktop only: the tablet frame draws no line under the name. */}
+            <p className="mt-2 hidden max-w-[560px] text-[15.5px] leading-[1.55] text-nevo-near-black/60 xl:block">
+              You&rsquo;re all set up. There&rsquo;s nothing waiting on you yet.
+            </p>
+            <div className="flex min-h-[520px] items-center justify-center py-10 xl:min-h-[600px]">
+              <div className="max-w-[420px] text-center xl:max-w-[460px]">
+                <span className="inline-flex size-[60px] items-center justify-center rounded-full bg-nevo-violet/20 text-nevo-navy xl:size-[68px]">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                    className="size-[26px] xl:size-[30px]"
+                  >
+                    <path d="M4 5a2 2 0 0 1 2-2h5v18H6a2 2 0 0 0-2 2z" />
+                    <path d="M20 5a2 2 0 0 0-2-2h-5v18h5a2 2 0 0 1 2 2z" />
+                  </svg>
+                </span>
+                <h2 className="mt-[18px] text-[19px] font-semibold text-nevo-near-black xl:mt-[22px] xl:text-[21px]">
+                  No classes yet
+                </h2>
+                {/* The tablet frame's one sentence, and the desktop's two. */}
+                <p className="mt-[9px] text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/66 xl:hidden">
+                  {`Your classes appear here as soon as ${schoolName} adds you. In the meantime you can start building your lesson library.`}
+                </p>
+                <p className="mt-2.5 hidden text-[15px] leading-[1.6] text-pretty text-nevo-near-black/66 xl:block">
+                  {`Your classes will appear here as soon as ${schoolName} adds you to them. You don${"’"}t need to do anything for that.`}
+                </p>
+                <p className="mt-3 hidden text-[15px] leading-[1.6] text-pretty text-nevo-near-black/66 xl:block">
+                  In the meantime you can start building your lesson library -
+                  anything you prepare now is ready to assign the moment your
+                  classes arrive.
+                </p>
+                <Link
+                  href="/teacher/lessons"
+                  className="mt-5 inline-flex h-[46px] cursor-pointer items-center gap-2 rounded-[10px] bg-nevo-navy px-[22px] text-[14.5px] font-semibold text-nevo-cream transition-[filter] hover:brightness-108 xl:mt-6 xl:h-12 xl:px-6 xl:text-[15px]"
+                >
+                  Go to my lesson library
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden
+                    className="size-[15px] xl:size-4"
+                  >
+                    <path d="M5 12h14M13 6l6 6-6 6" />
+                  </svg>
+                </Link>
+              </div>
+            </div>
+          </>
         )}
 
         {/* C16a: the pulse leads - class weather first, specifics below.

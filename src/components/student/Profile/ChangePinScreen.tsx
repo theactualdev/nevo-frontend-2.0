@@ -66,7 +66,7 @@ type Step = "current" | "new" | "updated";
  * us, not you. Try again." - an instruction that extends the throttle. The
  * server's 429 `too_many_attempts` (Teslim 8a7199b, SCRUM-251: "the PIN
  * door, PIN creation and Change PIN. One pause, one contract") puts the
- * screen on pause: the heading's slot says "Let's take a moment", the boxes
+ * screen on pause: the heading's slot says "Let's pause here", the boxes
  * are held, D156's note sits under them, and there is no pad. Back still
  * goes to Profile. It lifts at the server's `retryAt`, here, back on step 1,
  * since the next try proves the current PIN again. Nothing says when.

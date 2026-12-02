@@ -67,6 +67,39 @@ describe("the safeguarding line on a profile", () => {
     expect(container.textContent).toBe("");
   });
 
+  /*
+   * admin-insight-019 (30 Nov audit): the route has no per-child filter, and
+   * only the newest 200 entries school-wide were read - so a child whose
+   * concern was older drew nothing, which reads as "not flagged".
+   */
+  it("pages back past the newest 200 until this child's entry turns up", async () => {
+    const others = Array.from({ length: 200 }, (_, i) =>
+      event({ id: `o${i}`, studentId: "s-other", createdAt: `2026-11-${String(28 - (i % 20)).padStart(2, "0")}T10:00:00Z` }),
+    );
+    others[199] = event({ id: "o199", studentId: "s-other", createdAt: "2026-11-01T09:00:00Z" });
+    events.mockResolvedValueOnce(others).mockResolvedValueOnce([event({})]);
+    render(<SafeguardingRecord studentId="s-amara" firstName="Amara" holders={HOLDS} />);
+    expect(
+      await screen.findByText(
+        "A safeguarding concern was recorded for Amara on 18 October 2026. What Amara asked is never shown here.",
+      ),
+    ).toBeInTheDocument();
+    expect(events).toHaveBeenCalledTimes(2);
+    expect(events).toHaveBeenNthCalledWith(1, { limit: 200, before: undefined });
+    expect(events).toHaveBeenNthCalledWith(2, { limit: 200, before: "2026-11-01T09:00:00Z" });
+  });
+
+  it("stops at the end of the list, and draws nothing when this child has no entry in it", async () => {
+    const full = Array.from({ length: 200 }, (_, i) => event({ id: `o${i}`, studentId: "s-other", createdAt: "2026-11-20T10:00:00Z" }));
+    full[199] = event({ id: "o199", studentId: "s-other", createdAt: "2026-11-02T10:00:00Z" });
+    events.mockResolvedValueOnce(full).mockResolvedValueOnce([event({ id: "p1", studentId: "s-other", createdAt: "2026-10-01T10:00:00Z" })]);
+    const { container } = render(<SafeguardingRecord studentId="s-amara" firstName="Amara" holders={HOLDS} />);
+    await waitFor(() => expect(events).toHaveBeenCalledTimes(2));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(events).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toBe("");
+  });
+
   it("is absent, and asks nothing, for someone who doesn't hold Learning Support", () => {
     const { container } = render(
       <SafeguardingRecord studentId="s-amara" firstName="Amara" holders={{ ...HOLDS, viewerHoldsIt: false }} />,

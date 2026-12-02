@@ -4,15 +4,16 @@ import { cn } from "@/lib/utils";
 import { PinBox } from "./PinBox";
 
 /**
- * D154, `Nevo Login Frame`'s `throttled` state, verbatim - and its note is
+ * D154, `Nevo Login Frame`'s `throttled` state, verbatim, as Lydia corrected
+ * it on 25 Nov (design 447d30b): the heading "Let's pause here" (it was
+ * "Let's take a moment"). Its note, where the server gives no retry time, is
  * D156's line (13 Oct), the one wording everywhere a pause is shown: "Backend
  * sends no retry time, so the front end cannot state one and must not invent
- * one. Until it does, the line says what is true without a number." It was
- * "Try your PIN again in a moment. No rush.", which named a moment nobody
- * knows.
+ * one. Until it does, the line says what is true without a number." Where it
+ * does, D154's own line - see `ThrottleNote`.
  */
 export const THROTTLED_PAUSE_COPY = {
-  heading: "Let's take a moment",
+  heading: "Let's pause here",
   note: "Let's wait a little before trying again.",
   forgot: "Forgot PIN?",
 } as const;
@@ -82,9 +83,12 @@ export function ThrottleNote({
   className?: string;
   /**
    * When the server says the pause ends (`retryAt`, `throttleEndsAt`), in
-   * epoch ms. With it the note says when (Lydia, 7 Nov, copy pass: "Try again
-   * in {time}." only once the server sends the retry time); without it, the
-   * note as before. Said once, as the pause begins: never a countdown.
+   * epoch ms. With it the note says how long, in D154's words since 25 Nov:
+   * "You can try your PIN again in N minute(s)." - the frame now states it,
+   * "because the wait is five wrong attempts inside fifteen minutes ... a
+   * quarter of an hour, which 'in a moment' was not". Only once the server
+   * sends the retry time (Lydia, 7 Nov); without it, the note as before. Said
+   * once, as the pause begins: never a countdown.
    */
   until?: number | null;
 }) {
@@ -101,19 +105,20 @@ export function ThrottleNote({
       )}
     >
       {wait !== null && wait > 0
-        ? `Try again in ${pauseLength(wait)}.`
+        ? `You can try your PIN again in ${pauseLength(wait)}.`
         : THROTTLED_PAUSE_COPY.note}
     </p>
   );
 }
 
 /**
- * "a minute" / "5 minutes": a wait a child can act on, rounded UP, so the
- * door is open when they come back (as the admin's email wait reads).
+ * "1 minute" / "5 minutes", as D154 states it (25 Nov): "The number is the
+ * remaining whole minutes rounded up, never below one, and the noun agrees
+ * with it." Rounded UP, so the door is open when they come back.
  */
 export function pauseLength(seconds: number): string {
-  if (seconds <= 60) return "a minute";
-  return `${Math.ceil(seconds / 60)} minutes`;
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  return minutes === 1 ? "1 minute" : `${minutes} minutes`;
 }
 
 /**

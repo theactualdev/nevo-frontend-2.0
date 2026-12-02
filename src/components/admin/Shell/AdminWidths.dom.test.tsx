@@ -1,9 +1,16 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
-import { beforeAll, describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { classSelector, compiledCss, styleAt } from "@/test/compiledCss";
 import { TOO_NARROW_BODY, TOO_NARROW_HEADING, TooNarrow } from "./TooNarrow";
+
+/** Whoever is signed in, for D31's Sign out. */
+const auth = vi.hoisted(() => ({ user: null as { id: string } | null, signOut: () => {} }));
+vi.mock("@/hooks", async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  useAuth: () => auth,
+}));
 
 /**
  * THE ADMIN CONSOLE'S WIDTHS (Lydia, 16 Nov, SCRUM-347).
@@ -62,11 +69,47 @@ describe("the floor at 768", () => {
     expect(display(FLOOR, 768)).toBe("none");
   });
 
-  it("says plainly that the console isn't supported, and offers nowhere to go", () => {
+});
+
+/*
+ * D31 "Below Minimum Width" (Lydia, 28 Nov, L30): its words, its mark, and
+ * Sign out as the one way out - never a route to Home, which a phone can't
+ * open either.
+ */
+describe("D31, below the minimum width", () => {
+  beforeEach(() => {
+    auth.user = null;
+  });
+
+  it("says D31's words, and offers no route anywhere", () => {
+    auth.user = { id: "a1" };
     const { container } = render(<TooNarrow />);
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(TOO_NARROW_HEADING);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "The admin console needs a bigger screen",
+    );
+    expect(container).toHaveTextContent(
+      "Open Nevo on a tablet or a computer to manage your school.",
+    );
+    expect(TOO_NARROW_HEADING).toBe("The admin console needs a bigger screen");
+    expect(TOO_NARROW_BODY).toBe("Open Nevo on a tablet or a computer to manage your school.");
+    expect(screen.getByRole("img", { name: "Nevo" })).toHaveAttribute(
+      "src",
+      "/brand/logo-wordmark-purple.png",
+    );
+    expect(container.querySelector("a")).toBeNull();
+    expect(screen.getAllByRole("button").map((b) => b.textContent)).toEqual(["Sign out"]);
+  });
+
+  it("Sign out asks first, through the console's own confirm", () => {
+    auth.user = { id: "a1" };
+    render(<TooNarrow />);
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
+    expect(screen.getByRole("dialog", { name: "Sign out of Nevo?" })).toBeInTheDocument();
+  });
+
+  it("draws no Sign out with nobody signed in, as on onboarding before its sign-up step", () => {
+    const { container } = render(<TooNarrow />);
     expect(container).toHaveTextContent(TOO_NARROW_BODY);
-    expect(TOO_NARROW_BODY).toMatch(/isn't supported/);
     expect(container.querySelector("a, button")).toBeNull();
   });
 });

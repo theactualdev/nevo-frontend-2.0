@@ -45,6 +45,7 @@ vi.mock("@/context/PermissionContext", async (importOriginal) => {
 const list = vi.fn();
 const quote = vi.fn();
 const enroll = vi.fn();
+const getStudent = vi.fn();
 
 vi.mock("@/lib/api/classes", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/classes")>();
@@ -61,7 +62,11 @@ vi.mock("@/lib/api/students", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/students")>();
   return {
     ...actual,
-    studentsApi: { ...actual.studentsApi, enroll: (b: unknown) => enroll(b) },
+    studentsApi: {
+      ...actual.studentsApi,
+      enroll: (b: unknown) => enroll(b),
+      get: (id: string) => getStudent(id),
+    },
   };
 });
 const addGuardian = vi.fn();
@@ -126,6 +131,8 @@ beforeEach(() => {
   list.mockResolvedValue([CLASS]);
   quote.mockResolvedValue(QUOTE);
   enroll.mockResolvedValue({ id: "s-new", loginIdentifier: "zainab.bello" });
+  // Unread by default: the sheet closes as it always did (OB-06 below reads it).
+  getStudent.mockRejectedValue(new Error("unread"));
 });
 
 describe("AddStudentSheet", () => {
@@ -438,3 +445,96 @@ describe("when the classes can't be read", () => {
     expect(visibleText(container)).not.toMatch(/couldn't read/);
   });
 });
+
+/*
+ * D24b OB-06, "Added, waiting on consent" (30 Nov audit, AO-039), reduced:
+ * no price panel and no "added by you" (S31). What it says is the server's
+ * read of the new student, because enrolment makes a child active only while
+ * the school has no overdue invoice (Lydia 7 Nov) - so "active from now" is
+ * drawn only when the read says active.
+ */
+describe("after adding: the student on the roster (D24b OB-06)", () => {
+  const detail = (over: Record<string, unknown> = {}) => ({
+    id: "s-new",
+    firstName: "Zainab",
+    lastName: "Bello",
+    loginIdentifier: "zainab.bello",
+    admissionNumber: "BGA/2142",
+    email: null,
+    status: "active",
+    ageBand: null,
+    classIds: ["c1"],
+    firstUse: true,
+    consent: { status: "pending", actorId: null, actorName: null, timestamp: null, channel: null },
+    ...over,
+  });
+  const addWithGuardian = async () => {
+    addGuardian.mockResolvedValue({ deliveryStatus: "queued" });
+    const r = mount();
+    await fill();
+    fireEvent.change(screen.getByLabelText(/^Their name/), { target: { value: "Mrs. Bello" } });
+    fireEvent.change(screen.getByLabelText("Their email"), { target: { value: "bello@example.com" } });
+    fireEvent.click(await screen.findByRole("button", { name: /Add Zainab/ }));
+    return r;
+  };
+
+  it("says who is on the roster, active from now, and what the first lesson waits on", async () => {
+    getStudent.mockResolvedValue(detail());
+    const { container } = await addWithGuardian();
+    expect(await screen.findByRole("dialog", { name: "Zainab is on the roster." })).toBeInTheDocument();
+    // visibleText folds ’ to ' and spaces element boundaries.
+    const text = visibleText(container.ownerDocument.body);
+    expect(text).toMatch(
+      /Zainab's account is active from now\. Zainab's first lesson waits on Zainab's parent's consent\./,
+    );
+    expect(screen.getByText("Zainab Bello")).toBeInTheDocument();
+    expect(screen.getByText("JSS 2A · BGA/2142")).toBeInTheDocument();
+    expect(screen.getByText("Before Zainab’s first lesson")).toBeInTheDocument();
+    expect(screen.getByText("Waiting on Mrs. Bello, Zainab’s parent")).toBeInTheDocument();
+    expect(screen.getByText("Zainab’s own set-up")).toBeInTheDocument();
+    expect(screen.getByText("Begins the first time Zainab signs in")).toBeInTheDocument();
+    // Reduced: no invoice panel, no "added by you" (S31), no Resend (L72).
+    expect(text).not.toMatch(/₦|added by you|Resend/);
+    expect(getStudent).toHaveBeenCalledWith("s-new");
+    expect(onAdded).not.toHaveBeenCalled();
+
+    expect(screen.getByRole("link", { name: "Go to Zainab’s page" })).toHaveAttribute(
+      "href",
+      "/admin/students/s-new",
+    );
+    // The sheet's X and the footer's Close both close it, and both reload
+    // the list behind it - the student is on it now.
+    const closes = screen.getAllByRole("button", { name: "Close" });
+    fireEvent.click(closes[closes.length - 1]);
+    expect(onAdded).toHaveBeenCalledWith("s-new");
+  });
+
+  it("never says 'active from now' when the server made the account invited (an overdue invoice)", async () => {
+    getStudent.mockResolvedValue(detail({ status: "invited" }));
+    const { container } = await addWithGuardian();
+    await screen.findByRole("dialog", { name: "Zainab is on the roster." });
+    const text = visibleText(container.ownerDocument.body);
+    expect(text).not.toMatch(/active from now/);
+    expect(text).toMatch(/Zainab's first lesson waits on Zainab's parent's consent\./);
+  });
+
+  it("with no request out, draws no consent row and no 'waits on' line", async () => {
+    getStudent.mockResolvedValue(detail({ consent: { status: "not_sent", actorId: null, actorName: null, timestamp: null, channel: null } }));
+    const { container } = mount();
+    await fill();
+    fireEvent.click(await screen.findByRole("button", { name: /Add Zainab/ }));
+    await screen.findByRole("dialog", { name: "Zainab is on the roster." });
+    const text = visibleText(container.ownerDocument.body);
+    expect(text).not.toMatch(/waits on|Waiting on/);
+    expect(text).toMatch(/Zainab's account is active from now\./);
+  });
+
+  it("if the new student can't be read back, closes as it always did", async () => {
+    mount();
+    await fill();
+    fireEvent.click(await screen.findByRole("button", { name: /Add Zainab/ }));
+    await waitFor(() => expect(onAdded).toHaveBeenCalledWith("s-new"));
+    expect(screen.queryByRole("dialog", { name: /is on the roster/ })).toBeNull();
+  });
+});
+

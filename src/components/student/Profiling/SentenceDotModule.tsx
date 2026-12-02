@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import { dotPairs, type AgeBand, type DotPair } from "@/lib/profiling/bands";
 import { wordsShown, type BaselineCapture } from "@/lib/profiling/capture";
@@ -287,6 +287,39 @@ const AUDIO_TRIALS: { sentence: string; answer: string }[] = [
 let speaking: SpeechSynthesisUtterance | null = null;
 
 /**
+ * WHAT THE DEVICE VOICE IS DOING, as its own events say (09e, 20 Nov): "the
+ * difference between them has to be legible to a child who is waiting rather
+ * than reading: whether sound is coming out now, whether it has stopped and
+ * can be started again, and whether it has run to the end." Playing from the
+ * voice's `start` (never from the request: a voice that never starts must
+ * not show sound), paused and back from its `pause` and `resume`, finished
+ * from its `end` or `error`, or when it is stopped. Only the current
+ * utterance moves it; a cancelled one's late events are ignored.
+ */
+export type HeardVoice = "playing" | "paused" | "finished";
+let heardVoice: HeardVoice = "finished";
+const heardListeners = new Set<() => void>();
+function setHeardVoice(next: HeardVoice) {
+  if (heardVoice === next) return;
+  heardVoice = next;
+  heardListeners.forEach((l) => l());
+}
+function subscribeHeardVoice(listener: () => void) {
+  heardListeners.add(listener);
+  return () => {
+    heardListeners.delete(listener);
+  };
+}
+/** The heard sentence's state, for the listening head (`HeardPictures`). */
+export function useHeardVoice(): HeardVoice {
+  return useSyncExternalStore(
+    subscribeHeardVoice,
+    () => heardVoice,
+    () => "finished",
+  );
+}
+
+/**
  * Say a sentence aloud, cancelling anything still speaking, and report when it
  * has been said in full.
  *
@@ -315,11 +348,28 @@ export function speak(sentence: string, onEnd?: () => void): void {
   if (!hasSpeech()) return;
   const utterance = new SpeechSynthesisUtterance(sentence);
   utterance.rate = 0.85;
+  utterance.onstart = () => {
+    if (speaking === utterance) setHeardVoice("playing");
+  };
+  utterance.onpause = () => {
+    if (speaking === utterance) setHeardVoice("paused");
+  };
+  utterance.onresume = () => {
+    if (speaking === utterance) setHeardVoice("playing");
+  };
+  utterance.onerror = () => {
+    if (speaking === utterance) setHeardVoice("finished");
+  };
   utterance.onend = () => {
-    if (speaking === utterance) onEnd?.();
+    if (speaking !== utterance) return;
+    setHeardVoice("finished");
+    onEnd?.();
   };
   speaking = utterance;
   window.speechSynthesis.cancel();
+  // The one being replaced has stopped: nothing is coming out until the new
+  // one says it has started.
+  setHeardVoice("finished");
   window.speechSynthesis.speak(utterance);
 }
 
@@ -332,6 +382,7 @@ export function stopSpeaking(): void {
   if (!hasSpeech()) return;
   speaking = null;
   window.speechSynthesis.cancel();
+  setHeardVoice("finished");
 }
 
 /** The frame's shrug mark for "I don't know" (`Nevo Sentence Verify Frame`). */
@@ -344,6 +395,8 @@ export function hasSpeech(): boolean {
 
 /** The frame's speaker mark (`Nevo Sentence Verify Frame` :35). */
 const SPEAKER = "M4 9v6h4l5 4V5L8 9z";
+/** Its two bars, while the voice is paused (the same frame, `audioGlyph`). */
+const PAUSE_BARS = "M9 5v14M15 5v14";
 
 /**
  * The heard activity's controls: the frame's speaker mark and "Listen
@@ -371,6 +424,7 @@ export function HeardPictures({
     detail: { correct: boolean } | { notSure: true },
   ) => void;
 }) {
+  const voice = useHeardVoice();
   return (
     <div className="flex w-full max-w-[560px] flex-col items-center gap-9">
       {/*
@@ -380,6 +434,12 @@ export function HeardPictures({
         hear it again, as the button was - the frame draws no other, and a
         child who missed it must not be left guessing. The rings hold still
         under reduced motion, as the frame's.
+
+        ITS THREE STATES (09e; audit 30 Nov, SE-083), from what the voice is
+        doing (`useHeardVoice`), never in words: playing, the waves move;
+        paused, one still ring and the two bars; finished, no ring and the
+        speaker quiet. They had moved whatever the voice was doing, so a
+        still voice looked like sound.
 
         NOT THE FRAME'S CAPTION (:38), the sentence in writing under the mark.
         P1-3 is audio-led with nothing to read (D81; the architecture: "a text
@@ -394,14 +454,27 @@ export function HeardPictures({
           onClick={onReplay}
           className="relative flex size-14 cursor-pointer items-center justify-center rounded-full transition-transform active:scale-[0.96]"
         >
-          <span
-            aria-hidden
-            className="absolute size-14 rounded-full border-2 border-nevo-violet motion-safe:animate-nevo-wave motion-reduce:opacity-40"
-          />
-          <span
-            aria-hidden
-            className="absolute size-14 rounded-full border-2 border-nevo-violet motion-safe:animate-nevo-wave motion-safe:[animation-delay:0.9s] motion-reduce:opacity-40"
-          />
+          {voice === "playing" && (
+            <>
+              <span
+                aria-hidden
+                data-heard-wave
+                className="absolute size-14 rounded-full border-2 border-nevo-violet motion-safe:animate-nevo-wave motion-reduce:opacity-40"
+              />
+              <span
+                aria-hidden
+                data-heard-wave
+                className="absolute size-14 rounded-full border-2 border-nevo-violet motion-safe:animate-nevo-wave motion-safe:[animation-delay:0.9s] motion-reduce:opacity-40"
+              />
+            </>
+          )}
+          {voice === "paused" && (
+            <span
+              aria-hidden
+              data-heard-ring
+              className="absolute size-14 rounded-full border-2 border-nevo-violet/45"
+            />
+          )}
           <svg
             viewBox="0 0 24 24"
             fill="none"
@@ -411,8 +484,9 @@ export function HeardPictures({
             strokeLinejoin="round"
             aria-hidden
             className="relative size-[34px] text-nevo-navy"
+            data-heard-glyph={voice === "paused" ? "bars" : "speaker"}
           >
-            <path d={SPEAKER} />
+            <path d={voice === "paused" ? PAUSE_BARS : SPEAKER} />
           </svg>
         </button>
         <span className="text-base font-medium text-nevo-near-black">

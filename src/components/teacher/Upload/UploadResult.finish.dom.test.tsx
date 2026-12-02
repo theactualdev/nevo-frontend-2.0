@@ -281,3 +281,67 @@ describe("over a read that hasn't answered", () => {
     expect(screen.queryByText(/is ready for your review|part-way|reviewed and ready/)).toBeNull();
   });
 });
+
+/*
+ * The audit, 30 Nov: under C07j's block the page added a second navy "Assign
+ * to a class", "Open the lesson", another "Upload another" and the "Saved to
+ * your library" card. LU-04 and LU-04b draw two actions each and nothing
+ * else; the frames' note keeps the split notice and "Try that again". LU-04c
+ * keeps "Upload another" (SCRUM-172); no spec placed the card anywhere.
+ */
+describe("the finish block's actions are the screen's", () => {
+  const assignOffered = () =>
+    screen.queryByRole("button", { name: "Assign to a class" }) ??
+    screen.queryByRole("link", { name: "Assign to a class" });
+
+  it("LU-04: Review lesson and Upload another, and nothing added under them", async () => {
+    review.mockResolvedValue(reviewOf());
+    show();
+
+    await screen.findByRole("heading", { name: /is ready for your review/ });
+    expect(assignOffered()).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open the lesson" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: "Upload another" })).toHaveLength(1);
+    expect(screen.queryByText("Saved to your library")).toBeNull();
+  });
+
+  it("LU-04b: Continue review and Back to my library, and nothing added under them", async () => {
+    review.mockResolvedValue(reviewOf({ media: { items: [approvedPicture] } }));
+    show();
+
+    await screen.findByRole("heading", { name: "Your lesson is ready for review" });
+    expect(assignOffered()).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open the lesson" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Upload another" })).toBeNull();
+    expect(screen.queryByText("Saved to your library")).toBeNull();
+    expect(screen.getByRole("link", { name: "Back to my library" })).toBeInTheDocument();
+  });
+
+  it("keeps Try that again, which the frames' note keeps", async () => {
+    review.mockResolvedValue(reviewOf());
+    render(
+      <UploadResult lesson={settled} fileName="fractions.pdf" onUploadAnother={vi.fn()} onRegenerated={vi.fn()} />,
+    );
+
+    await screen.findByRole("heading", { name: /is ready for your review/ });
+    expect(screen.getByRole("button", { name: "Try that again" })).toBeInTheDocument();
+  });
+
+  it("LU-04c: Assign once, Upload another kept as SCRUM-172 placed it, and no Saved card", async () => {
+    review.mockResolvedValue(
+      reviewOf({
+        readyToAssign: true,
+        reviewComplete: true,
+        keyPointApproval: signoff("key_points"),
+        checksApproval: signoff("checks"),
+        rewriteApproval: signoff("rewrites"),
+      }),
+    );
+    show();
+
+    await screen.findByRole("heading", { name: /is reviewed and ready/ });
+    expect(screen.getAllByRole("link", { name: "Assign to a class" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Upload another" })).toHaveLength(1);
+    expect(screen.queryByText("Saved to your library")).toBeNull();
+  });
+});
