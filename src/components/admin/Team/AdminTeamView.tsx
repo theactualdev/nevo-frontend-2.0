@@ -261,6 +261,16 @@ export function AdminTeamView() {
           ls={ls}
           lsFailed={lsFailed}
           onLsRetry={retryLs}
+          // L107: who could take Learning Support over - the school's other
+          // active administrators, never this person and never the viewer.
+          lsCandidates={team
+            .filter(
+              (m) =>
+                m.userId !== editing.userId &&
+                m.userId !== me &&
+                m.status.toLowerCase() === "active",
+            )
+            .map((m) => ({ userId: m.userId, name: displayName(m) }))}
           // The viewer's own level, from the same team read - the server's
           // word, and the server refuses anyone else (403) regardless.
           viewerSenior={team.some((m) => m.userId === me && m.accessLevel === "senior")}
