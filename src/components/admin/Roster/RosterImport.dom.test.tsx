@@ -609,6 +609,50 @@ describe("Classes Nevo derived: rename and drop", () => {
     expect(screen.getByText("JSS 1A")).toBeInTheDocument();
   });
 
+  /*
+   * S34 (live b9142de): a rename after Confirm reaches the class Confirm made,
+   * until the school is active - so the confirmed screen lists the classes
+   * with Rename. Not Drop: its words are true only before Confirm.
+   */
+  it("after Confirm, offers Rename on each class and no Drop", async () => {
+    get.mockResolvedValue(state({ stage: "confirmed", studentCount: 336, classes: READ.classes }));
+    correctClasses.mockResolvedValue(
+      state({
+        stage: "confirmed",
+        studentCount: 336,
+        classes: [{ ...READ.classes[0], name: "JSS 1 Alpha", normalisedName: "jss 1 alpha" }, ...READ.classes.slice(1)],
+      }),
+    );
+    render(<RosterImportView />);
+    await screen.findByText("Your roster is confirmed");
+    expect(screen.getByText(/Classes Nevo derived/i)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Drop" })).toBeNull();
+    fireEvent.click(within(row()).getByRole("button", { name: "Rename" }));
+    fireEvent.change(screen.getByLabelText("New name for JSS 1A"), { target: { value: "JSS 1 Alpha" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(correctClasses).toHaveBeenCalledWith([{ normalisedName: "jss 1a", renameTo: "JSS 1 Alpha" }]),
+    );
+    expect(await screen.findByText("JSS 1 Alpha")).toBeInTheDocument();
+  });
+
+  it("a rename refused because the school went active reads the page again", async () => {
+    get.mockResolvedValueOnce(state({ stage: "confirmed", studentCount: 336, classes: READ.classes }));
+    get.mockResolvedValue(state({ stage: "activated", studentCount: 336, classes: READ.classes }));
+    correctClasses.mockRejectedValue(
+      new ApiError(409, "Conflict", {
+        detail: { code: "onboarding_already_activated", message: "This school is running." },
+      }),
+    );
+    render(<RosterImportView />);
+    await screen.findByText("Your roster is confirmed");
+    fireEvent.click(within(row()).getByRole("button", { name: "Rename" }));
+    fireEvent.change(screen.getByLabelText("New name for JSS 1A"), { target: { value: "JSS 1 Alpha" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(get).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
   it("offers neither for a class already created", async () => {
     get.mockResolvedValue({ ...READ, classes: [{ ...READ.classes[0], committed: true }] });
     render(<RosterImportView />);

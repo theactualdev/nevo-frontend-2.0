@@ -272,9 +272,10 @@ export function RosterImportView() {
   /*
    * RENAME OR DROP A DERIVED CLASS (Lydia, 11 Nov: allowed before anything in
    * that import is activated). `PATCH /onboarding/classes`, keyed on
-   * `normalisedName`; the server takes it while the stage is "uploading", and
-   * answers with the state as it now stands - a dropped class leaves the
-   * list, and its students leave the counts.
+   * `normalisedName`, answers with the state as it now stands - a dropped
+   * class leaves the list, and its students leave the counts. Since S34 (live
+   * b9142de) the server takes it until activation, and after Confirm the edit
+   * reaches the class Confirm made, so the confirmed screen offers Rename too.
    */
   const correct = (c: DerivedClass, change: { renameTo: string } | { drop: true }) => {
     setCorrecting(c.normalisedName);
@@ -293,7 +294,10 @@ export function RosterImportView() {
          * is not shown: until the school is active the console pauses class
          * changes, so it would send an admin where they can't act (raised).
          */
-        if (err instanceof ApiError && apiErrorCode(err.detail) === "onboarding_already_confirmed") {
+        // Since S34 the refusal is activation's (`onboarding_already_activated`);
+        // the older code is kept for a server before it.
+        const code = err instanceof ApiError ? apiErrorCode(err.detail) : null;
+        if (code === "onboarding_already_confirmed" || code === "onboarding_already_activated") {
           load();
           return;
         }
@@ -356,7 +360,14 @@ export function RosterImportView() {
    * not come back either: the server refuses imports past confirm.
    */
   if (state.stage === "confirmed" || state.stage === "awaiting_payment") {
-    return <RosterConfirmed state={state} />;
+    return (
+      <RosterConfirmed
+        state={state}
+        correcting={correcting}
+        correctFailed={correctFailed}
+        onCorrect={correct}
+      />
+    );
   }
 
   const staged = hasStaged(state);
@@ -450,7 +461,17 @@ export function RosterImportView() {
   );
 }
 
-function RosterConfirmed({ state }: { state: OnboardingState }) {
+function RosterConfirmed({
+  state,
+  correcting,
+  correctFailed,
+  onCorrect,
+}: {
+  state: OnboardingState;
+  correcting: string | null;
+  correctFailed: { key: string; reason: string | null } | null;
+  onCorrect: (c: DerivedClass, change: { renameTo: string } | { drop: true }) => void;
+}) {
   const students = `${state.studentCount} ${state.studentCount === 1 ? "student" : "students"}`;
   const classes = `${state.classes.length} ${state.classes.length === 1 ? "class" : "classes"}`;
   return (
@@ -470,6 +491,34 @@ function RosterConfirmed({ state }: { state: OnboardingState }) {
         >
           Pay for the year
         </Link>
+
+        {/*
+          * S34 (live b9142de): a rename after Confirm reaches the class
+          * Confirm made, until the school is active - so the classes are here
+          * with Rename. NOT Drop: its words (Lydia, 16 Nov) say the class "has
+          * not been created yet, so nothing is deleted", which stops being
+          * true at Confirm (raised for her words).
+          */}
+        {state.classes.length > 0 ? (
+          <>
+            <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+              Classes Nevo derived
+            </h3>
+            <div className={cn(CARD, "mt-3 divide-y divide-nevo-near-black/7")}>
+              {state.classes.map((c) => (
+                <DerivedClassRow
+                  key={c.normalisedName}
+                  c={c}
+                  busy={correcting !== null}
+                  saving={correcting === c.normalisedName}
+                  failed={correctFailed?.key === c.normalisedName ? correctFailed : null}
+                  onCorrect={onCorrect}
+                  canDrop={false}
+                />
+              ))}
+            </div>
+          </>
+        ) : null}
       </div>
     </div>
   );
@@ -896,12 +945,15 @@ function DerivedClassRow({
   saving,
   failed,
   onCorrect,
+  canDrop = true,
 }: {
   c: DerivedClass;
   busy: boolean;
   saving: boolean;
   failed: { reason: string | null } | null;
   onCorrect: (c: DerivedClass, change: { renameTo: string } | { drop: true }) => void;
+  /** Before Confirm only: Drop's words are true only while nothing is created. */
+  canDrop?: boolean;
 }) {
   const [mode, setMode] = useState<"idle" | "renaming" | "dropping">("idle");
   const [name, setName] = useState(c.name);
@@ -965,14 +1017,16 @@ function DerivedClassRow({
                 >
                   Rename
                 </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => setMode("dropping")}
-                  className={TEXT_BTN}
-                >
-                  Drop
-                </button>
+                {canDrop ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setMode("dropping")}
+                    className={TEXT_BTN}
+                  >
+                    Drop
+                  </button>
+                ) : null}
               </>
             ) : null}
           </span>
