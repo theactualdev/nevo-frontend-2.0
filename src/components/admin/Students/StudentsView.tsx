@@ -601,8 +601,9 @@ export function StudentsView() {
               * NEVER A NAME SQUEEZED TO ONE LETTER (24 Nov QA). At 768 the fixed
               * consent, status and action tracks left the name about 40px, so
               * every row read "A", "C", "T". Each track now has a floor and the
-              * table keeps 860px, which fits the card from 1024 (D07's tablet
-              * frame) up; narrower, it scrolls sideways inside its card.
+              * table keeps 980px since D07's Parent / guardian column (L48) -
+              * the full width of the card at a desktop, and scrolled sideways
+              * inside the card on a narrower screen, never squeezed.
               */}
             <div className={cn(CARD, "mt-[18px] overflow-x-auto")}>
               {/* Four tracks, matching the rows. Consent sits BEFORE status
@@ -610,10 +611,10 @@ export function StudentsView() {
                   two are easy to conflate when read side by side. */}
               <div
                 className={cn(
-                  "grid min-w-[860px] gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50",
+                  "grid min-w-[980px] gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50",
                   maySend
-                    ? "grid-cols-[20px_minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_112px_112px_136px]"
-                    : "grid-cols-[minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_112px_112px_136px]",
+                    ? "grid-cols-[20px_minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_minmax(120px,1fr)_112px_112px_136px]"
+                    : "grid-cols-[minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_minmax(120px,1fr)_112px_112px_136px]",
                 )}
               >
                 {maySend ? (
@@ -640,6 +641,9 @@ export function StudentsView() {
                     rules for this label everywhere, without exception. */}
                 <span>Student ID / Admission Number</span>
                 <span>Class</span>
+                {/* D07's column (L48, 25 Nov: "they may show"), names only:
+                    the read sends no guardian's email (S19). */}
+                <span>Parent / guardian</span>
                 <span>Consent</span>
                 <span>Status</span>
                 <span className="sr-only">Consent request</span>
@@ -693,10 +697,10 @@ export function StudentsView() {
                     <div
                       key={s.id}
                       className={cn(
-                        "grid min-w-[860px] items-center gap-4 transition-colors hover:bg-nevo-navy/[0.03]",
+                        "grid min-w-[980px] items-center gap-4 transition-colors hover:bg-nevo-navy/[0.03]",
                         maySend
-                          ? "grid-cols-[20px_minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_112px_112px_136px] pl-6"
-                          : "grid-cols-[minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_112px_112px_136px]",
+                          ? "grid-cols-[20px_minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_minmax(120px,1fr)_112px_112px_136px] pl-6"
+                          : "grid-cols-[minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_minmax(120px,1fr)_112px_112px_136px]",
                         i < visible.length - 1 && ROW_DIVIDER,
                       )}
                     >
@@ -716,7 +720,7 @@ export function StudentsView() {
                         type="button"
                         onClick={() => router.push(`/admin/students/${s.id}`)}
                         className={cn(
-                          "col-span-5 grid cursor-pointer grid-cols-subgrid items-center gap-4 py-[15px] text-left",
+                          "col-span-6 grid cursor-pointer grid-cols-subgrid items-center gap-4 py-[15px] text-left",
                           !maySend && "pl-6",
                         )}
                       >
@@ -775,6 +779,11 @@ export function StudentsView() {
                             // not listed).
                             <span className="text-nevo-near-black/45">No active class</span>
                           )}
+                        </span>
+                        {/* The child's guardians by name (L48), as the
+                            school has them; nothing where it has none. */}
+                        <span className="min-w-0 truncate text-sm font-semibold text-nevo-near-black">
+                          {(s.guardianNames ?? []).map((n) => n.trim()).filter(Boolean).join(", ")}
                         </span>
                         <span className="flex flex-col items-start gap-1">
                           <ConsentPill consent={s.consent} />
