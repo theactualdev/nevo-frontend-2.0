@@ -1,5 +1,5 @@
 import { api } from "./client";
-import type { StudentConsent } from "./students";
+import type { ConceptLevels, StudentConsent } from "./students";
 import type { UserStatus } from "./teachers";
 
 /** The deployed `ClassSource` enum. There is no "sso" member. */
@@ -316,6 +316,17 @@ export interface UnfinishedClassCheck {
   resumableUntil: string;
 }
 
+/**
+ * The class's own mastery by level (S60, backend b9142de; L113): a state per
+ * level per concept, in the same shape as a pupil's (`ConceptLevels`), so one
+ * component draws both. Decided by the engine; nothing here makes a number.
+ */
+export interface ClassMasteryByLevel {
+  classId: string;
+  /** A concept appears when any pupil has evidence on it; a level, when any pupil was observed at it. */
+  concepts: ConceptLevels[];
+}
+
 export const classesApi = {
   /**
    * Every class in the school. Archived rows are excluded by default and a
@@ -399,6 +410,10 @@ export const classesApi = {
   /** Teachers assigned to a class (admin read). */
   classTeachers: (classId: string) =>
     api.get<AssignedTeacher[]>(`/api/v1/classes/${classId}/teachers`),
+
+  /** C09 by level (S60). HELD: read only behind `CLASS_BY_LEVEL`. */
+  masteryByLevel: (classId: string) =>
+    api.get<ClassMasteryByLevel>(`/api/v1/classes/${classId}/mastery`),
 
   /** The class roster. GET /api/v1/classes/{class_id}/students */
   classStudents: (classId: string) =>

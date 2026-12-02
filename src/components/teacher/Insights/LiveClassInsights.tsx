@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { MasteryDualTrack } from "@/components/teacher/Student/MasteryDualTrack";
+import { MasteryByLevel } from "@/components/teacher/Student/MasteryByLevel";
 import { useClassInsights } from "@/hooks/useClassInsights";
+import { useClassMasteryByLevel } from "@/hooks/useClassMasteryByLevel";
 import { cn } from "@/lib/utils";
 import { TryAgain } from "@/components/teacher/shared/ReadFailed";
 
@@ -49,12 +51,25 @@ const DROP_GLYPH = (
   </svg>
 );
 
+/**
+ * C09 BY LEVEL, HELD (S60, backend b9142de; L113). The class read's
+ * `concepts[]` draws "Where the class stands" as By Level does for a pupil -
+ * a state per level, and reading beside them - with the same component.
+ * OFF, and its read not made, until a real class has recorded states (Lydia,
+ * L98, 28 Nov: every mastery screen stays on the bars until there is data).
+ * Turned on with C08's By Level, together.
+ */
+export const CLASS_BY_LEVEL = false;
+
 export function LiveClassInsights({
   classId,
   className,
+  byLevel = CLASS_BY_LEVEL,
 }: {
   classId: string;
   className: string;
+  /** The held By Level view (S60); the switch by default. */
+  byLevel?: boolean;
 }) {
   const {
     misconceptions,
@@ -68,6 +83,9 @@ export function LiveClassInsights({
     narrativeFailed,
     sectionFailed,
   } = useClassInsights(classId);
+  const classLevels = useClassMasteryByLevel(classId, byLevel);
+  /* By level only where the class read answered with concepts; the bars otherwise. */
+  const levelled = byLevel && (classLevels?.length ?? 0) > 0;
   /** The narrative failure line's own words, for a section that failed. */
   const sectionFailedLine = `We couldn${"\u2019"}t load this just now. Nothing has changed for ${className} - you can try again in a moment.`;
 
@@ -296,7 +314,28 @@ export function LiveClassInsights({
         </>
       )}
 
-      {concepts.length === 0 && sectionFailed.mastery && (
+      {/*
+        * C09 BY LEVEL (S60, held): the class's state per level, per concept.
+        * No intro: C09's describes the two tracks, untrue over this view, and
+        * no class line for By Level has been given.
+        */}
+      {levelled && classLevels && (
+        <>
+          <h3 className={SECTION_H}>Where the class stands</h3>
+          <div className="mt-3.5 flex flex-col gap-5 rounded-[12px] bg-nevo-cream-elevated px-[22px] py-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)] xl:mt-4 xl:gap-[22px] xl:px-[26px] xl:py-6">
+            {classLevels.map((c) => (
+              <MasteryByLevel
+                key={c.conceptId}
+                concept={c.conceptName}
+                levels={c.levels}
+                reading={c.reading ?? null}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {!levelled && concepts.length === 0 && sectionFailed.mastery && (
         <>
           <h3 className={SECTION_H}>Where the class stands</h3>
           <p className="mt-3 max-w-[660px] text-[14.5px] leading-[1.55] text-nevo-near-black/68">
@@ -305,7 +344,7 @@ export function LiveClassInsights({
         </>
       )}
 
-      {concepts.length > 0 && (
+      {!levelled && concepts.length > 0 && (
         <>
           <h3 className={SECTION_H}>Where the class stands</h3>
           {/* C09's intro without its last sentence, "When the two pull apart,
