@@ -332,6 +332,11 @@ export interface ParentLearningEvidence {
     recordedAt: string;
     source?: "learner_report";
   }[];
+  /**
+   * S57 (live b9142de, 1 Dec): this guardian's PREVIOUS visit, null the first
+   * time. Each read records a visit unless it asks `markViewed=false`.
+   */
+  lastViewedAt?: string | null;
 }
 
 export const parentApi = {
@@ -490,9 +495,16 @@ export const parentApi = {
    * strengthened, by the server's own marking - all-time, the latest 100. No
    * window, no subject per concept and no number on any of it.
    */
-  learningEvidence: (studentId: string) =>
+  learningEvidence: (studentId: string, opts: { markViewed?: boolean } = {}) =>
     api.get<ParentLearningEvidence>(
       `/api/v1/parents/me/children/${encodeURIComponent(studentId)}/learning-evidence`,
+      {
+        // S57: a look that isn't the parent's visit - the home deciding
+        // whether to offer the way in - must not move "since you last looked".
+        // A param, not in the path, so the contract check reads the route
+        // literally; undefined is left off the query.
+        params: { markViewed: opts.markViewed === false ? false : undefined },
+      },
     ),
 
   /**
