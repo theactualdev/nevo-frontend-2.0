@@ -53,6 +53,9 @@ export function subjectFor(child: ParentChild, consents: ChildConsents | null): 
     canWithdraw: holdsEveryConsent(held),
     // The restore route asks the same question of the withdrawn ones.
     canRestore: holdsEveryConsent(withdrawnAll),
+    // S44: the consent that stopped access, past restoring - the server's
+    // word alone, and nothing while it says nothing (L111).
+    ...(withdrawn?.restorable === false ? { restorable: false } : {}),
   };
 }
 

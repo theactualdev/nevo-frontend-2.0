@@ -79,6 +79,14 @@ export interface ParentInvitation {
   parentContactMethod: ParentContactMethod;
   status: ConsentStatus;
   /**
+   * S44 (asked of Teslim, 28 Nov; NOT IN THE SPEC YET): false once a withdrawn
+   * consent can no longer be restored - its purge scheduled or run. The name
+   * is the one S44 proposes; confirm it when the field lands. Absent today,
+   * and absent draws nothing (rule 5): the page's "past the point of
+   * restoring" state waits on this alone (Lydia, 1 Dec, L111).
+   */
+  restorable?: boolean;
+  /**
    * What THIS invitation asks for, and what is now sent as `grantedTypes`.
    *
    * `ConsentType` has FOUR members since 21 Sep, but the invitation path only
@@ -192,6 +200,14 @@ export interface ConsentHeld {
   decidedAt: string | null;
   /** Whether withdrawing this one suspends the child's account. */
   stopsAccess: boolean;
+  /**
+   * S44 (asked of Teslim, 28 Nov; NOT IN THE SPEC YET): false once a withdrawn
+   * consent can no longer be restored - its purge scheduled or run. The name
+   * is the one S44 proposes; confirm it when the field lands. Absent today,
+   * and absent draws nothing (rule 5): the page's "past the point of
+   * restoring" state waits on this alone (Lydia, 1 Dec, L111).
+   */
+  restorable?: boolean;
   /**
    * Whether THIS parent may withdraw it (SCRUM-306): the guardian who gave it,
    * or the linked adult the school recorded as holder of a paper form. A

@@ -12,7 +12,7 @@ const { exerciseRight } = vi.hoisted(() => ({ exerciseRight: vi.fn() }));
 // nothing to preserve.
 vi.mock("@/lib/api/parent", () => ({ parentApi: { exerciseRight } }));
 
-import { ParentDataManagement } from "./ParentDataManagement";
+import { ParentDataManagement, requestDataLabel } from "./ParentDataManagement";
 
 /**
  * The parent data-rights page (SCRUM-80, D01c).
@@ -140,7 +140,8 @@ describe("a student the school never named", () => {
 
     // The header no longer writes a sentence around the name (D01c draws
     // "Enrolled by {school}"); the request's own control still does.
-    expect(screen.getByRole("button", { name: /^Request your child[’']s Data$/ })).toBeInTheDocument();
+    // No name from the server: "Request the data" (L111).
+    expect(screen.getByRole("button", { name: "Request the data" })).toBeInTheDocument();
   });
 
   it("does not mangle a real name", () => {
@@ -565,9 +566,62 @@ describe("the data request, as D01c's row", () => {
   it("is the card itself, a chevron and no navy button, and one tap sends it", async () => {
     render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
 
-    const row = screen.getByRole("button", { name: /^Request Amara[’']s Data$/ });
+    const row = screen.getByRole("button", { name: "Request Amara\u2019s data" });
     expect(row.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
     expect(row.className).toContain("after:absolute");
     expect(row.closest("h3")?.querySelector("svg")).not.toBeNull();
+  });
+});
+
+/**
+ * L111 (Lydia, 1 Dec): every request button reads "Request {child}'s data",
+ * lowercase "data", and "Request the data" only where the server has no name.
+ */
+describe("the request button's words", () => {
+  it("is the child's name and a lowercase data, or the data where there is no name", () => {
+    expect(requestDataLabel("Amara")).toBe("Request Amara\u2019s data");
+    expect(requestDataLabel(" Amara ")).toBe("Request Amara\u2019s data");
+    expect(requestDataLabel("your child")).toBe("Request the data");
+    expect(requestDataLabel("Your child")).toBe("Request the data");
+    expect(requestDataLabel("")).toBe("Request the data");
+  });
+});
+
+/**
+ * L111: past the point of restoring, in Lydia's words, on the server's word
+ * alone (S44's `restorable: false`).
+ */
+describe("a withdrawal past the point of restoring", () => {
+  const PAST = () => inv({ status: "withdrawn", restorable: false });
+
+  it("says it can't be undone now, and offers the data request in her words", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={PAST()} />);
+
+    expect(screen.getByRole("heading", { name: "This can\u2019t be undone now" })).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The window for restoring Amara\u2019s data has passed. If you need a copy of what Nevo still holds, you can ask for it.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Request Amara\u2019s data" })).toBeInTheDocument();
+    // Nothing said about restoring, and one request control, not two.
+    expect(screen.queryByText(/restore this yourself/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Restore consent" })).toBeNull();
+    expect(screen.getAllByRole("button", { name: /Request/ })).toHaveLength(1);
+  });
+
+  it("draws nothing of it until the server says so", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv({ status: "withdrawn" })} />);
+
+    expect(screen.queryByText(/can\u2019t be undone now/)).toBeNull();
+    expect(screen.getByText(/restore this yourself/)).toBeInTheDocument();
+  });
+
+  it("draws nothing of it for a restorable withdrawal either", () => {
+    render(
+      <ParentDataManagement token={TOKEN} invitation={inv({ status: "withdrawn", restorable: true })} />,
+    );
+
+    expect(screen.queryByText(/can\u2019t be undone now/)).toBeNull();
   });
 });

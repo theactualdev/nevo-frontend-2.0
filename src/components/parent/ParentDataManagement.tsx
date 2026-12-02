@@ -142,7 +142,13 @@ const SECTIONS: { heading: string; body: (child: string) => string }[] = [
  */
 export type DataSubject = Pick<
   ParentInvitation,
-  "studentFirstName" | "schoolName" | "schoolPhone" | "schoolEmail" | "status" | "decidedAt"
+  | "studentFirstName"
+  | "schoolName"
+  | "schoolPhone"
+  | "schoolEmail"
+  | "status"
+  | "decidedAt"
+  | "restorable"
 > & {
   /** Named only on a tokenised link, which can be forwarded. */
   parentName?: string | null;
@@ -169,6 +175,24 @@ export type DataSubject = Pick<
  */
 const RESTORE_LINE =
   "If you change your mind, you can restore this yourself from your account. Your school cannot do it for you.";
+
+/**
+ * THE SERVER'S WORD FOR A CHILD IT HAS NO NAME FOR: the literal "your child"
+ * (see `child` below).
+ */
+const NO_NAME = "your child";
+
+/**
+ * EVERY REQUEST BUTTON'S WORDS (Lydia, 1 Dec, L111): "Request {child}'s
+ * data", lowercase "data" - it read "Data", D01c's heading case - and
+ * "Request the data" only where the server has no name.
+ */
+export function requestDataLabel(child: string): string {
+  const name = child.trim();
+  return name && name.toLowerCase() !== NO_NAME
+    ? `Request ${name}\u2019s data`
+    : "Request the data";
+}
 
 /** Exercise one right; the page says what came back. */
 export type ExerciseRight = (
@@ -319,6 +343,50 @@ export function ParentDataManagement({
    * nor Lydia's restore line is true for them.
    */
   const notTheirsToRestore = invitation.canRestore === false;
+  /*
+   * PAST THE POINT OF RESTORING (Lydia, 1 Dec, L111): her heading, line and
+   * button, on the server's word alone (S44's `restorable: false`) - so
+   * nothing draws it until that is sent. True for any guardian, so it is
+   * shown to all: no one can restore it now. Its one action is the request,
+   * so the request row below it is not drawn as well.
+   */
+  const pastRestoring = invitation.restorable === false;
+
+  if (suspended && pastRestoring) {
+    const requested = outcome?.right === "request_data" && phase === "done";
+    return (
+      <Shell>
+        {notice ? (
+          <p role="status" className={NOTE}>
+            {notice}
+          </p>
+        ) : null}
+        <div className={CARD} data-past-restoring>
+          <h2 className={H3}>This can&rsquo;t be undone now</h2>
+          <p className={BODY}>
+            The window for restoring {child}&rsquo;s data has passed. If you need a
+            copy of what Nevo still holds, you can ask for it.
+          </p>
+          {requested ? (
+            <p role="status" className={NOTE}>
+              {REQUEST_RECORDED}
+            </p>
+          ) : (
+            <button
+              type="button"
+              className={PRIMARY}
+              disabled={phase === "sending"}
+              aria-busy={phase === "sending" || undefined}
+              onClick={() => void exercise("request_data")}
+            >
+              {phase === "sending" ? "Sending…" : requestDataLabel(child)}
+            </button>
+          )}
+        </div>
+        <Footer school={invitation} />
+      </Shell>
+    );
+  }
 
   if (suspended) {
     return (
@@ -674,7 +742,8 @@ export function ParentDataManagement({
  * position needs.
  */
 /**
- * D01c's "Request My Child's Data" ROW (audit 30 Nov, parent-22): the card is
+ * D01c's "Request My Child's Data" ROW (audit 30 Nov, parent-22) - in
+ * Lydia's words, "Request {child}'s data" (L111, `requestDataLabel`): the card is
  * the control, with the chevron, as the frame draws it and as the Object row
  * beside it is - it was a navy button inside a card. One tap sends it, as the
  * frame's row does and the button did. Its line under the title is the
@@ -698,7 +767,7 @@ function RequestDataRow({
   if (done) {
     return (
       <div className={`${CARD} mt-3.5`}>
-        <h3 className={H3}>Request {child}&rsquo;s Data</h3>
+        <h3 className={H3}>{requestDataLabel(child)}</h3>
         <p className={NOTE}>{REQUEST_RECORDED}</p>
       </div>
     );
@@ -714,7 +783,7 @@ function RequestDataRow({
           onClick={onRequest}
           className="cursor-pointer text-left disabled:cursor-wait after:absolute after:inset-0 after:rounded-[14px] after:content-['']"
         >
-          {sending ? "Sending…" : <>Request {child}&rsquo;s Data</>}
+          {sending ? "Sending…" : requestDataLabel(child)}
         </button>
         <span aria-hidden className="text-nevo-violet">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
