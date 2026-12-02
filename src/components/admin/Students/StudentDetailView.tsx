@@ -184,6 +184,14 @@ export function StudentDetailView({
    * year group. Only the first may say the parent gave a different date.
    */
   const [holdKind, setHoldKind] = useState<"differs" | "gap" | "agree" | null>(null);
+  /**
+   * The SCHOOL's date of birth, from the hold's own check - D07b draws it
+   * above "The date above is the one your school holds" (30 Nov audit,
+   * AO-065). Taken from `schoolDateOfBirth`, never the student read: once a
+   * parent confirms, the date in force can be theirs, and a school is never
+   * shown the parent's date.
+   */
+  const [schoolDob, setSchoolDob] = useState<string | null>(null);
   useEffect(() => {
     let alive = true;
     ageChecksApi
@@ -192,6 +200,7 @@ export function StudentDetailView({
         if (!alive) return;
         const mine = rows.find((r) => r.studentId === studentId);
         setHeld(Boolean(mine));
+        setSchoolDob(mine?.schoolDateOfBirth ?? null);
         setHoldKind(
           !mine
             ? null
@@ -465,6 +474,9 @@ export function StudentDetailView({
           />
           )}
           <Field label="Age band" value={student.ageBand ?? "Not set"} />
+          {held && !deactivated && holdKind === "differs" && longDate(schoolDob) ? (
+            <Field label="Date of birth" value={longDate(schoolDob)} />
+          ) : null}
         </dl>
 
         {held && !deactivated ? (
@@ -490,8 +502,11 @@ export function StudentDetailView({
               ) : (
                 <>
                   {firstName}&rsquo;s date of birth differs from the one the parent gave, so this
-                  account is on hold and hasn&rsquo;t started yet. The parent&rsquo;s date is never
-                  shown.{" "}
+                  account is on hold and hasn&rsquo;t started yet.{" "}
+                  {/* D07b's line, once the school's date is drawn above. */}
+                  {longDate(schoolDob)
+                    ? "The date above is the one your school holds; the parent’s is never shown. "
+                    : "The parent’s date is never shown. "}
                 </>
               )}
               Check and resolve it in{" "}

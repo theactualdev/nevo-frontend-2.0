@@ -150,6 +150,24 @@ describe("a student held for a date of birth check", () => {
     );
   });
 
+  /*
+   * AO-065 (30 Nov audit): D07b draws the SCHOOL's date of birth above "The
+   * date above is the one your school holds; the parent's is never shown."
+   * It comes from the hold's own check (`schoolDateOfBirth`), never the
+   * student read, which can carry the parent's date once they confirm.
+   */
+  it("shows the school's date of birth, and says it is the school's", async () => {
+    held.mockResolvedValue([
+      { id: "ac1", studentId: "s1", blocksAccess: true, differs: true, holdReasons: [], schoolDateOfBirth: "2013-03-14" },
+    ]);
+    const { container } = render(<StudentDetailView studentId="s1" />);
+    expect(await screen.findByText("14 March 2013")).toBeInTheDocument();
+    expect(screen.getByText("Date of birth")).toBeInTheDocument();
+    expect(container.textContent).toMatch(
+      /hasn’t started yet\. The date above is the one your school holds; the parent’s is never shown\. Check and resolve it in/,
+    );
+  });
+
   it("is the ordinary status for a child who isn't held", async () => {
     held.mockResolvedValue([{ id: "ac2", studentId: "s-other", blocksAccess: true }]);
     render(<StudentDetailView studentId="s1" />);
