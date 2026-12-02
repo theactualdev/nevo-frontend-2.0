@@ -4,6 +4,10 @@ import { useEffect, useState } from "react";
 import { TryAgain } from "./TryAgain";
 import { ApiError } from "@/lib/api/client";
 import { parentApi, type ParentInvitation } from "@/lib/api/parent";
+import {
+  consentAlreadyGiven,
+  type ConsentAlreadyGivenDetail,
+} from "@/lib/api/consentAlreadyGiven";
 import { ParentConsent } from "./ParentConsent";
 import { ParentDataManagement } from "./ParentDataManagement";
 import { ConsentAlreadyGiven, ParentReturnOffer } from "./ParentReturn";
@@ -31,7 +35,10 @@ import { ConsentAlreadyGiven, ParentReturnOffer } from "./ParentReturn";
  * and no window where the two disagree about the same record.
  */
 
-type Phase = "loading" | "ready" | "gone" | "failed";
+type Phase = "loading" | "ready" | "gone" | "failed" | "given";
+
+/** The server's word for a child it sends no name for (R9's 410 names none). */
+const NO_NAME = "your child";
 
 export function ParentPortal({ token }: { token: string }) {
   const [invitation, setInvitation] = useState<ParentInvitation | null>(null);
@@ -43,6 +50,8 @@ export function ParentPortal({ token }: { token: string }) {
    * is stored: the next open asks again (L101).
    */
   const [onward, setOnward] = useState(false);
+  /** R9: a dead link whose every type was agreed - the 410's detail. */
+  const [given, setGiven] = useState<ConsentAlreadyGivenDetail | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,6 +64,12 @@ export function ParentPortal({ token }: { token: string }) {
       })
       .catch((e) => {
         if (cancelled) return;
+        const already = consentAlreadyGiven(e);
+        if (already) {
+          setGiven(already);
+          setPhase("given");
+          return;
+        }
         // 404 covers unknown, revoked AND expired. All three are the same dead
         // end for a parent and have the same fix: the school issues a new link.
         setPhase(e instanceof ApiError && e.status === 404 ? "gone" : "failed");
@@ -78,6 +93,27 @@ export function ParentPortal({ token }: { token: string }) {
           className="mx-auto block size-[22px] rounded-full border-[2.5px] border-nevo-navy/20 border-t-nevo-navy motion-safe:animate-spin motion-safe:[animation-duration:800ms]"
         />
       </Shell>
+    );
+  }
+
+  /*
+   * A DEAD LINK, EVERYTHING AGREED (R9, a launch gap; S5, live b9142de). The
+   * link expired, was replaced, or was used, and the server answers 410
+   * `consent_already_given` - so the parent is never told to ask the school
+   * for a new link for a consent they already gave. Ready to sign in: D01h,
+   * whose route to the data page is sign-in now the link can't open it. Not
+   * ready: D01e's offer, to set the account up with a code - with no "Not
+   * now", since a dead link has nowhere on to go. The 410 names no child, so
+   * both say "your child", the server's own word.
+   */
+  if (phase === "given" && given) {
+    return given.parentAccountReady ? (
+      <ConsentAlreadyGiven
+        decidedAt={given.confirmedAt}
+        onOpenData={() => window.location.assign("/parent-sign-in")}
+      />
+    ) : (
+      <ParentReturnOffer token={token} child={NO_NAME} contact={given.parentContact} />
     );
   }
 
@@ -124,20 +160,31 @@ export function ParentPortal({ token }: { token: string }) {
       return (
         <ParentReturnOffer
           token={token}
-          invitation={invitation}
+          child={invitation.studentFirstName}
+          contact={invitation.parentContact}
+          ageCheck={invitation.ageCheck}
           onNotNow={() => setOnward(true)}
         />
       );
     }
     if (invitation.parentAccountReady === true) {
-      return <ConsentAlreadyGiven invitation={invitation} onOpenData={() => setOnward(true)} />;
+      return (
+        <ConsentAlreadyGiven decidedAt={invitation.decidedAt} onOpenData={() => setOnward(true)} />
+      );
     }
   }
 
   return decided ? (
     <ParentDataManagement token={token} invitation={invitation} />
   ) : (
-    <ParentConsent token={token} invitation={invitation} />
+    <ParentConsent
+      token={token}
+      invitation={invitation}
+      onAlreadyGiven={(detail) => {
+        setGiven(detail);
+        setPhase("given");
+      }}
+    />
   );
 }
 

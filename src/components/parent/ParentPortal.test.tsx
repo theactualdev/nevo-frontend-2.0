@@ -299,3 +299,80 @@ describe("a confirmed link, opened again", () => {
     }
   });
 });
+
+/*
+ * R9, A LAUNCH GAP (S5, live at backend b9142de, 1 Dec): a dead link - expired,
+ * replaced or used - whose every type was agreed answers 410
+ * consent_already_given on the read and on the complete. Sign-in or the code
+ * that sets the account up; never "ask your school for a new link".
+ */
+describe("a dead link, everything agreed (R9)", () => {
+  const given = (ready: boolean) =>
+    new ApiError(410, "Gone", {
+      detail: {
+        code: "consent_already_given",
+        message: "Consent was already given.",
+        consentTypes: ["data_processing"],
+        confirmedAt: "2026-11-14T10:00:00Z",
+        parentContact: "ada.okoro@example.com",
+        parentContactMethod: "email",
+        parentAccountReady: ready,
+      },
+    });
+
+  it("ready: D01h with the date it was recorded, and its route to the data page goes through sign-in", async () => {
+    getInvitation.mockRejectedValue(given(true));
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    try {
+      render(<ParentPortal token={TOKEN} />);
+      expect(
+        await screen.findByRole("heading", { name: "You’ve already given consent for this." }),
+      ).toBeInTheDocument();
+      expect(document.body.textContent).toMatch(/It was recorded on 14 November 2026\./);
+      expect(document.body.textContent).not.toMatch(/no longer active|fresh link|new link/);
+      fireEvent.click(screen.getByRole("button", { name: "Go to your data page" }));
+      expect(assign).toHaveBeenCalledWith("/parent-sign-in");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("not ready: D01e's offer for 'your child', setup by code to the school's contact, and no Not now", async () => {
+    getInvitation.mockRejectedValue(given(false));
+    render(<ParentPortal token={TOKEN} />);
+    expect(await screen.findByRole("heading", { name: "Welcome back." })).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/Your child’s consent is recorded and safe\./);
+    expect(document.body.textContent).toMatch(/your child’s school can help\./);
+    expect(document.body.textContent).not.toMatch(/no longer active|fresh link|new link/);
+    expect(screen.queryByRole("button", { name: "Not now" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Set up my account" }));
+    expect(screen.getByText("ada.okoro@example.com")).toBeInTheDocument();
+    // "Maybe later" comes back to the offer: a dead link has nowhere on to go.
+    fireEvent.click(screen.getByRole("button", { name: "Maybe later" }));
+    expect(screen.getByRole("heading", { name: "Welcome back." })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Set up my account" }));
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(requestCode).toHaveBeenCalledWith("ada.okoro@example.com", TOKEN));
+  });
+
+  it("the link dies while the form is open: the complete's 410 opens the same screen", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "pending" }));
+    completeConsent.mockRejectedValue(given(true));
+    render(<ParentPortal token={TOKEN} />);
+    await screen.findByRole("heading", { name: /would like your okay/ });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "14" } });
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "03" } });
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "2014" } });
+    fireEvent.click(screen.getByRole("button", { name: /Yes, I give my consent/ }));
+    expect(
+      await screen.findByRole("heading", { name: "You’ve already given consent for this." }),
+    ).toBeInTheDocument();
+  });
+
+  it("a dead link never answered is still the old dead end", async () => {
+    getInvitation.mockRejectedValue(new ApiError(404, "Not Found", { detail: "Not found" }));
+    render(<ParentPortal token={TOKEN} />);
+    expect(await screen.findByRole("heading", { name: "This link is no longer active" })).toBeInTheDocument();
+  });
+});

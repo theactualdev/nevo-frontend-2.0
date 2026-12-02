@@ -14,6 +14,10 @@ import {
   type ParentContactMethod,
   type ParentInvitation,
 } from "@/lib/api/parent";
+import {
+  consentAlreadyGiven,
+  type ConsentAlreadyGivenDetail,
+} from "@/lib/api/consentAlreadyGiven";
 
 /**
  * D01b Parent Consent (SCRUM-80).
@@ -175,9 +179,16 @@ const DOB_BOX =
 export function ParentConsent({
   token,
   invitation,
+  onAlreadyGiven,
 }: {
   token: string;
   invitation: ParentInvitation;
+  /**
+   * R9: the complete answered 410 `consent_already_given` - the link died
+   * while the form was open, and everything it asked was agreed already. The
+   * portal shows what it shows a dead link's read.
+   */
+  onAlreadyGiven?: (detail: ConsentAlreadyGivenDetail) => void;
 }) {
   const [phase, setPhase] = useState<Phase>("idle");
   // Where a copy of the decision actually went, straight from the receipt. The
@@ -307,6 +318,11 @@ export function ParentConsent({
       setHeld(isHeld(res.ageCheck));
       setPhase("done");
     } catch (e) {
+      const given = consentAlreadyGiven(e);
+      if (given && onAlreadyGiven) {
+        onAlreadyGiven(given);
+        return;
+      }
       // 404 covers unknown, revoked and expired - the same dead end, and the
       // same fix: the school issues a fresh link.
       if (e instanceof ApiError && e.status === 404) {
