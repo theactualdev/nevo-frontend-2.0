@@ -105,9 +105,11 @@ export function ParentRequests() {
 
   return (
     <section aria-labelledby="parent-requests">
+      {/* The same label as "Verifiable claims" above it (D22's violet 11px):
+          two section labels on one page agree (Hub, 2 Dec). */}
       <h3
         id="parent-requests"
-        className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase"
+        className="mt-[30px] text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase"
       >
         Requests from parents
       </h3>
