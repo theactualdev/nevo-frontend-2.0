@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useStillHere } from "@/hooks/useStillHere";
 import { api } from "@/lib/api/client";
 import {
@@ -12,6 +12,7 @@ import {
   consentCoverage,
   labelHero,
   ndpaClaims,
+  type ClaimIcon,
   type ConsentInput,
 } from "./ndpaClaims";
 import { studentsApi } from "@/lib/api/students";
@@ -316,11 +317,18 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
               </p>
             </div>
 
-            <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+            {/*
+              * D22 DRAWS EACH CLAIM AS ITS OWN CARD (frames QA, 1 Dec): 12px
+              * apart, a 42px icon tile first, the state chip at the right with
+              * its dot, the mechanism, then Evidence and Last checked side by
+              * side. It had been one card with dividers since 28 Aug. Every
+              * claim's words are unchanged, the erasure row's included.
+              */}
+            <h3 className="mt-[30px] text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase">
               Verifiable claims
             </h3>
-            <div className={cn(CARD, "mt-3 overflow-hidden")}>
-              {claims.map((c, i) => {
+            <div className="mt-3.5 flex flex-col gap-3">
+              {claims.map((c) => {
                 const verified =
                   c.verification === "labels"
                     ? audit.diagnosticLabelsStored === 0
@@ -330,48 +338,59 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
                       ? c.state
                       : null;
                 return (
-                  <div
-                    key={c.title}
-                    className={cn(
-                      "px-[22px] py-[18px]",
-                      i < claims.length - 1 &&
-                        "border-b border-nevo-near-black/7",
-                    )}
-                  >
-                    <div className="flex flex-wrap items-center gap-3">
-                      <span className="text-[15px] font-semibold text-nevo-near-black">
-                        {c.title}
-                      </span>
-                      {verified ? (
-                        <span className="rounded-full bg-nevo-navy/14 px-[11px] py-1 text-[12px] font-semibold text-nevo-navy">
-                          {verified}
-                        </span>
-                      ) : (
-                        <span className="rounded-full bg-nevo-violet/24 px-[11px] py-1 text-[12px] font-semibold text-nevo-navy">
-                          Not verified here
-                        </span>
-                      )}
+                  <div key={c.title} className={cn(CARD, "px-[22px] py-5")}>
+                    <div className="flex items-start gap-4">
+                      <ClaimIconTile icon={c.icon} />
+                      <div className="min-w-0 flex-auto">
+                        <div className="flex flex-wrap items-center justify-between gap-3.5">
+                          <span className="text-[16px] font-semibold tracking-[-0.005em] text-nevo-near-black">
+                            {c.title}
+                          </span>
+                          {/* D22's two chips: `settled` (navy) for a state the
+                              page can stand behind, `glance` (violet) for one
+                              it can't verify here. The glance text is the
+                              readable violet, not the frame's #6d6fa6. */}
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-[7px] rounded-full px-3 py-[5px] text-[11.5px] font-semibold whitespace-nowrap",
+                              verified
+                                ? "bg-nevo-navy/12 text-nevo-navy"
+                                : "bg-nevo-violet/22 text-nevo-violet-text",
+                            )}
+                          >
+                            <span aria-hidden className="size-1.5 flex-none rounded-full bg-current opacity-90" />
+                            {verified ?? "Not verified here"}
+                          </span>
+                        </div>
+                        <p className="mt-2 max-w-[68ch] text-[13.5px] leading-[1.6] text-pretty text-nevo-near-black/72">
+                          {c.mechanism}
+                        </p>
+                        <div className="mt-3 flex flex-wrap gap-x-[18px] gap-y-1 text-[12px] text-nevo-near-black/50">
+                          <span>
+                            <strong className="font-semibold text-nevo-near-black/65">Evidence:</strong>{" "}
+                            {c.evidence}
+                          </span>
+                          {/* Only the labels claim is checked by the audit,
+                              so only it can say when. */}
+                          {c.verification === "labels" ? (
+                            <span>
+                              <strong className="font-semibold text-nevo-near-black/65">Last checked:</strong>{" "}
+                              {fmtDate(audit.generatedAt)}
+                            </span>
+                          ) : null}
+                        </div>
+                        {/* A row that cannot show a figure says WHY, in its own
+                            words where it has them. "Sits outside the audit" was
+                            true of all four rows when none could be measured; two
+                            can now, and the remaining reasons differ. */}
+                        {c.verification === "unverified" && (
+                          <p className="mt-2 text-[12px] leading-[1.5] text-nevo-near-black/50 italic">
+                            {c.note ??
+                              "This figure isn’t reachable from here yet – the register it comes from sits outside the audit."}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <p className="mt-2 max-w-[68ch] text-sm leading-[1.6] text-nevo-near-black/70">
-                      {c.mechanism}
-                    </p>
-                    <p className="mt-2 text-[13px] text-nevo-near-black/50">
-                      <span className="font-semibold">Evidence:</span>{" "}
-                      {c.evidence}
-                      {c.verification === "labels"
-                        ? ` · Last checked: ${fmtDate(audit.generatedAt)}`
-                        : ""}
-                    </p>
-                    {/* A row that cannot show a figure says WHY, in its own
-                        words where it has them. "Sits outside the audit" was
-                        true of all four rows when none could be measured; two
-                        can now, and the remaining reasons differ. */}
-                    {c.verification === "unverified" && (
-                      <p className="mt-1.5 text-[13px] leading-[1.5] text-nevo-near-black/50 italic">
-                        {c.note ??
-                          "This figure isn’t reachable from here yet – the register it comes from sits outside the audit."}
-                      </p>
-                    )}
                   </div>
                 );
               })}
@@ -393,3 +412,59 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
     </div>
   );
 }
+
+/**
+ * D22's claim icons (`ic` in the frame), in its 42px navy-tint tile.
+ */
+function ClaimIconTile({ icon }: { icon: ClaimIcon }) {
+  return (
+    <span
+      aria-hidden
+      className="flex size-[42px] flex-none items-center justify-center rounded-xl bg-nevo-navy/10 text-nevo-navy"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+        {CLAIM_ICON_PATHS[icon]}
+      </svg>
+    </span>
+  );
+}
+
+const CLAIM_ICON_PATHS: Record<ClaimIcon, ReactNode> = {
+  label: (
+    <>
+      <path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0l-7-7a2 2 0 0 1-.6-1.4V5a2 2 0 0 1 2-2h6.8a2 2 0 0 1 1.4.6l7.4 7.4a2 2 0 0 1 0 2.8z" />
+      <circle cx="7.5" cy="7.5" r="1.3" />
+      <path d="M4 4l16 16" opacity="0.9" />
+    </>
+  ),
+  consent: (
+    <>
+      <path d="M9 11l2.5 2.5L16 8" />
+      <path d="M12 3l7 3v5c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z" />
+    </>
+  ),
+  flow: (
+    <>
+      <circle cx="5" cy="6" r="2.4" />
+      <circle cx="19" cy="6" r="2.4" />
+      <circle cx="12" cy="18" r="2.4" />
+      <path d="M7 7l4 9M17 7l-4 9" />
+    </>
+  ),
+  retention: (
+    <>
+      <rect x="3" y="4" width="18" height="4" rx="1.5" />
+      <path d="M5 8v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8" />
+      <path d="M10 12h4" />
+    </>
+  ),
+  erasure: (
+    <path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" />
+  ),
+  sub: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M3 10h18M8 15h3" />
+    </>
+  ),
+};

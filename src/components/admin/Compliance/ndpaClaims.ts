@@ -153,8 +153,12 @@ export type ClaimVerification =
   | "school"
   | "unverified";
 
+/** D22's icon for each claim, drawn in its 42px tile (`ic` in the frame). */
+export type ClaimIcon = "label" | "consent" | "flow" | "retention" | "erasure" | "sub";
+
 export interface NdpaClaim {
   title: string;
+  icon: ClaimIcon;
   /** The chip. "product" and "school" rows carry one; "unverified" never does. */
   state?: string;
   mechanism: string;
@@ -226,6 +230,7 @@ export function labelHero(
 function consentClaim(input: ConsentInput): NdpaClaim {
   const base = {
     title: "Parental consent coverage",
+    icon: "consent" as const,
     evidence: "Consent register (count only)",
   };
   const generic =
@@ -295,6 +300,7 @@ export function ndpaClaims(inputs: NdpaInputs): NdpaClaim[] {
       // forward." The old title began with the word "Zero", so at a count of
       // 3 the row read "Zero diagnostic labels stored - Needs review".
       title: "Diagnostic labels stored",
+      icon: "label",
       mechanism:
         count === 0
           ? "The check reads every field in which a diagnostic category or clinical label could sit, and found none. Adaptations reference behaviour in the moment only, so there is nothing of that kind to export or to subpoena."
@@ -305,6 +311,7 @@ export function ndpaClaims(inputs: NdpaInputs): NdpaClaim[] {
     consentClaim(inputs.consent),
     {
       title: "Data-flow transparency",
+      icon: "flow",
       state: "Documented",
       mechanism:
         "Where each category of data originates, how it moves and where it rests is documented and available to your data officer. No learning data leaves the processing boundary.",
@@ -332,6 +339,7 @@ export function ndpaClaims(inputs: NdpaInputs): NdpaClaim[] {
      */
     {
       title: "Records retention",
+      icon: "retention",
       mechanism: "Records purged 180 days after the recorded purpose ends.",
       evidence: "Retention policy, deletion jobs",
       verification: "product",
@@ -354,12 +362,14 @@ export function ndpaClaims(inputs: NdpaInputs): NdpaClaim[] {
      */
     {
       title: "Right to erasure",
+      icon: "erasure",
       mechanism: ERASURE_LINE,
       evidence: "Retention policy, deletion jobs",
       verification: "product",
     },
     {
       title: "Subprocessors",
+      icon: "sub",
       mechanism:
         "Every third party that touches school data is named, with its role and location, in the subprocessor list attached to your DPA. Adding one requires notice under the same agreement.",
       evidence: "Subprocessor register",
