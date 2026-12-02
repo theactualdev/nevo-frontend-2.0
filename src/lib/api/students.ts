@@ -394,6 +394,28 @@ export interface AdminStudentDetail {
   firstUse: boolean;
   /** Required and non-null - see the note on `AdminStudentRow.consent`. */
   consent: StudentConsent;
+  /** When the child's account was made: D07b's "enrolled" date (S31, backend b9142de). */
+  enrolledAt?: string | null;
+  /** Who added them, where an administrator did. Null before 1 Dec 2026 (S31). */
+  addedByUserId?: string | null;
+  addedByName?: string | null;
+  /** When they were removed, for a removed child (S31). */
+  removedAt?: string | null;
+  /** Each guardian on the record, with what D07b's rows draw (S31). */
+  guardians?: StudentGuardian[];
+}
+
+/** One guardian on a child's record (S31), matched to `parent-links` by `parentLinkId`. */
+export interface StudentGuardian {
+  parentLinkId: string;
+  name: string | null;
+  /** As the guardian gave it - mother, father, guardian... - or null. Free text. */
+  relationship?: string | null;
+  /** The guardian the school entered with the child. */
+  primaryContact: boolean;
+  accountCreated: boolean;
+  /** Their most recent signed-in activity; null if they never signed in. */
+  lastActiveAt?: string | null;
 }
 
 /**

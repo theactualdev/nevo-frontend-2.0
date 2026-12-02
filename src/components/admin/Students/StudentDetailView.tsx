@@ -7,6 +7,7 @@ import { classesApi, type AdminClass } from "@/lib/api/classes";
 import { ageChecksApi, type AgeCheckEdit } from "@/lib/api/ageChecks";
 import { ApiError, apiErrorCode, apiErrorMessage } from "@/lib/api/client";
 import { longDate } from "@/lib/dates";
+import { timeAgo } from "@/lib/relativeTime";
 import {
   studentsApi,
   type AdminStudentDetail,
@@ -71,9 +72,12 @@ import { ChildAvatar, useChildLook } from "../Roster/ChildAvatar";
  * It was absent while the read carried none of that, rather than assembled
  * from `parent-links`' `accountCreated`, which answers a different question.
  *
- * TODO(api): three enrolment fields the frame draws have no source - the
- * ENROLLED date, the "Added by" line (hand-enrolled vs roster sync), and the
- * per-guardian relationship, "Primary contact" flag and last-active line.
+ * THE ENROLLED DATE AND EACH GUARDIAN'S DETAIL (S31, backend b9142de): the
+ * record's `enrolledAt` - in the header and the enrolment card, as D07b puts
+ * it - and, per guardian, the relationship they gave, "Primary contact" and
+ * when they were last active, matched to `parent-links` by its id. The
+ * record's `addedByName` and `removedAt` have no place in D07b and are not
+ * drawn.
  */
 
 /** `gone`: the student's own read answered 404 - D28, never a retry. */
@@ -424,9 +428,13 @@ export function StudentDetailView({
             {student.consent ? <ConsentPill consent={student.consent} place="record" /> : null}
           </div>
           <div className="mt-[3px] truncate text-[14.5px] text-nevo-near-black/62">
-            {currentClass
-              ? `${wasHere(student.status) ? "Was in " : ""}${currentClass.name}`
-              : "No class"}
+            {/* D07b: "JSS 2A · enrolled 3 July 2026" (S31). */}
+            {[
+              currentClass ? `${wasHere(student.status) ? "Was in " : ""}${currentClass.name}` : "No class",
+              longDate(student.enrolledAt) ? `enrolled ${longDate(student.enrolledAt)}` : null,
+            ]
+              .filter(Boolean)
+              .join(" \u00b7 ")}
           </div>
         </div>
       </div>
@@ -449,6 +457,10 @@ export function StudentDetailView({
                 : "Not in a class"
             }
           />
+          {/* D07b's Enrolled, where the record says when (S31). */}
+          {longDate(student.enrolledAt) ? (
+            <Field label="Enrolled" value={longDate(student.enrolledAt)} />
+          ) : null}
           <Field label="Username" value={student.loginIdentifier ?? "Not set"} />
           {/* On the read since 8 Oct. The one a child signs back in with
               after a PIN clear, so the school needs to be able to find it. */}
@@ -801,6 +813,13 @@ export function StudentDetailView({
                   */
                 const accountComing = !g.accountCreated && mayRequestConsent(student.consent);
                 const who = g.parentName.trim();
+                /* What the record adds about this guardian (S31), where it has them. */
+                const about = student.guardians?.find((r) => r.parentLinkId === g.id) ?? null;
+                const relationship = about?.relationship?.trim() ?? "";
+                const lastActive =
+                  about?.lastActiveAt && !Number.isNaN(Date.parse(about.lastActiveAt))
+                    ? `last active ${timeAgo(about.lastActiveAt)}`
+                    : null;
                 return (
                 <div
                   key={g.id}
@@ -818,12 +837,26 @@ export function StudentDetailView({
                     */}
                   <Avatar name={g.parentName.trim() || g.parentContact} size={44} />
                   <div className="min-w-0 flex-1">
-                    <div className="truncate text-base font-semibold text-nevo-near-black">
-                      {g.parentName.trim() || g.parentContact}
+                    {/* D07b: the name, the relationship they gave, and
+                        "Primary contact" for the one the school entered. */}
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      <span className="min-w-0 truncate text-base font-semibold text-nevo-near-black">
+                        {g.parentName.trim() || g.parentContact}
+                      </span>
+                      {relationship ? (
+                        <span className="rounded-full bg-nevo-near-black/[0.06] px-2.5 py-0.5 text-[12px] font-semibold text-nevo-near-black/62">
+                          {relationship.charAt(0).toUpperCase() + relationship.slice(1)}
+                        </span>
+                      ) : null}
+                      {about?.primaryContact ? (
+                        <span className="rounded-full bg-nevo-navy/10 px-2.5 py-0.5 text-[12px] font-semibold text-nevo-navy">
+                          Primary contact
+                        </span>
+                      ) : null}
                     </div>
                     <div className="truncate text-[13.5px] text-nevo-near-black/62">
                       {g.parentName.trim()
-                        ? g.parentContact
+                        ? [g.parentContact, lastActive].filter(Boolean).join(" \u00b7 ")
                         : "They’ll give their own name when they answer the request"}
                     </div>
                     {accountComing ? (
