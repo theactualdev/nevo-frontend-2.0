@@ -190,6 +190,8 @@ export function LearnerProfileView({
   );
   /** The window they cover, as the roster row declares it (S22), or none. */
   const [observationWindowDays, setObservationWindowDays] = useState<number | null>(null);
+  /** S25: lessons finished, all time - D08b's "Profile built from {n} lessons". */
+  const [builtFrom, setBuiltFrom] = useState<number | null>(null);
   /** The child's look, from the same class roster read (see `ChildAvatar`). */
   const [look, setLook] = useState<AvatarLook | null>(null);
   /*
@@ -274,6 +276,14 @@ export function LearnerProfileView({
             setRoleRefused(true);
           }
         };
+        // Its own read and its own failure: unread, the header line is absent.
+        Promise.resolve()
+          .then(() => studentsApi.profile(studentId))
+          .then((p) => {
+            if (!mounted.current) return;
+            setBuiltFrom(typeof p.completedLessonCount === "number" ? p.completedLessonCount : null);
+          })
+          .catch(() => undefined);
         studentsApi
           .accommodations(studentId)
           .then((a) => {
@@ -441,6 +451,17 @@ export function LearnerProfileView({
                   .join(" · ")
               : "No class"}
           </div>
+          {/*
+            * D08b's "Profile built from {n} lessons" (L28: completed lessons,
+            * all time - S25). The readable violet, not the frame's #9a9ccb
+            * (Lydia, 1 Dec: contrast wins). None finished draws no line: the
+            * frame has no words for a profile built from nothing.
+            */}
+          {builtFrom !== null && builtFrom > 0 ? (
+            <div className="mt-1.5 text-[12px] font-medium text-nevo-violet-text">
+              {`Profile built from ${builtFrom} ${builtFrom === 1 ? "lesson" : "lessons"}`}
+            </div>
+          ) : null}
         </div>
       </div>
 

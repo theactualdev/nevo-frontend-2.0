@@ -49,6 +49,12 @@ export interface StudentProfileResponse {
   student: StudentIdentity;
   /** Free-form in the spec; not read. */
   profile: Record<string, unknown> | null;
+  /**
+   * S25 (live b9142de): every lesson this child has finished, all time - the
+   * distinct lessons with a verified completion (Lydia's L28 source for
+   * D08b's "Profile built from {n} lessons"). The spec defaults it to 0.
+   */
+  completedLessonCount?: number;
   openFlagCount: number;
   /**
    * Whether the viewer teaches this child (S55, backend b9142de). False for a
