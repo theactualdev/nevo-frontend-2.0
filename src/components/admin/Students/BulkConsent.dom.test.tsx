@@ -294,6 +294,17 @@ describe("sending to the selection", () => {
  * for want of a parent email, from each row's own request state.
  */
 describe("the students a bulk send could not reach", () => {
+  // D07's words when the search is the only filter (30 Nov audit, AO-054).
+  it("says no student matches your search when only the search narrows it", async () => {
+    render(<StudentsView />);
+    await screen.findByText("Chisom Eze");
+    fireEvent.change(screen.getByRole("searchbox", { name: "Search students" }), {
+      target: { value: "Zzz" },
+    });
+    expect(await screen.findByText("No students match your search.")).toBeInTheDocument();
+    expect(screen.queryByText("No students match that.")).toBeNull();
+  });
+
   it("narrows the roster to them, and Clear filters brings everyone back", async () => {
     const { container } = render(<StudentsView />);
     await screen.findByText("Chisom Eze");

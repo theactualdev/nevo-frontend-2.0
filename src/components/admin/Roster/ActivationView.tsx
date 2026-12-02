@@ -401,8 +401,9 @@ function Waiting({
       </p>
 
       <div className={cn(CARD, "mt-6 px-[26px] py-[22px]")}>
+        {/* D24 OB-04's heading (30 Nov audit, AO-035). */}
         <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
-          Waiting for your transfer to arrive
+          Your transfer hasn&rsquo;t arrived yet
         </h3>
         {/* Lydia's words, 7 Oct. No email and no timeframe: a transfer is
             confirmed by a person reading a statement, and nothing is sent

@@ -647,8 +647,13 @@ export function StudentsView() {
 
               {visible.length === 0 ? (
                 <div className="px-6 py-10 text-center">
+                  {/* D07's words when the search is the only filter (30 Nov
+                      audit, AO-054); with a class, consent or other filter
+                      on too, "your search" wouldn't be the whole reason. */}
                   <p className="m-0 text-sm text-nevo-near-black/62">
-                    No students match that.
+                    {search.trim() && !classId && !consent && !includeInactive && !missingEmailOnly
+                      ? "No students match your search."
+                      : "No students match that."}
                   </p>
                   <button
                     type="button"
