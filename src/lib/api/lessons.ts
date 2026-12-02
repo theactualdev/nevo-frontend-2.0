@@ -1485,12 +1485,14 @@ export const lessonsApi = {
    */
   /**
    * `startAgain` (S48): closes the open sitting and starts the lesson again
-   * from the beginning - 17h's "Start this lesson again".
+   * from the beginning - 17h's "Start this lesson again". A query parameter,
+   * sent only when set, so the path stays the spec's own (contract gate).
    */
   startSession: (lessonId: string, opts: { startAgain?: boolean } = {}) =>
     api.post<LessonSessionResponse>(
-      `/api/v1/lessons/${lessonId}/session${opts.startAgain ? "?startAgain=true" : ""}`,
+      `/api/v1/lessons/${lessonId}/session`,
       {},
+      { params: { startAgain: opts.startAgain || undefined } },
     ),
 
   /**
