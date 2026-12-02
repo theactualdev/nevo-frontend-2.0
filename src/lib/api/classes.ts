@@ -316,6 +316,30 @@ export interface UnfinishedClassCheck {
   resumableUntil: string;
 }
 
+/**
+ * One class-practical decision (S63). A practical is saved on the lesson
+ * SECTION, not on a class (part 2): one decision covers every class given
+ * that lesson.
+ */
+export interface ClassPractical {
+  lessonId: string;
+  lessonTitle: string;
+  segmentId: string;
+  segmentTitle: string | null;
+  suitable: boolean;
+  materials: string[];
+  requirements: string[];
+  safety: string | null;
+  approvedBy: string;
+  approvedAt: string;
+}
+
+/** `GET /api/v1/classes/{id}/practicals`, in lesson then section order. */
+export interface ClassPracticals {
+  classId: string;
+  practicals: ClassPractical[];
+}
+
 export const classesApi = {
   /**
    * Every class in the school. Archived rows are excluded by default and a
@@ -403,6 +427,16 @@ export const classesApi = {
   /** The class roster. GET /api/v1/classes/{class_id}/students */
   classStudents: (classId: string) =>
     api.get<ClassStudent[]>(`/api/v1/classes/${classId}/students`),
+
+  /**
+   * C26's "See class practicals" (S63 part 1, backend b9142de): every
+   * recorded decision, suitable or not, on the lessons this class has open.
+   * WIRED, NOT DRAWN: the mark, the link and the list are built together once
+   * Lydia answers L121 (Hub, 2 Dec), so nothing calls this yet. Teachers and
+   * admins only: 403 for anyone else, 404 for a class not the teacher's.
+   */
+  practicals: (classId: string) =>
+    api.get<ClassPracticals>(`/api/v1/classes/${classId}/practicals`),
 
   /** SCRUM-231: today's checks still to finish in a teacher's own class. */
   unfinishedChecks: (classId: string) =>
