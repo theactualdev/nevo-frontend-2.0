@@ -1,4 +1,4 @@
-import { api } from "./client";
+import { api, narrowedOf } from "./client";
 
 /**
  * Teacher-to-SENCo escalations - a teacher raising a concern about a child
@@ -98,17 +98,24 @@ const OPEN_PAGE = 100;
 async function pages(
   maxPages: number,
   params: Record<string, string | boolean | undefined>,
-): Promise<{ rows: Escalation[]; complete: boolean }> {
+): Promise<{ rows: Escalation[]; complete: boolean; narrowed: boolean | null }> {
   const rows: Escalation[] = [];
+  /* The server's word on whether this viewer's list is the school's (S27). */
+  let narrowed: boolean | null = null;
+  const note = (response: Response) => {
+    const said = narrowedOf(response);
+    if (said !== null) narrowed = narrowed === true ? true : said;
+  };
   for (let page = 0; page < maxPages; page += 1) {
     const batch = await api.get<Escalation[]>("/api/v1/escalations", {
       params: { ...params, limit: OPEN_PAGE, offset: page * OPEN_PAGE },
+      onResponse: note,
     });
-    if (!Array.isArray(batch)) return { rows, complete: false };
+    if (!Array.isArray(batch)) return { rows, complete: false, narrowed };
     rows.push(...batch);
-    if (batch.length < OPEN_PAGE) return { rows, complete: true };
+    if (batch.length < OPEN_PAGE) return { rows, complete: true, narrowed };
   }
-  return { rows, complete: false };
+  return { rows, complete: false, narrowed };
 }
 
 export const escalationsApi = {
@@ -133,9 +140,9 @@ export const escalationsApi = {
   allOpen: async (
     maxPages = 10,
     filter: { studentId?: string; classId?: string } = {},
-  ): Promise<{ open: Escalation[]; complete: boolean }> => {
-    const { rows, complete } = await pages(maxPages, { ...filter, openOnly: true });
-    return { open: rows, complete };
+  ): Promise<{ open: Escalation[]; complete: boolean; narrowed: boolean | null }> => {
+    const { rows, complete, narrowed } = await pages(maxPages, { ...filter, openOnly: true });
+    return { open: rows, complete, narrowed };
   },
 
   /**
