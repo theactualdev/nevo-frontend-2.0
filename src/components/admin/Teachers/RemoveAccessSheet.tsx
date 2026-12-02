@@ -151,7 +151,13 @@ export function RemoveAccessSheet({
 
   // L45 (Lydia, 25 Nov): the FIRST name, as "Message {first}" does. This
   // took the last word, so "Keep Adeyemi's access" for Folake Adeyemi.
-  const firstName = teacher.name.split(" ").filter(Boolean)[0] ?? teacher.name;
+  /*
+   * The FULL name, never its first word (Hub, 1 Dec: "never derive a first
+   * name on the device"). A teacher entered as "Ms. Folake Adeyemi" read
+   * "Keep Ms.'s access". A first name comes from the read once it carries
+   * one (S59).
+   */
+  const shownName = teacher.name;
   const outstanding = held.filter((h) => plan[h.assignmentId]?.kind === "unresolved").length;
   const ready = outstanding === 0;
 
@@ -221,7 +227,7 @@ export function RemoveAccessSheet({
                 <CheckIcon />
               </span>
               <span className="text-[14.5px] font-semibold text-nevo-navy">
-                {firstName} can no longer open their console
+                {shownName} can no longer open their console
               </span>
             </div>
           ) : phase === "failed" ? (
@@ -259,7 +265,7 @@ export function RemoveAccessSheet({
               {/* D06b: the stay-put choice says what it keeps (backlog 86),
                   the name where the frame has "his". */}
               <button type="button" onClick={close} className={GHOST_BTN}>
-                Keep {firstName}&rsquo;s access
+                Keep {shownName}&rsquo;s access
               </button>
             </>
           )
@@ -270,7 +276,7 @@ export function RemoveAccessSheet({
               there is nothing to hand over. The restore clause stands since
               the undo landed on 8 Oct (`POST /teachers/{id}/restore`). */}
           {teacher.name}{" "}isn&rsquo;t teaching any classes yet, so there&rsquo;s
-          nothing to hand over. {firstName} will no longer be able to open
+          nothing to hand over. {shownName} will no longer be able to open
           their Nevo console, and you can restore their access whenever you
           need to.
         </p>
@@ -310,7 +316,7 @@ export function RemoveAccessSheet({
                 lastHolderAccessLine(teacher.name)
               ) : (
                 <>
-                  {firstName} still has access - nothing was revoked. You can
+                  {shownName} still has access - nothing was revoked. You can
                   pick up where it left off.
                 </>
               )}
@@ -392,7 +398,7 @@ export function RemoveAccessSheet({
         <div className="rounded-[10px] bg-nevo-violet/[0.18] px-4 py-3">
           <p className="m-0 text-[13.5px] leading-[1.5] text-nevo-navy">
             We couldn&rsquo;t load your staff list just now, so there is nobody
-            to choose from. Nothing has changed for {firstName}.
+            to choose from. Nothing has changed for {shownName}.
           </p>
           <button
             type="button"
@@ -405,7 +411,7 @@ export function RemoveAccessSheet({
       ) : staff.length === 0 ? (
         <p className="m-0 rounded-[10px] bg-nevo-violet/[0.18] px-4 py-3 text-[13.5px] leading-[1.5] text-nevo-navy">
           There is no one else active to hand these classes to. You can still
-          remove {firstName}{" "}from each class below &ndash; they will be left
+          remove {shownName}{" "}from each class below &ndash; they will be left
           without a teacher until you assign one.
         </p>
       ) : null}
@@ -485,9 +491,9 @@ export function RemoveAccessSheet({
                      * that instruction, with no way through.
                      */
                     ...(h.role === "co_teacher" && value === "__remove"
-                      ? [{ value: "__remove", label: `No replacement, just remove ${firstName}` }]
+                      ? [{ value: "__remove", label: `No replacement, just remove ${shownName}` }]
                       : h.role === "primary" && read === "ready" && staff.length === 0
-                        ? [{ value: "__remove", label: `Just remove ${firstName} from this class` }]
+                        ? [{ value: "__remove", label: `Just remove ${shownName} from this class` }]
                         : []),
                   ]}
                 />
@@ -503,7 +509,7 @@ export function RemoveAccessSheet({
                   }
                   className="mt-2 cursor-pointer text-[13.5px] font-semibold text-nevo-navy hover:underline disabled:cursor-default disabled:opacity-50"
                 >
-                  Just remove {firstName} from this class
+                  Just remove {shownName} from this class
                 </button>
               ) : null}
             </div>
@@ -517,9 +523,9 @@ export function RemoveAccessSheet({
         * the class, not the teacher (SCRUM-40): authorship is kept.
         */}
       <p className="m-0 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
-        {firstName}&rsquo;s notes stay with these classes and students.
-        Whoever takes over sees everything {firstName} wrote, kept under{" "}
-        {firstName}&rsquo;s name.
+        {shownName}&rsquo;s notes stay with these classes and students.
+        Whoever takes over sees everything {shownName} wrote, kept under{" "}
+        {shownName}&rsquo;s name.
       </p>
     </Sheet>
   );

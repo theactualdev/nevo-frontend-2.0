@@ -264,7 +264,13 @@ export function TeacherDetailView({
   );
   // L45 (Lydia, 25 Nov): the FIRST name, as "Message {first}" does. This
   // took the last word, so "Keep Adeyemi's access" for Folake Adeyemi.
-  const firstName = teacher.name.split(" ").filter(Boolean)[0] ?? teacher.name;
+  /*
+   * The FULL name, never its first word (Hub, 1 Dec: "never derive a first
+   * name on the device"). A teacher entered as "Ms. Folake Adeyemi" read
+   * "Keep Ms.'s access". A first name comes from the read once it carries
+   * one (S59).
+   */
+  const shownName = teacher.name;
   /*
    * D06c's grouping: each subject in the order the server first lists it,
    * with its classes under it. An assignment with no subject recorded (older
@@ -522,7 +528,7 @@ export function TeacherDetailView({
              access" again - an action that had already happened. */
           <>
             <p className="m-0 max-w-[520px] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
-              {firstName}&rsquo;s console access has been removed. Their classes
+              {shownName}&rsquo;s console access has been removed. Their classes
               and notes stay with the school.
             </p>
             {/* The undo that could not be offered until 8 Oct, when
@@ -562,7 +568,7 @@ export function TeacherDetailView({
             {/* D06b's promise is back: `POST /teachers/{id}/restore` landed
                 on 8 Oct, so the undo exists. */}
             <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/55">
-              {firstName} will no longer be able to open their Nevo console.
+              {shownName} will no longer be able to open their Nevo console.
               Their classes and notes stay with the school, and you can restore
               their access whenever you need to.
             </p>

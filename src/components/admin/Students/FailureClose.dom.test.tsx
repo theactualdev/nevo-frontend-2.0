@@ -117,6 +117,8 @@ describe("a failed write can be closed, not only retried", () => {
       <MoveStudentSheet
         studentId="s1"
         studentName="Amara Obi"
+        // The record passes the read's first name; it is never derived here.
+        firstName="Amara"
         currentClass={klass("c1", "JSS 1A", "jss1")}
         classes={[klass("c1", "JSS 1A", "jss1"), klass("c2", "JSS 1B", "jss1")]}
         onClose={onClose}
