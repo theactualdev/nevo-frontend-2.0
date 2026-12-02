@@ -32,6 +32,7 @@ import { useHasSession } from "./useHasSession";
 const DEFAULTS: TeacherNotificationSettings = {
   attention: DEFAULT_SETTINGS.attention,
   messages: DEFAULT_SETTINGS.messages,
+  weekly_summary: DEFAULT_SETTINGS.weekly_summary,
 };
 
 export type SaveState = "idle" | "saving" | "saved" | "failed";

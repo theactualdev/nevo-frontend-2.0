@@ -36,6 +36,8 @@ export interface TeacherNotificationSettings {
   attention: boolean;
   /** New replies in the teacher's threads. */
   messages: boolean;
+  /** The teachers' weekly notice (S45, L109). C11's "Weekly summary". */
+  weekly_summary: boolean;
 }
 
 export interface SettingsBag {
@@ -51,19 +53,21 @@ export interface SettingsBag {
  * and saving notification preferences broke outright. "Something changed
  * suddenly" is `attention`.
  *
- * NO "WEEKLY SUMMARY" (audit tc-107, 30 Nov). C11 draws a third switch, and
- * it wrote `reports` - which carries only the admin roster-sync notices
- * (backend 47fe48f, vocabulary.py:217-245). No teacher weekly overview
- * exists, so the switch governed nothing a teacher receives: "either the
- * setting does what it says or it does not exist" (Lydia, 4 Nov). It is off
- * the screen, and `reports` is neither shown nor written - a write here would
- * overwrite a choice the teacher can no longer see.
+ * "WEEKLY SUMMARY" GOVERNS `weekly_summary` (S45, backend 6e6f609; Lydia,
+ * L109). It used to write `reports`, which carries only the admin roster-sync
+ * notices, so it governed nothing a teacher receives and came off C11 (audit
+ * tc-107, 30 Nov: "either the setting does what it says or it does not
+ * exist", Lydia, 4 Nov). The weekly notice (`attention_summary`) now has a
+ * category of its own, and the switch is back over it. `reports` is still
+ * neither shown nor written. "Something changed suddenly" keeps `attention`,
+ * which now carries the concept-support and pattern-shift notices alone.
  *
  * The enum is wider than the console surfaces today (`reports`,
- * `assignments`, `consent`, `billing`, `account` have no switch in C11); we
- * send only the two the screen draws, and leave the rest to whatever set them.
+ * `assignments`, `consent`, `billing`, `account`, `safeguarding` have no
+ * switch in C11); we send only the three the screen draws, and leave the rest
+ * to whatever set them.
  */
-export const NOTIFICATION_CATEGORIES = ["attention", "messages"] as const;
+export const NOTIFICATION_CATEGORIES = ["attention", "messages", "weekly_summary"] as const;
 export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 /** What a WRITE answers: a summary, not the rows back. */
