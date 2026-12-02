@@ -61,6 +61,11 @@ export type ConsentRequestState =
    * askable.
    */
   | { kind: "refused"; message: string }
+  /**
+   * 409 `consent_already_given` (S61): asked again for a consent the child
+   * already has. Its own sentence, as the server says it - nothing was sent.
+   */
+  | { kind: "alreadyGiven"; message: string }
   | { kind: "failed" };
 
 const IDLE: ConsentRequestState = { kind: "idle" };
@@ -193,7 +198,7 @@ export function useConsentRequests() {
    * row rather than all at once at the end.
    */
   const run = useCallback(
-    (studentId: string): Promise<ConsentRequestState> => {
+    (studentId: string, reminder = false): Promise<ConsentRequestState> => {
       const end = (next: ConsentRequestState) => {
         set(studentId, next);
         return next;
@@ -227,28 +232,37 @@ export function useConsentRequests() {
             if (!isEmail(link.parentContact)) {
               return end({ kind: "needsEmail", parentName: who });
             }
-            return consentsApi
-              .requestParentConsent(studentId, {
-                parentName: link.parentName,
-                parentContact: link.parentContact,
-                contactMethod: CONTACT_METHOD,
-              })
-              .then((receipt) =>
-                end({ kind: "done", parentName: who, delivery: receipt.deliveryStatus }),
-              );
+            /*
+             * A REMINDER ASKS THE SAME PARENT AGAIN, ON THEIR OWN LINK (S61):
+             * the resend uses the name and contact already stored there. The
+             * first request, and a child with no link at all - an activation
+             * send that failed may have made none - keep the request route.
+             */
+            return (
+              reminder
+                ? consentsApi.resendConsentRequest(studentId, link.id)
+                : consentsApi.requestParentConsent(studentId, {
+                    parentName: link.parentName,
+                    parentContact: link.parentContact,
+                    contactMethod: CONTACT_METHOD,
+                  })
+            ).then((receipt) =>
+              end({ kind: "done", parentName: who, delivery: receipt.deliveryStatus }),
+            );
           })
           // One catch for both round trips is deliberate here, unlike the
           // onboarding case: neither of them writes anything on the way to the
           // POST, so a failure at either point means no request was created.
-          .catch((err: unknown) => end(refusal(err) ?? { kind: "failed" }))
+          .catch((err: unknown) => end(refusal(err) ?? alreadyGiven(err) ?? { kind: "failed" }))
       );
     },
     [set],
   );
 
   const send = useCallback(
-    (studentId: string) => {
-      void run(studentId);
+    /** `reminder`: a request is already awaiting an answer, so ask that parent again (S61). */
+    (studentId: string, options: { reminder?: boolean } = {}) => {
+      void run(studentId, options.reminder === true);
     },
     [run],
   );
@@ -361,6 +375,8 @@ export function consentRequestLine(
       return `There’s no parent or guardian on ${studentName}’s record yet. Add one on ${studentName}’s page and the request goes to them.`;
     case "refused":
       return state.message;
+    case "alreadyGiven":
+      return state.message;
     case "needsEmail":
       // Names the guardian, so the admin knows the record is not empty - it is
       // the wrong KIND of contact. "Never a dead end": it says what to add.
@@ -417,6 +433,17 @@ export function bulkOutcome(
 /** The refusal's own words, when the server refused because this parent said no. */
 export const REFUSED_FALLBACK =
   "This parent was already asked about this learner and did not consent. Nevo does not contact them again. Speak to them directly if something has changed.";
+
+/** 409 `consent_already_given` (S61): nothing left to ask, in the server's sentence. */
+export function alreadyGiven(err: unknown): { kind: "alreadyGiven"; message: string } | null {
+  if (!(err instanceof ApiError) || err.status !== 409) return null;
+  if (apiErrorCode(err.detail) !== "consent_already_given") return null;
+  return { kind: "alreadyGiven", message: apiErrorMessage(err.detail) ?? ALREADY_GIVEN_FALLBACK };
+}
+
+/** The server's own words for it, should a 409 arrive without them. */
+export const ALREADY_GIVEN_FALLBACK =
+  "This consent has already been given for this learner, so there is nothing to send.";
 
 export function refusal(err: unknown): { kind: "refused"; message: string } | null {
   if (!(err instanceof ApiError) || err.status !== 409) return null;

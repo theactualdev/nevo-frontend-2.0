@@ -647,8 +647,10 @@ export function StudentDetailView({
                 <button
                   type="button"
                   onClick={() => {
-                    setReminding(student.consent?.status === "pending");
-                    sendConsent(student.id);
+                    const reminder = student.consent?.status === "pending";
+                    setReminding(reminder);
+                    // A reminder asks the same parent again on their link (S61).
+                    sendConsent(student.id, { reminder });
                   }}
                   disabled={consentState.kind === "sending"}
                   className="cursor-pointer text-[13.5px] font-semibold text-nevo-navy transition-opacity hover:opacity-75 disabled:cursor-wait disabled:opacity-55"
