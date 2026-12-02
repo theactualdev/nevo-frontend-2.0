@@ -15,6 +15,8 @@ import { TeacherDetailView } from "./TeacherDetailView";
 
 const teacherClasses = vi.fn();
 const list = vi.fn();
+/** S59's firstName on the teacher read, when a test sends one. */
+const read = vi.hoisted(() => ({ firstName: undefined as string | undefined }));
 
 vi.mock("@/lib/api/teachers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/teachers")>();
@@ -25,6 +27,7 @@ vi.mock("@/lib/api/teachers", async (importOriginal) => {
       get: async () => ({
         id: "t1",
         name: "Folake Adeyemi",
+        ...(read.firstName ? { firstName: read.firstName } : {}),
         email: "f@school.edu.ng",
         status: "active",
         classIds: [],
@@ -192,5 +195,21 @@ describe("what a teacher teaches (D06c)", () => {
     const text = visibleText(container);
     expect(text).toMatch(/1 subject · 2 classes/);
     expect(text.indexOf("Class c1")).toBeLessThan(text.indexOf("Class c9"));
+  });
+});
+
+/* D06c's "What David teaches": the read's first name (S59), AO-133. */
+describe("what a teacher teaches, by first name", () => {
+  it("uses the read's own first name in the heading", async () => {
+    read.firstName = "Folake";
+    try {
+      teacherClasses.mockResolvedValue([{ ...held("c1"), subject: "Mathematics" }]);
+      list.mockResolvedValue([klass("c1", 30)]);
+      const { container } = render(<TeacherDetailView teacherId="t1" />);
+      await waitFor(() => expect(visibleText(container)).toMatch(/Class c1/));
+      expect(visibleText(container)).toMatch(/What Folake teaches/);
+    } finally {
+      read.firstName = undefined;
+    }
   });
 });
