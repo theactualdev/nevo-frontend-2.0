@@ -84,7 +84,8 @@ describe("no boundary", () => {
     render(<LiveStudentProfile studentId="s-42" state={state({ viewerTeaches: true, classNames: ["JSS 2A"] })} />);
 
     expect(screen.queryByText(/for learning support\./)).toBeNull();
-    expect(screen.getByRole("button", { name: "Recommend a lesson" })).toBeInTheDocument();
+    // The header's and the phone's foot button: the teaching actions are there.
+    expect(screen.getAllByRole("button", { name: "Recommend a lesson" }).length).toBeGreaterThan(0);
     expect(screen.getByRole("heading", { name: "Concept mastery" })).toBeInTheDocument();
   });
 
@@ -92,13 +93,15 @@ describe("no boundary", () => {
     render(<LiveStudentProfile studentId="s-42" state={state({})} />);
 
     expect(screen.queryByText(/for learning support\./)).toBeNull();
-    expect(screen.getByRole("button", { name: "Recommend a lesson" })).toBeInTheDocument();
+    // The header's and the phone's foot button: the teaching actions are there.
+    expect(screen.getAllByRole("button", { name: "Recommend a lesson" }).length).toBeGreaterThan(0);
   });
 
   it("for a teacher without the role, whatever the read says", () => {
     render(<LiveStudentProfile studentId="s-42" state={state({ viewerTeaches: false }, false)} />);
 
     expect(screen.queryByText(/for learning support\./)).toBeNull();
-    expect(screen.getByRole("button", { name: "Recommend a lesson" })).toBeInTheDocument();
+    // The header's and the phone's foot button: the teaching actions are there.
+    expect(screen.getAllByRole("button", { name: "Recommend a lesson" }).length).toBeGreaterThan(0);
   });
 });
