@@ -53,9 +53,11 @@ describe("the filtered-empty state", () => {
     );
 
     fireEvent.click(chip(container, "Suggested a break")!);
+    // D21's heading (admin-insight-068).
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/this kind and range/),
+      expect(visibleText(container)).toMatch(/Nothing matches these filters/),
     );
+    expect(visibleText(container)).toMatch(/Try widening the filters\./);
     // And never the flat claim about the whole school.
     expect(visibleText(container)).toMatch(/No adaptations of that kind/);
   });
@@ -67,13 +69,44 @@ describe("the filtered-empty state", () => {
     );
 
     fireEvent.click(chip(container, "Suggested a break")!);
-    await waitFor(() => expect(chip(container, "Show every kind")).toBeTruthy());
+    // D21's one way out.
+    await waitFor(() => expect(chip(container, "Clear filters")).toBeTruthy());
 
-    fireEvent.click(chip(container, "Show every kind")!);
+    fireEvent.click(chip(container, "Clear filters")!);
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/Nothing to show for this range/),
     );
     expect(visibleText(container)).not.toMatch(/of that kind/);
+  });
+
+  // D21 draws "Clear filters" in the empty state itself, not only in the bar
+  // above it, and wires the two to one reset (admin-insight-068). Scoped to the
+  // card, so the bar's button cannot answer for it.
+  it("carries its own Clear filters, and it is the bar's reset", async () => {
+    const { container } = render(<AdaptationLogView />);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/Nothing to show for this range/),
+    );
+
+    fireEvent.click(chip(container, "Suggested a break")!);
+    const heading = await waitFor(() => {
+      const h = Array.from(container.querySelectorAll("h3")).find((e) =>
+        /Nothing matches these filters/.test(e.textContent ?? ""),
+      );
+      expect(h).toBeTruthy();
+      return h!;
+    });
+    const card = heading.parentElement!;
+    expect(
+      Array.from(card.querySelectorAll("button")).map((b) => (b.textContent ?? "").trim()),
+    ).toEqual(["Clear filters"]);
+
+    fireEvent.click(card.querySelector("button")!);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/Nothing to show for this range/),
+    );
+    // Every filter is back where the page opened, so the bar's reset hides too.
+    expect(chip(container, "Clear filters")).toBeUndefined();
   });
 
   it("keeps the unfiltered wording when nothing is set", async () => {
@@ -84,6 +117,6 @@ describe("the filtered-empty state", () => {
       ),
     );
     expect(visibleText(container)).not.toMatch(/of that kind/);
-    expect(chip(container, "Show every kind")).toBeUndefined();
+    expect(chip(container, "Clear filters")).toBeUndefined();
   });
 });

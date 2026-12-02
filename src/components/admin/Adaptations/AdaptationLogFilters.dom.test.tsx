@@ -228,10 +228,12 @@ describe("filtering the adaptation log by class", () => {
 
     await selectClass("c1");
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/Nothing to show for this class and range/),
+      expect(visibleText(container)).toMatch(/Nothing matches these filters/),
     );
+    expect(visibleText(container)).toMatch(/Try widening the filters\./);
 
-    fireEvent.click(await screenButton(container, "Show all classes"));
+    // D21's "Clear filters" (admin-insight-068).
+    fireEvent.click(await screenButton(container, "Clear filters"));
     await waitFor(() => expect(lastCall().classId).toBeUndefined());
   });
 });
