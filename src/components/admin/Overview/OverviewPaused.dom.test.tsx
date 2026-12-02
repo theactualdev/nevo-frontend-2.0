@@ -183,3 +183,38 @@ describe("the AC-05 banner", () => {
     expect(visibleText(container)).not.toMatch(/couldn.t change it|already set up/);
   });
 });
+
+/**
+ * AO-018 (Hub, 1 Dec): the gate is read once on each return to this tab,
+ * while paused for the email - and "I've confirmed it" stays, for the phone
+ * that confirms while this tab never lost focus.
+ */
+describe("the AC-05 banner, coming back to the tab", () => {
+  it("reads the gate once per return, not on focus alone, and keeps the button", () => {
+    const refresh = vi.fn();
+    gate.mockReturnValue(paused({ refresh }));
+    render(<SetupPausedBanner />);
+
+    // Focus with no leave before it reads nothing.
+    fireEvent.focus(window);
+    expect(refresh).not.toHaveBeenCalled();
+
+    // Away and back: one read, though focus and visibility both report it.
+    fireEvent.blur(window);
+    fireEvent.focus(window);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(refresh).toHaveBeenCalledTimes(1);
+
+    expect(screen.getByRole("button", { name: /I.ve confirmed it/i })).toBeInTheDocument();
+  });
+
+  it("listens for nothing once the console is not paused for the email", () => {
+    const refresh = vi.fn();
+    gate.mockReturnValue(paused({ refresh, pause: null, writesPaused: false }));
+    render(<SetupPausedBanner />);
+
+    fireEvent.blur(window);
+    fireEvent.focus(window);
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});

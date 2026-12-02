@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSetupGate } from "@/hooks";
 import { emailConfirmationApi } from "@/lib/api/emailConfirmation";
 import { cn } from "@/lib/utils";
@@ -39,6 +39,41 @@ export function SetupPausedBanner() {
   const [changeError, setChangeError] = useState<string | null>(null);
   /** The address a fresh link just went to, after a change. */
   const [movedTo, setMovedTo] = useState<string | null>(null);
+
+  /*
+   * READ AGAIN ON THE WAY BACK TO THIS TAB (Hub, 1 Dec, AO-018). Someone who
+   * confirms in another tab or window on this device comes back to this one,
+   * and the gate is read once as they do - no click, and no poll (one read
+   * per return, never on a timer). Leaving is noted on `blur` or the tab
+   * going hidden, and only a return after a leave reads, so the focus and the
+   * visibility events of one return are one read, not two. Only while the
+   * console is paused for the email: nothing else here is waiting.
+   *
+   * "I've confirmed it" stays beside it for what no event reports: confirming
+   * on a phone while this tab never lost focus.
+   */
+  const away = useRef(false);
+  useEffect(() => {
+    if (pause !== "email_unconfirmed") return;
+    const leave = () => {
+      away.current = true;
+    };
+    const back = () => {
+      if (!away.current || document.visibilityState !== "visible") return;
+      away.current = false;
+      refresh();
+    };
+    const onVisibility = () =>
+      document.visibilityState === "hidden" ? leave() : back();
+    window.addEventListener("blur", leave);
+    window.addEventListener("focus", back);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("blur", leave);
+      window.removeEventListener("focus", back);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [pause, refresh]);
 
   if (pause !== "email_unconfirmed") return null;
 
