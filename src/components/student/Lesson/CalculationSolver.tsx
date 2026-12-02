@@ -11,6 +11,7 @@ import {
 } from "@/lib/constants";
 import type {
   CalcHighlight,
+  CalcLayout,
   CalcMiniStep,
   CalcNarration,
   CalcNumberStep,
@@ -370,6 +371,8 @@ export function CalculationSolver({
    */
   const accepted = asking ? index - 1 : index;
   const line = lineAt(calculation, index, phase);
+  /** D149c's working card, where this step's layout has one (S50). */
+  const working = workingCardFor(step.layout);
   const emphasis = emphasisAt(
     steps,
     accepted + 1,
@@ -947,31 +950,43 @@ export function CalculationSolver({
         place as the solution assembles. Announced, because the equation and
         each prompt must be (17b §11).
       */}
-      <div
-        aria-live="polite"
-        className="mt-[18px] flex min-h-[52px] items-center justify-center sm:min-h-[60px]"
-      >
-        {line.key && (
-          <div
-            key={line.key}
-            className={cn(
-              // 17a's `eq`: 30, and 40 from the tablet up.
-              "text-center text-[30px] font-medium tracking-[-0.01em] text-nevo-navy sm:text-[40px] motion-safe:animate-nevo-reveal",
-              reading && READING_HEADING,
-            )}
-          >
-            {line.tokens ? (
-              <TokenNotation
-                tokens={line.tokens}
-                accepted={line.accepted}
-                emphasis={emphasis}
-              />
-            ) : (
-              <Notation line={line.key} emphasis={emphasis} />
-            )}
-          </div>
-        )}
-      </div>
+      {working ? (
+        // D149c's working card in the line's place, where the step has one.
+        <WorkingCard
+          calculation={calculation}
+          index={index}
+          phase={phase}
+          layout={working}
+          reading={reading}
+          className={cn(calculation.scaffold && support.scaffold && "mt-[18px]")}
+        />
+      ) : (
+        <div
+          aria-live="polite"
+          className="mt-[18px] flex min-h-[52px] items-center justify-center sm:min-h-[60px]"
+        >
+          {line.key && (
+            <div
+              key={line.key}
+              className={cn(
+                // 17a's `eq`: 30, and 40 from the tablet up.
+                "text-center text-[30px] font-medium tracking-[-0.01em] text-nevo-navy sm:text-[40px] motion-safe:animate-nevo-reveal",
+                reading && READING_HEADING,
+              )}
+            >
+              {line.tokens ? (
+                <TokenNotation
+                  tokens={line.tokens}
+                  accepted={line.accepted}
+                  emphasis={emphasis}
+                />
+              ) : (
+                <Notation line={line.key} emphasis={emphasis} />
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* RESPONSE - the one thing the child does, per step */}
       <div ref={response} className="mt-5">
@@ -2089,6 +2104,148 @@ function PadEntry({
         )}
       </div>
     </EntryForm>
+  );
+}
+
+/**
+ * THE WORKING CARD (D149c; S50, Hub 2 Dec, option b): "the card the child is
+ * filling in", for the layouts whose working each step already carries.
+ *  - equation: the problem's notation, then each accepted step's line, one
+ *    under the other, and the dashed place the asked step's answer goes;
+ *  - formula: the same lines, in the frame's formula type.
+ * Every line is the payload's own - the problem's `expression`, a step's
+ * `assembles` (its `equationState` on an older lesson) - and nothing is
+ * parsed out of one.
+ *
+ * TABLE, VERTICAL AND GRID ARE NOT HERE. Their working is a value table,
+ * operands in columns and the grid method's partitions and products, none of
+ * which a step carries - an array scaffold is counts filling squares. They
+ * keep today's drawing until the server sends a `working` object (S78).
+ */
+const WORKING_CARD_LAYOUTS = ["equation", "formula"] as const;
+type WorkingCardLayout = (typeof WORKING_CARD_LAYOUTS)[number];
+
+function workingCardFor(layout: CalcLayout | undefined): WorkingCardLayout | null {
+  return WORKING_CARD_LAYOUTS.find((l) => l === layout) ?? null;
+}
+
+/**
+ * The card itself. A miss costs nothing, so it is the same drawing waiting
+ * and after a wrong answer (D149c: "the working does not move and the cards
+ * do not shift"): it reads no mark at all.
+ *
+ * The line just accepted is tinted, the frame's "just right", and stays so
+ * while the next step is asked - a number step goes straight on, so that is
+ * where the child sees it.
+ *
+ * NOT DRAWN, BECAUSE NOTHING CARRIES IT:
+ *  - the frame's notes beside a line ("take 3 from both sides") - no field
+ *    holds them (`visualUpdate` is an instruction to the renderer);
+ *  - the dimmed line still to come - a later step carries only its whole
+ *    line, answer and all (its one token is that answer), so it would give
+ *    the answer away;
+ *  - the formula's row names (Formula, Put in, Answer) - nothing says which
+ *    step is which, and a calculation is not always three rows.
+ */
+function WorkingCard({
+  calculation,
+  index,
+  phase,
+  layout,
+  reading,
+  className,
+}: {
+  calculation: CalculationSegment;
+  index: number;
+  phase: "ask" | "confirmed" | "done";
+  layout: WorkingCardLayout;
+  reading: boolean;
+  className?: string;
+}) {
+  const { steps } = calculation;
+  const asking = phase === "ask";
+  const lastAccepted = asking ? index - 1 : index;
+  const lines: { key: string; text: string }[] = [];
+  const problem = calculation.expression.trim();
+  if (problem) lines.push({ key: "problem", text: problem });
+  for (let i = 0; i <= lastAccepted; i++) {
+    const text = steps[i].assembles || steps[i].equationState;
+    if (text) lines.push({ key: steps[i].stepId, text });
+  }
+  const latest = lastAccepted >= 0 ? steps[lastAccepted].stepId : null;
+  const asked = asking ? steps[index] : null;
+  // Tokens that carry a line draw it, the answer's place held (B109, B127);
+  // the one-token kind - the answer alone - is the dashed place by itself.
+  const askedTokens = asked?.tokens?.some((t) => !t.hidden) ? asked.tokens : null;
+  const formula = layout === "formula";
+  return (
+    <div
+      data-working={layout}
+      className={cn(
+        "rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1",
+        className,
+      )}
+    >
+      <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/50 uppercase">
+        Your working
+      </span>
+      <div
+        aria-live="polite"
+        className={cn(
+          "mt-3.5 flex flex-col gap-3 font-mono text-nevo-near-black",
+          formula ? "text-[17px]" : "text-[20px]",
+          reading && READING_HEADING,
+        )}
+      >
+        {lines.map((l) => (
+          <div
+            key={l.key}
+            className="flex items-center motion-safe:animate-nevo-reveal"
+          >
+            <span
+              data-latest={l.key === latest || undefined}
+              className={cn(
+                l.key === latest &&
+                  "rounded-[10px] bg-nevo-violet/22 px-2 py-0.5 font-semibold",
+              )}
+            >
+              {minusSigns(l.text)}
+            </span>
+          </div>
+        ))}
+        {asked && (
+          <div key={`${asked.stepId}:asked`} className="flex items-center">
+            {askedTokens ? (
+              <span>
+                {askedTokens.map((t, i) => (
+                  <span key={t.id}>
+                    {i > 0 && " "}
+                    {t.hidden ? <WorkingPlace inline /> : minusSigns(t.text)}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <WorkingPlace formula={formula} />
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** The dashed place the asked step's answer goes - the frame's "?". */
+function WorkingPlace({ formula = false, inline = false }: { formula?: boolean; inline?: boolean }) {
+  return (
+    <span
+      data-working-place
+      className={cn(
+        "inline-flex items-center justify-center rounded-[10px] border-[1.5px] border-dashed border-nevo-navy/35 text-nevo-navy/55",
+        inline ? "min-w-[34px] px-2" : formula ? "h-7 min-w-[100px]" : "h-8 min-w-[110px]",
+      )}
+    >
+      ?
+    </span>
   );
 }
 

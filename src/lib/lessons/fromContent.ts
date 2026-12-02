@@ -34,6 +34,7 @@ import { MODALITY, type Modality } from "@/lib/constants";
 import type {
   Assessment,
   CalcHighlight,
+  CalcLayout,
   CalcMiniStep,
   CalcNarration,
   CalcScaffold,
@@ -803,6 +804,25 @@ function idsFor(
  * accepted where the payload says so - `hiddenUntilAccepted`, or its being
  * the step's `resultTargetId`.
  */
+const CALC_LAYOUTS: ReadonlySet<string> = new Set<CalcLayout>([
+  "table",
+  "vertical",
+  "equation",
+  "grid",
+  "formula",
+]);
+
+/**
+ * The step's layout (S50), as the server named or derived it. One this app
+ * does not know is no layout: the step is drawn as it was before layouts.
+ */
+function layoutFor(step: WireCalculationStep): CalcLayout | undefined {
+  const layout = step.layout;
+  return typeof layout === "string" && CALC_LAYOUTS.has(layout)
+    ? (layout as CalcLayout)
+    : undefined;
+}
+
 function tokensFor(step: WireCalculationStep): CalcToken[] | undefined {
   const wire = step.equationTokens;
   if (!Array.isArray(wire) || wire.length === 0) return undefined;
@@ -978,9 +998,11 @@ function calcStepFor(
       ? step.conceptExplanation.trim()
       : "";
   const miniSteps = miniStepsFor(step, serverMarks);
+  const layout = layoutFor(step);
   const base = {
     stepId: step.stepId,
     prompt: step.prompt,
+    ...(layout ? { layout } : {}),
     hint: step.hint?.trim() ?? "",
     assembles: step.assembles?.trim() ?? "",
     equationState: step.equationState?.trim() ?? "",

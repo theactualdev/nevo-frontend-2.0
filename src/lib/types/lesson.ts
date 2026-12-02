@@ -322,10 +322,21 @@ export interface CalcToken {
   hidden: boolean;
 }
 
+/**
+ * How a step's working is set out (S50): the wire's `layout`, as the server
+ * named or derived it. A property of the step's content, never of the child.
+ */
+export type CalcLayout = "table" | "vertical" | "equation" | "grid" | "formula";
+
 interface CalcStepBase {
   /** The wire's `stepId` - what `calculation_step_response` names. */
   stepId: string;
   prompt: string;
+  /**
+   * S50. Absent where the wire sent none, or one this app does not know:
+   * then the step is drawn as it was before layouts.
+   */
+  layout?: CalcLayout;
   /** Empty where the step has none, and then no hint is offered. */
   hint: string;
   /** The equation once this step is accepted (B110). May be empty. */

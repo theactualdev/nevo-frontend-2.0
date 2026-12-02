@@ -14,6 +14,7 @@ export type {
   CalcNarration,
   CalcHighlight,
   CalcToken,
+  CalcLayout,
   ScaffoldQuantity,
   CalculationStep,
   CalculationSegment,
