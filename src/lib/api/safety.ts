@@ -33,6 +33,14 @@ export interface SafetyEvent {
   acknowledgedBy: string | null;
   /** The child's name, as the school has it. */
   studentName?: string | null;
+  /**
+   * The child's class (S56, backend b9142de): the first by name, for D29's
+   * line beside the name; `classNames` holds them all. Absent where the child
+   * has none, and then nothing is drawn there.
+   */
+  classId?: string | null;
+  className?: string | null;
+  classNames?: string[];
   /** Who recorded it as seen. Null until someone has. */
   acknowledgedByName?: string | null;
 }

@@ -224,14 +224,28 @@ export function SafeguardingView() {
                 >
                   <div className="flex items-start justify-between gap-4 max-xl:flex-col max-xl:gap-2.5">
                     <div className="min-w-0">
-                      <span
-                        className={cn(
-                          "block text-[19px] font-semibold tracking-[-0.01em] max-xl:text-[17px]",
-                          seen ? "text-nevo-near-black" : "text-nevo-cream",
+                      {/* D29: the child's name, and their class beside it
+                          (S56) - none where the server sends none. */}
+                      <div className="flex flex-wrap items-center gap-x-[11px] gap-y-1">
+                        <span
+                          className={cn(
+                            "block text-[19px] font-semibold tracking-[-0.01em] max-xl:text-[17px]",
+                            seen ? "text-nevo-near-black" : "text-nevo-cream",
+                          )}
+                        >
+                          {name}
+                        </span>
+                        {e.className?.trim() && (
+                          <span
+                            className={cn(
+                              "text-[13.5px]",
+                              seen ? "text-nevo-near-black/55" : "text-nevo-cream/60",
+                            )}
+                          >
+                            {e.className.trim()}
+                          </span>
                         )}
-                      >
-                        {name}
-                      </span>
+                      </div>
                       <span
                         className={cn(
                           "mt-1.5 block text-[13.5px]",
