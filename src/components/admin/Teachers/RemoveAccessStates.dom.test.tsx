@@ -258,9 +258,25 @@ describe("removing a teacher with no classes", () => {
     );
     expect(visibleText(container)).not.toMatch(/Their classes and notes stay/);
     const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent ?? "");
-    // L45 (Lydia, 25 Nov): the first name, never the surname.
+    // L45 (Lydia, 25 Nov): the first name, never the surname - and with no
+    // first name on the read, the full name, never a first word cut from it.
     expect(buttons).toContain("Keep Folake Adeyemi’s access");
     expect(visibleText(container)).not.toMatch(/\b(his|her|he|she)\b/i);
+  });
+
+  // S59 (backend b9142de): the read's own first name, as L45 asks - even
+  // where the full name carries a title the first word would have taken.
+  it("says the read's first name where the teacher has one", async () => {
+    list.mockResolvedValue([other()]);
+    const titled = { ...teacher, name: "Ms. Folake Adeyemi", firstName: "Folake", lastName: "Adeyemi" };
+    const { container } = render(
+      <RemoveAccessSheet teacher={titled} held={[]} onClose={() => {}} onRemoved={() => {}} />,
+    );
+    await waitFor(() => expect(visibleText(container)).toMatch(/nothing to hand over/));
+
+    const buttons = Array.from(container.querySelectorAll("button")).map((b) => b.textContent ?? "");
+    expect(buttons).toContain("Keep Folake’s access");
+    expect(buttons).not.toContain("Keep Ms.’s access");
   });
 });
 
