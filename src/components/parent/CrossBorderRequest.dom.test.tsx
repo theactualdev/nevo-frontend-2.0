@@ -4,8 +4,8 @@ import { CrossBorderRequest } from "./CrossBorderRequest";
 
 /**
  * L108 (Lydia, 1 Dec): cross-border transfer as its own request, her words.
- * Presentational and dark until S65 - so these pin the words and that each
- * button only tells the caller; nothing here reaches the server.
+ * These pin the words and that each button only tells the caller; the
+ * portal sends the answer (ParentPortal.test.tsx, S62 and S65).
  */
 describe("the cross-border request (L108)", () => {
   it("asks in Lydia's words, with I agree and Not now", () => {

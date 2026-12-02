@@ -8,18 +8,13 @@ import { ParentShell } from "./ParentConsent";
  * the same screen design, and answered separately from data processing. Her
  * words, verbatim.
  *
- * PRESENTATIONAL ONLY, AND DARK BY CONSTRUCTION (Hub, 1 Dec). Nothing routes
- * here yet, because the consent read can't say whether THIS request was
- * answered - its status is the child's data-processing record whatever the
- * link asks - so routing on the request's type alone would ask a parent who
- * already agreed to agree again. The wiring waits for S65: the link's own
- * per-type state (or when it was answered), whatever sends a cross-border-only
- * request, and S62's real "not now".
- *
- * "NOT NOW" SENDS NOTHING. Completing with nothing granted uses the link up,
- * creates the parent account and reads back as CONFIRMED (backend
- * consent/repositories.py, 1 Dec). So it is the caller's to say where it goes
- * - L101's precedent, the data page - and nothing is recorded.
+ * WIRED BY THE PORTAL (S62 and S65, live at backend b9142de, 1 Dec). The
+ * read's `status` is now the link's own type's, so a link that asks only
+ * `cross_border_transfer` and is undecided opens this. "I agree" grants it.
+ * "Not now" completes with nothing granted, which S62 records as a decline
+ * without using the link up or making an account, then goes on to the data
+ * page; the next open, with `declinedAt` set, asks again in the same words -
+ * nothing new is said.
  */
 export function CrossBorderRequest({
   sending = false,
