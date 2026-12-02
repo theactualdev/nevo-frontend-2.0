@@ -872,6 +872,19 @@ export interface LessonClassProgress {
   lessonId: string;
   classId: string;
   assignedStudentCount: number;
+  /**
+   * S1 (b9142de): how many of the counted children have a finished sitting
+   * of this lesson - the same verified finish the profile reads. C06b's
+   * "Finished so far".
+   */
+  finishedStudentCount: number;
+  /**
+   * S1: when the lesson was opened to this class - the earliest of its open
+   * assignments, `availableFrom` when set, else when it was assigned. Null
+   * when nobody in the class has it. Can be LATER than now for a scheduled
+   * lesson; see `lib/lessons/openedAt`.
+   */
+  openedAt: string | null;
   segments: SegmentProgress[];
   /** Where the class slowed most, if anywhere. */
   slowestSegmentId: string | null;
