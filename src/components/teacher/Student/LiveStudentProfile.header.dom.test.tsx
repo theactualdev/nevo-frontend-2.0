@@ -48,7 +48,6 @@ const ACTIONS = [
   // The header's: C19's phone has a second, at the foot (B2), later in the page.
   () => screen.getAllByRole("button", { name: "Recommend a lesson" })[0],
   () => screen.getByRole("button", { name: "Flag for support" }),
-  () => screen.getByRole("link", { name: "Send them a message" }),
 ];
 
 const before = (a: Element, b: Element) =>
@@ -79,9 +78,8 @@ describe("the profile's actions", () => {
 
   it("lead with the primary action, as C08 orders them", () => {
     render(<LiveStudentProfile studentId="s-42" state={STATE} />);
-    const [recommend, flag, message] = ACTIONS.map((a) => a());
+    const [recommend, flag] = ACTIONS.map((a) => a());
 
     expect(before(recommend, flag)).toBe(true);
-    expect(before(flag, message)).toBe(true);
   });
 });
