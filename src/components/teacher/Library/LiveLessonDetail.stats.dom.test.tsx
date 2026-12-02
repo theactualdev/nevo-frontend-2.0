@@ -107,8 +107,8 @@ describe("Finished so far", () => {
     expect(finished!).toHaveTextContent("18 of 28 · JSS 2A");
   });
 
-  it("says Finished and the count alone at tablet width, as the tablet frame draws it", () => {
-    show(progress());
+  it("says Finished and the count alone at tablet width for one class, as the tablet frame draws it", () => {
+    show(progress(), [CLASSES[0]]);
 
     const finished = card("data-finished")!;
     expect(screen.getByText("Finished").className).toMatch(/(^|\s)xl:hidden(\s|$)/);
@@ -116,6 +116,19 @@ describe("Finished so far", () => {
     const named = Array.from(finished.querySelectorAll("span")).find((s) => s.textContent === " · JSS 2A");
     expect(named?.className).toMatch(/(^|\s)hidden(\s|$)/);
     expect(named?.className).toMatch(/(^|\s)xl:inline(\s|$)/);
+  });
+
+  // Hub, 2 Dec: under "JSS 2A · JSS 2B" a bare "18 of 28" reads as both
+  // classes, so with more than one the class shows at every width.
+  it("names the class at tablet width too when the lesson went to more than one", () => {
+    show(progress());
+
+    expect(card("data-assigned-to")!).toHaveTextContent("JSS 2A · JSS 2B");
+    const named = Array.from(card("data-finished")!.querySelectorAll("span")).find(
+      (s) => s.textContent === " · JSS 2A",
+    );
+    expect(named).toBeDefined();
+    expect(named!.className).not.toMatch(/(^|\s)hidden(\s|$)/);
   });
 
   it("is not drawn without a progress read", () => {

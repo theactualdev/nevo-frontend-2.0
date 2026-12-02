@@ -605,7 +605,8 @@ export function LiveLessonDetail({
           * progress read, so each is drawn where its field says something:
           *  - Finished so far: the server's count of verified finishes, out of
           *    the children it counted, and the class it is for - "18 of 28 ·
-          *    JSS 2A". The tablet frame says "Finished" and "18 of 28".
+          *    JSS 2A". The tablet frame says "Finished" and "18 of 28", for
+          *    one class; with more, the class stays on at tablet too.
           *  - Opened: desktop only, as drawn - the tablet frame has two cards.
           *    Not for a lesson whose opening time is still to come.
           * On C06b's own grid, so each card keeps the frame's size. No
@@ -630,7 +631,15 @@ export function LiveLessonDetail({
                 </span>
                 <div className={STAT_VALUE}>
                   {`${progress.finishedStudentCount} of ${progress.assignedStudentCount}`}
-                  {progressClass && <span className="hidden xl:inline">{` · ${progressClass}`}</span>}
+                  {/* The tablet frame's bare "18 of 28" is for one class. Under
+                      "JSS 2A · JSS 2B" it would read as both, so with more
+                      than one the class goes on at every width, in the
+                      desktop frame's shape (Hub, 2 Dec). */}
+                  {progressClass && (
+                    <span className={classes.length > 1 ? undefined : "hidden xl:inline"}>
+                      {` · ${progressClass}`}
+                    </span>
+                  )}
                 </div>
               </div>
             )}
