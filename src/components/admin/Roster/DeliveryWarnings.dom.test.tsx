@@ -4,17 +4,18 @@ import { DeliveryWarnings } from "./DeliveryWarnings";
 
 /**
  * L114 (Lydia, 1 Dec): OB-05's lines for what didn't send, naming who - only
- * when the server says so. Dark until S53 feeds it names.
+ * when the server says so (S53). A consent request's failure names the child,
+ * linked to their record, where the request is sent again (S61).
  */
 describe("what didn't send at activation (L114)", () => {
   it("says nothing when everything went", () => {
-    const { container } = render(<DeliveryWarnings teacherNames={[]} parentNames={[]} />);
+    const { container } = render(<DeliveryWarnings teacherNames={[]} consentRequests={[]} />);
     expect(container.textContent).toBe("");
   });
 
   it("names the teachers, and sends the admin to Invitations to try again", () => {
     const { container } = render(
-      <DeliveryWarnings teacherNames={["Ada Obi", "Bola Bello", "Chidi Okeke"]} parentNames={[]} />,
+      <DeliveryWarnings teacherNames={["Ada Obi", "Bola Bello", "Chidi Okeke"]} consentRequests={[]} />,
     );
     expect(container.textContent).toBe(
       "Some invitations didn’t send: Ada Obi, Bola Bello and Chidi Okeke. You can send them again from Invitations.",
@@ -22,20 +23,34 @@ describe("what didn't send at activation (L114)", () => {
     expect(screen.getByRole("link", { name: "Invitations" })).toHaveAttribute("href", "/admin/invitations");
   });
 
-  it("names the parents with no link - there is nowhere to resend them from yet", () => {
+  it("names each child, linked to their record, where the request is sent again", () => {
     const { container } = render(
-      <DeliveryWarnings teacherNames={[]} parentNames={["Ngozi Okafor", "Musa Bello"]} />,
+      <DeliveryWarnings
+        teacherNames={[]}
+        consentRequests={[
+          { studentId: "s-1", name: "Amara Okafor" },
+          { studentId: "s-2", name: "Musa Bello" },
+          { studentId: "s-3", name: "Chidi Eze" },
+        ]}
+      />,
     );
-    expect(container.textContent).toBe("Some consent requests didn’t send: Ngozi Okafor and Musa Bello.");
-    expect(screen.queryByRole("link")).toBeNull();
+    expect(container.textContent).toBe(
+      "Some consent requests didn’t send: Amara Okafor, Musa Bello and Chidi Eze.",
+    );
+    expect(screen.getByRole("link", { name: "Amara Okafor" })).toHaveAttribute("href", "/admin/students/s-1");
+    expect(screen.getByRole("link", { name: "Musa Bello" })).toHaveAttribute("href", "/admin/students/s-2");
+    expect(screen.getByRole("link", { name: "Chidi Eze" })).toHaveAttribute("href", "/admin/students/s-3");
   });
 
   it("says both when both happened, and leaves out blank names", () => {
     const { container } = render(
-      <DeliveryWarnings teacherNames={["Ada Obi", "  "]} parentNames={["Ngozi Okafor"]} />,
+      <DeliveryWarnings
+        teacherNames={["Ada Obi", "  "]}
+        consentRequests={[{ studentId: "s-1", name: "Amara Okafor" }, { studentId: "s-2", name: " " }]}
+      />,
     );
     expect(container.textContent).toBe(
-      "Some invitations didn’t send: Ada Obi. You can send them again from Invitations.Some consent requests didn’t send: Ngozi Okafor.",
+      "Some invitations didn’t send: Ada Obi. You can send them again from Invitations.Some consent requests didn’t send: Amara Okafor.",
     );
   });
 });
