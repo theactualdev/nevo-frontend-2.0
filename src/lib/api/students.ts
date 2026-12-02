@@ -641,6 +641,18 @@ export const studentsApi = {
     api.get<ParentLink[]>(`/api/v1/students/${studentId}/parent-links`),
 
   /**
+   * D07d's Add another guardian (T18, backend b29c070): the guardian gets their
+   * own parent account, active at once, signing in with a code to this email.
+   * It asks nobody to consent and records no consent, so it never stands in
+   * for one, and the guardian can't withdraw the child. Nothing is emailed to
+   * them by this call. Refusals, each with its sentence: 409
+   * `guardian_already_linked`, 409 `parent_account_conflict`, 400
+   * `invalid_parent_contact`, 404 `student_not_found`.
+   */
+  linkGuardian: (studentId: string, body: { firstName: string; lastName: string; email: string }) =>
+    api.post<ParentLink>(`/api/v1/students/${studentId}/guardians`, body),
+
+  /**
    * Move a student to another class. A move never resets anything - no
    * progress, no profile, no history - and the sheet says so before it
    * commits.
