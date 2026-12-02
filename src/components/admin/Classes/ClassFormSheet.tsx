@@ -4,7 +4,7 @@ import Link from "next/link";
 import { NevoSelect } from "@/components/shared/NevoSelect";
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { useStillHere } from "@/hooks/useStillHere";
-import { classesApi, type AdminClass } from "@/lib/api/classes";
+import { classesApi, type AdminClass, type ClassOptions } from "@/lib/api/classes";
 import { subjectsApi, type SchoolSubject } from "@/lib/api/subjects";
 import { yearGroupOptions } from "@/lib/constants/yearGroups";
 import { collisionNote, findCollision } from "./duplicateName";
@@ -72,6 +72,11 @@ export function ClassFormSheet({
   const [capacity, setCapacity] = useState(
     existing?.capacity != null ? String(existing.capacity) : "",
   );
+  /**
+   * R10: the pickers' choices, read on create. Null until read, or when the
+   * read failed - then the two fields stay typed, as they were.
+   */
+  const [options, setOptions] = useState<ClassOptions | null>(null);
   const [subjects, setSubjects] = useState<string[]>([]);
   const [schoolSubjects, setSchoolSubjects] = useState<SchoolSubject[] | null>(null);
   const [subjectsFailed, setSubjectsFailed] = useState(false);
@@ -98,6 +103,25 @@ export function ClassFormSheet({
   useEffect(() => {
     if (!editing) fetchSubjects();
   }, [editing, fetchSubjects]);
+
+  /*
+   * R10 + L75: the pickers' options, create only. The session starts on the
+   * school's default (the server's, which an admin edits - L75), unless the
+   * admin has already typed one.
+   */
+  useEffect(() => {
+    if (editing) return;
+    classesApi
+      .options()
+      .then((v) => {
+        if (!mounted.current) return;
+        setOptions(v);
+        setSession((current) => current || v.defaultAcademicSession || "");
+      })
+      .catch(() => undefined);
+  }, [editing, mounted]);
+  const sectionChoices = (options?.sections ?? []).filter((x) => x.trim());
+  const sessionChoices = (options?.academicSessions ?? []).filter((x) => x.trim());
 
   /*
    * CL-03's duplicate detection, which this sheet did not have: *"matching
@@ -333,32 +357,55 @@ export function ClassFormSheet({
       {editing ? null : (
       <>
       {/* D05's order: Section, Academic session, then Capacity. D05 draws
-          the first two as selects; nothing gives their options yet, so they
-          stay typed rather than offer a list we made up (backlog 77). */}
+          the first two as selects, and since R10 the server gives their
+          options (`GET /classes/options`). Until they are read, or if the read
+          fails, the fields stay typed rather than offer a list we made up. */}
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="class-section" className={LABEL}>
             Section <span className="font-normal">(optional)</span>
           </label>
-          <input
-            id="class-section"
-            value={section}
-            onChange={(e) => setSection(e.target.value)}
-            placeholder="A"
-            className={FIELD}
-          />
+          {sectionChoices.length > 0 ? (
+            <NevoSelect
+              id="class-section"
+              value={section}
+              onValueChange={setSection}
+              placeholder="Choose a section"
+              options={sectionChoices.map((x) => ({ value: x, label: x }))}
+              triggerClassName={FIELD}
+            />
+          ) : (
+            <input
+              id="class-section"
+              value={section}
+              onChange={(e) => setSection(e.target.value)}
+              placeholder="A"
+              className={FIELD}
+            />
+          )}
         </div>
         <div>
           <label htmlFor="class-session" className={LABEL}>
             Academic session <span className="font-normal">(optional)</span>
           </label>
-          <input
-            id="class-session"
-            value={session}
-            onChange={(e) => setSession(e.target.value)}
-            placeholder="2026/27"
-            className={FIELD}
-          />
+          {sessionChoices.length > 0 ? (
+            <NevoSelect
+              id="class-session"
+              value={session}
+              onValueChange={setSession}
+              placeholder="Choose a session"
+              options={sessionChoices.map((x) => ({ value: x, label: x }))}
+              triggerClassName={FIELD}
+            />
+          ) : (
+            <input
+              id="class-session"
+              value={session}
+              onChange={(e) => setSession(e.target.value)}
+              placeholder="2026/27"
+              className={FIELD}
+            />
+          )}
         </div>
       </div>
 
