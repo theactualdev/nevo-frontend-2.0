@@ -3991,11 +3991,19 @@ export function LessonPlayer({
   /*
    * 18b: THE MICRO AND CONSOLIDATION BREAKS ARE TAKEN IN PLACE among the
    * segments - a card under the segment, the lesson still on screen (Lydia,
-   * 25 Nov, L12). The end-of-lesson check's break keeps the takeover: the
-   * check stays mounted, unseen, under it, and 18b draws the segment.
+   * 25 Nov, L12).
+   *
+   * THE END-OF-LESSON CHECK'S BREAK IS 18B'S CARD TOO (Lydia, 1 Dec, L116):
+   * its one control, "Keep going", and no automatic return - it had been the
+   * takeover, which handed the child back by itself after two breaths. The
+   * check stays mounted, unseen, under it, so its question, its pick and a
+   * mark on its way are where the child left them; the card sits in the
+   * check's own column. No frame draws it yet (audit 30 Nov, SL-186).
    */
   const breakInPlace = phase === "segments" && breakTakenInPlace(breakActive);
-  const BreakView = breakInPlace ? InPlaceBreak : BreakScreen;
+  const breakAsCard =
+    breakInPlace || (phase === "assessment" && breakTakenInPlace(breakActive));
+  const BreakView = breakAsCard ? InPlaceBreak : BreakScreen;
   const breakScreen = breakActive ? (
     <BreakView
       type={breakActive}
@@ -4195,7 +4203,13 @@ export function LessonPlayer({
             }}
           />
         </div>
-        {onBreak && breakScreen}
+        {onBreak && (
+          <div className="flex min-h-[calc(100dvh/var(--nevo-text-zoom,1))] flex-col justify-center bg-nevo-cream px-6 pb-7 sm:px-8 xl:px-10">
+            <div className="mx-auto w-full max-w-[600px] xl:max-w-[640px]">
+              {breakScreen}
+            </div>
+          </div>
+        )}
       </>
     );
   }
