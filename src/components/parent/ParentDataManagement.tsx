@@ -163,7 +163,6 @@ export type DataSubject = Pick<
   | "schoolEmail"
   | "status"
   | "decidedAt"
-  | "restorable"
 > & {
   /** Named only on a tokenised link, which can be forwarded. */
   parentName?: string | null;
@@ -181,6 +180,13 @@ export type DataSubject = Pick<
    * route asks too. Undefined on a tokenised link.
    */
   canRestore?: boolean;
+  /**
+   * Signed in, after a withdrawal: S44's `restorable` on the consent that
+   * stopped access (`GET /parents/me/consents`). True: it can be given back.
+   * False: past the point of restoring (L111). Undefined on a tokenised link,
+   * whose read doesn't carry it - and restore is signed-in only there anyway.
+   */
+  restorable?: boolean;
 };
 
 /**
@@ -445,7 +451,11 @@ export function ParentDataManagement({
                   Sign in
                 </Link>
               ) : null}
-              {restore && !notTheirs ? (
+              {/* S44: "give permission again" only when this parent may
+                  (canRestore, the withdrawn consents' canWithdraw) AND the
+                  server says it still can be (restorable) - never on the
+                  field's absence. */}
+              {restore && !notTheirs && invitation.restorable === true ? (
                 <>
                   {/*
                     * D01c (design 928cf30): restoring is consenting AGAIN,

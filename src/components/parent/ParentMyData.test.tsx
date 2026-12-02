@@ -245,7 +245,21 @@ describe("restoring from the account (SCRUM-321)", () => {
   const LINE =
     "If you change your mind, you can restore this yourself from your account. Your school cannot do it for you.";
   const withdrawn = (canWithdraw = true) =>
-    consents("s-1", { status: "withdrawn", decidedAt: "2026-10-01T09:00:00Z", canWithdraw });
+    consents("s-1", {
+      status: "withdrawn",
+      decidedAt: "2026-10-01T09:00:00Z",
+      canWithdraw,
+      restorable: true,
+    });
+
+  it("subjectFor: S44's restorable passes through both ways, and nothing when unsent", () => {
+    expect(subjectFor(AMARA, withdrawn()).restorable).toBe(true);
+    expect(
+      subjectFor(AMARA, consents("s-1", { status: "withdrawn", restorable: false })).restorable,
+    ).toBe(false);
+    expect(subjectFor(AMARA, consents("s-1", { status: "withdrawn" }))).not.toHaveProperty("restorable");
+    expect(subjectFor(AMARA, consents("s-1"))).not.toHaveProperty("restorable");
+  });
 
   it("subjectFor: theirs to restore only when every withdrawn consent is", () => {
     expect(subjectFor(AMARA, withdrawn()).canRestore).toBe(true);
