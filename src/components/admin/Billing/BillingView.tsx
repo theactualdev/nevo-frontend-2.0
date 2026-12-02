@@ -277,6 +277,11 @@ export function BillingView() {
                 ? "active"
                 : null
             }
+            // D11 Frame 2: no invoice of this school's has been paid. Only on
+            // a read that landed - a failed or pending one claims nothing.
+            awaitingFirstPayment={
+              !invoicesFailed && invoices !== null && !invoices.some((i) => i.status === "paid")
+            }
           />
 
           {/* L1 (Lydia, 14 Oct): an overdue charge says so in its own

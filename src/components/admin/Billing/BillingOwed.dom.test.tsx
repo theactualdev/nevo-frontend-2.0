@@ -478,3 +478,46 @@ describe("the billing page's reads, in a test", () => {
     await waitFor(() => expect(contactsRead).toHaveBeenCalled());
   });
 });
+
+/*
+ * D11 Frame 2 on the page (audit admin-insight-082): a school none of whose
+ * invoices is paid is awaiting its first payment, and its students are on
+ * the roster rather than active.
+ */
+describe("a school awaiting its first payment", () => {
+  const paid: Invoice = {
+    id: "inv2",
+    invoiceNumber: "NEV-002",
+    issuedAt: "2026-09-01T00:00:00Z",
+    amount: "54825000.00",
+    status: "paid",
+    dueAt: "2026-10-01T00:00:00Z",
+    paidAt: "2026-09-12T00:00:00Z",
+    pdfUrl: "/api/v1/billing/invoices/sch1/NEV-002.pdf",
+    currency: "NGN",
+    periodLabel: null,
+    studentCount: null,
+    perStudentRate: null,
+    totalBeforeVat: null,
+    vatAmount: null,
+  } as Invoice;
+
+  it("says so on the cost card when no invoice is paid yet", async () => {
+    upcoming.mockResolvedValue(charge({ status: "pending" }));
+    const { container } = render(<BillingView />);
+
+    await waitFor(() => expect(visibleText(container)).toMatch(/No invoices yet/));
+    expect(visibleText(container)).toMatch(/340 students on your roster · awaiting first payment/);
+    expect(visibleText(container)).not.toMatch(/active students/);
+  });
+
+  it("does not, once one of its invoices is paid", async () => {
+    upcoming.mockResolvedValue(charge({ status: "pending" }));
+    rows = [paid];
+    const { container } = render(<BillingView />);
+
+    await screen.findByRole("link", { name: "NEV-002" });
+    expect(visibleText(container)).toMatch(/340 active students ×/);
+    expect(visibleText(container)).not.toMatch(/awaiting first payment/);
+  });
+});
