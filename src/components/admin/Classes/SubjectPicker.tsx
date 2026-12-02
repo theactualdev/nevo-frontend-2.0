@@ -67,6 +67,7 @@ export function SubjectPicker({
   disabled,
   size = "md",
   maxPills = 0,
+  fromFile,
 }: {
   id: string;
   /** What the pills are, for a screen reader. */
@@ -87,6 +88,12 @@ export function SubjectPicker({
    * 0 shows them all.
    */
   maxPills?: number;
+  /**
+   * D27's "settling a subject from a file" (AO-117): what the file wrote, said
+   * at the top of the open list - "Your file says {X}. Pick the subject it
+   * means, or add it as written."
+   */
+  fromFile?: string;
 }) {
   const sm = size === "sm";
   const root = useRef<HTMLDivElement>(null);
@@ -291,6 +298,13 @@ export function SubjectPicker({
           id={panelId}
           className="absolute top-full right-0 left-0 z-20 mt-1.5 min-w-[260px] overflow-hidden rounded-xl bg-nevo-cream-elevated shadow-[0_8px_32px_rgba(0,0,0,0.16)]"
         >
+          {fromFile?.trim() ? (
+            <p className="m-0 border-b border-nevo-near-black/8 px-3.5 pt-3 pb-2.5 text-[13px] leading-[1.45] text-nevo-near-black/72">
+              Your file says{" "}
+              <strong className="font-semibold text-nevo-near-black">{fromFile.trim()}</strong>. Pick
+              the subject it means, or add it as written.
+            </p>
+          ) : null}
           <div className="px-3.5 pt-2.5 pb-1 text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
             {listHead}
           </div>

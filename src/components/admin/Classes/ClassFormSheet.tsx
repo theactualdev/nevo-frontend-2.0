@@ -331,7 +331,8 @@ export function ClassFormSheet({
             <p className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/55">
               {subjects.length > 0
                 ? `${subjects.length} ${subjects.length === 1 ? "subject" : "subjects"}. You can change these later from the class.`
-                : "You can change these later from the class."}
+                : // D27's picker 1a, "Nothing selected yet" (AO-110).
+                  "Pick every subject this class takes. You can change these later."}
             </p>
           )}
         </div>

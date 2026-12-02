@@ -596,6 +596,7 @@ export function BulkImportModal({
                         value={settled[being.line] ? [settled[being.line]] : []}
                         onChange={(next) => settle(being, next[next.length - 1] ?? null)}
                         subjects={school ?? []}
+                        fromFile={being.subject}
                       />
                       {others.length > 0 ? (
                         <label className="mt-2 flex cursor-pointer items-center gap-2 text-[13px] text-nevo-near-black/72">

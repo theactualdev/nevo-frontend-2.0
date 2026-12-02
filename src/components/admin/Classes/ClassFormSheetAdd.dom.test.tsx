@@ -105,3 +105,13 @@ describe("Add a class", () => {
     );
   });
 });
+
+/* D27's picker 1a, "Nothing selected yet" (AO-110): the note under it. */
+describe("the subjects note before any is picked", () => {
+  it("is D27's line", async () => {
+    render(<ClassFormSheet onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(
+      await screen.findByText("Pick every subject this class takes. You can change these later."),
+    ).toBeInTheDocument();
+  });
+});

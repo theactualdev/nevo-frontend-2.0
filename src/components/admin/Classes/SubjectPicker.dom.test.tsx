@@ -164,3 +164,25 @@ describe("closing", () => {
     expect(screen.queryByRole("checkbox", { name: "Mathematics" })).toBeNull();
   });
 });
+
+/*
+ * D27, "settling a subject from a file" (AO-117): what the file wrote, said at
+ * the top of the open list.
+ */
+describe("a subject from a file", () => {
+  it("says what the file wrote at the top of the open list, in D27's words", async () => {
+    render(<SubjectPicker id="f" value={[]} onChange={vi.fn()} subjects={SCHOOL} fromFile="Maths " />);
+    fireEvent.focus(field());
+    await screen.findByRole("checkbox", { name: "Mathematics" });
+    expect(document.body.textContent).toMatch(
+      /Your file says Maths\. Pick the subject it means, or add it as written\./,
+    );
+  });
+
+  it("says nothing of a file when it wasn't opened from one", async () => {
+    render(<Harness />);
+    fireEvent.focus(field());
+    await screen.findByRole("checkbox", { name: "Mathematics" });
+    expect(document.body.textContent).not.toMatch(/Your file says/);
+  });
+});
