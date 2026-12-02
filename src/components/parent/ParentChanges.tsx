@@ -15,11 +15,14 @@ import { parentApi, type ParentChild, type ParentLearningEvidence } from "@/lib/
  * with the day it was recorded. A fact about the child against themself; no
  * number, no level, no comparison (rules 3 and 9).
  *
+ * SINCE YOU LAST LOOKED (S57, live b9142de, 2 Dec): the read now carries
+ * `lastViewedAt`, this guardian's previous visit - the server's fact, not one
+ * kept on a device. So the list is what was strengthened after it, under
+ * D02b's "Since you last looked, {day}.", and an empty one is D02b's "Nothing
+ * new since you last looked". The first visit (no `lastViewedAt`) lists
+ * everything, as before.
+ *
  * What isn't, and why:
- *  - "Since you last looked, {day}." The read is all-time, and nothing holds
- *    when this parent last looked; a date kept on this device would say a
- *    false "since" on another, and filtering by it would be the page choosing
- *    the window.
  *  - A subject on each row, and "New this week" ("first met this week"): the
  *    read carries neither.
  *  - "Now secure" / "she's holding onto it now": the server says a line was
@@ -28,9 +31,8 @@ import { parentApi, type ParentChild, type ParentLearningEvidence } from "@/lib/
  *    crossed the mark on this idea."
  *  - The empty state's "{child}'s just getting started": the read can't tell
  *    starting out from nothing strengthened yet. LYDIA'S ONE STATE for both
- *    (SCRUM-321): "Nothing has strengthened here yet." The home's way in shows
- *    only when there's something to list, but a kept link or Back can still
- *    land here on an empty list, so the screen says it itself.
+ *    (SCRUM-321): "Nothing has strengthened here yet." - on a first visit.
+ *    After one, an empty list is D02b's "Nothing new since you last looked".
  *  - "Measured against where {child} was before, not against anyone else":
  *    left for Lydia with the rest, rather than half-kept.
  * Pronouns become the child's name; this page uses none.
@@ -64,9 +66,18 @@ export function ParentChanges() {
           if (alive) setRead({ kind: "none" });
           return;
         }
-        return parentApi.learningEvidence(child.studentId).then((evidence) => {
-          if (alive) setRead({ kind: "ready", child, evidence });
-        });
+        /*
+         * S57: read WITHOUT counting a visit, so `lastViewedAt` is the visit
+         * before this one however often the page reads (a retry, or React
+         * reading twice in development); then record this visit on its own.
+         */
+        return parentApi
+          .learningEvidence(child.studentId, { markViewed: false })
+          .then((evidence) => {
+            if (!alive) return;
+            setRead({ kind: "ready", child, evidence });
+            parentApi.learningEvidence(child.studentId).catch(() => undefined);
+          });
       })
       .catch(() => {
         if (alive) setRead({ kind: "failed" });
@@ -135,7 +146,17 @@ function Body({ read, retry }: { read: Read; retry: () => void }) {
   }
 
   const name = read.child.firstName?.trim() || "your child";
-  const rows = read.evidence.strengthenedConcepts;
+  // The previous visit, when the server sent one it can read (S57).
+  const lastLooked = read.evidence.lastViewedAt ?? null;
+  const since = lastLooked ? Date.parse(lastLooked) : NaN;
+  const looked = !Number.isNaN(since);
+  const rows = looked
+    ? read.evidence.strengthenedConcepts.filter((r) => {
+        const at = Date.parse(r.recordedAt);
+        // A date it can't read counts as new rather than hiding a concept.
+        return Number.isNaN(at) || at > since;
+      })
+    : read.evidence.strengthenedConcepts;
   return (
     <>
       <p className="mt-5 mb-0 text-[12.5px] font-medium text-nevo-near-black/55">
@@ -144,6 +165,11 @@ function Body({ read, retry }: { read: Read; retry: () => void }) {
       <h1 className="m-0 mt-1 text-[24px] font-semibold tracking-[-0.01em]">
         What {name}&rsquo;s strengthened
       </h1>
+      {rows.length > 0 && looked && onDay(lastLooked as string) ? (
+        <p className="m-0 mt-1.5 text-[14.5px] leading-[1.5] text-nevo-near-black/66">
+          {`Since you last looked, ${onDay(lastLooked as string)}.`}
+        </p>
+      ) : null}
       {rows.length > 0 ? (
         <ul className="m-0 mt-5 list-none overflow-hidden rounded-[14px] bg-nevo-cream-elevated p-0 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
           {rows.map((r, i) => (
@@ -167,6 +193,24 @@ function Body({ read, retry }: { read: Read; retry: () => void }) {
             </li>
           ))}
         </ul>
+      ) : looked ? (
+        /* D02b's up-to-date state, its words; the child by name. */
+        <div className="mt-5 flex flex-col items-center rounded-[14px] bg-nevo-cream-elevated px-[22px] py-6 text-center shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
+          <span
+            aria-hidden
+            className="flex size-[60px] items-center justify-center rounded-full bg-nevo-violet/20 text-nevo-navy"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+          </span>
+          <h2 className="m-0 mt-4 text-[18px] font-semibold text-nevo-near-black">
+            Nothing new since you last looked
+          </h2>
+          <p className="m-0 mt-2 max-w-[320px] text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/66">
+            {`You are up to date. When ${name} strengthens something new, it will show here.`}
+          </p>
+        </div>
       ) : (
         <p className="m-0 mt-5 rounded-[14px] bg-nevo-cream-elevated px-[22px] py-5 text-[15px] leading-[1.55] text-nevo-near-black/70 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
           Nothing has strengthened here yet.
