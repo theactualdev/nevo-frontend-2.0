@@ -68,7 +68,20 @@ export interface RecordReviewResponse {
   schedule: ConceptSchedule;
   recallSuccessful: boolean | null;
   outcome?: ReviewOutcome | null;
+  /**
+   * S49 (b9142de): the level the concept came back at - the lowest among the
+   * checks the child answered on it in this sitting, in the mastery read's
+   * names. Null where its checks carry no level. Never shown as a level: the
+   * names are the curriculum's, not a child's (37d).
+   */
+  level?: ReviewLevel | null;
 }
+
+/** The mastery read's level names (S49). */
+export type ReviewLevel =
+  | "knowing_and_understanding"
+  | "application"
+  | "analysis_and_evaluation";
 
 export const schedulerApi = {
   /** Concepts the scheduler judges ready for another look. */
