@@ -88,6 +88,8 @@ const LIVE = lessonWith({
 const PLAN: AdaptationPlan = { lessonId: "photo-1", segments: [] };
 
 const slowerChip = () => screen.queryByRole("button", { name: "Slower" });
+/** 17j's pause card: Slower is in force on a part (28 Nov). */
+const slowerCard = () => screen.queryByText("Take your time.");
 const continueChip = () =>
   screen.queryByRole("button", { name: "Tap to continue" });
 
@@ -120,13 +122,16 @@ describe("a child asking for less at a time, on a live lesson", () => {
     expect(screen.queryByRole("button", { name: "Expand" })).toBeNull();
   });
 
-  it("breaks the body into parts when the child asks", () => {
+  it("breaks the body into parts when the child asks, 17j's pause card under each", () => {
     render(<LessonPlayer lesson={LIVE} plan={PLAN} />);
 
-    expect(continueChip()).toBeNull();
+    expect(screen.queryByText("Take your time.")).toBeNull();
     fireEvent.click(slowerChip()!);
 
-    expect(continueChip()).toBeInTheDocument();
+    expect(screen.getByText("Take your time.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Keep going" })).toBeInTheDocument();
+    // The accommodation's control is not the child's Slower.
+    expect(continueChip()).toBeNull();
   });
 
   it("tells the engine the child asked, and nothing the catalogue lacks", () => {
@@ -379,11 +384,11 @@ describe("the choice holds for the lesson, and no further", () => {
       />,
     );
     fireEvent.click(slowerChip()!);
-    expect(continueChip()).toBeInTheDocument();
+    expect(slowerCard()).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
 
-    expect(continueChip()).toBeInTheDocument();
+    expect(slowerCard()).toBeInTheDocument();
   });
 
   it("is gone when the next lesson opens", () => {
@@ -396,12 +401,12 @@ describe("the choice holds for the lesson, and no further", () => {
     });
     render(<LessonPlayer lesson={lesson} plan={PLAN} />);
     fireEvent.click(slowerChip()!);
-    expect(continueChip()).toBeInTheDocument();
+    expect(slowerCard()).toBeInTheDocument();
 
     cleanup();
     render(<LessonPlayer lesson={lesson} plan={PLAN} />);
 
-    expect(continueChip()).toBeNull();
+    expect(slowerCard()).toBeNull();
   });
 
   it("reports no trigger for a density the plan chose, only for the child's", () => {

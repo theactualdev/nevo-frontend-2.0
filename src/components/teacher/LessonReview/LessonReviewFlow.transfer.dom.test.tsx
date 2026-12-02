@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ApiError } from "@/lib/api/client";
 import type {
   CheckReviewItem,
   LessonReview,
@@ -18,6 +19,8 @@ const api = vi.hoisted(() => ({
   resolveMissingKeyPoint: vi.fn(),
   editRewrite: vi.fn(),
   concept: vi.fn(),
+  approveTransferSet: vi.fn(),
+  replaceTransferPart: vi.fn(),
 }));
 vi.mock("@/lib/api/lessons", () => ({ lessonsApi: api }));
 // No new captions here (Q10's are tested in the media file); never the network.
@@ -289,14 +292,146 @@ describe("a transfer set", () => {
     expect(within(set).getByText("Right for application_a")).toBeInTheDocument();
   });
 
-  /* Reduced (rule 10; S40): no route approves a set apart, and none changes a part. */
-  it("offers no set approval and no way to change a part, nor the lines that describe them", async () => {
+});
+
+/*
+ * S40 (backend f8c9e0a; Hub, 1 Dec): C25's two set controls, and the two lines
+ * that describe them, as drawn. "These work as a set" approves the four parts
+ * as one; "Change one" makes a new version of the part chosen - by the names
+ * the screen gives the parts, since C25 draws no choice and the route needs
+ * one - and a new part that does not pair changes nothing, and says so.
+ */
+describe("a transfer set's own controls", () => {
+  const SET_LINE =
+    "Reviewed as a set - the two applications, the comparison and the judgement stand or change together.";
+  const PAIRING =
+    "If you change a situation, the pairing is checked again - two situations that are too alike don\u2019t test transfer.";
+  const NOTHING_CHANGED = "That didn\u2019t go through, and nothing has changed. Try again in a moment.";
+  const approvedSet = (): CheckReviewItem[] => SET.map((c) => ({ ...c, authoredBy: "person" }));
+  const result = (checks: CheckReviewItem[]) => ({
+    lessonId: "l-1",
+    conceptId: "c-prop",
+    approved: true,
+    items: [],
+    review: reviewOf({ checks: [check(1), check(2), ...checks] }),
+  });
+  const region = () => screen.getByRole("region", { name: /· transfer question$/ });
+
+  beforeEach(() => {
+    withConcepts();
+    api.concept.mockResolvedValue({ id: "c-prop", name: "Proportion" });
+    api.review.mockResolvedValue(reviewOf({ checks: [check(1), check(2), ...SET] }));
+  });
+
+  it("are drawn as C25 draws them, with the two lines that describe them", async () => {
     const set = await openTheSet();
 
-    expect(within(set).queryByRole("button", { name: /work as a set/i })).toBeNull();
-    expect(within(set).queryByRole("button", { name: /change one/i })).toBeNull();
-    expect(screen.queryByText(/stand or change together/i)).toBeNull();
-    expect(screen.queryByText(/pairing is checked again/i)).toBeNull();
+    expect(within(set).getByText(SET_LINE)).toBeInTheDocument();
+    expect(within(set).getByText(PAIRING)).toBeInTheDocument();
+    expect(within(set).getByRole("button", { name: "These work as a set" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(set).getByRole("button", { name: "Change one" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("approve the four parts as one, and the set then reads approved", async () => {
+    api.approveTransferSet.mockResolvedValue(result(approvedSet()));
+    const set = await openTheSet();
+
+    fireEvent.click(within(set).getByRole("button", { name: "These work as a set" }));
+
+    expect(api.approveTransferSet).toHaveBeenCalledWith("l-1", "c-prop");
+    await waitFor(() =>
+      expect(within(region()).getByRole("button", { name: "These work as a set" })).toHaveAttribute("aria-pressed", "true"),
+    );
+    expect(within(region()).getByRole("button", { name: "These work as a set" })).toBeDisabled();
+  });
+
+  it("read a set approved on an earlier visit as approved", async () => {
+    api.review.mockResolvedValue(reviewOf({ checks: [check(1), check(2), ...approvedSet()] }));
+    const set = await openTheSet();
+
+    expect(within(set).getByRole("button", { name: "These work as a set" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("read the set open again once one part has changed since", async () => {
+    const parts = approvedSet();
+    parts[1] = { ...parts[1], authoredBy: "nevo" };
+    api.review.mockResolvedValue(reviewOf({ checks: [check(1), check(2), ...parts] }));
+    const set = await openTheSet();
+
+    expect(within(set).getByRole("button", { name: "These work as a set" })).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("change the part chosen, by the names the screen gives the parts", async () => {
+    const changed = SET.map((c) =>
+      c.transferKind === "application_b" ? { ...c, questionPrompt: "A bus covers 60 km in 2 hours. How far in 5?" } : c,
+    );
+    api.replaceTransferPart.mockResolvedValue(result(changed));
+    const set = await openTheSet();
+
+    fireEvent.click(within(set).getByRole("button", { name: "Change one" }));
+    const parts = within(set).getByRole("group", { name: "Change one" });
+    expect(within(parts).getAllByRole("button").map((b) => b.textContent)).toEqual([
+      "Application one",
+      "Application two",
+      "The comparison",
+      "The judgement",
+    ]);
+    fireEvent.click(within(parts).getByRole("button", { name: "Application two" }));
+
+    expect(api.replaceTransferPart).toHaveBeenCalledWith("l-1", "c-prop", "application_b");
+    expect(await within(region()).findByText("A bus covers 60 km in 2 hours. How far in 5?")).toBeInTheDocument();
+    expect(within(region()).queryByText("On a map 2 cm is 5 km. How far is 7 cm?")).toBeNull();
+  });
+
+  it("say nothing has changed when the new part does not pair", async () => {
+    api.replaceTransferPart.mockRejectedValue(
+      new ApiError(502, "pairing", { detail: { code: "transfer_pairing_invalid" } }),
+    );
+    const set = await openTheSet();
+
+    fireEvent.click(within(set).getByRole("button", { name: "Change one" }));
+    fireEvent.click(within(set).getByRole("button", { name: "The judgement" }));
+
+    expect(await within(region()).findByRole("alert")).toHaveTextContent(NOTHING_CHANGED);
+    expect(within(region()).getByText("Which step went wrong in this working?")).toBeInTheDocument();
+  });
+
+  // A replace reopens the checks step's sign-off (f8c9e0a), and the review it
+  // returns says so: back on the checks, the one press asks to be made again.
+  it("leave the checks step asking to be signed again after a part changes", async () => {
+    api.review.mockResolvedValue(
+      reviewOf({
+        checks: [check(1), check(2), ...SET].map((c) => ({ ...c, teacherReviewed: true })),
+        checksApproval: signoff("checks", HASH_C),
+      }),
+    );
+    api.replaceTransferPart.mockResolvedValue(result(SET));
+    await open(3);
+    expect(await screen.findByText("Approved by Ms. Adeyemi · 27 October")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: TO_THE_SET }));
+    const set = await screen.findByRole("region", { name: /· transfer question$/ });
+    fireEvent.click(within(set).getByRole("button", { name: "Change one" }));
+    fireEvent.click(within(set).getByRole("button", { name: "The judgement" }));
+    await waitFor(() => expect(api.replaceTransferPart).toHaveBeenCalledWith("l-1", "c-prop", "judgement"));
+    await waitFor(() => expect(within(region()).getByRole("button", { name: "Change one" })).toBeEnabled());
+
+    fireEvent.click(within(region()).getByRole("button", { name: "Back to the checks" }));
+    expect(await screen.findByRole("button", { name: "Accept all 6 checks" })).toBeInTheDocument();
+    expect(screen.queryByText("Approved by Ms. Adeyemi · 27 October")).toBeNull();
+  });
+
+  it("offer no set approval where the set lacks a part, and change only the parts it has", async () => {
+    api.review.mockResolvedValue(
+      reviewOf({ checks: [check(1), check(2), ...SET.filter((c) => c.transferKind !== "comparison")] }),
+    );
+    const set = await openTheSet();
+
+    expect(within(set).queryByRole("button", { name: "These work as a set" })).toBeNull();
+    fireEvent.click(within(set).getByRole("button", { name: "Change one" }));
+    expect(
+      within(within(set).getByRole("group", { name: "Change one" })).queryByRole("button", { name: "The comparison" }),
+    ).toBeNull();
   });
 });
 

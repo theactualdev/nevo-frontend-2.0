@@ -199,9 +199,33 @@ describe("IEP share history", () => {
     const { container } = render(<IepExporterView />);
     await reachShareCard();
     await waitFor(() => expect(screen.getByRole("button", { name: "Share" })).toBeEnabled());
+    // One Share per guardian: equal items take no navy (L94, admin-insight-008).
+    expect(screen.getByRole("button", { name: "Share" }).className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
     screen.getByRole("button", { name: "Share" }).click();
 
     await waitFor(() => expect(listShares).toHaveBeenCalledTimes(2));
     expect(visibleText(container)).not.toMatch(/didn't confirm/i);
+  });
+});
+
+/*
+ * AO-226's sibling (30 Nov audit): `accountCreated` is true for every parent
+ * who consented, including one still INVITED, so the guardian line makes no
+ * account claim when it is true - and keeps "no account yet" when false.
+ */
+describe("the guardian line on the share card", () => {
+  it("says no account is active - it says nothing either way when one was created", async () => {
+    const { container } = render(<IepExporterView />);
+    await reachShareCard();
+    await waitFor(() => expect(visibleText(container)).toMatch(/Ngozi Okafor/));
+    expect(visibleText(container)).not.toMatch(/account active/i);
+    expect(visibleText(container)).not.toMatch(/no account yet/);
+  });
+
+  it("keeps no account yet where none was created", async () => {
+    parentLinks.mockResolvedValue([guardian({ accountCreated: false, parentId: null })]);
+    const { container } = render(<IepExporterView />);
+    await reachShareCard();
+    await waitFor(() => expect(visibleText(container)).toMatch(/Guardian · no account yet/));
   });
 });

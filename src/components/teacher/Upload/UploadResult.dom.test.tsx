@@ -213,13 +213,15 @@ describe("assigning from the finish screen", () => {
     expect(screen.queryByRole("link", { name: "Assign to a class" })).not.toBeInTheDocument();
   });
 
+  // Where Assign is still offered below - here, a review that does not say
+  // whether it is complete, so no C07j block is drawn (LU-04 and LU-04b offer
+  // the way into the review instead; see the finish tests).
   it("names the step that holds it after the tap, and goes back to it (SCRUM-319)", async () => {
     review.mockResolvedValue({
       lessonId: "l-1",
       keyPoints: [],
       outstandingCount: 0,
       readyToAssign: false,
-      reviewComplete: false,
       outstandingReviewSteps: ["rewrites"],
     });
     render(<UploadResult lesson={LESSON} fileName="fractions.pdf" onUploadAnother={vi.fn()} />);
@@ -247,7 +249,7 @@ describe("assigning from the finish screen", () => {
 
   // Lydia, 25 Oct: Assign waits for the lesson-wide sign-off, here as on the
   // lesson page. `readyToAssign` alone let an unreviewed lesson go.
-  it("waits for the lesson-wide sign-off, and says the review is what waits", async () => {
+  it("waits for the lesson-wide sign-off: LU-04 offers the review, not Assign", async () => {
     review.mockResolvedValue({
       lessonId: "l-1",
       keyPoints: [],
@@ -261,8 +263,12 @@ describe("assigning from the finish screen", () => {
     } as LessonDetailResponse;
     render(<UploadResult lesson={settled} fileName="fractions.pdf" onUploadAnother={vi.fn()} />);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Assign to a class" }));
-    expect(await screen.findByText("Review this lesson to assign it.")).toBeInTheDocument();
+    // C07j LU-04 (audit, 30 Nov): its two actions are the screen's - Review
+    // lesson and Upload another - and Assign, which the review holds, is not
+    // offered beside them. What waits is said: nothing reaches the class
+    // until the teacher has been through it.
+    expect(await screen.findByText("Nothing reaches your class until you have been through it.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Assign to a class" })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Assign to a class" })).not.toBeInTheDocument();
     // Backlog item 19: and the way in, rather than a line with nothing to press -
     // C07j LU-04's own "Review lesson" since 6 Nov, so not offered twice.

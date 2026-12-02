@@ -613,6 +613,20 @@ export type MasteryLevel = "knowledge" | "application" | "analysis";
  */
 export type TransferKind = "application_a" | "application_b" | "comparison" | "judgement";
 
+/**
+ * A transfer set, as C25's two set routes answer (S40, backend f8c9e0a): each
+ * part's approval, and the review as it now stands, which replaces the one on
+ * screen.
+ */
+export interface TransferSetResult {
+  lessonId: string;
+  conceptId: string;
+  /** Every part is approved: one approval covers the set. */
+  approved: boolean;
+  items: { questionId: string; kind: TransferKind; approved: boolean }[];
+  review: LessonReview;
+}
+
 /** One in-lesson check, as the review shows it (`CheckReviewItem`). */
 export interface CheckReviewItem {
   segmentId: string;
@@ -644,6 +658,13 @@ export interface CheckReviewItem {
   transferContext?: string | null;
   /** The section a transfer set was written from - its concept's first. */
   sourceSegmentId?: string | null;
+  /**
+   * `person` where a person stands behind the check: its key came with the
+   * lesson, or - on a transfer part - its set was approved as one and the part
+   * is unchanged since (S40, backend f8c9e0a). Read on a transfer part only,
+   * for whether its set is approved.
+   */
+  authoredBy?: "person" | "nevo";
   teacherReviewed: boolean;
   markable: boolean;
 }
@@ -1424,6 +1445,45 @@ export const lessonsApi = {
     api.post<{ lessonId: string; conceptId: string; generatedCount: number; review: LessonReview }>(
       `/api/v1/lessons/${lessonId}/transfer-items/generate`,
       { conceptId },
+    ),
+
+  /**
+   * C25's "These work as a set" (S40, backend f8c9e0a): one approval for all
+   * four parts. Each part keeps a hash of what it says, so changing one later
+   * lapses that part alone. Refusals: 404 `transfer_set_not_found`; 409
+   * `transfer_set_incomplete` (not all four parts).
+   */
+  approveTransferSet: (lessonId: string, conceptId: string) =>
+    api.put<TransferSetResult>(`/api/v1/lessons/${lessonId}/transfer-items/${conceptId}/approval`),
+
+  /**
+   * C25's "Change one" (S40): a new version of one part, checked against the
+   * other three. A 502 (`transfer_pairing_invalid` - too alike, or a repeat -
+   * or `transfer_generation_invalid_output`) changes nothing; so does a 503
+   * `transfer_generation_unavailable`. Otherwise the new part is reopened, and
+   * the checks sign-off with it, while the other three keep their approval.
+   */
+  replaceTransferPart: (lessonId: string, conceptId: string, kind: TransferKind) =>
+    api.post<TransferSetResult>(
+      `/api/v1/lessons/${lessonId}/transfer-items/${conceptId}/${kind}/replace`,
+    ),
+
+  /**
+   * C24's "Change level" (41c2f83): a teacher corrects a check's level; the
+   * answer is untouched. A section's check names its section; an
+   * end-of-lesson question must NOT (422 `assessment_has_no_segment`).
+   * The level becomes `person`-authored, and the checks sign-off is KEPT
+   * (SCRUM-308; S39, backend 90772ae, 30 Nov) - before S39 it re-opened.
+   * Refusals: 409 `unmarkable_question`; 404 `lesson_question_not_found`.
+   */
+  setCheckLevel: (
+    lessonId: string,
+    questionId: string,
+    body: { scope: "checkpoint" | "assessment"; masteryLevel: MasteryLevel; segmentId?: string },
+  ) =>
+    api.put<LessonReview>(
+      `/api/v1/lessons/${lessonId}/checks/${encodeURIComponent(questionId)}/level`,
+      body,
     ),
 
   /** The generated guiding questions, signed in the same step. */

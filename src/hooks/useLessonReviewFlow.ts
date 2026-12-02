@@ -8,6 +8,8 @@ import {
   type LessonModule,
   type LessonReview,
   type MissingKeyPointWrite,
+  type MasteryLevel,
+  type TransferKind,
 } from "@/lib/api/lessons";
 import { mediaApi, type VisualCaptionReview } from "@/lib/api/media";
 import { getToken } from "@/lib/auth/session";
@@ -39,7 +41,9 @@ export type ReviewWork =
   | `rewrite:${string}:${string}`
   | "media"
   | `retry:${string}`
-  | `caption:${string}`;
+  | `caption:${string}`
+  /** A transfer set's write (S40): `set:{concept}`, or `set:{concept}:{part}`. */
+  | `set:${string}`;
 
 export interface LessonReviewFlowState {
   lesson: LessonDetailResponse | null;
@@ -75,6 +79,15 @@ export interface LessonReviewFlowState {
    * already exists re-reads the review, so it shows.
    */
   writeTransfer: (conceptId: string) => Promise<string | null>;
+  /**
+   * C24: change one check's level. Resolves true when saved; the review it
+   * returns replaces this one. The checks sign-off stays (SCRUM-308; S39,
+   * backend 90772ae).
+   */
+  setLevel: (
+    check: { questionId: string; segmentId: string; scope?: "checkpoint" | "assessment" },
+    level: MasteryLevel,
+  ) => Promise<boolean>;
   approveRewrites: () => Promise<boolean>;
   amendPoint: (keyPointId: string, text: string) => Promise<boolean>;
   resolveMissing: (segmentId: string, write: MissingKeyPointWrite) => Promise<boolean>;
@@ -108,6 +121,16 @@ export interface LessonReviewFlowState {
   remade: ReadonlySet<string>;
   /** Try a failed picture or recording again. */
   retryMedia: (mediaId: string) => Promise<boolean>;
+  /**
+   * C25's "These work as a set" (S40): one approval for the set's four parts.
+   * The review it returns replaces this one.
+   */
+  approveSet: (conceptId: string) => Promise<boolean>;
+  /**
+   * C25's "Change one" (S40): a new version of one part. Nothing changes when
+   * it does not pair (502). The review it returns replaces this one.
+   */
+  replacePart: (conceptId: string, kind: TransferKind) => Promise<boolean>;
 }
 
 export function useLessonReviewFlow(lessonId: string): LessonReviewFlowState {
@@ -248,6 +271,29 @@ export function useLessonReviewFlow(lessonId: string): LessonReviewFlowState {
     [working, review, lessonId, fail],
   );
 
+  const setLevel = useCallback(
+    async (
+      check: { questionId: string; segmentId: string; scope?: "checkpoint" | "assessment" },
+      level: MasteryLevel,
+    ) => {
+      const scope = check.scope ?? "checkpoint";
+      try {
+        setReview(
+          await lessonsApi.setCheckLevel(lessonId, check.questionId, {
+            scope,
+            masteryLevel: level,
+            // An end-of-lesson question has no section, and must say none.
+            ...(scope === "checkpoint" ? { segmentId: check.segmentId } : {}),
+          }),
+        );
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    [lessonId],
+  );
+
   const approveParts = useCallback(async () => {
     if (working || !review) return false;
     setWorking("parts");
@@ -385,6 +431,40 @@ export function useLessonReviewFlow(lessonId: string): LessonReviewFlowState {
     [working, lessonId, readCaptions],
   );
 
+  /** One transfer-set write: the review it returns replaces this one. */
+  const setWrite = useCallback(
+    async (work: ReviewWork, write: () => Promise<{ review: LessonReview }>) => {
+      if (working) return false;
+      setWorking(work);
+      setRefused(null);
+      try {
+        setReview((await write()).review);
+        return true;
+      } catch (err: unknown) {
+        const detail = err instanceof ApiError ? err.detail : undefined;
+        setRefused({ work, message: apiErrorMessage(detail), code: apiErrorCode(detail) });
+        return false;
+      } finally {
+        setWorking(null);
+      }
+    },
+    [working],
+  );
+
+  const approveSet = useCallback(
+    (conceptId: string) =>
+      setWrite(`set:${conceptId}`, () => lessonsApi.approveTransferSet(lessonId, conceptId)),
+    [setWrite, lessonId],
+  );
+
+  const replacePart = useCallback(
+    (conceptId: string, kind: TransferKind) =>
+      setWrite(`set:${conceptId}:${kind}`, () =>
+        lessonsApi.replaceTransferPart(lessonId, conceptId, kind),
+      ),
+    [setWrite, lessonId],
+  );
+
   const retryMedia = useCallback(
     async (mediaId: string) => {
       if (working) return false;
@@ -419,6 +499,7 @@ export function useLessonReviewFlow(lessonId: string): LessonReviewFlowState {
     approveChecks,
     approveParts,
     writeTransfer,
+    setLevel,
     approveRewrites,
     amendPoint,
     resolveMissing,
@@ -429,5 +510,7 @@ export function useLessonReviewFlow(lessonId: string): LessonReviewFlowState {
     editCaption,
     remade,
     retryMedia,
+    approveSet,
+    replacePart,
   };
 }

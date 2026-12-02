@@ -15,6 +15,7 @@ import { clearSession, setSession } from "@/lib/auth/session";
  * screen can show what landed" - and the screen said "Saved" over any 2xx.
  */
 
+/** As the server holds them: `reports` too, though C11 no longer shows it (tc-107). */
 const ROWS = [
   { category: "attention", inApp: true, email: false },
   { category: "messages", inApp: true, email: true },
@@ -56,7 +57,7 @@ describe("saving notification preferences", () => {
     update.mockResolvedValue({
       preferences: ROWS.slice(0, 2),
       savedCount: 2,
-      rejected: [{ category: "reports", reason: "unknown_category" }],
+      rejected: [{ category: "messages", reason: "unknown_category" }],
     });
     const { result, ok } = await saving();
 
@@ -106,12 +107,36 @@ describe("the guards on a preferences write", () => {
     update.mockResolvedValue({ preferences: ROWS, savedCount: 3, rejected: [] });
     const { result } = renderHook(() => useTeacherSettings());
     await waitFor(() => expect(result.current.ready).toBe(true));
-    act(() => result.current.set("reports", true));
+    act(() => result.current.set("messages", false));
     await act(async () => {
       await result.current.save();
     });
 
     const sent = update.mock.calls[0][0] as { category: string; inApp: boolean }[];
-    expect(sent.find((r) => r.category === "reports")?.inApp).toBe(true);
+    expect(sent.find((r) => r.category === "messages")?.inApp).toBe(false);
+  });
+});
+
+/**
+ * tc-107 (audit, 30 Nov). "Weekly summary" wrote `reports`, which carries only
+ * the admin roster-sync notices - nothing a teacher receives. Lydia, 4 Nov:
+ * "either the setting does what it says or it does not exist". It is off C11,
+ * and a save must not write `reports` either: that would overwrite a choice
+ * the teacher can no longer see.
+ */
+describe("the weekly summary that governed nothing", () => {
+  it("is not among the teacher's switches", async () => {
+    const { result } = renderHook(() => useTeacherSettings());
+    await waitFor(() => expect(result.current.ready).toBe(true));
+
+    expect(Object.keys(result.current.values).sort()).toEqual(["attention", "messages"]);
+  });
+
+  it("is never written - a save sends only what the screen shows", async () => {
+    update.mockResolvedValue({ preferences: ROWS, savedCount: 2, rejected: [] });
+    await saving();
+
+    const sent = update.mock.calls[0][0] as { category: string }[];
+    expect(sent.map((r) => r.category).sort()).toEqual(["attention", "messages"]);
   });
 });

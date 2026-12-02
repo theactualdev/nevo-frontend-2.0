@@ -169,11 +169,18 @@ describe("a child whose consent is awaited", () => {
 });
 
 describe("where the account line would be untrue", () => {
-  it("is absent once the account exists", async () => {
+  /*
+   * AO-226 (30 Nov audit): `accountCreated` is true for every parent who
+   * consented, including one who chose Maybe later and is still INVITED, so
+   * the row claims no account status at all until S36 says who is active.
+   */
+  it("is absent once the account exists, and the row claims no account status", async () => {
     h.parentLinks.mockResolvedValue([{ ...MRS_EZE, accountCreated: true }]);
     render(<StudentDetailView studentId="s1" />);
 
-    expect(await screen.findByText("Account active")).toBeInTheDocument();
+    expect((await screen.findAllByText(MRS_EZE.parentContact)).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Account active/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("No account yet")).not.toBeInTheDocument();
     expect(screen.queryByText(/created automatically/)).not.toBeInTheDocument();
   });
 

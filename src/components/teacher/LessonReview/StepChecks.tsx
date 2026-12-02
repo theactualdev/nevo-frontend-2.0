@@ -1,14 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useStillHere } from "@/hooks/useStillHere";
 import type {
   CalculationPartsReviewItem,
+  MasteryLevel,
   CheckAnswerKey,
   CheckOption,
   GuidedCheckStep,
 } from "@/lib/api/lessons";
 import { cn } from "@/lib/utils";
-import { answerText, type CheckRow, type ChecksView } from "./reviewModel";
+import { answerText, LEVELS, levelWords, type CheckRow, type ChecksView } from "./reviewModel";
 import { TransferLinks, TransferWrites } from "./TransferSets";
 
 /**
@@ -105,10 +107,13 @@ export function StepChecks({
   partsRefusal = null,
   onWriteTransfer,
   onOpenTransfer,
+  onChangeLevel,
 }: {
   view: ChecksView;
   /** HELD for its frame: asks Nevo for a concept's transfer set (C25). */
   onWriteTransfer?: (conceptId: string) => Promise<string | null>;
+  /** C24's "Change level". Absent, the level is shown and not offered. */
+  onChangeLevel?: (row: CheckRow, level: MasteryLevel) => Promise<boolean>;
   /** Nothing in this step waits for a sign-off any more. */
   signed: boolean;
   readLeaks: ReadonlySet<string>;
@@ -176,6 +181,7 @@ export function StepChecks({
             view.levelsToSign ? "What Nevo wrote, yours to accept" : "Answers Nevo wrote - yours to accept"
           }
           rows={toSign}
+          onChangeLevel={onChangeLevel}
         />
       )}
       {reviewed.length > 0 && (
@@ -184,6 +190,7 @@ export function StepChecks({
             view.signoff?.kind === "checks" ? "The checks" : "Answers from your file - nothing to accept"
           }
           rows={reviewed}
+          onChangeLevel={onChangeLevel}
         />
       )}
       {view.guidedOnly.length > 0 && <CheckList label="Guiding questions" rows={view.guidedOnly} />}
@@ -304,7 +311,15 @@ function RevealParts({
  * Opening a row still gives the section, the full question, every choice and
  * the guiding questions, for the one that needs a closer look.
  */
-function CheckList({ label, rows }: { label: string; rows: CheckRow[] }) {
+function CheckList({
+  label,
+  rows,
+  onChangeLevel,
+}: {
+  label: string;
+  rows: CheckRow[];
+  onChangeLevel?: (row: CheckRow, level: MasteryLevel) => Promise<boolean>;
+}) {
   const [open, setOpen] = useState<Set<string>>(() => new Set());
   return (
     <div className="mt-6">
@@ -355,16 +370,12 @@ function CheckList({ label, rows }: { label: string; rows: CheckRow[] }) {
                     <p className={cn(ROW_TEXT, "mt-0.5 leading-[1.5]")}>{row.prompt}</p>
                   </div>
                   {row.type && <Answer type={row.type} options={row.options} answerKey={row.answerKey} />}
-                  {/* C24 (1397ec4): the level, under the answer. Shown only,
-                      not changed: no route writes a check's level, and the
-                      one press accepts it with the answer - and always will:
-                      Lydia, 5 Nov, no separate level sign-off. "Change level"
-                      is ruled in, as an edit, and waits on Teslim's route. */}
+                  {/* C24 (1397ec4): the level, under the answer, and the
+                      teacher may change it (41c2f83). An edit, not an
+                      approval: the one press still accepts it with the
+                      answer (Lydia, 5 Nov). */}
                   {row.level && (
-                    <div>
-                      <span className={TAG}>The level</span>
-                      <p className={cn(DETAIL, "mt-1 font-semibold text-nevo-near-black")}>{row.level}</p>
-                    </div>
+                    <LevelBlock row={row} onChange={onChangeLevel} />
                   )}
                   {row.guided && row.guided.steps.length > 0 && (
                     <div>
@@ -530,6 +541,160 @@ function LeakCard({
           <button type="button" onClick={onRead} className={MINI_PRIMARY}>
             Looks right
           </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * C24's level, with "Change level" - as the frame draws it since 7 Nov
+ * (8d421d3), and its notes.
+ *
+ * Closed: "The level", the level in a pill, and "Change level". Open: "Which
+ * level does this check ask for?" and the three levels, the current one
+ * filled. There is no Save: TAPPING A LEVEL SAVES IT, an edit in place and
+ * not a flow, so nothing here reads as a review step, an approval or a
+ * pending state. Tapping the current one closes it.
+ *
+ * NO OPTION GOES UNPRESSABLE WHILE ONE IS SAVING (the frame's note): a
+ * teacher who taps the wrong level can tap the right one straight away. The
+ * tapped one fills and says "Saving". A second tap while a save is in flight
+ * is not sent alongside it - two writes racing could land in either order -
+ * but waits for it, then sends the level tapped LAST, so the server ends on
+ * the teacher's last choice.
+ *
+ * A failure says what the level is now, which is what it was: "That didn't
+ * save, so the level is as it was. Try again." (SCRUM-320), in the frame's
+ * lavender box. The level shown is always the server's, from the review each
+ * save returns.
+ *
+ * THE SIGN-OFF STAYS (SCRUM-308; S39, backend 90772ae, live 30 Nov): a
+ * level change no longer re-opens the checks sign-off, so it cannot pull
+ * checks back from children on an assigned lesson. Until S39 the server
+ * re-opened it, and this was held for it. An edit to the question itself -
+ * its prompt or its answer - still re-opens it, as it should.
+ */
+function LevelBlock({
+  row,
+  onChange,
+}: {
+  row: CheckRow;
+  onChange?: (row: CheckRow, level: MasteryLevel) => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState(false);
+  /** The level last tapped, while its save (or one before it) is in flight. */
+  const [target, setTarget] = useState<MasteryLevel | null>(null);
+  const [failed, setFailed] = useState(false);
+  const wanted = useRef<MasteryLevel | null>(null);
+  const inFlight = useRef(false);
+  const here = useStillHere();
+  const canChange = Boolean(onChange && row.masteryLevel && row.questionId);
+
+  /** Send the last-tapped level, one write at a time, until it is the one sent. */
+  const run = async () => {
+    if (!onChange || inFlight.current) return;
+    inFlight.current = true;
+    let ok = true;
+    let sent: MasteryLevel | null = null;
+    while (wanted.current && wanted.current !== sent) {
+      sent = wanted.current;
+      ok = await onChange(row, sent);
+      if (!ok) break;
+    }
+    inFlight.current = false;
+    wanted.current = null;
+    if (!here.current) return;
+    setTarget(null);
+    if (ok) setOpen(false);
+    else setFailed(true);
+  };
+
+  const choose = (level: MasteryLevel) => {
+    if (!onChange) return;
+    setFailed(false);
+    if (!inFlight.current && level === row.masteryLevel) {
+      setOpen(false);
+      return;
+    }
+    wanted.current = level;
+    setTarget(level);
+    void run();
+  };
+
+  /** Filled: the level being saved, else the server's. */
+  const shown = target ?? row.masteryLevel;
+
+  return (
+    <div>
+      <span className={TAG}>The level</span>
+      {!open || !canChange ? (
+        <div className="mt-[7px] flex flex-wrap items-center gap-3">
+          <span className="inline-flex h-[34px] items-center gap-[7px] rounded-full bg-nevo-navy/12 px-[13px] text-[13.5px] font-semibold text-nevo-navy">
+            <span aria-hidden className="size-[7px] shrink-0 rounded-full bg-nevo-navy" />
+            {row.level}
+          </span>
+          {canChange && (
+            <>
+              <span className="flex-auto" />
+              <button
+                type="button"
+                aria-expanded={false}
+                onClick={() => {
+                  setOpen(true);
+                  setFailed(false);
+                }}
+                className="inline-flex h-[38px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/30 bg-transparent px-[13px] text-[13.5px] font-semibold text-nevo-navy"
+              >
+                Change level
+              </button>
+            </>
+          )}
+        </div>
+      ) : (
+        <div role="group" aria-label="Which level does this check ask for?">
+          <p className="mt-2 text-[13px] text-nevo-near-black/60">
+            Which level does this check ask for?
+          </p>
+          <div className="mt-2.5 flex flex-col gap-2">
+            {LEVELS.map((level) => {
+              const filled = level === shown;
+              return (
+                <button
+                  key={level}
+                  type="button"
+                  aria-pressed={filled}
+                  onClick={() => choose(level)}
+                  className={cn(
+                    "box-border flex h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-3.5 text-left text-[14px]",
+                    filled
+                      ? "border-none bg-nevo-navy font-semibold text-nevo-cream"
+                      : "border-[1.5px] border-nevo-near-black/16 bg-nevo-cream font-medium text-nevo-near-black",
+                  )}
+                >
+                  <span
+                    aria-hidden
+                    className={cn("size-[9px] shrink-0 rounded-full", filled ? "bg-nevo-cream" : "bg-nevo-navy/30")}
+                  />
+                  <span className="min-w-0 flex-auto">{levelWords(level)}</span>
+                  {target === level && (
+                    <span className="shrink-0 text-[13px] font-medium opacity-85">Saving</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {failed && (
+            <div
+              role="alert"
+              className="mt-2.5 box-border flex items-start gap-2.5 rounded-[10px] bg-nevo-violet/18 px-3.5 py-3"
+            >
+              <span aria-hidden className="mt-1.5 size-[7px] shrink-0 rounded-full bg-nevo-violet" />
+              <span className="text-[13.5px] leading-[1.5] text-nevo-near-black">
+                That didn&rsquo;t save, so the level is as it was. Try again.
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>

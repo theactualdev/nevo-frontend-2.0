@@ -67,7 +67,7 @@ export function LessonPreviewSheet({
               className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-nevo-navy/8 text-nevo-navy transition-colors hover:bg-nevo-navy/14"
             >
               <XIcon className="size-4" strokeWidth={2.4} />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">Close preview</span>
             </button>
           </SheetClose>
         </div>

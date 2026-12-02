@@ -5,6 +5,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import { SubjectDetail } from "./SubjectDetail";
 import { SUBJECT_DETAIL } from "./progressData";
@@ -18,7 +19,7 @@ import { clearSession, setSession } from "@/lib/auth/session";
  * 1. THE SPACED-RETRIEVAL LOOP HAD NO ENTRANCE. The route
  *    (`/student/lessons/<id>/review-session`), the player variant behind it and
  *    the schedule read (`useDueReviews`) all existed and all worked. Nothing
- *    linked them: the "Ready for another look" concepts rendered as plain
+ *    linked them: the "Ready to come back to." concepts rendered as plain
  *    `<span>`s, and `useDueReviews.playable` - the hook's own map of which due
  *    concepts can actually be opened - had no reader anywhere in the tree. So a
  *    child was told a concept was ready and could not take another look at it.
@@ -595,8 +596,9 @@ describe("several concepts due at once", () => {
     render(<SubjectDetail subject={null} slug="Mathematics" />);
 
     await screen.findByRole("link", { name: /take another look at Adding fractions/i });
-    expect(screen.getAllByRole("heading", { name: "A quick look back" })).toHaveLength(3);
-    expect(screen.getAllByText("Something from last week is ready for a quick review.")).toHaveLength(3);
+    // Home's card under the section's own lead line: no Home header row.
+    expect(screen.queryByText("A quick look back")).toBeNull();
+    expect(screen.getAllByText("Something from last week is ready for a quick review")).toHaveLength(3);
     expect(screen.getAllByRole("link", { name: /take another look at/i })).toHaveLength(3);
     expect(screen.queryByRole("link", { name: /take another look at Reading a number line/i })).toBeNull();
   });
@@ -659,10 +661,46 @@ describe("the review cards' buttons on a subject page", () => {
 
     const links = await screen.findAllByRole("link", { name: /take another look at/i });
     expect(links).toHaveLength(3);
-    for (const link of links) {
-      expect(link).toHaveClass("border-nevo-navy", "text-nevo-navy");
-      expect(link.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
+    const buttons = links.map((link) => within(link).getByText("Start a review"));
+    for (const button of buttons) {
+      expect(button).toHaveClass("border-nevo-navy", "text-nevo-navy");
+      expect(button.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
     }
-    expect(new Set(links.map((l) => l.className)).size).toBe(1);
+    expect(new Set(buttons.map((b) => b.className)).size).toBe(1);
+  });
+});
+
+/**
+ * The design handoff, 28 Nov: 23b is the subject surface's `due` state, and
+ * its section opens with the frame's lead line, "Ready to come back to."
+ */
+describe("the due section's lead line", () => {
+  it("says the subject frame's words, with no count", async () => {
+    signIn();
+    const concepts = [
+      { conceptId: "c-1", name: "Adding fractions" },
+      { conceptId: "c-2", name: "Equivalent fractions" },
+    ];
+    hooks.useStudentProgress.mockReturnValue({
+      subjects: [{ slug: "Mathematics", name: "Mathematics", concepts }],
+      lessons: [],
+      reflection: null,
+      highlights: [],
+      loading: false,
+      failed: false,
+      live: true,
+    });
+    hooks.useDueReviews.mockReturnValue({
+      due: new Set(concepts.map((c) => c.conceptId)),
+      playable: new Map(concepts.map((c) => [c.conceptId, `lesson-${c.conceptId}`])),
+      loading: false,
+      failed: false,
+    });
+
+    render(<SubjectDetail subject={null} slug="Mathematics" />);
+
+    const lead = await screen.findByRole("heading", { name: "Ready to come back to." });
+    expect(lead.textContent).not.toMatch(/\d/);
+    expect(screen.queryByText(/ready for another look/i)).toBeNull();
   });
 });

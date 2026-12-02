@@ -284,7 +284,11 @@ describe("Slower, which needs no authored content", () => {
     } as Lesson;
     render(<LessonPlayer lesson={chunked} plan={planWith("slower")} />);
 
-    expect(chip("Tap to continue")).toBeInTheDocument();
+    // One part at a time with 17j's pause card under it (28 Nov).
+    expect(screen.getByText("One idea here.")).toBeInTheDocument();
+    expect(screen.queryByText(/A second idea here/)).toBeNull();
+    expect(screen.getByText("Take your time.")).toBeInTheDocument();
+    expect(chip("Keep going")).toBeInTheDocument();
   });
 
   it("leaves a body the server sent no chunks for whole (B114)", () => {

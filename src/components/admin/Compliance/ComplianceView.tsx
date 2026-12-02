@@ -302,11 +302,17 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
                   ? "The last check came back clean"
                   : "The last check flagged something"}
               </h3>
+              {/*
+                * NO PROMISE WHEN IT FLAGS (30 Nov audit, admin-insight-077).
+                * "We're looking into it, and we'll come to you…" was untrue:
+                * nothing alerts anyone when a scan finds something (the
+                * backend's compliance audit sends no notification). Undrawn,
+                * so the flagged card says when it checked and nothing more.
+                */}
               <p className="mt-2 max-w-[62ch] text-sm leading-[1.55] text-nevo-near-black/66">
-                {`Checked ${fmtDate(audit.generatedAt)}. `}
                 {audit.findings.length === 0 && audit.compliant
-                  ? "Nothing of the kind this check looks for is held about your students."
-                  : "We're looking into it, and we'll come to you if anything is needed from your side."}
+                  ? `Checked ${fmtDate(audit.generatedAt)}. Nothing of the kind this check looks for is held about your students.`
+                  : `Checked ${fmtDate(audit.generatedAt)}.`}
               </p>
             </div>
 
