@@ -294,3 +294,45 @@ describe("toQuickCheck and a spoken check (B16)", () => {
     );
   });
 });
+
+/**
+ * L103 (Lydia, 1 Dec): a check may be typed from where the server allows
+ * paper work - its word (`paperWork.allowed`), never inferred here.
+ */
+describe("toQuickCheck and paper work", () => {
+  const options = [
+    { value: "a", label: "Carbon dioxide" },
+    { value: "b", label: "Oxygen" },
+  ];
+  const steps = [
+    { id: "st-1", prompt: "What is the bottom number?" },
+    { id: "st-2", prompt: "What do you add?" },
+  ];
+
+  it("carries the steps, and the server's instruction, where paper work is allowed", () => {
+    const q = toQuickCheck(
+      checkpoint({
+        answerKey: "a",
+        options,
+        guidedSteps: steps,
+        paperWork: { allowed: true, instruction: "Work it out on paper." },
+      }),
+    )!;
+
+    expect(q.paper).toEqual({ steps, instruction: "Work it out on paper." });
+  });
+
+  it("carries nothing where it is not allowed, or there are no steps", () => {
+    expect(
+      toQuickCheck(
+        checkpoint({ answerKey: "a", options, guidedSteps: steps, paperWork: { allowed: false } }),
+      )!.paper,
+    ).toBeUndefined();
+    expect(
+      toQuickCheck(
+        checkpoint({ answerKey: "a", options, guidedSteps: [], paperWork: { allowed: true } }),
+      )!.paper,
+    ).toBeUndefined();
+    expect(toQuickCheck(checkpoint({ answerKey: "a", options, guidedSteps: steps }))!.paper).toBeUndefined();
+  });
+});
