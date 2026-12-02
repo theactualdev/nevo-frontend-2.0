@@ -135,9 +135,13 @@ export function LiveClassInsights({
           <h3 className="text-[17px] font-semibold text-nevo-near-black xl:text-lg">
             {`Still gathering insights for ${className}`}
           </h3>
+          {/* C09's body, its true part only (audit tc-094; Hub, 1 Dec): not
+              "This class started recently", which an older class with no
+              sessions makes untrue, and not "and recommendations", which no
+              class read supplies (tc-093). No words of ours added. */}
           <p className="mt-[7px] text-[14.5px] leading-[1.55] text-nevo-near-black/68 xl:mt-2 xl:text-[15px]">
-            Once students have a few sessions behind them, patterns and
-            anything worth a look will appear here.
+            Once students have a few sessions behind them, the summary and
+            flags will appear here.
           </p>
         </div>
       </div>
@@ -182,13 +186,13 @@ export function LiveClassInsights({
         </p>
       )}
 
+      {/* C09 titles the card "Common misconception in {concept}" (audit
+          tc-086; Hub, 1 Dec). The failed read's heading and the further
+          misconceptions below keep our words: the frame draws neither. */}
       {lead && (
         <div className="mt-[18px] rounded-[12px] bg-nevo-violet/14 px-[22px] py-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)] xl:mt-[22px] xl:px-[26px] xl:py-6">
-          <span className="text-[11px] font-bold tracking-[0.14em] text-nevo-navy uppercase">
-            A shared sticking point
-          </span>
-          <h3 className="mt-2 text-[17px] font-semibold text-nevo-near-black xl:text-lg">
-            {lead.conceptName}
+          <h3 className="text-[17px] font-semibold text-nevo-near-black xl:text-lg">
+            {`Common misconception in ${lead.conceptName}`}
           </h3>
           <p className="mt-[7px] max-w-[68ch] text-[14.5px] leading-[1.6] text-nevo-near-black/78 xl:text-[15px]">
             {lead.description}
@@ -304,8 +308,12 @@ export function LiveClassInsights({
       {concepts.length > 0 && (
         <>
           <h3 className={SECTION_H}>Where the class stands</h3>
+          {/* C09's intro without its last sentence, "When the two pull apart,
+              it's usually the text, not the maths." - a cause, and maths in
+              every class (audit tc-090; Hub, 1 Dec). */}
           <p className="mt-2 hidden max-w-[660px] text-sm leading-[1.55] text-nevo-near-black/60 xl:block">
-            Each idea, and how much the reading itself is shaping the result.
+            Class average for each concept, on two tracks: understanding, and
+            the reading load underneath it.
           </p>
           <div className="mt-3.5 flex flex-col gap-5 rounded-[12px] bg-nevo-cream-elevated px-[22px] py-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)] xl:mt-4 xl:gap-[22px] xl:px-[26px] xl:py-6">
             {concepts.map((c) => (
