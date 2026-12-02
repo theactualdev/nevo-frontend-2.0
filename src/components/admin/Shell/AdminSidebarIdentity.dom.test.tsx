@@ -124,3 +124,22 @@ describe("the rail", () => {
     await waitFor(() => expect(visibleText(container)).toMatch(/Admin/));
   });
 });
+
+/*
+ * AO-220: the sidebar footer's "Proprietor · General oversight" - the title
+ * the admin set (S32's roleTitle), then the scope.
+ */
+describe("the admin's role title", () => {
+  it("leads the scope line with the title they set", async () => {
+    identity.mockReturnValue({ name: "Folake Adebayo", initials: "FA", roleTitle: "Proprietor" });
+    const { container } = render(<AdminSidebar />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Proprietor · .*oversight/i));
+  });
+
+  it("is the scope alone with no title set", async () => {
+    identity.mockReturnValue({ name: "Folake Adebayo", initials: "FA", roleTitle: null });
+    const { container } = render(<AdminSidebar />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/oversight/i));
+    expect(visibleText(container)).not.toMatch(/ · .*oversight|^ · /i);
+  });
+});
