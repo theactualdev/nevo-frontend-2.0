@@ -24,6 +24,7 @@ import { useStillHere } from "@/hooks/useStillHere";
 import { billingCurrency, mayActivate, screenFor } from "./activation";
 import { SignInDetailsDownload } from "../Students/SignInDetailsDownload";
 import { ConsentFormDownload } from "../Students/ConsentFormDownload";
+import { DeliveryWarnings } from "./DeliveryWarnings";
 
 /**
  * D24 OB-03 headcount and cost, OB-04 payment, OB-05 activation.
@@ -519,15 +520,14 @@ function Waiting({
  * classes, and teachers - are established by the call that just returned, and
  * the counts are the ones it returned. Nothing is counted here.
  *
- * TWO OF THE FRAME'S FOUR ROWS ARE LEFT OUT OR REDUCED, because nothing
- * backs them:
- * - "18 teacher invitations sent · Each teacher gets a link to set their
- *   password". Activate says it creates accounts; it says nothing about
- *   emailing anyone, and an invitation carries `deliveryStatus` precisely
- *   because a send can fail to happen. The row says ACCOUNTS CREATED, which
- *   the contract does establish, and not that anything was sent.
- * - "Parent consent requests sent" - the response carries no consent field,
- *   and consent wording is with counsel.
+ * THE FRAME'S TWO SEND ROWS ARE THE SERVER'S COUNTS NOW (S53, live b9142de):
+ * - "{n} teacher invitations sent · Each teacher gets a link to set their
+ *   password", from `teacherInvitationsSent`. Without it (a server before
+ *   S53) the row says ACCOUNTS CREATED, which activate establishes, and not
+ *   that anything was sent.
+ * - "Parent consent requests sent · To the parent email on each student row",
+ *   only when `parentRequestsSent` says at least one went.
+ * What didn't send is named under the list (L114, `DeliveryWarnings`).
  *
  * "Student sign-in details ready · Download or print them to hand out" is
  * back (9 Oct): `GET /students/sign-in-details` serves them, and the row
@@ -547,10 +547,24 @@ function happenedRows(s: OnboardingState): HappenedRow[] {
       sub: classes > 0 ? `Across your ${classes} ${classes === 1 ? "class" : "classes"}` : null,
     });
   }
-  if (s.teacherCount > 0) {
+  const invited = s.teacherInvitationsSent;
+  if (typeof invited === "number") {
+    if (invited > 0) {
+      rows.push({
+        label: `${invited} teacher ${invited === 1 ? "invitation" : "invitations"} sent`,
+        sub: "Each teacher gets a link to set their password",
+      });
+    }
+  } else if (s.teacherCount > 0) {
     rows.push({
       label: `${s.teacherCount} teacher ${s.teacherCount === 1 ? "account" : "accounts"} created`,
       sub: null,
+    });
+  }
+  if (typeof s.parentRequestsSent === "number" && s.parentRequestsSent > 0) {
+    rows.push({
+      label: "Parent consent requests sent",
+      sub: "To the parent email on each student row",
     });
   }
   if (s.studentCount > 0) {
@@ -573,6 +587,13 @@ function Active({
   activated: OnboardingState | null;
 }) {
   const happened = activated ? happenedRows(activated) : [];
+  /*
+   * L114 + S53: who didn't get theirs, named - in THIS visit only, with the
+   * list. The failures are stored, but Resend doesn't clear one yet (Teslim,
+   * 1 Dec), so on a later visit the line could name someone who has since
+   * been sent theirs.
+   */
+  const failures = activated?.deliveryFailures ?? [];
   return (
     <>
       <h2 className="mt-1.5 text-[23px] font-semibold tracking-[-0.018em] text-nevo-near-black xl:text-[28px]">
@@ -619,6 +640,14 @@ function Active({
           </ul>
         </>
       ) : null}
+      <DeliveryWarnings
+        className="mt-3.5"
+        teacherNames={failures.filter((f) => f.kind === "teacher_invitation").map((f) => f.name)}
+        // A parent request's failure names the CHILD (its userId is the student).
+        consentRequests={failures
+          .filter((f) => f.kind === "parent_request")
+          .map((f) => ({ studentId: f.userId, name: f.name }))}
+      />
 
       {/*
         * THE SCHOOL CODE, when there is one. `School.code` is null for SSO
