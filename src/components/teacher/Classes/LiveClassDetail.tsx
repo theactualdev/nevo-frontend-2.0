@@ -26,6 +26,7 @@ import { TryAgain } from "@/components/teacher/shared/ReadFailed";
 import { UnfinishedChecks } from "./UnfinishedChecks";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import { lookOfChild } from "@/lib/profile/rosterLook";
+import { longDate } from "@/lib/dates";
 
 /**
  * A class the school assigned, drawn from what the backend actually serves:
@@ -637,6 +638,14 @@ export function LiveClassDetail({
  *
  * So there is no assign control here and no row action. Rows link to the
  * lesson, which is where a teacher acts on it.
+ *
+ * EACH ROW IS C05's (audit tc-048): the title, then "Assigned {day} ·
+ * {subject}" under it, and the status on the right. Reduced in two places:
+ * the day is the console's own dated form ("Assigned 10 September 2026"),
+ * not the frame's "Mon" or "last week", which no screen here computes; and
+ * the status is the students who still have it, since the frame's "18 of 28
+ * done" has no field (AssignmentStatus is assigned or cancelled). A lesson
+ * with no subject says the date alone.
  */
 function LessonsPanel({ classId }: { classId: string }) {
   const { lessons, loading, failed } = useClassLessons(classId);
@@ -686,22 +695,29 @@ function LessonsPanel({ classId }: { classId: string }) {
             <span className="block truncate text-[15px] font-semibold text-nevo-near-black">
               {l.title}
             </span>
-            <span className="mt-0.5 block text-[13px] text-nevo-near-black/60">
+            {longDate(l.assignedAt) && (
+              <span className="mt-0.5 block text-[13px] text-nevo-near-black/55">
+                {[`Assigned ${longDate(l.assignedAt)}`, l.subject].filter(Boolean).join(" · ")}
+              </span>
+            )}
+          </div>
+          <div className="flex shrink-0 items-center gap-3">
+            {/*
+             * Words, not a colour. The roster beside this already uses violet for
+             * "has a learning profile", and a second meaning on one colour is how
+             * a teacher acts on the wrong one.
+             */}
+            {l.opensAt && !l.cancelled && (
+              <span className="rounded-full border border-nevo-navy/25 px-2 py-1 text-[12px] text-nevo-near-black/65">
+                Opens later
+              </span>
+            )}
+            <span className="text-[13.5px] text-nevo-near-black/60">
               {l.cancelled
                 ? "Called off"
                 : `${l.studentCount} ${l.studentCount === 1 ? "student" : "students"}`}
             </span>
           </div>
-          {/*
-           * Words, not a colour. The roster beside this already uses violet for
-           * "has a learning profile", and a second meaning on one colour is how
-           * a teacher acts on the wrong one.
-           */}
-          {l.opensAt && !l.cancelled && (
-            <span className="shrink-0 rounded-full border border-nevo-navy/25 px-2 py-1 text-[12px] text-nevo-near-black/65">
-              Opens later
-            </span>
-          )}
         </Link>
       ))}
     </div>

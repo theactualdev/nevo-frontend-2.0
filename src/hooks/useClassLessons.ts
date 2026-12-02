@@ -39,6 +39,8 @@ export interface ClassLesson {
   cancelled: boolean;
   /** Earliest assignment time across the surviving rows. */
   assignedAt: string;
+  /** The lesson's own subject, when it has one (tc-048). Null otherwise. */
+  subject: string | null;
   /**
    * When it opens, if it has not yet. Null once open, or when the rows disagree
    * - a single date for a lesson opening at different times for different
@@ -83,6 +85,7 @@ export function groupByLesson(rows: Assignment[], now: number): ClassLesson[] {
     out.push({
       lessonId,
       title: counted[0].lesson.title,
+      subject: counted[0].lesson.subject?.trim() || null,
       studentCount: living.length > 0 ? students.size : 0,
       cancelled: living.length === 0,
       assignedAt: counted
