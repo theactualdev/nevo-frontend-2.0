@@ -69,17 +69,20 @@ export function ReviewEntryScreen({
     ? `You worked on this ${ago}. Let's see what's stuck.`
     : "Let's see what's stuck.";
   return (
-    <div className="flex flex-col items-center px-4 text-center text-nevo-near-black motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
-      <span className="flex h-7 items-center rounded-[20px] bg-nevo-violet px-3 text-[11px] font-bold tracking-[0.16em] text-nevo-cream">
+    // The frame's type (QA 30): the pill in its monospace, the heading
+    // 22/26/28, the line 16/18/19, and its 44px button. The side padding is
+    // the player's state box's (`STATE_BOX`).
+    <div className="flex flex-col items-center text-center text-nevo-near-black motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300">
+      <span className="flex h-7 items-center rounded-[20px] bg-nevo-violet px-3 font-mono text-[11px] font-bold tracking-[0.16em] text-nevo-cream">
         REVIEW SESSION
       </span>
-      <h2 className="mt-6 text-2xl font-semibold tracking-[-0.01em] text-nevo-navy sm:text-[28px] xl:text-[30px]">
+      <h2 className="mt-6 text-[22px] font-semibold tracking-[-0.01em] text-nevo-navy sm:text-[26px] xl:text-[28px]">
         {lessonTitle}
       </h2>
-      <p className="mt-2 max-w-[340px] text-[15px] leading-[1.55] text-nevo-near-black sm:text-base">
+      <p className="mt-2 max-w-[340px] text-base leading-[1.55] text-nevo-near-black sm:max-w-none sm:text-[18px] xl:text-[19px]">
         {note}
       </p>
-      <Button className="mt-8 w-auto px-8" onClick={onBegin}>
+      <Button size="md" className="mt-8 w-auto px-8 font-semibold" onClick={onBegin}>
         Begin review
       </Button>
     </div>

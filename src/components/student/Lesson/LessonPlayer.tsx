@@ -3772,7 +3772,7 @@ export function LessonPlayer({
    * dialog, for the lesson and for the player's quieter states
    * (`inPlayerChrome`) alike.
    */
-  const topRow = (onExit: () => void) => (
+  const topRow = (onExit: () => void, reviewPill = true) => (
     <div className="flex items-center gap-2.5">
       <button
         type="button"
@@ -3782,8 +3782,9 @@ export function LessonPlayer({
       >
         <X className="size-5" strokeWidth={2} />
       </button>
-      {/* 37d: quiet violet marker while a review session runs. */}
-      {review && (
+      {/* 37d: quiet violet marker while a review session runs - during it
+          only: the frame draws none on the review's entry or its end. */}
+      {review && reviewPill && (
         <span className="flex h-[26px] shrink-0 items-center rounded-2xl bg-nevo-cream-elevated px-[11px] text-[11px] font-bold tracking-[0.1em] text-nevo-violet">
           REVIEW
         </span>
@@ -3904,6 +3905,22 @@ export function LessonPlayer({
    * D36) - and through the leave dialog from the reading pause, which is the
    * middle of a lesson like any other.
    */
+  /*
+   * EACH STATE'S OWN BOX, AT THE TOP OF THE READING COLUMN (QA 30, the
+   * frame's `contentPad` and `colMax`, then the state's min-height box with
+   * its body centred in it). The body had been centred in the whole screen,
+   * which put it 130-260px lower than the frame draws it.
+   */
+  const STATE_BOX: Record<
+    "pause" | "review-entry" | "resume-entry" | "review-done" | "ended",
+    string
+  > = {
+    "resume-entry": "min-h-[420px] px-2",
+    ended: "min-h-[420px] px-2",
+    pause: "min-h-[460px]",
+    "review-entry": "min-h-[520px] px-10",
+    "review-done": "min-h-[520px] px-10",
+  };
   const inPlayerChrome = (
     state: "pause" | "review-entry" | "resume-entry" | "review-done" | "ended",
     body: ReactNode,
@@ -3919,13 +3936,20 @@ export function LessonPlayer({
           secondaryDim(attentionOn),
         )}
       >
-        {topRow(onExit)}
+        {topRow(onExit, state !== "review-entry" && state !== "review-done")}
       </header>
       {positionRows}
       <OfflineBanner />
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="flex min-h-full flex-col items-center justify-center px-6 py-[26px] text-center text-nevo-near-black min-[800px]:px-10">
-          {body}
+        <div className="mx-auto w-full max-w-full p-6 sm:max-w-[684px] sm:p-8 xl:max-w-[760px] xl:p-10">
+          <div
+            className={cn(
+              "flex flex-col items-center justify-center text-center text-nevo-near-black",
+              STATE_BOX[state],
+            )}
+          >
+            {body}
+          </div>
         </div>
       </div>
       {state === "pause" && leaveDialog}

@@ -72,7 +72,9 @@ export function EndedState({
   onDone: () => void;
 }) {
   return (
-    <div className="flex w-full max-w-[440px] flex-col items-center">
+    // The frame holds the line and the button to 440 and leaves the heading
+    // the column's width, so it keeps to one line on a desktop (QA 30).
+    <div className="flex w-full flex-col items-center">
       <span
         aria-hidden
         data-ended-mark
@@ -82,16 +84,16 @@ export function EndedState({
           <path d="M5 12h14" />
         </svg>
       </span>
-      <h2 className="mt-5 text-[22px] leading-[1.3] font-semibold tracking-[-0.012em] text-pretty text-nevo-near-black sm:text-[26px]">
+      <h2 className="mt-5 text-[22px] leading-[1.3] font-semibold tracking-[-0.012em] text-pretty text-nevo-near-black sm:text-[26px] xl:text-[28px]">
         {heading}
       </h2>
-      <p className="mt-2.5 text-base leading-[1.55] text-pretty text-nevo-near-black/70 sm:text-[17px]">
+      <p className="mt-2.5 max-w-[440px] text-base leading-[1.55] text-pretty text-nevo-near-black/70 sm:text-[18px] xl:text-[19px]">
         {note}
       </p>
       <button
         type="button"
         onClick={onDone}
-        className="mt-[26px] h-14 w-full cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99]"
+        className="mt-[26px] h-14 w-full max-w-[440px] cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99]"
       >
         Back to my lessons
       </button>
@@ -147,7 +149,7 @@ export function ReviewDoneState({
       <h2
         aria-hidden={headingHeld || undefined}
         className={cn(
-          "text-[22px] leading-[1.3] font-semibold tracking-[-0.01em] text-pretty text-nevo-near-black sm:text-[26px]",
+          "text-[22px] leading-[1.3] font-semibold tracking-[-0.01em] text-pretty text-nevo-near-black sm:text-[26px] xl:text-[28px]",
           headingHeld && "invisible",
         )}
       >
@@ -155,7 +157,7 @@ export function ReviewDoneState({
       </h2>
       <div aria-live="polite">
         {note && (
-          <p className="mt-2.5 text-base leading-[1.55] text-pretty text-nevo-near-black/70 sm:text-[17px]">
+          <p className="mt-2.5 text-base leading-[1.55] text-pretty text-nevo-near-black/70 sm:text-[18px] xl:text-[19px]">
             {note}
           </p>
         )}
