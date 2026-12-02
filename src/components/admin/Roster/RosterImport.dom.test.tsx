@@ -685,10 +685,10 @@ describe("OB-01's panels", () => {
 });
 
 /**
- * OB-01's FILE LINE, FROM THE BROWSER, STORED NOWHERE (Lydia 19 Nov, L23):
- * once a file goes in, its panel reads "{file} · N rows" with Replace - the
- * name and count are the browser's own, nothing is sent or kept, and after a
- * reload the line is gone.
+ * OB-01's FILE LINE (L23): once a file goes in, its panel reads "{file} · N
+ * rows" with Replace. Lydia's 25 Nov ruling has the server store it (S19,
+ * `imports`), read first so the line survives a reload; the browser's own
+ * name and count are the fallback for a server that sends none.
  */
 describe("OB-01's file line", () => {
   const roster = () =>
@@ -720,7 +720,7 @@ describe("OB-01's file line", () => {
     expect(container.querySelector("[data-attached]")).toBeNull();
   });
 
-  it("is gone after a reload - nothing was kept", async () => {
+  it("with nothing stored, is gone after a reload", async () => {
     const first = render(<RosterImportView />);
     await waitFor(() => expect(visibleText(first.container)).toMatch(/Add your roster/));
     fireEvent.change(screen.getByLabelText(/Upload student file/i), { target: { files: [roster()] } });
@@ -730,5 +730,21 @@ describe("OB-01's file line", () => {
     const again = render(<RosterImportView />);
     await waitFor(() => expect(visibleText(again.container)).toMatch(/Add your roster/));
     expect(again.container.querySelector("[data-attached]")).toBeNull();
+  });
+
+  it("reads the stored file line after a reload, the latest of each kind (S19)", async () => {
+    get.mockResolvedValue(
+      state({
+        imports: [
+          { kind: "student", fileName: "old-students.csv", rowCount: 12, uploadedAt: "2026-11-30T09:00:00Z" },
+          { kind: "student", fileName: "brightgate-students.csv", rowCount: 336, uploadedAt: "2026-12-01T09:00:00Z" },
+        ],
+      }),
+    );
+    const { container } = render(<RosterImportView />);
+    await waitFor(() => expect(container.querySelector("[data-attached]")).not.toBeNull());
+    const line = container.querySelector("[data-attached]") as HTMLElement;
+    expect(visibleText(line)).toMatch(/brightgate-students\.csv · 336 rows/);
+    expect(container.querySelectorAll("[data-attached]")).toHaveLength(1);
   });
 });

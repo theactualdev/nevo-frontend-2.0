@@ -166,7 +166,7 @@ export function RosterImportView() {
    * an active or confirmed school sees no panels, so it fetches nothing.
    */
   const [templates, setTemplates] = useState<Partial<Record<Kind, Template>>>({});
-  /** The file each panel took this visit - see `upload`. Never persisted. */
+  /** The file each panel took this visit - see `upload`. The stored one comes first. */
   const [attached, setAttached] = useState<
     Partial<Record<Kind, { name: string; rows: number | null }>>
   >({});
@@ -221,10 +221,11 @@ export function RosterImportView() {
         setState(s);
         refreshGate();
         /*
-         * THE FILE LINE, FROM THE BROWSER, STORED NOWHERE (Lydia 19 Nov, L23):
-         * "{file} · N rows · Replace" confirms the right file went in, at the
-         * moment it went in. The name and the count are the browser's own;
-         * nothing is sent or kept, so after a reload the line is gone.
+         * THE FILE LINE (L23): "{file} · N rows · Replace" confirms the right
+         * file went in. Lydia's 25 Nov ruling has the server store it (S19,
+         * `imports`), which the panel reads first, so it survives a reload;
+         * the browser's own name and count are the fallback for a server that
+         * doesn't send it.
          */
         file
           .text()
@@ -419,7 +420,7 @@ export function RosterImportView() {
                   failed={uploadFailed?.kind === k.kind}
                   reason={uploadFailed?.kind === k.kind ? uploadFailed.reason : null}
                   onFile={(f) => upload(k.kind, f)}
-                  attached={attached[k.kind] ?? null}
+                  attached={storedImport(state, k.kind) ?? attached[k.kind] ?? null}
                   columns={templates[k.kind]?.columns ?? null}
                   tmpl={k.tmpl}
                   fetchTemplate={() => {
@@ -1140,4 +1141,20 @@ function RejectedList({ rows }: { rows: RejectedRow[] }) {
       </p>
     </>
   );
+}
+
+/**
+ * L23: the file this panel last took, as the server stored it (S19) - the
+ * latest of its kind - or null when it sent none.
+ */
+function storedImport(
+  state: OnboardingState,
+  kind: Kind,
+): { name: string; rows: number | null } | null {
+  const latest = (state.imports ?? [])
+    .filter((i) => i.kind === kind && i.fileName.trim())
+    .sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt))[0];
+  return latest
+    ? { name: latest.fileName, rows: Number.isFinite(latest.rowCount) ? latest.rowCount : null }
+    : null;
 }
