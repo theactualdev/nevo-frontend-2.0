@@ -19,12 +19,26 @@ import { cn } from "@/lib/utils";
  * soft violet disc with the turn-back arrow - its heading and its navy
  * "Carry on from here".
  *
- * IN LYDIA'S REDUCED FORM UNTIL S48 (1 Dec, L112 c: "'Welcome back' with
- * 'Carry on from here' until S48"): the frame's line names the part the
- * child stopped at, which the server does not say, and its "Start this
- * lesson again" needs a restart it does not offer - so neither is drawn.
+ * IN FULL SINCE S48 (Teslim, b9142de, 1 Dec; Lydia's L112 c had it reduced
+ * until then): the frame's line with the server's own label for the part -
+ * "You stopped at Part 2 of 5: Fractions last time." - and "Start this
+ * lesson again" under Carry on. Each only where it is true: no line until
+ * the session has said where the child stopped (`partLabel`), and no start
+ * again where nothing can start one (`onStartAgain`, a live lesson).
  */
-export function ResumeState({ onCarryOn }: { onCarryOn: () => void }) {
+export function ResumeState({
+  onCarryOn,
+  partLabel = null,
+  onStartAgain,
+  startingAgain = false,
+}: {
+  onCarryOn: () => void;
+  /** `resumePoint.label`, where the session gave one for this part. */
+  partLabel?: string | null;
+  onStartAgain?: () => void;
+  /** The start again is on its way: its button holds. */
+  startingAgain?: boolean;
+}) {
   return (
     <div className="flex w-full max-w-[440px] flex-col items-center">
       <span
@@ -40,13 +54,33 @@ export function ResumeState({ onCarryOn }: { onCarryOn: () => void }) {
       <h2 className="mt-5 text-[22px] leading-[1.3] font-semibold tracking-[-0.012em] text-pretty text-nevo-near-black sm:text-[26px] xl:text-[28px]">
         Welcome back
       </h2>
-      <button
-        type="button"
-        onClick={onCarryOn}
-        className="mt-6 h-14 w-full cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99]"
-      >
-        Carry on from here
-      </button>
+      {partLabel && (
+        <p className="mt-2.5 text-base leading-[1.55] text-pretty text-nevo-near-black/70 sm:text-[18px] xl:text-[19px]">
+          You stopped at{" "}
+          <strong className="font-semibold text-nevo-near-black">{partLabel}</strong>{" "}
+          last time. Stopping partway is fine - it&rsquo;s right where you left it.
+        </p>
+      )}
+      <div className="mt-6 flex w-full flex-col gap-3">
+        <button
+          type="button"
+          onClick={onCarryOn}
+          className="h-14 w-full cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99]"
+        >
+          Carry on from here
+        </button>
+        {onStartAgain && (
+          <button
+            type="button"
+            onClick={onStartAgain}
+            disabled={startingAgain}
+            aria-busy={startingAgain || undefined}
+            className="h-[52px] w-full cursor-pointer rounded-[10px] border-[1.5px] border-nevo-navy/30 text-[15px] font-semibold text-nevo-navy transition-transform active:scale-[0.99] disabled:cursor-default"
+          >
+            Start this lesson again
+          </button>
+        )}
+      </div>
     </div>
   );
 }

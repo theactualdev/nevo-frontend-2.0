@@ -28,11 +28,12 @@ vi.mock("@/hooks/useLessonProgress", () => ({
   useLessonProgress: () => ({ ...progress }),
 }));
 
-const { trackEvent, saveAttempt, controlBreak, push } = vi.hoisted(() => ({
+const { trackEvent, saveAttempt, controlBreak, push, startSession } = vi.hoisted(() => ({
   trackEvent: vi.fn(),
   saveAttempt: vi.fn(),
   controlBreak: vi.fn(),
   push: vi.fn(),
+  startSession: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace: vi.fn(), back: vi.fn() }),
@@ -60,6 +61,7 @@ vi.mock("@/lib/api/lessons", async (importOriginal) => {
       saveAttempt: (...a: unknown[]) => saveAttempt(...a),
       attempts: vi.fn().mockResolvedValue([]),
       controlBreak: (...a: unknown[]) => controlBreak(...a),
+      startSession: (...a: unknown[]) => startSession(...a),
     },
   };
 });
@@ -99,6 +101,8 @@ const sent = (type: string) =>
 beforeEach(() => {
   progress.sessionId = SESSION;
   progress.report.mockReset();
+  progress.opened = null;
+  startSession.mockReset();
   trackEvent.mockReset();
   push.mockReset();
   saveAttempt.mockReset().mockResolvedValue({});
@@ -186,5 +190,102 @@ describe("Welcome back, on a lesson stopped part way", () => {
     render(<LessonPlayer lesson={LESSON} plan={null} live finished resumed startAt={1} />);
 
     expect(screen.queryByRole("heading", { name: "Welcome back" })).toBeNull();
+  });
+});
+
+/**
+ * S48 (Teslim, b9142de, 1 Dec): the full 17h - the session's label for the
+ * part in the frame's line, "Start this lesson again" on the server, and
+ * SL-141's check reopened where the child stopped at one not passed.
+ */
+describe("Welcome back, in full (S48)", () => {
+  const stoppedAt = (over: Record<string, unknown> = {}) => {
+    progress.opened = {
+      sessionId: SESSION,
+      resumed: true,
+      resumePoint: {
+        segmentId: "seg-2",
+        partNumber: 2,
+        partCount: 2,
+        partTitle: "Denominators",
+        label: "Part 2 of 2: Denominators",
+        stoppedAtUnpassedCheck: false,
+        unpassedCheckQuestionId: null,
+        ...over,
+      },
+    };
+  };
+
+  it("says where the child stopped, in the session's own words, in the frame's line", () => {
+    stoppedAt();
+    render(<LessonPlayer lesson={LESSON} plan={null} live resumed startAt={1} />);
+
+    const part = screen.getByText("Part 2 of 2: Denominators");
+    expect(part.tagName).toBe("STRONG");
+    expect(part.closest("p")).toHaveTextContent(
+      "You stopped at Part 2 of 2: Denominators last time. Stopping partway is fine - it’s right where you left it.",
+    );
+  });
+
+  it("names no part before the session says, or for a part the lesson is not opening on", () => {
+    render(<LessonPlayer lesson={LESSON} plan={null} live resumed startAt={1} />);
+    expect(screen.queryByText(/You stopped at/)).toBeNull();
+    cleanup();
+
+    stoppedAt({ segmentId: "seg-1", label: "Part 1 of 2: Numerators" });
+    render(<LessonPlayer lesson={LESSON} plan={null} live resumed startAt={1} />);
+    expect(screen.queryByText(/You stopped at/)).toBeNull();
+  });
+
+  it("starts the lesson again on the server, then afresh at the top", async () => {
+    stoppedAt();
+    startSession.mockResolvedValue({ sessionId: "s-new", resumed: false, depth: "standard" });
+    const onStartAgain = vi.fn();
+    render(
+      <LessonPlayer lesson={LESSON} plan={null} live resumed startAt={1} onStartAgain={onStartAgain} />,
+    );
+
+    fireEvent.click(button("Start this lesson again"));
+    await screen.findByRole("heading", { name: "Welcome back" });
+    await vi.waitFor(() => expect(onStartAgain).toHaveBeenCalledWith(0, "standard"));
+
+    expect(startSession).toHaveBeenCalledExactlyOnceWith("lesson-1", { startAgain: true });
+  });
+
+  it("offers no start again where nothing can start one", () => {
+    stoppedAt();
+    render(<LessonPlayer lesson={LESSON} plan={null} resumed startAt={1} />);
+
+    expect(screen.queryByRole("button", { name: "Start this lesson again" })).toBeNull();
+  });
+
+  it("reopens the check the child stopped at, not passed yet, on Carry on (SL-141)", async () => {
+    const CHECKED = {
+      ...LESSON,
+      segments: [
+        LESSON.segments[0],
+        {
+          ...LESSON.segments[1],
+          quickCheck: {
+            id: "cp-a",
+            question: "Which number is on the bottom?",
+            options: [
+              { id: "a", label: "The denominator", value: "a" },
+              { id: "b", label: "The numerator", value: "b" },
+            ],
+            correctNote: "That's it",
+            recoveryNote: "Not quite.",
+            holds: true,
+          },
+        },
+      ],
+    } as unknown as Lesson;
+    stoppedAt({ stoppedAtUnpassedCheck: true, unpassedCheckQuestionId: "cp-a" });
+    render(<LessonPlayer lesson={CHECKED} plan={null} live resumed startAt={1} />);
+
+    fireEvent.click(button("Carry on from here"));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("Which number is on the bottom?");
   });
 });

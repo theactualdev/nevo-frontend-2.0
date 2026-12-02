@@ -944,6 +944,8 @@ export function LessonPlayer({
   );
   // Exiting mid-lesson goes through the leave dialog, not straight out.
   const [leaveOpen, setLeaveOpen] = useState(false);
+  /** 17h's "Start this lesson again" is on its way to the server (S48). */
+  const [startingAgain, setStartingAgain] = useState(false);
   /*
    * THE ENDING'S PICTURE, FETCHED WHILE THERE IS A CONNECTION. The completion
    * screen and the offline ending both draw it, and either can come after the
@@ -4029,9 +4031,53 @@ export function LessonPlayer({
    * the place the child stopped, as the leave dialog records it.
    */
   if (phase === "resume-entry") {
+    /*
+     * S48: the session's word on where the child stopped - only for the part
+     * this lesson opened on, so the line never names a part the screen is
+     * not about to show.
+     */
+    const stoppedAt =
+      progress.opened?.resumePoint?.segmentId === lesson.segments[opening]?.id
+        ? progress.opened.resumePoint
+        : null;
     return inPlayerChrome(
       "resume-entry",
-      <ResumeState onCarryOn={() => setPhase("segments")} />,
+      <ResumeState
+        partLabel={stoppedAt?.label ?? null}
+        startingAgain={startingAgain}
+        onCarryOn={() => {
+          setPhase("segments");
+          /*
+           * SL-141 (S48): STOPPED AT A CHECK NOT PASSED YET, Carry on reopens
+           * that check - the server's word (`unpassedCheckQuestionId`) - at
+           * that question, rather than the reading under it.
+           */
+          const qid = stoppedAt?.stoppedAtUnpassedCheck
+            ? stoppedAt.unpassedCheckQuestionId
+            : null;
+          const at = qid ? checksHere.findIndex((c) => c.id === qid) : -1;
+          if (at < 0) return;
+          setChecksDone((prev) => new Map(prev).set(segment.id, at));
+          setCheckOpen(true);
+        }}
+        /*
+         * "Start this lesson again" (S48): the server closes the open sitting
+         * and starts one at the top; the player is then built afresh there,
+         * as a reroute's start again is. Only where a sitting can be started.
+         */
+        onStartAgain={
+          live && onStartAgain && getToken()
+            ? () => {
+                if (startingAgain) return;
+                setStartingAgain(true);
+                lessonsApi.startSession(lesson.id, { startAgain: true }).then(
+                  (fresh) => onStartAgain(0, fresh.depth ?? "standard"),
+                  () => setStartingAgain(false),
+                );
+              }
+            : undefined
+        }
+      />,
       () => {
         if (!finished) {
           endFocusEvents();

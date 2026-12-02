@@ -880,6 +880,22 @@ export interface LessonClassProgress {
 }
 
 /**
+ * WHERE A CHILD STOPPED (S48, `ResumePointResponse`): the part, counted over
+ * the parts they can see, and a ready label for 17h - "Part 2 of 5:
+ * Fractions", or "Part 2 of 5" untitled. Stopped at a check answered and not
+ * yet passed, Continue reopens it (SL-141).
+ */
+export interface ResumePoint {
+  segmentId: string;
+  partNumber: number;
+  partCount: number;
+  partTitle?: string | null;
+  label: string;
+  stoppedAtUnpassedCheck?: boolean;
+  unpassedCheckQuestionId?: string | null;
+}
+
+/**
  * A play session, from `POST /api/v1/lessons/{id}/session`.
  *
  * `resumed` means the backend matched an existing open session rather than
@@ -936,6 +952,11 @@ export interface LessonSessionResponse {
    * demote it, no choices held. Defaults to false.
    */
   reviewMode?: boolean;
+  /**
+   * Where the child stopped, when this opens the lesson part way (S48). Null
+   * on a first start, a review, and after `startAgain`.
+   */
+  resumePoint?: ResumePoint | null;
   /**
    * The completed sitting whose saved attempts a review would show. TYPED,
    * NOT READ: the player replays the lesson for review (D22, D100 "Look
@@ -1522,8 +1543,17 @@ export const lessonsApi = {
    * Open (or re-open) a play session. POST /api/v1/lessons/{id}/session
    * Takes no body.
    */
-  startSession: (lessonId: string) =>
-    api.post<LessonSessionResponse>(`/api/v1/lessons/${lessonId}/session`, {}),
+  /**
+   * `startAgain` (S48): closes the open sitting and starts the lesson again
+   * from the beginning - 17h's "Start this lesson again". A query parameter,
+   * sent only when set, so the path stays the spec's own (contract gate).
+   */
+  startSession: (lessonId: string, opts: { startAgain?: boolean } = {}) =>
+    api.post<LessonSessionResponse>(
+      `/api/v1/lessons/${lessonId}/session`,
+      {},
+      { params: { startAgain: opts.startAgain || undefined } },
+    ),
 
   /**
    * Record where the student has got to. PUT /api/v1/lessons/{id}/progress
