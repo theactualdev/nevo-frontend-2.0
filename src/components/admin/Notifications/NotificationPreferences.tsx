@@ -225,9 +225,11 @@ export function NotificationPreferences({ scopes }: { scopes: PermissionScope[] 
                       </span>
                     ) : null}
                   </div>
-                  <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/60">
-                    {c.description}
-                  </p>
+                  {c.description && (
+                    <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/60">
+                      {c.description}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-12 max-xl:gap-8">

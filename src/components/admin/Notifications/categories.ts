@@ -35,6 +35,7 @@ export const ADMIN_CATEGORIES = [
   "consent",
   "billing",
   "account",
+  "safeguarding",
   "attention",
   "messages",
   "assignments",
@@ -46,8 +47,11 @@ export type AdminCategory = (typeof ADMIN_CATEGORIES)[number];
 export interface CategoryMeta {
   key: AdminCategory;
   name: string;
-  /** One plain line saying what it covers, per D13b's row anatomy. */
-  description: string;
+  /**
+   * One plain line saying what it covers, per D13b's row anatomy. Absent
+   * where no line has been given: the name alone, never one of ours.
+   */
+  description?: string;
   /** Null means every admin sees it, whatever they hold. */
   scope: PermissionScope | null;
   /**
@@ -88,6 +92,18 @@ export const CATEGORY_META: Record<AdminCategory, CategoryMeta> = {
     description: "Maintenance, changes to screens you use, and policy updates",
     scope: null,
     fixedEmail: true,
+  },
+  /*
+   * S24 (backend 6e6f609): a new entry on the safeguarding list has its own
+   * category, so muting modality shifts no longer mutes safeguarding. To each
+   * Learning Support holder - the `senco` scope. Lydia's name for it (L91, 28
+   * Nov): "Safeguarding". No line under it was given, so none is drawn.
+   */
+  safeguarding: {
+    key: "safeguarding",
+    name: "Safeguarding",
+    scope: "senco",
+    fixedEmail: false,
   },
   attention: {
     key: "attention",
@@ -158,23 +174,8 @@ export function preferencesIntro(visible: CategoryMeta[], scopes: PermissionScop
 export function categoryLabel(category: string | null | undefined): string | null {
   if (!category) return null;
   if (category in CATEGORY_META) return CATEGORY_META[category as AdminCategory].name;
-  return ROW_ONLY_LABELS[category] ?? null;
+  return null;
 }
-
-/**
- * Labels for categories a ROW can carry that are not preference streams, so
- * they are named here and not in `CATEGORY_META` - that table draws a switch
- * in Notification preferences for each entry, and the server keeps no
- * preference for these.
- *
- * "safeguarding": Lydia, 28 Nov (L91) - "The small label, when S24 gives it
- * a category, is 'Safeguarding'." Named before S24 ships, so it shows the
- * moment the server sends the category; the hub has asked Teslim for exactly
- * this value.
- */
-const ROW_ONLY_LABELS: Record<string, string> = {
-  safeguarding: "Safeguarding",
-};
 
 /**
  * A row's label: `categoryLabel`, except for a SAFEGUARDING NOTICE (S16,
