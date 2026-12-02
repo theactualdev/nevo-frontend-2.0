@@ -122,10 +122,10 @@ describe("retain keeps the help on screen", () => {
   });
 
   it("keeps a hint that came beside an action this client does not draw", async () => {
-    // The gate (23 Oct): the hint rides `rechunk`, which resolves to no
-    // instruction here, so what is held is the hint alone.
+    // The gate (23 Oct): the hint rides actions this client does not draw -
+    // `offer_modality_shift` still - so what is held is the hint alone.
     const result = await answers(
-      applied({ ...hint(), action: "rechunk", reason: "Try smaller parts" }),
+      applied({ ...hint(), action: "offer_modality_shift", reason: "r" }),
       [answer({ adjustmentDisposition: "retain" })],
     );
 

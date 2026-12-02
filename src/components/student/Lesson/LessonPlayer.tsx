@@ -162,7 +162,12 @@ import {
   saveReviewAnswers,
 } from "./reviewStore";
 import { TeacherNote } from "./TeacherNote";
-import { TextSegment, readingShape, type OnChunkSeen } from "./TextSegment";
+import {
+  TextSegment,
+  readingShape,
+  rechunkParts,
+  type OnChunkSeen,
+} from "./TextSegment";
 import { ReadingPauseScreen } from "./ReadingPauseScreen";
 import { EndedState, RestState, ResumeState, ReviewDoneState } from "./PlayerStates";
 import { VisualSegment } from "./VisualSegment";
@@ -1565,6 +1570,14 @@ export function LessonPlayer({
    * with it; stamped with the id for the same reason the ref is.
    */
   const [partsLeftOn, setPartsLeftOn] = useState<string | null>(null);
+  /**
+   * Which of a re-chunked segment's parts is on screen (17d S4), stamped with
+   * the segment, so a part never outlives it. See `rechunk` below.
+   */
+  const [rechunkAt, setRechunkAt] = useState<{
+    segmentId: string;
+    at: number;
+  } | null>(null);
   const noteReadProgress = useCallback(
     (pct: number) => {
       chunkRead.current = { segmentId: lesson.segments[index].id };
@@ -1987,8 +2000,9 @@ export function LessonPlayer({
    * seam is already per segment.
    *
    * A HINT WITH NO INSTRUCTION BESIDE IT IS TIED THE SAME WAY. Since the gate
-   * (23 Oct) the hint rides actions this client does not draw - `rechunk`,
-   * `offer_modality_shift` - which resolve to no `adjustment`, and keyed on
+   * (23 Oct) the hint rides actions this client does not draw -
+   * `offer_modality_shift` (and `rechunk`, until it was drawn on 30 Nov) -
+   * which resolve to no `adjustment`, and keyed on
    * the instruction alone that hint would have followed the child into every
    * later section.
    */
@@ -2446,6 +2460,11 @@ export function LessonPlayer({
       backToCheckAfterHandoff();
       return;
     }
+    // Re-chunked (17d S4): Next is the way through the parts first.
+    if (rechunk && rechunk.at < rechunk.parts - 1) {
+      setRechunkAt({ segmentId: segment.id, at: rechunk.at + 1 });
+      return;
+    }
     /*
      * 17E'S PAUSE AT THE END OF THE READING (Hub, 24 Nov, on 17e's kept
      * Candidate B: "the one real pause sits at its end"): where the server
@@ -2686,6 +2705,11 @@ export function LessonPlayer({
       value: 1,
     });
   const handlePrev = () => {
+    // Re-chunked (17d S4): Back goes to the part before, within the section.
+    if (rechunk && rechunk.at > 0) {
+      setRechunkAt({ segmentId: segment.id, at: rechunk.at - 1 });
+      return;
+    }
     if (index === 0) return;
     fragmented();
     go(index - 1);
@@ -3030,7 +3054,7 @@ export function LessonPlayer({
   useLayoutEffect(() => {
     const column = columnRef.current;
     if (column) column.scrollTop = 0;
-  }, [segment.id, modality, effectiveDensity]);
+  }, [segment.id, modality, effectiveDensity, rechunkAt]);
   /*
    * Only the densities this segment can actually deliver.
    *
@@ -3709,6 +3733,30 @@ export function LessonPlayer({
     ? readingShape(segment.text, effectiveDensity, attentionOn).groups !==
       undefined
     : false;
+  /*
+   * RE-CHUNKING (17d S4; Hub, 30 Nov, SL-086): the engine's `rechunk`, on the
+   * segment it was given for, draws its server chunks one per screen, and the
+   * ordinary chevrons move through them - never announced: no count, no
+   * label, and the position line still counts sections. It renders the
+   * engine's decision on the server's own boundaries (`rechunkParts`); a
+   * section already read in parts, or with no chunks to give, is as it was.
+   */
+  const rechunkChunks =
+    contentHere &&
+    action === ADJUSTMENT_ACTIONS.RECHUNK &&
+    modality === MODALITY.TEXT &&
+    segment.text
+      ? rechunkParts(segment.text, effectiveDensity, attentionOn)
+      : undefined;
+  const rechunk = rechunkChunks
+    ? {
+        parts: rechunkChunks.length,
+        at: Math.min(
+          rechunkAt?.segmentId === segment.id ? rechunkAt.at : 0,
+          rechunkChunks.length - 1,
+        ),
+      }
+    : null;
   const partsLeft =
     (attentionOn || groupedHere) &&
     modality === MODALITY.TEXT &&
@@ -4687,6 +4735,7 @@ export function LessonPlayer({
                 density={effectiveDensity}
                 reading={readingOn}
                 attention={attentionOn}
+                rechunkPart={rechunk?.at}
                 onReadProgress={noteReadProgress}
                 readingResumeAt={
                   readingResume?.segmentId === segment.id
@@ -5066,7 +5115,8 @@ export function LessonPlayer({
       >
         <ChevronButton
           dir="prev"
-          disabled={index === 0}
+          // A re-chunked first section still has its parts to go back to.
+          disabled={index === 0 && !(rechunk && rechunk.at > 0)}
           onClick={handlePrev}
         />
         <ChevronButton
@@ -5183,6 +5233,7 @@ function SegmentBody({
   readingResumeAt,
   onReadingPause,
   onReadingRest,
+  rechunkPart,
   onChunkSeen,
   onReplay,
   onNarrationPlayed,
@@ -5230,6 +5281,8 @@ function SegmentBody({
   onReadingPause: (resumeAt: number) => void;
   /** A part read under the attention accommodation: 37c's rest. */
   onReadingRest?: (resumeAt: number) => void;
+  /** The re-chunked part on screen (17d S4), where the engine asked. */
+  rechunkPart?: number;
   onChunkSeen: OnChunkSeen;
   onReplay: () => void;
   onNarrationPlayed: () => void;
@@ -5269,6 +5322,7 @@ function SegmentBody({
       readingResumeAt={readingResumeAt}
       onReadingPause={onReadingPause}
       onReadingRest={onReadingRest}
+      rechunkPart={rechunkPart}
     />
   ) : null;
   if (modality === MODALITY.TEXT && text) return text;
