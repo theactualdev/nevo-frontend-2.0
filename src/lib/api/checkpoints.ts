@@ -219,9 +219,12 @@ export function toQuickCheck(
       value: o.value,
     })),
     ...(correct ? { correctId: String(correct.value) } : {}),
-    correctNote:
-      checkpoint.explanation?.trim() ||
-      "That's it - you've got this one.",
+    // With no explanation, the re-teach box's own "That's it"
+    // (`RETEACH_COPY.done`; Lydia, 1 Dec, L117): a right answer said the same
+    // way everywhere, and something for a screen reader to say. It had been
+    // a line of ours, "That's it - you've got this one." (audit 30 Nov,
+    // SL-113).
+    correctNote: checkpoint.explanation?.trim() || "That's it",
     recoveryNote: "Not quite. Let's look again.",
     ...(checkpoint.explanation?.trim()
       ? { explanation: checkpoint.explanation }
