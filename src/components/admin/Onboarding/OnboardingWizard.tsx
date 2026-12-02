@@ -135,7 +135,6 @@ export function OnboardingWizard() {
           */}
         {step === 1 ? (
           <ConfirmEmailStep
-            schoolName={state.schoolName}
             email={state.email}
             onDone={() => setStep(2)}
           />

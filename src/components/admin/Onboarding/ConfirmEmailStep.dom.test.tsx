@@ -44,7 +44,6 @@ const onDone = vi.fn();
 const mount = () =>
   render(
     <ConfirmEmailStep
-      schoolName="Brightgate Academy"
       email="f.adebayo@brightgate.edu.ng"
       onDone={onDone}
     />,
@@ -63,9 +62,11 @@ describe("ConfirmEmailStep", () => {
 
     await waitFor(() => expect(read).toHaveBeenCalled());
     expect(visibleText(container)).toMatch(/Check your email/);
+    // D01 AC-01's lead, word for word (AO-003).
     expect(visibleText(container)).toMatch(
-      /Brightgate Academy has been created/,
+      /Almost there\. We've sent a confirmation link to:/,
     );
+    expect(visibleText(container)).not.toMatch(/has been created/);
     expect(visibleText(container)).toMatch(/f\.adebayo@brightgate\.edu\.ng/);
     expect(visibleText(container)).toMatch(/It can take a minute to arrive/);
   });
@@ -250,5 +251,26 @@ describe("ConfirmEmailStep", () => {
 
     await waitFor(() => expect(read.mock.calls.length).toBeGreaterThan(before));
     expect(visibleText(container)).not.toMatch(/couldn.t change|already set up/i);
+  });
+});
+
+/**
+ * AO-003 (audit 30 Nov): while the right address is being typed, "Use this
+ * address" is the one navy primary - Resend steps aside, and comes back on
+ * "Keep {current}".
+ */
+describe("ConfirmEmailStep - one primary while changing the address", () => {
+  it("puts Resend aside while the field is open, and back on Keep", async () => {
+    mount();
+    await waitFor(() => expect(read).toHaveBeenCalled());
+    expect(screen.getByRole("button", { name: /Resend the link/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /isn.t right/i }));
+
+    expect(screen.queryByRole("button", { name: /Resend the link/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /Use this address/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /^Keep / }));
+    expect(screen.getByRole("button", { name: /Resend the link/i })).toBeInTheDocument();
   });
 });

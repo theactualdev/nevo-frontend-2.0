@@ -334,3 +334,18 @@ describe("D01's sign-up words", () => {
     expect(screen.queryByLabelText(/^Role/)).toBeNull();
   });
 });
+
+/**
+ * AO-001 (audit 30 Nov): D01's "Primary contact" group and its labels.
+ */
+describe("SignUpStep - D01's contact labels", () => {
+  it("groups the name and address under Primary contact, in the frame's words", () => {
+    render(<Host onDone={vi.fn()} />);
+
+    expect(screen.getByText("Primary contact")).toBeInTheDocument();
+    expect(screen.getByLabelText("Full name")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email address")).toBeInTheDocument();
+    expect(screen.queryByText("Your full name")).toBeNull();
+    expect(screen.queryByText("Work email address")).toBeNull();
+  });
+});
