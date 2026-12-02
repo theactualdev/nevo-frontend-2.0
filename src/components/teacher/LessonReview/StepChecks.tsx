@@ -11,7 +11,7 @@ import type {
 } from "@/lib/api/lessons";
 import { cn } from "@/lib/utils";
 import { answerText, LEVELS, levelWords, type CheckRow, type ChecksView } from "./reviewModel";
-import { TransferLinks } from "./TransferSets";
+import { TransferLinks, TransferWrites } from "./TransferSets";
 
 /**
  * C07k step 3, the checks (SCRUM-291).
@@ -105,10 +105,13 @@ export function StepChecks({
   onAcceptParts,
   acceptingParts = false,
   partsRefusal = null,
+  onWriteTransfer,
   onOpenTransfer,
   onChangeLevel,
 }: {
   view: ChecksView;
+  /** HELD for its frame: asks Nevo for a concept's transfer set (C25). */
+  onWriteTransfer?: (conceptId: string) => Promise<string | null>;
   /** C24's "Change level". Absent, the level is shown and not offered. */
   onChangeLevel?: (row: CheckRow, level: MasteryLevel) => Promise<boolean>;
   /** Nothing in this step waits for a sign-off any more. */
@@ -195,6 +198,10 @@ export function StepChecks({
       {/* C24's way to C25: each transfer set is reviewed on its own screen. */}
       {view.transferSets.length > 0 && onOpenTransfer && (
         <TransferLinks sets={view.transferSets} onOpen={onOpenTransfer} />
+      )}
+      {/* HELD for its frame: the press that asks Nevo for a concept's set. */}
+      {onWriteTransfer && view.unwrittenConcepts.length > 0 && (
+        <TransferWrites unwritten={view.unwrittenConcepts} onWrite={onWriteTransfer} />
       )}
 
       {unmarkable.length > 0 && (

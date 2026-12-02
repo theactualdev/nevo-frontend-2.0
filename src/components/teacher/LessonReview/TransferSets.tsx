@@ -93,6 +93,92 @@ export function TransferLinks({
   );
 }
 
+/**
+ * In the checks step, under the way to the sets: one press per concept that
+ * has no set yet (#1014, HELD for its frame - adding a transfer question is
+ * a different surface from reviewing one, and nothing draws it yet).
+ */
+export function TransferWrites({
+  unwritten,
+  onWrite,
+}: {
+  /** Concepts with no set yet, each offered the press (see `WriteTransfer`). */
+  unwritten: { conceptId: string; label: string }[];
+  onWrite: (conceptId: string) => Promise<string | null>;
+}) {
+  const names = useConceptNames(unwritten.map((c) => c.conceptId));
+  if (unwritten.length === 0) return null;
+  return (
+    <div className="mt-6 flex flex-col gap-8">
+      {unwritten.map((c) => (
+        <WriteTransfer key={c.conceptId} name={names[c.conceptId] || c.label} onWrite={() => onWrite(c.conceptId)} />
+      ))}
+    </div>
+  );
+}
+
+/**
+ * THE PRESS THAT ASKS FOR A SET. Lydia, 5 Nov: placement right, and the label
+ * is "Add a transfer question" - "Nevo writes it and the teacher asks for
+ * it". One press per concept with no set; nothing writes a set at upload yet
+ * (she has asked Teslim), and if that ships this stays as the way to add
+ * more. A set joins the checks and re-opens their sign-off, which the line
+ * says; that line and the refusal lines are ours, for her.
+ *
+ * What it adds is a four-part set (SCRUM-295), and the set view draws all
+ * four. The line above the press and the refusal lines are Lydia's (7 Nov,
+ * 6b to 6d). L21 (2 Dec): the line's first sentence names the judgement too,
+ * the fourth part it predated - and says "question", never "set", which is
+ * the product's name for the whole of it. All four refusals sit in one place,
+ * below the button, so their length never changes where a teacher looks.
+ */
+const WRITE_LINE =
+  "Nevo can take two unlike situations from your sections that both need this idea, ask what they share, then ask for a judgement. The question joins the checks, so you accept it with the others.";
+
+const WRITE_REFUSED: Record<string, string> = {
+  // Lydia's words, 7 Nov (6c and 6d).
+  concept_has_no_source_section: "None of your sections teach this idea, so Nevo has nothing to build the question from.",
+  transfer_generation_unavailable: "Nevo is busy right now. Try again in a moment.",
+  transfer_generation_invalid_output: "Nevo couldn't write one that works this time. Try again.",
+  transfer_items_exist: "This check already has a transfer question.",
+};
+
+function WriteTransfer({ name, onWrite }: { name: string; onWrite: () => Promise<string | null> }) {
+  const [writing, setWriting] = useState(false);
+  const [refused, setRefused] = useState<string | null>(null);
+  return (
+    <div className="rounded-[12px] bg-nevo-cream-elevated px-5 py-[18px] shadow-elevation-1 xl:px-6">
+      <span className="text-[13.5px] text-nevo-near-black/55">{name ? `${name} · transfer question` : "Transfer question"}</span>
+      <p className="mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/72 xl:text-[14px]">
+        {/* Lydia's words, 7 Nov (6b), its first sentence as L21 (2 Dec) gives it. */}
+        {WRITE_LINE}
+      </p>
+      <div className="mt-3.5">
+        <button
+          type="button"
+          disabled={writing}
+          onClick={async () => {
+            setWriting(true);
+            setRefused(null);
+            const code = await onWrite();
+            setWriting(false);
+            if (code) setRefused(WRITE_REFUSED[code] ?? "That didn't go through. Try again.");
+          }}
+          className="inline-flex h-11 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-5 text-[14.5px] font-semibold text-nevo-cream transition-[filter] hover:brightness-104 disabled:cursor-default disabled:opacity-55"
+        >
+          {writing ? "Writing…" : "Add a transfer question"}
+        </button>
+        {/* Below the button, all four alike (L21, 2 Dec). */}
+        {refused && (
+          <p role="status" className="mt-2.5 text-[13px] leading-[1.45] text-nevo-violet-text">
+            {refused}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 /** C25's lead, word for word - which names all four parts. */
 const LEAD =
   "Read all four together. The two situations should feel different on the surface but need the same idea; the comparison should point at that idea; the judgement should give the child something to find and a reason to give.";

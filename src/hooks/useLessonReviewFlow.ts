@@ -74,6 +74,12 @@ export interface LessonReviewFlowState {
    */
   approveParts: () => Promise<boolean>;
   /**
+   * Asks Nevo for one concept's transfer set (C25, HELD for its frame).
+   * Resolves to null when written, or the server's refusal code. A set that
+   * already exists re-reads the review, so it shows.
+   */
+  writeTransfer: (conceptId: string) => Promise<string | null>;
+  /**
    * C24: change one check's level. Resolves true when saved; the review it
    * returns replaces this one. The checks sign-off stays (SCRUM-308; S39,
    * backend 90772ae).
@@ -309,6 +315,23 @@ export function useLessonReviewFlow(lessonId: string): LessonReviewFlowState {
     }
   }, [working, review, lessonId, fail]);
 
+  const writeTransfer = useCallback(
+    async (conceptId: string): Promise<string | null> => {
+      try {
+        const res = await lessonsApi.generateTransferItems(lessonId, conceptId);
+        setReview(res.review);
+        return null;
+      } catch (err: unknown) {
+        const code = err instanceof ApiError ? apiErrorCode(err.detail) : null;
+        if (code === "transfer_items_exist") {
+          await lessonsApi.review(lessonId).then(setReview).catch(() => {});
+        }
+        return code ?? "unknown";
+      }
+    },
+    [lessonId],
+  );
+
   const approveRewrites = useCallback(
     () =>
       // The segments carry each rewrite's review stamp, so they are re-read
@@ -475,6 +498,7 @@ export function useLessonReviewFlow(lessonId: string): LessonReviewFlowState {
     approveKeyPoints,
     approveChecks,
     approveParts,
+    writeTransfer,
     setLevel,
     approveRewrites,
     amendPoint,

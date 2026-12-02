@@ -469,12 +469,13 @@ describe("a transfer set's heading", () => {
 });
 
 describe("a lesson with no transfer set", () => {
-  it("offers no way to one and asks for no concept", async () => {
+  // The concepts are read now, to name the press that asks for a set
+  // (LessonReviewFlow.transferwrite) - but no way to a set is offered.
+  it("offers no way to a set", async () => {
     withConcepts();
     await open(3);
 
     await screen.findAllByRole("button", { name: /question \d\?/ });
     expect(screen.queryByText(TO_THE_SET)).toBeNull();
-    expect(api.concept).not.toHaveBeenCalled();
   });
 });
