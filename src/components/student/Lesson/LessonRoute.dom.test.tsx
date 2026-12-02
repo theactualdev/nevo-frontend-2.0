@@ -317,8 +317,9 @@ describe("starting again after the server rerouted the lesson (SCRUM-178)", () =
     });
     render(<LessonRoute lessonId="les-1" />);
     const built = mounts.count;
-    // An ordinary open says no depth: the session it opens will.
-    expect(playerProps.value).toMatchObject({ depth: undefined });
+    // An ordinary open says no depth: the session it opens will. And its
+    // place is the child's own (17h, L112 c).
+    expect(playerProps.value).toMatchObject({ depth: undefined, resumed: true });
 
     startAgain(0);
 
@@ -328,6 +329,8 @@ describe("starting again after the server rerouted the lesson (SCRUM-178)", () =
       startAt: 0,
       progressRow: null,
       placeUnknown: false,
+      // A start again is not the child's own place: no Welcome back.
+      resumed: false,
       // At the reroute's depth from its first frame (SCRUM-178).
       depth: "lower",
     });

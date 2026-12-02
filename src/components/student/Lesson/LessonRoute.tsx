@@ -198,6 +198,8 @@ export function LessonRoute({
         reviewConceptId={reviewConceptId}
         reviewBack={reviewBack}
         startAt={rerun ? rerun.at : (resumeAt ?? 0)}
+        // The child's own place, not a start again (17h, L112 c).
+        resumed={!rerun}
         placeUnknown={rerun ? false : placeUnknown}
         progressRow={rerun ? null : progressRow}
         lastWorkedAt={lastWorkedAt}

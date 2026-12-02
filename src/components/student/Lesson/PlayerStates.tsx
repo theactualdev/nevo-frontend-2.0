@@ -13,6 +13,45 @@ import { cn } from "@/lib/utils";
  */
 
 /**
+ * `resume` (17h): a lesson reopened at the child's own place, part way in.
+ * "The lesson is open, so the player chrome is the player's, and the body
+ * carries the one decision before the content." The frame's mark - the
+ * soft violet disc with the turn-back arrow - its heading and its navy
+ * "Carry on from here".
+ *
+ * IN LYDIA'S REDUCED FORM UNTIL S48 (1 Dec, L112 c: "'Welcome back' with
+ * 'Carry on from here' until S48"): the frame's line names the part the
+ * child stopped at, which the server does not say, and its "Start this
+ * lesson again" needs a restart it does not offer - so neither is drawn.
+ */
+export function ResumeState({ onCarryOn }: { onCarryOn: () => void }) {
+  return (
+    <div className="flex w-full max-w-[440px] flex-col items-center">
+      <span
+        aria-hidden
+        data-resume-mark
+        className="flex size-[60px] items-center justify-center rounded-full bg-nevo-violet/22 text-nevo-navy"
+      >
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+          <path d="M3 4v4h4" />
+        </svg>
+      </span>
+      <h2 className="mt-5 text-[22px] leading-[1.3] font-semibold tracking-[-0.012em] text-pretty text-nevo-near-black sm:text-[26px] xl:text-[28px]">
+        Welcome back
+      </h2>
+      <button
+        type="button"
+        onClick={onCarryOn}
+        className="mt-6 h-14 w-full cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99]"
+      >
+        Carry on from here
+      </button>
+    </div>
+  );
+}
+
+/**
  * `ended` (17i): the lesson was taken back while the child was in it. "The
  * mark is a plain rule rather than a tick or a cross: nothing was achieved
  * and nothing went wrong, the thing simply stopped." One control, Back to my
