@@ -66,6 +66,40 @@ async function editFirstName(container: HTMLElement, value: string) {
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
 
+/*
+ * S32 (backend b9142de): D12c's Role title, saved with the name - and "" clears
+ * it - and "Last saved {when}" from the profile's own stamp.
+ */
+describe("the role title and when the profile was saved", () => {
+  it("shows the role title and saves a change to it, and only then", async () => {
+    me.mockResolvedValue({ ...USER, roleTitle: "Head of Learning" });
+    updateMe.mockResolvedValue({ ...USER, roleTitle: "" });
+    const { container } = render(<AccountSettings />);
+
+    const field = (await screen.findByText("Role title")).parentElement!.querySelector("input")!;
+    expect(field).toHaveValue("Head of Learning");
+    fireEvent.change(field, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+
+    await waitFor(() =>
+      expect(updateMe).toHaveBeenCalledWith({ firstName: "Folake", lastName: "Adebayo", roleTitle: "" }),
+    );
+    await waitFor(() => expect(visibleText(container)).toMatch(/Saved just now/));
+  });
+
+  it("says when it was last saved, and nothing where it never was", async () => {
+    me.mockResolvedValue({ ...USER, profileSavedAt: new Date(Date.now() - 3 * 864e5).toISOString() });
+    const first = render(<AccountSettings />);
+    await waitFor(() => expect(visibleText(first.container)).toMatch(/Last saved 3 days ago/));
+    first.unmount();
+
+    me.mockResolvedValue({ ...USER, profileSavedAt: null });
+    const second = render(<AccountSettings />);
+    await waitFor(() => expect(visibleText(second.container)).toMatch(/Role title/));
+    expect(visibleText(second.container)).not.toMatch(/Last saved/);
+  });
+});
+
 describe("editing your own name", () => {
   it("offers the fields the endpoint actually accepts", async () => {
     me.mockResolvedValue(USER);

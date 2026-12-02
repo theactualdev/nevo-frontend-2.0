@@ -54,6 +54,13 @@ export interface CurrentUser {
    * not stated, so a reader that wants "the name they chose" reads this.
    */
   preferredName?: string | null;
+  /**
+   * The role title an adult gives themselves - D12c's "Role title" (S32,
+   * backend b9142de). Written through `updateMe`; "" clears it.
+   */
+  roleTitle?: string | null;
+  /** When this profile was last saved, stamped on every PATCH (S32). Null before any. */
+  profileSavedAt?: string | null;
 }
 
 /** `ProfilePatch.preferredName`'s `maxLength`; longer is a 422. */
@@ -96,6 +103,8 @@ export const usersApi = {
   updateMe: (payload: {
     firstName?: string | null;
     lastName?: string | null;
+    /** S32: "" clears it. */
+    roleTitle?: string | null;
     subjects?: string[] | null;
     avatarTone?: string | null;
     preferredName?: string | null;
