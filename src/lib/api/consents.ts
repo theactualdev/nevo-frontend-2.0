@@ -394,6 +394,19 @@ export const consentsApi = {
    * more than one thing. Sending `REQUESTED_CONSENT_TYPES` means a request
    * this console sends is always one the parent page can render.
    */
+  /**
+   * S61 (backend b9142de): ask a parent AGAIN, with the name and contact
+   * already on their link. The new 30-day link replaces any they haven't
+   * answered, and the old one stops working. 202 with the same receipt as the
+   * first send. Refusals, each with its sentence: 409 `consent_already_given`
+   * (nothing left to ask), 409 `parent_already_refused` (they said no and are
+   * not contacted again), 404 `parent_link_not_found`.
+   */
+  resendConsentRequest: (studentId: string, parentLinkId: string) =>
+    api.post<ParentConsentRequestReceipt>(
+      `/api/v1/students/${studentId}/parent-links/${parentLinkId}/consent-request/resend`,
+    ),
+
   requestParentConsent: (
     studentId: string,
     payload: {

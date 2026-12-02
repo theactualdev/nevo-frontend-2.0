@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
+import { ApiError } from "@/lib/api/client";
 import type { ConsentState } from "@/lib/api/students";
 import { StudentDetailView } from "./StudentDetailView";
 
@@ -32,6 +33,7 @@ const h = vi.hoisted(() => ({
   consent: "pending" as ConsentState,
   parentLinks: vi.fn(),
   request: vi.fn(),
+  resend: vi.fn(),
 }));
 
 vi.mock("@/lib/api/students", async (importOriginal) => {
@@ -69,6 +71,7 @@ vi.mock("@/lib/api/consents", async (importOriginal) => {
     consentsApi: {
       ...actual.consentsApi,
       requestParentConsent: (id: string, body: unknown) => h.request(id, body),
+      resendConsentRequest: (id: string, linkId: string) => h.resend(id, linkId),
     },
   };
 });
@@ -108,6 +111,7 @@ beforeEach(() => {
   h.consent = "pending";
   h.parentLinks.mockResolvedValue([MRS_EZE]);
   h.request.mockResolvedValue(receipt("sent"));
+  h.resend.mockResolvedValue(receipt("sent"));
 });
 
 describe("a child whose consent is awaited", () => {
@@ -134,15 +138,48 @@ describe("a child whose consent is awaited", () => {
       expect(visibleText(container)).toMatch(/Reminder sent to Mrs\. Eze – Chisom.s progress is safe\./),
     );
     expect(visibleText(container)).not.toMatch(/Consent request sent/);
-    expect(h.request).toHaveBeenCalledWith("s1", {
-      parentName: "Mrs. Eze",
-      parentContact: "mrs.eze@email.com",
-      contactMethod: "email",
-    });
+    // S61: the same parent, asked again on their own link - not a new request.
+    expect(h.resend).toHaveBeenCalledWith("s1", "pl1");
+    expect(h.request).not.toHaveBeenCalled();
+  });
+
+  /* S61's two refusals, each in its own true words. */
+  it("says the consent is already given when the server says so, and sends nothing", async () => {
+    h.resend.mockRejectedValue(
+      new ApiError(409, "given", {
+        detail: {
+          code: "consent_already_given",
+          message: "This consent has already been given for this learner, so there is nothing to send.",
+        },
+      }),
+    );
+    const { container } = render(<StudentDetailView studentId="s1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Send a gentle reminder" }));
+
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/This consent has already been given for this learner, so there is nothing to send\./),
+    );
+    expect(visibleText(container)).not.toMatch(/Reminder sent|didn.t send/);
+  });
+
+  it("says the parent said no and isn't contacted again", async () => {
+    h.resend.mockRejectedValue(
+      new ApiError(409, "refused", {
+        detail: {
+          code: "parent_already_refused",
+          message:
+            "This parent was already asked about this learner and did not consent. Nevo does not contact them again. Speak to them directly if something has changed.",
+        },
+      }),
+    );
+    const { container } = render(<StudentDetailView studentId="s1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Send a gentle reminder" }));
+
+    await waitFor(() => expect(visibleText(container)).toMatch(/did not consent\. Nevo does not contact them again\./));
   });
 
   it("never says sent over a reminder that is only queued", async () => {
-    h.request.mockResolvedValue(receipt("queued"));
+    h.resend.mockResolvedValue(receipt("queued"));
     const { container } = render(<StudentDetailView studentId="s1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Send a gentle reminder" }));
 
@@ -151,7 +188,7 @@ describe("a child whose consent is awaited", () => {
   });
 
   it("says Sending reminder while it goes", async () => {
-    h.request.mockReturnValue(new Promise(() => {}));
+    h.resend.mockReturnValue(new Promise(() => {}));
     render(<StudentDetailView studentId="s1" />);
     fireEvent.click(await screen.findByRole("button", { name: "Send a gentle reminder" }));
 
