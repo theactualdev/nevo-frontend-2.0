@@ -130,6 +130,12 @@ export function LessonDetailActions({
   const refusal = assignRefusal(lessonId, outstandingSteps);
 
   const said = blocked && !checking && explained;
+  /*
+   * While C06b's notice shows, ITS "Go to the {step}" is the screen's one navy
+   * action and Assign goes outlined (Lydia, 1 Dec, departing from our call):
+   * "the notice exists to move the teacher to the step."
+   */
+  const stepLeads = said && Boolean(refusal.notice);
 
   return (
     <>
@@ -153,7 +159,11 @@ export function LessonDetailActions({
             type="button"
             onClick={() => setExplained(true)}
             aria-expanded={explained}
-            className={`inline-flex cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99] xl:px-5 ${h}`}
+            className={
+              stepLeads
+                ? `inline-flex cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-[18px] font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99] xl:px-5 ${h}`
+                : `inline-flex cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99] xl:px-5 ${h}`
+            }
           >
             Assign to a class
           </button>
@@ -218,8 +228,8 @@ export function LessonDetailActions({
       `assignRefusal`). Under the whole header, across it: the header row
       wraps at desktop and stacks on tablet, so this takes its own line.
       Violet, a dot, nothing red - a teacher told what is left, not an error
-      they caused - and the way into that step one tap away, as a secondary:
-      Assign stays the screen's one navy action.
+      they caused - and the way into that step one tap away, as the screen's
+      one navy action while it shows (Assign steps down to outlined).
     */}
     {said && refusal.notice && (
       <div
@@ -232,13 +242,11 @@ export function LessonDetailActions({
           <p className="mt-1.5 text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/72">
             {refusal.notice.line}
           </p>
-          {/* OUTLINED, not navy (Hub, 30 Nov): C06b draws it navy beside a
-              navy Assign, and Lydia's standing rule is one navy primary on a
-              screen (22 Oct; L94). Assign keeps it; Lydia may ask for it here
-              instead. */}
+          {/* NAVY, as C06b draws it (Lydia, 1 Dec): while the notice shows it
+              is the one navy action, and Assign is outlined above. */}
           <Link
             href={refusal.href}
-            className="mt-3.5 inline-flex h-11 cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-[18px] text-[14.5px] font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99]"
+            className="mt-3.5 inline-flex h-11 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] text-[14.5px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99]"
           >
             {refusal.label}
           </Link>
