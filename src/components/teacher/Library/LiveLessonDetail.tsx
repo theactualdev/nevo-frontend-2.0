@@ -22,6 +22,7 @@ import { useSystemMessages } from "@/components/shared/SystemMessages";
 import { useLessonReview } from "@/hooks/useLessonReview";
 import { useSegmentReview } from "@/hooks/useSegmentReview";
 import { TryAgain } from "@/components/teacher/shared/ReadFailed";
+import { hasOpened, openedLabel } from "@/lib/lessons/openedAt";
 
 /**
  * Lesson detail for a real lesson (C06b), built from what
@@ -59,6 +60,12 @@ import { TryAgain } from "@/components/teacher/shared/ReadFailed";
 
 const SECTION_H =
   "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm";
+
+/** C06b's stat cards: 14/16 padding and 12px labels on a tablet, 18/20 and 13px at desktop. */
+const STAT_CARD =
+  "min-w-0 rounded-[12px] bg-nevo-cream-elevated px-4 py-3.5 shadow-elevation-1 xl:px-5 xl:py-[18px]";
+const STAT_LABEL = "text-[12px] text-nevo-near-black/55 xl:text-[13px]";
+const STAT_VALUE = "mt-1 text-[14.5px] font-semibold text-nevo-near-black xl:mt-[5px] xl:text-[16px]";
 
 /** The spec's content types, in the frame's own vocabulary. */
 const TYPE_LABEL: Record<LessonContentType, string> = {
@@ -277,6 +284,8 @@ export function LiveLessonDetail({
   const bySegment = new Map(
     (progress?.segments ?? []).map((p) => [p.segmentId, p]),
   );
+  /** The class the progress read is for, by name, where it is one of the lesson's. */
+  const progressClass = progress ? (classes.find((c) => c.id === progress.classId)?.name ?? null) : null;
   const segments = [...lesson.segments].sort(
     (a, b) => a.sequenceOrder - b.sequenceOrder,
   );
@@ -588,24 +597,49 @@ export function LiveLessonDetail({
         </div>
 
         {/*
-          * C06b'S "ASSIGNED TO" CARD, ALONE (Lydia, 19 Nov, L18; backlog 14):
-          * "Two empty cards teach a teacher the product is broken." C06b draws
-          * three - Assigned to, Finished so far, Opened - and only the first
-          * has a source (`lesson.classes`). The other two wait for the
-          * server's fields. On C06b's own grid, so the card keeps the
-          * frame's size. No classes, no card: absence, not "nowhere".
+          * C06b'S THREE CARDS: Assigned to, Finished so far, Opened.
+          *
+          * Assigned to shipped ALONE (Lydia, 19 Nov, L18; backlog 14): "Two
+          * empty cards teach a teacher the product is broken." The other two
+          * waited for the server, and S1 (b9142de) sends both on the class
+          * progress read, so each is drawn where its field says something:
+          *  - Finished so far: the server's count of verified finishes, out of
+          *    the children it counted, and the class it is for - "18 of 28 ·
+          *    JSS 2A". The tablet frame says "Finished" and "18 of 28".
+          *  - Opened: desktop only, as drawn - the tablet frame has two cards.
+          *    Not for a lesson whose opening time is still to come.
+          * On C06b's own grid, so each card keeps the frame's size. No
+          * classes, no cards: absence, not "nowhere".
           */}
         {classes.length > 0 ? (
           <div className="mt-[18px] grid grid-cols-2 gap-2.5 xl:mt-6 xl:grid-cols-3 xl:gap-3.5">
             <div
               data-assigned-to
-              className="min-w-0 rounded-[12px] bg-nevo-cream-elevated px-4 py-3.5 shadow-elevation-1 xl:px-5 xl:py-[18px]"
+              className={STAT_CARD}
             >
-              <span className="text-[12px] text-nevo-near-black/55 xl:text-[13px]">Assigned to</span>
-              <div className="mt-1 text-[14.5px] font-semibold text-nevo-near-black xl:mt-[5px] xl:text-[16px]">
+              <span className={STAT_LABEL}>Assigned to</span>
+              <div className={STAT_VALUE}>
                 {classes.map((c) => c.name).join(" · ")}
               </div>
             </div>
+            {progress && progress.assignedStudentCount > 0 && typeof progress.finishedStudentCount === "number" && (
+              <div data-finished className={STAT_CARD}>
+                <span className={STAT_LABEL}>
+                  <span className="xl:hidden">Finished</span>
+                  <span className="hidden xl:inline">Finished so far</span>
+                </span>
+                <div className={STAT_VALUE}>
+                  {`${progress.finishedStudentCount} of ${progress.assignedStudentCount}`}
+                  {progressClass && <span className="hidden xl:inline">{` · ${progressClass}`}</span>}
+                </div>
+              </div>
+            )}
+            {progress && hasOpened(progress.openedAt) && (
+              <div data-opened className={cn(STAT_CARD, "hidden xl:block")}>
+                <span className={STAT_LABEL}>Opened</span>
+                <div className={STAT_VALUE}>{openedLabel(progress.openedAt!)}</div>
+              </div>
+            )}
           </div>
         ) : null}
 
