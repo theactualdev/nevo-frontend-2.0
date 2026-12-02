@@ -239,8 +239,12 @@ export function LiveStudentProfile({
   const first = student.firstName?.trim() || name.split(" ")[0] || "them";
   /** The sessions section's own failure line, for any section that failed. */
   const failedLine = `We couldn${"’"}t load these just now. Nothing has changed for ${student.firstName ?? "them"}, so you can try again in a moment.`;
-  /** What Nevo changed in this child's lessons: C16c's list, and C20's. */
-  const adaptationList =
+  /**
+   * What Nevo changed in this child's lessons: C16c's list, and C20's. C16c
+   * names the lesson above Nevo's sentence (audit tc-135); C20's Adaptation
+   * history draws the date and the sentence alone, so only C16c asks for it.
+   */
+  const adaptationRows = (withLesson: boolean) =>
     adaptations.length > 0 ? (
       <div className="mt-3.5 overflow-hidden rounded-[12px] bg-nevo-cream-elevated shadow-elevation-1">
         {adaptations.map((entry, i) => (
@@ -257,11 +261,25 @@ export function LiveStudentProfile({
                 month: "long",
               })}
             </span>
-            {/* Nevo's own sentence for what it changed, as C20 rows
-                carry it - never assembled here. */}
-            <p className="min-w-0 flex-1 text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/82">
-              {entry.adaptation}
-            </p>
+            <div className="min-w-0 flex-1">
+              {/* The lesson it happened in, as the server titles it. A row
+                  without one says no lesson rather than guess one. */}
+              {withLesson && entry.lessonTitle?.trim() && (
+                <p className="text-[14.5px] leading-[1.45] font-semibold text-nevo-near-black">
+                  {entry.lessonTitle.trim()}
+                </p>
+              )}
+              {/* Nevo's own sentence for what it changed, as C20 rows
+                  carry it - never assembled here. */}
+              <p
+                className={cn(
+                  "text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/82",
+                  withLesson && entry.lessonTitle?.trim() && "mt-1",
+                )}
+              >
+                {entry.adaptation}
+              </p>
+            </div>
           </div>
         ))}
       </div>
@@ -276,6 +294,7 @@ export function LiveStudentProfile({
     ) : (
       <div aria-busy="true" className="mt-3.5 h-[104px] animate-pulse rounded-[12px] bg-nevo-cream-elevated" />
     );
+  const adaptationList = adaptationRows(false);
 
   return (
     /* C19 B2 on a phone: the back bar in place of the menu, 18px edges, and
@@ -757,7 +776,7 @@ export function LiveStudentProfile({
                 {`Here is what has changed for ${first}.`}
               </p>
             )}
-            {adaptationList}
+            {adaptationRows(true)}
             {adaptations.length > 0 && (
               <p className="mt-3.5 max-w-[640px] text-[13.5px] leading-[1.55] text-nevo-near-black/55">
                 You do not need to act on any of these. Nevo handles the
