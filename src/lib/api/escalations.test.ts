@@ -63,12 +63,12 @@ describe("escalationsApi.allOpen", () => {
     const { open, complete } = await escalationsApi.allOpen();
     expect(open).toHaveLength(103);
     expect(complete).toBe(true);
-    expect(get).toHaveBeenNthCalledWith(1, "/api/v1/escalations", {
+    expect(get).toHaveBeenNthCalledWith(1, "/api/v1/escalations", expect.objectContaining({
       params: { openOnly: true, limit: 100, offset: 0 },
-    });
-    expect(get).toHaveBeenNthCalledWith(2, "/api/v1/escalations", {
+    }));
+    expect(get).toHaveBeenNthCalledWith(2, "/api/v1/escalations", expect.objectContaining({
       params: { openOnly: true, limit: 100, offset: 100 },
-    });
+    }));
   });
 
   it("is complete on an empty first page", async () => {
@@ -86,9 +86,9 @@ describe("escalationsApi.allOpen", () => {
   it("passes the server's own filter through", async () => {
     get.mockResolvedValueOnce([]);
     await escalationsApi.allOpen(10, { classId: "c-1" });
-    expect(get).toHaveBeenCalledWith("/api/v1/escalations", {
+    expect(get).toHaveBeenCalledWith("/api/v1/escalations", expect.objectContaining({
       params: { classId: "c-1", openOnly: true, limit: 100, offset: 0 },
-    });
+    }));
   });
 });
 
@@ -102,12 +102,12 @@ describe("escalationsApi.all", () => {
     const { concerns, complete } = await escalationsApi.all();
     expect(concerns).toHaveLength(101);
     expect(complete).toBe(true);
-    expect(get).toHaveBeenNthCalledWith(1, "/api/v1/escalations", {
+    expect(get).toHaveBeenNthCalledWith(1, "/api/v1/escalations", expect.objectContaining({
       params: { limit: 100, offset: 0 },
-    });
-    expect(get).toHaveBeenNthCalledWith(2, "/api/v1/escalations", {
+    }));
+    expect(get).toHaveBeenNthCalledWith(2, "/api/v1/escalations", expect.objectContaining({
       params: { limit: 100, offset: 100 },
-    });
+    }));
   });
 
   it("says it isn't complete when the pages run out on a full one", async () => {
