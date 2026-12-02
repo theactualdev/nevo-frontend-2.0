@@ -198,6 +198,11 @@ export const authApi = {
     api.post<ResetReceipt>("/api/v1/auth/forgot-password", { email }),
 
   /** Set the new password, using the token from the emailed link. */
+  /**
+   * Refused with 400 `reset_link_invalid` (S20) where the link was used, has
+   * expired or was never issued - the three read the same on purpose, so a
+   * guessed token learns nothing. See `isResetLinkInvalid`.
+   */
   completePasswordReset: (payload: { token: string; password: string }) =>
     api.post<unknown>("/api/v1/auth/password-reset/complete", payload),
 
