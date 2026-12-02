@@ -113,10 +113,17 @@ export function BulkImportModal({
   classes,
   onClose,
   onSent,
+  onAddByHand,
 }: {
   classes: AdminClass[];
   onClose: () => void;
   onSent: () => void;
+  /**
+   * AO-126 (Hub, 1 Dec): D27's "add {name} by hand", offered on the DONE
+   * screen only - once the import is saved, so it can't throw away or stack
+   * over an import in progress. Closes this and opens the invite form.
+   */
+  onAddByHand?: () => void;
 }) {
   const [phase, setPhase] = useState<Phase>("upload");
   const [rows, setRows] = useState<ParsedRow[]>([]);
@@ -318,6 +325,21 @@ export function BulkImportModal({
                 {`${plural(noEmail, "row", "rows")} left out because ${noEmail === 1 ? "it has" : "they have"} no email.`}
               </p>
             ) : null}
+            {onAddByHand
+              ? leftOut
+                  .filter((r) => r.noEmail && r.name?.trim())
+                  .map((r) => (
+                    <p key={r.line} className="m-0 mt-1">
+                      <button
+                        type="button"
+                        onClick={onAddByHand}
+                        className="cursor-pointer font-semibold text-nevo-navy hover:underline"
+                      >
+                        {`Add ${r.name.trim()} by hand`}
+                      </button>
+                    </p>
+                  ))
+              : null}
           </div>
         ) : null}
         {skipped > 0 ? (

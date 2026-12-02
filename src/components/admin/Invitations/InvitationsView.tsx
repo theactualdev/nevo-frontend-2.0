@@ -980,6 +980,10 @@ export function InvitationsView() {
           classes={classes}
           onClose={() => setImporting(false)}
           onSent={() => load()}
+          onAddByHand={() => {
+            setImporting(false);
+            setComposing(true);
+          }}
         />
       ) : null}
     </div>

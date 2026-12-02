@@ -84,8 +84,10 @@ beforeEach(() => {
   }));
 });
 
-async function upload() {
-  const view = render(<BulkImportModal classes={CLASSES} onClose={vi.fn()} onSent={vi.fn()} />);
+async function upload(onAddByHand?: () => void) {
+  const view = render(
+    <BulkImportModal classes={CLASSES} onClose={vi.fn()} onSent={vi.fn()} onAddByHand={onAddByHand} />,
+  );
   const input = view.container.querySelector('input[type="file"]') as HTMLInputElement;
   Object.defineProperty(input, "files", { value: [new File([FILE], "staff.csv", { type: "text/csv" })] });
   fireEvent.change(input);
@@ -168,6 +170,24 @@ describe("the staff import, D19 step 2", () => {
     const summary = container.querySelector("[data-import-summary]")!;
     expect(within(summary as HTMLElement).getByText("1 pair of rows joined by email.")).toBeInTheDocument();
     expect(within(summary as HTMLElement).getByText("1 row left out because it has no email.")).toBeInTheDocument();
+  });
+
+  /*
+   * AO-126 (Hub, 1 Dec): D27's "add {name} by hand" goes to the invite form -
+   * but only on the DONE screen. In the review step the import isn't saved,
+   * and leaving it there would throw it away; so the row keeps its words, with
+   * no link, until the import is in.
+   */
+  it("offers to add a left-out teacher by hand once the import is saved, and not before", async () => {
+    const onAddByHand = vi.fn();
+    const { container } = await upload(onAddByHand);
+    expect(screen.queryByRole("button", { name: /by hand/ })).toBeNull();
+    expect(visibleText(container)).toMatch(/or add Emeka Obi by hand\./);
+    await settleRow4();
+    fireEvent.click(screen.getByRole("button", { name: /^Save 4 teachers$/ }));
+    await waitFor(() => expect(visibleText(container)).toMatch(/4 teachers invited/));
+    fireEvent.click(screen.getByRole("button", { name: "Add Emeka Obi by hand" }));
+    expect(onAddByHand).toHaveBeenCalledTimes(1);
   });
 
   it("says when the subjects couldn't be checked, and checks again on Try again", async () => {
