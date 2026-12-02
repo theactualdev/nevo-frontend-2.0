@@ -45,6 +45,18 @@ function chip(container: HTMLElement, label: string) {
   );
 }
 
+/** The filtered-empty card, found by D21's heading. */
+async function emptyCard(container: HTMLElement) {
+  const heading = await waitFor(() => {
+    const h = Array.from(container.querySelectorAll("h3")).find((e) =>
+      /Nothing matches these filters/.test(e.textContent ?? ""),
+    );
+    expect(h).toBeTruthy();
+    return h!;
+  });
+  return heading.parentElement!;
+}
+
 describe("the filtered-empty state", () => {
   it("names the kind filter when one is set", async () => {
     const { container } = render(<AdaptationLogView />);
@@ -89,14 +101,7 @@ describe("the filtered-empty state", () => {
     );
 
     fireEvent.click(chip(container, "Suggested a break")!);
-    const heading = await waitFor(() => {
-      const h = Array.from(container.querySelectorAll("h3")).find((e) =>
-        /Nothing matches these filters/.test(e.textContent ?? ""),
-      );
-      expect(h).toBeTruthy();
-      return h!;
-    });
-    const card = heading.parentElement!;
+    const card = await emptyCard(container);
     expect(
       Array.from(card.querySelectorAll("button")).map((b) => (b.textContent ?? "").trim()),
     ).toEqual(["Clear filters"]);
@@ -107,6 +112,49 @@ describe("the filtered-empty state", () => {
     );
     // Every filter is back where the page opened, so the bar's reset hides too.
     expect(chip(container, "Clear filters")).toBeUndefined();
+  });
+
+  // D21 draws that way out as the screen's navy primary, with an x (Hub,
+  // 1 Dec). Lydia's one navy: the chips above are navy where SELECTED, which
+  // says what is set (aria-pressed); no other ACTION on the page is navy.
+  it("draws Clear filters as the page's one navy action, with D21's x", async () => {
+    const { container } = render(<AdaptationLogView />);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/Nothing to show for this range/),
+    );
+
+    fireEvent.click(chip(container, "Suggested a break")!);
+    const clear = (await emptyCard(container)).querySelector("button")!;
+    expect(clear.className).toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
+    expect(clear.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+    expect((clear.textContent ?? "").trim()).toBe("Clear filters");
+
+    const navyActions = Array.from(container.querySelectorAll("button, a")).filter(
+      (b) =>
+        /(^|\s)bg-nevo-navy(\s|$)/.test(b.className) &&
+        !b.hasAttribute("aria-pressed") &&
+        b.getAttribute("role") !== "combobox",
+    );
+    expect(navyActions).toEqual([clear]);
+  });
+
+  // The bar's own Clear filters carries D21's x too - as navy TEXT, never
+  // filled, so the empty state's stays the one navy primary (Hub, 1 Dec).
+  it("puts D21's x on the bar's Clear filters, which stays text", async () => {
+    const { container } = render(<AdaptationLogView />);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/Nothing to show for this range/),
+    );
+
+    fireEvent.click(chip(container, "Suggested a break")!);
+    const card = await emptyCard(container);
+    const bar = Array.from(container.querySelectorAll("button")).find(
+      (b) => (b.textContent ?? "").trim() === "Clear filters" && !card.contains(b),
+    );
+    expect(bar).toBeTruthy();
+    expect(bar!.querySelector("svg[aria-hidden='true']")).toBeTruthy();
+    expect(bar!.className).toMatch(/(^|\s)text-nevo-navy(\s|$)/);
+    expect(bar!.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
   });
 
   it("keeps the unfiltered wording when nothing is set", async () => {
