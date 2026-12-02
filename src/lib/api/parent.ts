@@ -469,11 +469,14 @@ export const parentApi = {
    */
   learningEvidence: (studentId: string, opts: { markViewed?: boolean } = {}) =>
     api.get<ParentLearningEvidence>(
-      `/api/v1/parents/me/children/${encodeURIComponent(studentId)}/learning-evidence${
+      `/api/v1/parents/me/children/${encodeURIComponent(studentId)}/learning-evidence`,
+      {
         // S57: a look that isn't the parent's visit - the home deciding
         // whether to offer the way in - must not move "since you last looked".
-        opts.markViewed === false ? "?markViewed=false" : ""
-      }`,
+        // A param, not in the path, so the contract check reads the route
+        // literally; undefined is left off the query.
+        params: { markViewed: opts.markViewed === false ? false : undefined },
+      },
     ),
 
   /**
