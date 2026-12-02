@@ -247,10 +247,26 @@ export function IepExporterView({
    * "Reference {id}" and nothing round it (Lydia, 11 Nov). With none, no line.
    */
   const [incident, setIncident] = useState<string | null>(null);
+  /*
+   * S18 (backend b9142de): drafting calls the model, and its failures now say
+   * what failed. An outage is a 503 - `safety_check_unavailable` or
+   * `provider_unavailable`, "safe to retry" - whose own sentence says "try
+   * again later", and it stands in place of ours.
+   *
+   * A draft the safety review HELD is a 403, `content_safety_blocked` - and
+   * not a refusal of access, which every other 403 here is: it read as "you
+   * don't have access to the IEP exporter" to the SENCo who has it. Its
+   * sentence is not shown: the route sends the LESSON wording ("This lesson
+   * content did not pass the safety review. Please review the wording"),
+   * untrue of a draft Nevo wrote. Ours stands until it has words of its own.
+   */
+  const [serverLine, setServerLine] = useState<string | null>(null);
   const failWith = (err: unknown) => {
+    const code = err instanceof ApiError ? apiErrorCode(err.detail) : null;
     if (refusedWith(err, LEARNING_SUPPORT_REQUIRED)) setRoleRefused(true);
-    if (failureKind(err) === "denied") setDenied(true);
+    if (failureKind(err) === "denied" && code !== "content_safety_blocked") setDenied(true);
     setIncident(err instanceof ApiError ? incidentId(err.detail) : null);
+    setServerLine(err instanceof ApiError && err.status === 503 ? apiErrorMessage(err.detail) : null);
     setPhase("failed");
   };
   /*
@@ -1026,7 +1042,8 @@ export function IepExporterView({
             <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
               {shareFailed
                 ? "Anything you had written is still here. We couldn’t confirm whether the share reached them, so check their account before sending it again."
-                : "Nothing has been shared, and anything you had written is still here. Please give it another try."}
+                : (serverLine ??
+                  "Nothing has been shared, and anything you had written is still here. Please give it another try.")}
             </p>
             <IncidentLine id={incident} />
             {/*
