@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useConceptNames } from "@/hooks/useConceptNames";
+import type { TransferKind } from "@/lib/api/lessons";
 import { cn } from "@/lib/utils";
 import type { CheckRow, TransferSet } from "./reviewModel";
 import { Answer } from "./StepChecks";
@@ -18,14 +19,19 @@ import { Answer } from "./StepChecks";
  * of their own, reached from C24's "A transfer question is reviewed on its
  * own screen", with "Back to the checks".
  *
- * WHAT IS LEFT OUT, AND WHY (Hub, 28 Nov - the REDUCED build):
- *  - "These work as a set" and "Change one", and the two lines that only
- *    describe them ("Reviewed as a set - ... stand or change together." and
- *    "If you change a situation, the pairing is checked again ..."). No route
- *    approves a set apart or replaces one part: the parts are checks, signed
- *    by the checks step's ONE press with every other check (Lydia, 5 Nov).
- *    Drawing either control would offer an action that does nothing. Filed
- *    with Teslim as S40.
+ * THE SET CONTROLS (S40, backend f8c9e0a; Hub, 1 Dec), with the two lines
+ * that describe them, as C25 draws them. They were left out of the reduced
+ * build (28 Nov) until a route did either.
+ *  - "These work as a set": one approval for the four parts. Each part keeps
+ *    it until it changes; the set reads approved while all four are covered.
+ *    Offered only where all four are there (409 `transfer_set_incomplete`).
+ *  - "Change one": a new version of the part chosen, checked against the
+ *    other three. C25 draws no choice of part, and the route needs one, so it
+ *    offers the parts by the names this screen gives them. A new part that
+ *    does not pair changes nothing (502), and says so in the review's own
+ *    words beside C25's line on the pairing.
+ * A part not approved as a set is still accepted with the checks, by the
+ * checks step's one press (Lydia, 5 Nov).
  *
  * WHAT IS ADDED, AND WHY: "Show the answer" on each part. C25 draws no
  * answers, but the checks press accepts the answers Nevo wrote, and a
@@ -97,7 +103,16 @@ const PART_TAG = "inline-flex items-center gap-[7px] text-[11px] font-semibold t
  * C25's screen for one set. It replaces the review (the steps and the footer)
  * until "Back to the checks".
  */
-export function TransferReview({ set, onBack }: { set: TransferSet; onBack: () => void }) {
+export function TransferReview({
+  set,
+  onBack,
+  controls,
+}: {
+  set: TransferSet;
+  onBack: () => void;
+  /** S40's set controls - absent where the set has no concept to address it by. */
+  controls?: SetControlsProps;
+}) {
   const nameOf = useSetNames([set]);
   const name = nameOf(set);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -166,9 +181,130 @@ export function TransferReview({ set, onBack }: { set: TransferSet; onBack: () =
                 <ShowAnswer row={row} />
               </div>
             ))}
+            {controls && <SetControls set={set} allFour={allFour} {...controls} />}
           </div>
+          {controls && (
+            <div className="mt-3.5 flex items-start gap-[11px]">
+              <span aria-hidden className="mt-px shrink-0 text-nevo-near-black/50">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 11v5" />
+                  <path d="M12 7.5h.01" />
+                </svg>
+              </span>
+              <span className="text-[13px] leading-[1.55] text-nevo-near-black/60">{PAIRING_LINE}</span>
+            </div>
+          )}
         </section>
       </div>
+    </div>
+  );
+}
+
+/** C25's two lines about the set controls, word for word. */
+const AS_A_SET =
+  "Reviewed as a set - the two applications, the comparison and the judgement stand or change together.";
+const PAIRING_LINE =
+  "If you change a situation, the pairing is checked again - two situations that are too alike don\u2019t test transfer.";
+
+/** The parts "Change one" can change, by the names this screen gives them. */
+const PARTS: [TransferKind, "one" | "two" | "question" | "judgement", string][] = [
+  ["application_a", "one", "Application one"],
+  ["application_b", "two", "Application two"],
+  ["comparison", "question", "The comparison"],
+  ["judgement", "judgement", "The judgement"],
+];
+
+export interface SetControlsProps {
+  /** A write is in flight in the review: none starts while one runs. */
+  busy: boolean;
+  /** What did not go through on this set, in the review's own words. */
+  refused: string | null;
+  onApprove: () => void;
+  onReplace: (kind: TransferKind) => void;
+}
+
+/**
+ * C25's row under the four parts: its line, "These work as a set" (the
+ * screen's one navy action) and "Change one". Approved, the first keeps its
+ * words with a tick and is not pressed again; while a write runs, neither is.
+ */
+function SetControls({
+  set,
+  allFour,
+  busy,
+  refused,
+  onApprove,
+  onReplace,
+}: SetControlsProps & { set: TransferSet; allFour: boolean }) {
+  const [choosing, setChoosing] = useState(false);
+  const present = PARTS.filter(([, field]) => set[field]);
+  return (
+    <div
+      aria-busy={busy || undefined}
+      className="mt-4 flex flex-wrap items-center gap-3 border-t border-nevo-near-black/10 pt-4"
+    >
+      <span className="min-w-[180px] flex-auto text-[13px] leading-[1.5] text-nevo-near-black/60">{AS_A_SET}</span>
+      {allFour && (
+        <button
+          type="button"
+          onClick={onApprove}
+          disabled={busy || set.approved}
+          aria-pressed={set.approved}
+          className={cn(
+            "inline-flex h-11 items-center gap-2 rounded-[10px] px-5 text-[14.5px] font-semibold",
+            set.approved
+              ? "cursor-default bg-nevo-navy/12 text-nevo-navy"
+              : busy
+                ? "cursor-wait bg-nevo-navy text-nevo-cream opacity-60"
+                : "cursor-pointer bg-nevo-navy text-nevo-cream transition-[filter] hover:brightness-110",
+          )}
+        >
+          {set.approved && (
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+              <path d="M4 12l5 5 11-11" />
+            </svg>
+          )}
+          These work as a set
+        </button>
+      )}
+      {present.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setChoosing((open) => !open)}
+          disabled={busy}
+          aria-expanded={choosing}
+          className={cn(
+            "inline-flex h-11 items-center rounded-[10px] border-[1.5px] border-nevo-navy/30 px-4 text-[14.5px] font-semibold text-nevo-navy",
+            busy ? "cursor-wait opacity-60" : "cursor-pointer transition-colors hover:bg-nevo-navy/6",
+          )}
+        >
+          Change one
+        </button>
+      )}
+      {choosing && (
+        <div role="group" aria-label="Change one" className="flex basis-full flex-wrap justify-end gap-2">
+          {present.map(([kind, , label]) => (
+            <button
+              key={kind}
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setChoosing(false);
+                onReplace(kind);
+              }}
+              className="inline-flex h-9 cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/30 px-3.5 text-[13.5px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/6 disabled:cursor-wait disabled:opacity-60"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+      {refused && (
+        <span role="alert" className="basis-full text-[12.5px] font-medium text-nevo-navy">
+          {refused}
+        </span>
+      )}
     </div>
   );
 }

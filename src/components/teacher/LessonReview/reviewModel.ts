@@ -357,6 +357,11 @@ export interface CheckRow {
   levelByNevo?: boolean;
   /** Set on a transfer item only: which part of its set it is. */
   transferKind?: string | null;
+  /**
+   * A transfer part its set's approval still covers (S40): the review sends it
+   * `authoredBy: "person"` until the part changes.
+   */
+  setApproved?: boolean;
   /** The level as the server names it, for "Change level" (C24). */
   masteryLevel?: MasteryLevel | null;
   /** What C24's level write needs to find the check. */
@@ -436,6 +441,7 @@ export function checksView(review: LessonReview, segments: LessonSegment[]): Che
     key: `${c.segmentId}:${c.questionId}`,
     level: levelWords(c.masteryLevel),
     transferKind: c.transferKind ?? null,
+    setApproved: Boolean(c.transferKind) && c.authoredBy === "person",
     masteryLevel: levelWords(c.masteryLevel) ? (c.masteryLevel ?? null) : null,
     questionId: c.questionId,
     scope: c.scope ?? "checkpoint",
@@ -523,6 +529,11 @@ export interface TransferSet {
    * second of one kind. Drawn too: nothing the press accepts goes unseen.
    */
   others: CheckRow[];
+  /**
+   * "These work as a set" holds (S40): all four parts are there and the set's
+   * approval covers each - a part changed since reopens it.
+   */
+  approved: boolean;
 }
 
 /**
@@ -552,6 +563,7 @@ function transferSets(
         question: null,
         judgement: null,
         others: [],
+        approved: false,
       };
       sets.set(source, set);
     }
@@ -561,7 +573,10 @@ function transferSets(
     else if (row.transferKind === "judgement" && !set.judgement) set.judgement = row;
     else set.others.push(row);
   }
-  return [...sets.values()];
+  return [...sets.values()].map((set) => ({
+    ...set,
+    approved: [set.one, set.two, set.question, set.judgement].every((part) => part?.setApproved === true),
+  }));
 }
 
 /**
