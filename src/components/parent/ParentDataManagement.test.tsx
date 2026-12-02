@@ -569,7 +569,25 @@ describe("the data request, as D01c's row", () => {
     const row = screen.getByRole("button", { name: "Request Amara\u2019s data" });
     expect(row.className).not.toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
     expect(row.className).toContain("after:absolute");
-    expect(row.closest("h3")?.querySelector("svg")).not.toBeNull();
+    const card = row.closest(".relative");
+    expect(card?.querySelector('path[d="M9 6l6 6-6 6"]')).not.toBeNull();
+  });
+
+  /*
+   * D01c's action cards (frames QA, 1 Dec): Request, Object and Withdraw are
+   * bordered cards with no shadow, each led by a 36px icon tile, the title
+   * 14/500 and its line 13px violet.
+   */
+  it("draws all three action cards as D01c does: border, no shadow, an icon tile, a 14px title", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    for (const name of ["Request Amara’s data", "Object to Processing", "Withdraw Consent"]) {
+      const button = screen.getByRole("button", { name });
+      const card = button.closest(".relative") as HTMLElement;
+      expect(card.className).toMatch(/(^|\s)border(\s|$)/);
+      expect(card.className).not.toMatch(/shadow/);
+      expect(card.querySelector("span.size-9 svg")).not.toBeNull();
+      expect(button.closest("h3")?.className).toContain("text-[14px]");
+    }
   });
 });
 

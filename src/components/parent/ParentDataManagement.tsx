@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
+import { cn } from "@/lib/utils";
 import { legalHref, markLegalOpenedFrom } from "@/lib/legal/returns";
 import { ApiError, apiErrorCode, apiErrorMessage } from "@/lib/api/client";
 import {
@@ -57,6 +58,20 @@ const PRIMARY =
   "mt-4 w-full rounded-[10px] bg-nevo-navy px-5 py-3 text-[15px] font-semibold text-nevo-cream transition-transform active:scale-[0.99] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed";
 const QUIET =
   "mt-2.5 w-full rounded-[10px] border border-nevo-navy/25 px-5 py-3 text-[15px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45";
+
+/*
+ * D01c'S THREE ACTION CARDS (frames QA, 1 Dec): Request, Object and Withdraw
+ * are bordered cards - radius 12, padding 16, no shadow (`cardStyle`; the
+ * Withdraw card's border is navy-tinted, `cardWithdrawStyle`) - each led by a
+ * 36px icon tile, with a 14/500 title and a 13px violet line under it. The
+ * line is the readable violet (`nevo-violet-text`, 4.99:1 on this card), not
+ * the frame's #9a9ccb, which measures 2.15:1 as text (see globals.css).
+ */
+const ACTION_CARD = "relative mt-3.5 rounded-xl border bg-nevo-cream-elevated p-4";
+const ACTION_BORDER = "border-nevo-cream-inset";
+const WITHDRAW_BORDER = "border-nevo-navy/20";
+const ACTION_TITLE = "text-[14px] font-medium text-nevo-near-black";
+const ACTION_LINE = "mt-[3px] text-[13px] leading-[1.45] text-nevo-violet-text";
 
 /**
  * A data request's and an objection's confirmation (Lydia 19 Nov, L35,
@@ -579,7 +594,7 @@ export function ParentDataManagement({
         line={REQUEST_GOES_TO_SCHOOL}
       />
 
-      <div className={`${CARD} relative mt-3.5`}>
+      <div className={cn(ACTION_CARD, ACTION_BORDER)}>
         {/*
           * ONE BUTTON BY THIS NAME AT A TIME. Closed, the card's title is the
           * disclosure (aria-expanded, as D01c's row opens on a tap). Open, the
@@ -588,29 +603,20 @@ export function ParentDataManagement({
           * on the button that sends. Both names are the frame's and the page's
           * own; no new words.
           */}
-        {objecting || (outcome?.right === "object" && phase === "done") ? (
-          <h3 className={H3}>Object to Processing</h3>
-        ) : (
-          <h3 className={`${H3} flex items-center justify-between gap-3`}>
-            {/* The whole card opens it, as D01c's row does. */}
-            <button
-              type="button"
-              aria-expanded={false}
-              onClick={() => setObjecting(true)}
-              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-[14px] after:content-['']"
-            >
-              Object to Processing
-            </button>
-            <span aria-hidden className="text-nevo-violet">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </span>
-          </h3>
-        )}
-        {outcome?.right === "object" && phase === "done" ? null : (
-          <p className={BODY}>{`Tell us your concern. ${REQUEST_GOES_TO_SCHOOL}`}</p>
-        )}
+        <ActionHead
+          icon="flag"
+          title="Object to Processing"
+          line={
+            outcome?.right === "object" && phase === "done"
+              ? null
+              : `Tell us your concern. ${REQUEST_GOES_TO_SCHOOL}`
+          }
+          control={
+            objecting || (outcome?.right === "object" && phase === "done")
+              ? undefined
+              : { onClick: () => setObjecting(true), expanded: false }
+          }
+        />
         {outcome?.right === "object" && phase === "done" ? (
           <p className={NOTE}>
             {/* Lydia, 19 Nov (L35): the objection's confirmation too. */}
@@ -662,7 +668,7 @@ export function ParentDataManagement({
           {notTheirs}
         </p>
       ) : (
-      <div className={`${CARD} relative mt-3.5`}>
+      <div className={cn(ACTION_CARD, WITHDRAW_BORDER)}>
         {/*
           * D01c DRAWS THIS AS A ROW, like Object to Processing: the title and
           * a chevron, the whole card opening on a tap. It carried a button of
@@ -670,30 +676,19 @@ export function ParentDataManagement({
           * objection card above - closed, the title is the button; open, it
           * is a heading again and "Withdraw consent" is only the one that acts.
           */}
-        {confirming ? (
-          <h3 className={H3}>Withdraw Consent</h3>
-        ) : (
-          <h3 className={`${H3} flex items-center justify-between gap-3`}>
-            <button
-              type="button"
-              aria-expanded={false}
-              onClick={() => setConfirming(true)}
-              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-[14px] after:content-['']"
-            >
-              Withdraw Consent
-            </button>
-            <span aria-hidden className="text-nevo-violet">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 6l6 6-6 6" />
-              </svg>
-            </span>
-          </h3>
-        )}
-        {!confirming ? (
-          <p className={BODY}>
-            This will immediately suspend {child}&rsquo;s access to Nevo.
-          </p>
-        ) : (
+        <ActionHead
+          icon="shieldOff"
+          title="Withdraw Consent"
+          line={
+            confirming
+              ? null
+              : `This will immediately suspend ${child}\u2019s access to Nevo.`
+          }
+          control={
+            confirming ? undefined : { onClick: () => setConfirming(true), expanded: false }
+          }
+        />
+        {!confirming ? null : (
           <>
             {/* Lydia's line for before withdrawing (copy pass, 7 Nov). */}
             <p className={BODY}>
@@ -766,32 +761,123 @@ function RequestDataRow({
 }) {
   if (done) {
     return (
-      <div className={`${CARD} mt-3.5`}>
-        <h3 className={H3}>{requestDataLabel(child)}</h3>
+      <div className={cn(ACTION_CARD, ACTION_BORDER)}>
+        <ActionHead icon="download" title={requestDataLabel(child)} />
         <p className={NOTE}>{REQUEST_RECORDED}</p>
       </div>
     );
   }
   return (
-    <div className={`${CARD} relative mt-3.5`}>
-      <h3 className={`${H3} flex items-center justify-between gap-3`}>
-        {/* The whole card sends it, as D01c's row does. */}
-        <button
-          type="button"
-          disabled={sending}
-          aria-busy={sending || undefined}
-          onClick={onRequest}
-          className="cursor-pointer text-left disabled:cursor-wait after:absolute after:inset-0 after:rounded-[14px] after:content-['']"
-        >
-          {sending ? "Sending…" : requestDataLabel(child)}
-        </button>
-        <span aria-hidden className="text-nevo-violet">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <div className={cn(ACTION_CARD, ACTION_BORDER)}>
+      {/* The whole card sends it, as D01c's row does. */}
+      <ActionHead
+        icon="download"
+        title={requestDataLabel(child)}
+        line={line}
+        control={{
+          onClick: onRequest,
+          disabled: sending,
+          busy: sending,
+          label: sending ? "Sending…" : undefined,
+        }}
+      />
+    </div>
+  );
+}
+
+type ActionIconKind = "download" | "flag" | "shieldOff";
+
+/**
+ * D01c's icon tiles, 36px at radius 10, the frame's own glyphs: navy-tinted
+ * (`actionIcon`), and muted for Withdraw (`actionIconMuted`).
+ */
+function ActionIcon({ kind }: { kind: ActionIconKind }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "flex size-9 flex-none items-center justify-center rounded-[10px]",
+        kind === "shieldOff"
+          ? "bg-nevo-near-black/8 text-nevo-near-black/60"
+          : "bg-nevo-navy/10 text-nevo-navy",
+      )}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+        {kind === "download" ? (
+          <>
+            <path d="M12 3v12" />
+            <path d="M7 11l5 5 5-5" />
+            <path d="M5 21h14" />
+          </>
+        ) : kind === "flag" ? (
+          <path d="M5 21V4h13l-2.5 4L18 12H5" />
+        ) : (
+          <>
+            <path d="M20 12V5l-8-3-4 1.5" />
+            <path d="M6 6l-2 .8V12c0 5 3.5 7.5 8 9 1.4-.5 2.7-1.1 3.7-1.9" />
+            <path d="M3 3l18 18" />
+          </>
+        )}
+      </svg>
+    </span>
+  );
+}
+
+/**
+ * One action card's head, as D01c draws its rows: the icon tile, the title
+ * with its line under it, and - while the card is a control - the chevron,
+ * with the whole card pressable (the button's `after:` covers it). With no
+ * `control` the title is only a heading, and the tile stays, as the frame's
+ * open objection card keeps it.
+ */
+function ActionHead({
+  icon,
+  title,
+  line = null,
+  control,
+}: {
+  icon: ActionIconKind;
+  title: string;
+  line?: string | null;
+  control?: {
+    onClick: () => void;
+    disabled?: boolean;
+    busy?: boolean;
+    /** A disclosure's state; absent on the request, which sends. */
+    expanded?: boolean;
+    /** What the button says, when not the title ("Sending…"). */
+    label?: string;
+  };
+}) {
+  return (
+    <div className="flex items-center gap-[13px]">
+      <ActionIcon kind={icon} />
+      <div className="min-w-0 flex-auto">
+        <h3 className={ACTION_TITLE}>
+          {control ? (
+            <button
+              type="button"
+              disabled={control.disabled}
+              aria-busy={control.busy || undefined}
+              aria-expanded={control.expanded}
+              onClick={control.onClick}
+              className="cursor-pointer text-left disabled:cursor-wait after:absolute after:inset-0 after:rounded-xl after:content-['']"
+            >
+              {control.label ?? title}
+            </button>
+          ) : (
+            title
+          )}
+        </h3>
+        {line ? <p className={ACTION_LINE}>{line}</p> : null}
+      </div>
+      {control ? (
+        <span aria-hidden className="flex-none text-nevo-violet">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
             <path d="M9 6l6 6-6 6" />
           </svg>
         </span>
-      </h3>
-      {line ? <p className={BODY}>{line}</p> : null}
+      ) : null}
     </div>
   );
 }
