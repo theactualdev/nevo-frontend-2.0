@@ -387,10 +387,11 @@ export function TeacherDetailView({
           * subject or class by editing the class itself", is left out because
           * a class assignment refuses a subject the teacher doesn't hold
           * (422 `subject_not_on_teacher`) - the subject list above is still
-          * how one is added (raised to design, 5 Nov). The full name, not a
-          * guessed first name: the record carries only `name`.
+          * how one is added (raised to design, 5 Nov). D06c's first name
+          * ("What David teaches") is the read's own `firstName` (S59), else
+          * the full name - never a first word guessed on the device (AO-133).
           */}
-        <SectionHeading>What {teacher.name} teaches</SectionHeading>
+        <SectionHeading>What {shownName} teaches</SectionHeading>
         {/* SCRUM-40's second door onto D5c. This was a link back to Classes,
             leaving the admin to find the class and start again from there. */}
         {/* An invited teacher too (L11, 26 Oct): the assignment waits for
