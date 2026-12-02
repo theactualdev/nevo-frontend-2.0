@@ -591,7 +591,14 @@ export function AdminSidebar() {
                       before then is "not known yet", and `scopeSummary` would
                       call it "No access yet" - under every admin's name, on
                       every load (24 Nov QA). */}
-                  {scopesFailed ? "Couldn't load your access" : resolved ? scopeSummary(scopes) : null}
+                  {/* The sidebar footer's "Proprietor · General oversight":
+                      the title they set (S32's roleTitle, AO-220), then the
+                      scope. No title, the scope alone, as before. */}
+                  {scopesFailed
+                    ? "Couldn't load your access"
+                    : resolved
+                      ? [identity?.roleTitle, scopeSummary(scopes)].filter(Boolean).join(" · ")
+                      : null}
                 </span>
               </span>
             ) : null}

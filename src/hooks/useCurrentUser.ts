@@ -41,6 +41,12 @@ export interface Identity {
   photoUrl: string | null;
   /** The name they chose to be called (`preferredName`), or null. */
   chosenName: string | null;
+  /**
+   * Their job title as they set it (`roleTitle`, S32, live b9142de) - the
+   * "Proprietor" in the admin sidebar's "Proprietor · General oversight" -
+   * or null when unset.
+   */
+  roleTitle?: string | null;
 }
 
 function initialsFrom(name: string): string | null {
@@ -71,6 +77,7 @@ function toIdentity(user: CurrentUser): Identity {
     subjects: user.subjects ?? [],
     photoUrl: user.profileImageUrl ?? null,
     chosenName: user.preferredName?.trim() || null,
+    roleTitle: user.roleTitle?.trim() || null,
   };
 }
 
