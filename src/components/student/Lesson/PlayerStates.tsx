@@ -102,7 +102,8 @@ export function EndedState({
   onDone,
 }: {
   heading: string;
-  note: string;
+  /** The line under it; none where nothing true was given (S52). */
+  note?: string | null;
   onDone: () => void;
 }) {
   return (
@@ -121,9 +122,11 @@ export function EndedState({
       <h2 className="mt-5 text-[22px] leading-[1.3] font-semibold tracking-[-0.012em] text-pretty text-nevo-near-black sm:text-[26px] xl:text-[28px]">
         {heading}
       </h2>
-      <p className="mt-2.5 max-w-[440px] text-base leading-[1.55] text-pretty text-nevo-near-black/70 sm:text-[18px] xl:text-[19px]">
-        {note}
-      </p>
+      {note && (
+        <p className="mt-2.5 max-w-[440px] text-base leading-[1.55] text-pretty text-nevo-near-black/70 sm:text-[18px] xl:text-[19px]">
+          {note}
+        </p>
+      )}
       <button
         type="button"
         onClick={onDone}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import {
   ApiError,
   signalsApi,
@@ -182,6 +182,12 @@ export function useSignals(
   const owner = useRef<string | null>(null);
   /** False once unmounted: a re-queue after that lands in a dead ref. */
   const alive = useRef(true);
+  /**
+   * S52: a batch's receipt said the lesson was taken off the child's list
+   * (`lessonWithdrawn`). The player lets the part on screen finish, then
+   * ends the lesson.
+   */
+  const [lessonWithdrawn, setLessonWithdrawn] = useState(false);
   /** True once the consent gate has reported a withdrawal. Never cleared. */
   const stopped = useRef(false);
   /** The child whose consent was read as allowing this stream, if any. */
@@ -401,7 +407,12 @@ export function useSignals(
       const per = SIGNAL_BATCH.MAX_EVENTS_PER_REQUEST;
       for (let i = 0; i < batch.length; i += per) {
         const chunk = batch.slice(i, i + per);
-        signalsApi.submitBatch(env, chunk, { keepalive }).catch((cause) => {
+        signalsApi
+          .submitBatch(env, chunk, { keepalive })
+          .then((receipt) => {
+            if (receipt?.lessonWithdrawn && alive.current) setLessonWithdrawn(true);
+          })
+          .catch((cause) => {
           // Re-queue only what can heal: network failures and server errors.
           // A contract rejection would fail identically every 5s forever -
           // drop those batches instead of hammering.
@@ -531,7 +542,7 @@ export function useSignals(
     };
   }, [flush, send, persist, envelope]);
 
-  return { trackEvent, flush };
+  return { trackEvent, flush, lessonWithdrawn };
 }
 
 /** Cap a held queue, keeping the newest events. */

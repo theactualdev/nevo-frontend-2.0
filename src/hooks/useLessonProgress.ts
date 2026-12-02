@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isCompletedSessionUnavailable,
+  lessonWithdrawnFrom,
+  type LessonWithdrawal,
   LESSON_STATUS,
   lessonsApi,
   type LessonProgressResponse,
@@ -108,6 +110,13 @@ export interface LessonProgressState {
    */
   unavailable: boolean;
   /**
+   * S52: the server answered 410 `lesson_withdrawn` to the session's open or
+   * a progress save - the lesson was taken off the child's list. Its message
+   * for the child, which the player ends the lesson on. Nothing more is
+   * written: every write would be refused the same way.
+   */
+  withdrawn: LessonWithdrawal | null;
+  /**
    * This player's own slot for what it holds before any session exists - an
    * answer given offline is held under it (`holdAnswer` in
    * `pendingProgress`) and becomes the session's when one opens.
@@ -126,6 +135,7 @@ const IDLE: LessonProgressState = {
   saved: null,
   opened: null,
   unavailable: false,
+  withdrawn: null,
   localId: "",
 };
 
@@ -174,6 +184,7 @@ export function useLessonProgress(
   const [completionSaved, setCompletionSaved] = useState(false);
   const [saved, setSaved] = useState<LessonProgressResponse | null>(null);
   const [opened, setOpened] = useState<LessonSessionResponse | null>(null);
+  const [withdrawn, setWithdrawn] = useState<LessonWithdrawal | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   /** The open was refused for good - see `unavailable`. Never retried. */
   const refused = useRef(false);
@@ -267,7 +278,15 @@ export function useLessonProgress(
               setCompletionFailed(false);
             }
           })
-          .catch(() => notSent(sent));
+          .catch((err: unknown) => {
+            // S52: taken off the child's list - nothing to hold or resend.
+            const gone = lessonWithdrawnFrom(err);
+            if (gone) {
+              setWithdrawn(gone);
+              return;
+            }
+            notSent(sent);
+          });
 
       /*
        * A COMPLETION NEVER GOES AHEAD OF ITS ANSWERS (Lydia, 6 Oct): the
@@ -324,6 +343,15 @@ export function useLessonProgress(
         })
         .catch((err: unknown) => {
           opening = false;
+          // S52: the lesson was taken off the child's list. The server's
+          // answer, the same every time: not held, not retried.
+          const gone = lessonWithdrawnFrom(err);
+          if (gone) {
+            refused.current = true;
+            pending.current = null;
+            if (!cancelled) setWithdrawn(gone);
+            return;
+          }
           /*
            * A COMPLETED LESSON WITH NO SITTING TO REOPEN (409
            * `completed_session_unavailable`). Not a failed open: it is the
@@ -463,6 +491,7 @@ export function useLessonProgress(
     saved,
     opened,
     unavailable,
+    withdrawn,
     localId,
   };
 }
