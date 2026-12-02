@@ -199,6 +199,18 @@ describe("the press that writes a transfer set (held for its frame)", () => {
     expect(await screen.findByText("Ratio · transfer question")).toBeInTheDocument();
   });
 
+  // L21 (Lydia, 2 Dec): the first sentence names all four parts - the judgement
+  // too - and never says "set"; the second is unchanged.
+  it("says what the question is in L21's words, all four parts named", async () => {
+    withConcepts("c-prop", null);
+    await open(3);
+
+    const line = await screen.findByText(
+      "Nevo can take two unlike situations from your sections that both need this idea, ask what they share, then ask for a judgement. The question joins the checks, so you accept it with the others.",
+    );
+    expect(line.textContent).not.toMatch(/\bset\b/);
+  });
+
   it("is not offered for a concept that already has its set, or for a section with no concept", async () => {
     withConcepts("c-prop", null);
     api.review.mockResolvedValue(reviewOf({ checks: [check(1), ...setFor("s-1")] }));
@@ -235,6 +247,7 @@ describe("the press that writes a transfer set (held for its frame)", () => {
     [503, "transfer_generation_unavailable", "Nevo is busy right now. Try again in a moment."],
     [502, "transfer_generation_invalid_output", "Nevo couldn't write one that works this time. Try again."],
     [409, "concept_has_no_source_section", "None of your sections teach this idea, so Nevo has nothing to build the question from."],
+    [409, "transfer_items_exist", "This check already has a transfer question."],
   ])("says plainly when the server refuses with %s %s, and can be pressed again", async (status, code, line) => {
     withConcepts("c-prop", null);
     api.generateTransferItems.mockRejectedValue(refusal(status, code));
@@ -242,8 +255,14 @@ describe("the press that writes a transfer set (held for its frame)", () => {
 
     fireEvent.click(await screen.findByRole("button", { name: "Add a transfer question" }));
 
-    expect(await screen.findByText(line)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Add a transfer question" })).toBeEnabled();
+    const said = await screen.findByText(line);
+    const press = screen.getByRole("button", { name: "Add a transfer question" });
+    expect(press).toBeEnabled();
+    // L21 (2 Dec): below the button, all four alike - never in its row.
+    expect(press.parentElement!.contains(said)).toBe(true);
+    expect(press.compareDocumentPosition(said) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(said.tagName).toBe("P");
+    expect(press.parentElement!.className).not.toMatch(/(^|\s)flex(\s|$)/);
   });
 
   it("reads the review again when the set turns out to exist already", async () => {

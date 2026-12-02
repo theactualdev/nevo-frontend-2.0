@@ -127,8 +127,14 @@ export function TransferWrites({
  *
  * What it adds is a four-part set (SCRUM-295), and the set view draws all
  * four. The line above the press and the refusal lines are Lydia's (7 Nov,
- * 6b to 6d).
+ * 6b to 6d). L21 (2 Dec): the line's first sentence names the judgement too,
+ * the fourth part it predated - and says "question", never "set", which is
+ * the product's name for the whole of it. All four refusals sit in one place,
+ * below the button, so their length never changes where a teacher looks.
  */
+const WRITE_LINE =
+  "Nevo can take two unlike situations from your sections that both need this idea, ask what they share, then ask for a judgement. The question joins the checks, so you accept it with the others.";
+
 const WRITE_REFUSED: Record<string, string> = {
   // Lydia's words, 7 Nov (6c and 6d).
   concept_has_no_source_section: "None of your sections teach this idea, so Nevo has nothing to build the question from.",
@@ -144,11 +150,10 @@ function WriteTransfer({ name, onWrite }: { name: string; onWrite: () => Promise
     <div className="rounded-[12px] bg-nevo-cream-elevated px-5 py-[18px] shadow-elevation-1 xl:px-6">
       <span className="text-[13.5px] text-nevo-near-black/55">{name ? `${name} · transfer question` : "Transfer question"}</span>
       <p className="mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/72 xl:text-[14px]">
-        {/* Lydia's words, 7 Nov (6b). */}
-        Nevo can take two unlike situations from your sections that both need this idea, then ask
-        what they share. The question joins the checks, so you accept it with the others.
+        {/* Lydia's words, 7 Nov (6b), its first sentence as L21 (2 Dec) gives it. */}
+        {WRITE_LINE}
       </p>
-      <div className="mt-3.5 flex flex-wrap items-center gap-3">
+      <div className="mt-3.5">
         <button
           type="button"
           disabled={writing}
@@ -163,10 +168,11 @@ function WriteTransfer({ name, onWrite }: { name: string; onWrite: () => Promise
         >
           {writing ? "Writing…" : "Add a transfer question"}
         </button>
+        {/* Below the button, all four alike (L21, 2 Dec). */}
         {refused && (
-          <span role="status" className="text-[13px] leading-[1.45] text-nevo-violet-text">
+          <p role="status" className="mt-2.5 text-[13px] leading-[1.45] text-nevo-violet-text">
             {refused}
-          </span>
+          </p>
         )}
       </div>
     </div>
