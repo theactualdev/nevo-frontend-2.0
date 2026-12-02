@@ -7,6 +7,7 @@ import {
   type NotificationType,
 } from "@/lib/api/notifications";
 import { getToken } from "@/lib/auth/session";
+import { teacherHref } from "@/lib/teacherHref";
 import {
   TEACHER_NOTIFICATIONS,
   type NotificationKind,
@@ -87,7 +88,7 @@ function relative(iso: string): string {
   });
 }
 
-function toRow(n: Notification): TeacherNotification {
+function toRow(n: Notification, holdsLearningSupport: boolean): TeacherNotification {
   return {
     id: n.notificationId,
     kind: kindOf(n.type, n.category),
@@ -96,8 +97,9 @@ function toRow(n: Notification): TeacherNotification {
     // which threw away half of every notification.
     text: n.title,
     detail: n.description && n.description !== n.title ? n.description : "",
-    // Nullable in the contract: a row with nowhere to go is not a link.
-    href: n.navigatesTo ?? undefined,
+    // Nullable in the contract: a row with nowhere to go is not a link. Nor is
+    // one whose target is not a screen this teacher can open (check 33).
+    href: teacherHref(n.navigatesTo, holdsLearningSupport),
     time: relative(n.createdAt),
     unread: !n.read,
   };
@@ -131,7 +133,14 @@ export interface TeacherNotificationsState {
   refresh: () => void;
 }
 
-export function useTeacherNotifications(): TeacherNotificationsState {
+/**
+ * `holdsLearningSupport` is the rail's own read (C20), passed in rather than
+ * read again here. Left out, it is false: the Learning Support row is then
+ * plain rather than a link to a refusal.
+ */
+export function useTeacherNotifications({
+  holdsLearningSupport = false,
+}: { holdsLearningSupport?: boolean } = {}): TeacherNotificationsState {
   const [feed, setFeed] = useState<Notification[] | null>(null);
   const [unread, setUnread] = useState(0);
   const [failed, setFailed] = useState(false);
@@ -305,7 +314,7 @@ export function useTeacherNotifications(): TeacherNotificationsState {
   }
 
   return {
-    notes: (feed ?? []).map(toRow),
+    notes: (feed ?? []).map((n) => toRow(n, holdsLearningSupport)),
     unreadCount: unread,
     live: true,
     failed,
@@ -313,7 +322,7 @@ export function useTeacherNotifications(): TeacherNotificationsState {
     markRead,
     archive,
     undoArchive,
-    lastArchived: archived[0] ? toRow(archived[0]) : null,
+    lastArchived: archived[0] ? toRow(archived[0], holdsLearningSupport) : null,
     // A failure sets the feed to what it had or [], so null is only ever
     // "not answered yet".
     loading: feed === null,

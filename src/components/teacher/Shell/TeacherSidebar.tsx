@@ -203,7 +203,7 @@ export function TeacherSidebar() {
     lastArchived,
     loading: notesLoading,
     refresh: refreshNotes,
-  } = useTeacherNotifications();
+  } = useTeacherNotifications({ holdsLearningSupport });
   const [notifOpen, setNotifOpen] = useState(false);
   /*
    * UNTIL HYDRATION, NOBODY. `useHasSession`'s server snapshot is false, so
