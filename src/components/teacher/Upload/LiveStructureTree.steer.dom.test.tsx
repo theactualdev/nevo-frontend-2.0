@@ -229,8 +229,8 @@ describe("edits the server has not seen", () => {
     fireEvent.change(screen.getByLabelText("Lesson 1 title"), { target: { value: "Rivers and streams" } });
     expect(leavingAsks()).toBe(true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-    await screen.findByRole("button", { name: "Saved" });
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await screen.findByRole("button", { name: "Draft saved" });
     // The guard lets go in an effect after the render that says "Saved", so
     // reading it on that same tick raced in CI (#696). Wait for it.
     await waitFor(() => expect(leavingAsks()).toBe(false));
@@ -245,7 +245,7 @@ describe("edits the server has not seen", () => {
 describe("steering a segment", () => {
   /** What Save would send for one lesson: its sections' keys, in order. */
   const sentKeys = async (li = 0) => {
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(updateStructure).toHaveBeenCalled());
     const sent = updateStructure.mock.calls.at(-1)?.[1] as {
       lessons: { modules: { segmentIds: string[]; title: string }[] }[];
@@ -318,7 +318,7 @@ describe("steering a segment", () => {
  */
 describe("merging a section", () => {
   const sent = async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(updateStructure).toHaveBeenCalled());
     return updateStructure.mock.calls.at(-1)?.[1] as {
       lessons: { modules: { segmentIds: string[]; title: string; sequenceOrder: number }[] }[];

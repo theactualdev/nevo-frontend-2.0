@@ -37,8 +37,8 @@ const saveRename = async (to: string) => {
     <LiveStructureTree uploadId="u-1" structure={structure("Rivers") as never} segments={SEGMENTS} blockName="Water" />,
   );
   fireEvent.change(screen.getByLabelText("Lesson 1 title"), { target: { value: to } });
-  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
-  await screen.findByRole("button", { name: "Saved" });
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+  await screen.findByRole("button", { name: "Draft saved" });
 };
 
 beforeEach(() => {

@@ -59,7 +59,7 @@ const show = (structure: UploadStructure, segments?: UploadSegment[]) =>
 
 /** What Save sent, the whole document. */
 const saved = async () => {
-  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
   await waitFor(() => expect(updateStructure).toHaveBeenCalled());
   return updateStructure.mock.calls.at(-1)?.[1] as UploadStructure;
 };
@@ -249,7 +249,7 @@ describe("the unsaved guard", () => {
     expect(leavingAsks()).toBe(true);
 
     await saved();
-    await screen.findByRole("button", { name: "Saved" });
+    await screen.findByRole("button", { name: "Draft saved" });
     await waitFor(() => expect(leavingAsks()).toBe(false));
   });
 
