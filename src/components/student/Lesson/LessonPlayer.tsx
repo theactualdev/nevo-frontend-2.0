@@ -2437,27 +2437,23 @@ export function LessonPlayer({
     exitTo(HOME_HREF);
   };
 
-  /*
-   * `stop_for_day` IS NOT IN THE SIGNAL CATALOGUE'S BREAK TYPES (live
-   * catalogue, 26 Nov: `breakType: micro|movement|consolidation|full` on
-   * every break event), though the engine offers it and the break endpoint
-   * records it. So the offer's own suggested, taken and declined events are
-   * not sent for it until the catalogue names it - raised, not guessed.
-   */
-  const offerCatalogued = breakOffered !== BREAK_TYPES.STOP_FOR_DAY;
-
   /** Accept/decline the offered break; either way the offer is spent. */
   const acceptBreakOffer = () => {
     if (!breakOffered) return;
     setSpentBreakOffers((prev) => new Set(prev).add(segment.id));
-    if (breakOffered === BREAK_TYPES.STOP_FOR_DAY) {
-      stopForToday();
-      return;
-    }
+    /*
+     * The offer's answer, for every type the engine offers: `stop_for_day`
+     * is in the catalogue's break types since S28 (b9142de). Its break is
+     * still the server's to record, by `stopForToday`.
+     */
     trackEvent(SIGNAL_EVENT_TYPES.BREAK_TAKEN, {
       breakType: breakOffered,
       trigger: offerTrigger,
     });
+    if (breakOffered === BREAK_TYPES.STOP_FOR_DAY) {
+      stopForToday();
+      return;
+    }
     breakTrigger.current = offerTrigger;
     breakOrigin.current = "offer";
     // The type is whoever asked's: nothing here picks one.
@@ -2473,7 +2469,6 @@ export function LessonPlayer({
   const dismissBreakOffer = () => {
     if (!breakOffered) return;
     setSpentBreakOffers((prev) => new Set(prev).add(segment.id));
-    if (!offerCatalogued) return;
     trackEvent(SIGNAL_EVENT_TYPES.BREAK_DECLINED, {
       breakType: breakOffered,
       trigger: offerTrigger,
@@ -5190,7 +5185,6 @@ export function LessonPlayer({
           key={`break-offer-${segment.id}`}
           kind={breakOffered}
           onShown={() => {
-            if (!offerCatalogued) return;
             trackEvent(SIGNAL_EVENT_TYPES.BREAK_SUGGESTED, {
               breakType: breakOffered,
               trigger: offerTrigger,
