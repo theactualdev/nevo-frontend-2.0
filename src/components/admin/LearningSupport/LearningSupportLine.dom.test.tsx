@@ -3,10 +3,14 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api/client";
 import type { LearningSupportHolders } from "@/lib/api/learningSupport";
 
-const { grant, remove } = vi.hoisted(() => ({ grant: vi.fn(), remove: vi.fn() }));
+const { grant, remove, handOver } = vi.hoisted(() => ({
+  grant: vi.fn(),
+  remove: vi.fn(),
+  handOver: vi.fn(),
+}));
 vi.mock("@/lib/api/learningSupport", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/learningSupport")>();
-  return { ...actual, learningSupportApi: { ...actual.learningSupportApi, grant, remove } };
+  return { ...actual, learningSupportApi: { ...actual.learningSupportApi, grant, remove, handOver } };
 });
 
 import { LearningSupportLine } from "./LearningSupportLine";
@@ -62,6 +66,7 @@ const show = (props: Partial<Parameters<typeof LearningSupportLine>[0]> = {}) =>
 beforeEach(() => {
   grant.mockReset();
   remove.mockReset();
+  handOver.mockReset();
 });
 
 describe("the permission line", () => {
@@ -234,8 +239,9 @@ describe("the school's only administrator holding it (L86)", () => {
  * administrator holder opens the hand-over: a "Give it to {name}" row for each
  * administrator who can take it (no separate picker), "Leave it with {name}",
  * and "Remove it without giving it to anyone", which can't be taken and says
- * why. A Confirm, so a mis-tap can't hand it over. Two calls, grant then
- * remove: a failed removal leaves both holding it, and says so.
+ * why. A Confirm, so a mis-tap can't hand it over. ONE call since S41 (live
+ * b9142de): the grant with replaceUserId, atomic - so there is no half-done
+ * state, and a 409 last_admin_learning_support_holder is frame 8.
  */
 describe("handing it over (L107)", () => {
   const ADA = { userId: "u-ada", name: "Ada Obi" };
@@ -264,19 +270,18 @@ describe("handing it over (L107)", () => {
     expect(remove).not.toHaveBeenCalled();
   });
 
-  it("gives it over on Confirm: grant first, then remove", async () => {
-    const afterGrant = withAda();
-    const after: LearningSupportHolders = { holders: [afterGrant.holders[1]], viewerHoldsIt: false };
-    grant.mockResolvedValue(afterGrant);
-    remove.mockResolvedValue(after);
+  it("gives it over on Confirm, in one call from Grace to Ada", async () => {
+    const after: LearningSupportHolders = { holders: [withAda().holders[1]], viewerHoldsIt: false };
+    handOver.mockResolvedValue(after);
     const onChange = open();
     fireEvent.click(await screen.findByRole("radio", { name: "Give it to Ada Obi" }));
-    expect(grant).not.toHaveBeenCalled();
+    expect(handOver).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(after));
-    expect(grant).toHaveBeenCalledWith("u-ada");
-    expect(remove).toHaveBeenCalledWith("u-grace");
-    expect(grant.mock.invocationCallOrder[0]).toBeLessThan(remove.mock.invocationCallOrder[0]);
+    expect(handOver).toHaveBeenCalledTimes(1);
+    expect(handOver).toHaveBeenCalledWith("u-ada", "u-grace");
+    expect(grant).not.toHaveBeenCalled();
+    expect(remove).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
@@ -285,41 +290,40 @@ describe("handing it over (L107)", () => {
     fireEvent.click(await screen.findByRole("radio", { name: "Leave it with Grace Eze" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(screen.queryByRole("dialog")).toBeNull();
+    expect(handOver).not.toHaveBeenCalled();
     expect(grant).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it("says a failed hand-over changed nothing, and removes nothing", async () => {
-    grant.mockRejectedValue(new Error("down"));
-    open();
+  it("says a failed hand-over changed nothing, and stays open to try again", async () => {
+    handOver.mockRejectedValue(new Error("down"));
+    const onChange = open();
     fireEvent.click(await screen.findByRole("radio", { name: "Give it to Ada Obi" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
     expect(
       await screen.findByText("That didn't go through, and nothing has changed. Try again in a moment."),
     ).toBeInTheDocument();
-    expect(remove).not.toHaveBeenCalled();
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "What should happen to Learning Support?" })).toBeInTheDocument();
+    // No half-done state to describe any more (L126 withdrawn).
+    expect(screen.queryByText(/still with Grace Eze too/)).toBeNull();
   });
 
-  it("says plainly when it was given but not removed, and Confirm tries the removal alone", async () => {
-    const afterGrant = withAda();
-    grant.mockResolvedValue(afterGrant);
-    remove.mockRejectedValueOnce(new Error("down"));
+  it("a 409 last_admin_learning_support_holder closes it for frame 8's calm refusal", async () => {
+    handOver.mockRejectedValue(
+      new ApiError(409, "Conflict", {
+        detail: { code: "last_admin_learning_support_holder", message: "x" },
+      }),
+    );
     const onChange = open();
     fireEvent.click(await screen.findByRole("radio", { name: "Give it to Ada Obi" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    expect(
-      await screen.findByText(
-        "Ada Obi now holds Learning Support, but it is still with Grace Eze too. Try removing it from Grace Eze again.",
-      ),
-    ).toBeInTheDocument();
-    expect(onChange).toHaveBeenCalledWith(afterGrant);
-    const after: LearningSupportHolders = { holders: [afterGrant.holders[1]], viewerHoldsIt: false };
-    remove.mockResolvedValueOnce(after);
-    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
-    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(after));
-    expect(grant).toHaveBeenCalledTimes(1);
-    expect(remove).toHaveBeenCalledTimes(2);
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "What should happen to Learning Support?" })).toBeNull(),
+    );
+    expect(await screen.findByText("Someone needs to hold Learning Support")).toBeInTheDocument();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it("with nobody to give it to, offers only leaving it", async () => {
