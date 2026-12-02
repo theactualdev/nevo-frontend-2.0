@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
 import type { ParentChild, ParentLearningEvidence } from "@/lib/api/parent";
 
@@ -64,7 +64,9 @@ describe("what a child has strengthened", () => {
     expect(text).toMatch(/Corona Secondary School/);
     expect(text).toMatch(/Photosynthesis/);
     expect(text).toMatch(/1 November 2026/);
-    expect(learningEvidence).toHaveBeenCalledWith("s-1");
+    // S57: read without counting a visit, then the visit recorded on its own.
+    expect(learningEvidence).toHaveBeenCalledWith("s-1", { markViewed: false });
+    await waitFor(() => expect(learningEvidence).toHaveBeenCalledWith("s-1"));
   });
 
   it("says what each row means in Lydia's words (SCRUM-321): the child crossed the mark", async () => {
@@ -73,7 +75,7 @@ describe("what a child has strengthened", () => {
     expect(screen.getAllByText("Amara crossed the mark on this idea.")).toHaveLength(2);
   });
 
-  it("claims nothing the server doesn't say - no 'since', subject, 'new this week' or 'holding onto it'", async () => {
+  it("on a first visit, claims nothing the server doesn't say - no 'since', subject, 'new this week' or 'holding onto it'", async () => {
     const { container } = render(<ParentChanges />);
     await screen.findByText("Equivalent fractions");
     const text = visibleText(container);
@@ -86,7 +88,7 @@ describe("what a child has strengthened", () => {
     search.value = "child=s-2";
     const { container } = render(<ParentChanges />);
     await screen.findByText("Equivalent fractions");
-    expect(learningEvidence).toHaveBeenCalledWith("s-2");
+    expect(learningEvidence).toHaveBeenCalledWith("s-2", { markViewed: false });
     expect(visibleText(container)).toMatch(/What Tunde ?'s strengthened/);
   });
 
@@ -106,6 +108,41 @@ describe("what a child has strengthened", () => {
     render(<ParentChanges />);
     fireEvent.click(await screen.findByRole("button", { name: "Try again" }));
     expect(await screen.findByText("Equivalent fractions")).toBeInTheDocument();
-    expect(learningEvidence).toHaveBeenCalledTimes(2);
+    // The failed read, then the retry's read and its visit.
+    await waitFor(() => expect(learningEvidence).toHaveBeenCalledTimes(3));
+  });
+});
+
+/*
+ * D02b's "since you last looked" (S57, live b9142de): the read's lastViewedAt
+ * is this guardian's previous visit, so the list is what was strengthened
+ * after it, under the frame's line - and an empty one is the frame's
+ * up-to-date state.
+ */
+describe("since you last looked (S57)", () => {
+  it("lists only what was strengthened after the last look, under D02b's line", async () => {
+    learningEvidence.mockResolvedValue({
+      ...evidence(["Equivalent fractions", "Photosynthesis", "Diffusion"]),
+      lastViewedAt: "2026-11-02T09:00:00Z",
+    });
+    const { container } = render(<ParentChanges />);
+    expect(await screen.findByText("Photosynthesis")).toBeInTheDocument();
+    expect(screen.getByText("Diffusion")).toBeInTheDocument();
+    expect(screen.queryByText("Equivalent fractions")).toBeNull();
+    expect(visibleText(container)).toMatch(/Since you last looked, 2 November 2026\./);
+  });
+
+  it("says Nothing new since you last looked when nothing came after it, the child by name", async () => {
+    learningEvidence.mockResolvedValue({
+      ...evidence(["Equivalent fractions"]),
+      lastViewedAt: "2026-11-20T09:00:00Z",
+    });
+    const { container } = render(<ParentChanges />);
+    expect(await screen.findByRole("heading", { name: "Nothing new since you last looked" })).toBeInTheDocument();
+    const text = visibleText(container);
+    expect(text).toMatch(/You are up to date\. When Amara strengthens something new, it will show here\./);
+    expect(text).not.toMatch(/Nothing has strengthened here yet/);
+    expect(text).not.toMatch(/\b(she|her|he|his)\b/i);
+    expect(screen.queryByRole("listitem")).toBeNull();
   });
 });
