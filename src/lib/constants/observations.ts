@@ -34,10 +34,12 @@ export interface ObservationCopy {
  */
 export const OBSERVATION_COPY: Record<ObservationPattern, ObservationCopy> = {
   // An event, stated as an event. Deliberately not a rate: a rate is a score
-  // about a child, and this screen already refuses scores elsewhere.
+  // about a child, and this screen already refuses scores elsewhere. The
+  // frames since 12 Oct - C08, C14, C19, C20 and admin D08b - all write it
+  // this way, and no frame still says "the lessons they start" (audit tc-058).
   completed_lessons: {
     title: "Lessons finished",
-    body: (first) => `${first} has been finishing the lessons they start.`,
+    body: (first) => `${first} has been finishing lessons rather than leaving them open.`,
   },
   // THE TRAP ONE. "Revisited" converts to "struggles with retention" in one
   // careless reading. The second sentence exists only to block that: it states

@@ -166,7 +166,7 @@ describe("What Nevo has noticed, otherwise", () => {
     const { container } = render(<LearnerProfileView studentId="s1" />);
 
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/Amara has been finishing the lessons they start\./),
+      expect(visibleText(container)).toMatch(/Amara has been finishing lessons rather than leaving them open\./),
     );
     // The count stays out until the roster declares its window (S22).
     expect(visibleText(container)).not.toMatch(/6 lessons/);
