@@ -250,6 +250,12 @@ export interface AcademicConfig {
   yearGroupLabels?: Record<string, string>;
   /** Which preset the labels came from, so the UI can say "custom". */
   taxonomyPreset?: string;
+  /**
+   * L75 (Lydia, 25 Nov; S19 live b9142de): the academic session new classes
+   * default to, as YYYY/YYYY with consecutive years. Null lets Nevo work it
+   * out from the date - `GET /classes/options`' `defaultAcademicSession`.
+   */
+  currentAcademicSession?: string | null;
 }
 
 /**

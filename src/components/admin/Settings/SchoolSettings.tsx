@@ -16,6 +16,7 @@ import {
   setYearGroupLabels,
 } from "@/lib/constants/yearGroups";
 import { ApiError, apiErrorCode, apiErrorMessage } from "@/lib/api/client";
+import { classesApi } from "@/lib/api/classes";
 import { SENIOR_ADMIN_REQUIRED, type AdminAccessLevel } from "@/lib/api/permissions";
 import { cn } from "@/lib/utils";
 import { timeAgo } from "@/lib/relativeTime";
@@ -137,6 +138,23 @@ export function SchoolSettings({
   const hydrateCalendar = useCallback((s: School) => {
     setAcademic(readAcademic(s));
   }, []);
+
+  /*
+   * L75: the session Nevo works out when the school has set none - shown in
+   * the field until an admin edits it. Its own read, and its own failure: an
+   * unread default leaves the field as the school saved it.
+   */
+  const [sessionDefault, setSessionDefault] = useState<string | null>(null);
+  useEffect(() => {
+    classesApi
+      .options()
+      .then((v) => {
+        if (mounted.current) setSessionDefault(v.defaultAcademicSession || null);
+      })
+      .catch(() => undefined);
+  }, [mounted]);
+  /** The session in the field: what the admin typed, the school's, or the default. */
+  const sessionShown = academic.currentAcademicSession ?? sessionDefault ?? "";
 
   const hydrateTaxonomy = useCallback((s: School) => {
     const acad = readAcademic(s);
@@ -261,6 +279,8 @@ export function SchoolSettings({
          * twice, so the two cannot disagree.
          */
         termStartDates: termStartDatesFrom(academic.terms ?? []),
+        // L75: the session as shown - the school's, or the default it saw.
+        ...(sessionShown.trim() ? { currentAcademicSession: sessionShown.trim() } : {}),
       })
       .then((s) => {
         setSchool(s);
@@ -322,6 +342,15 @@ export function SchoolSettings({
    * period figure in the product resolves through.
    */
   const issues = termIssues(terms);
+  /*
+   * L75: required once there is one to show (the school's or the default) -
+   * "so nobody ships an unedited default" - and YYYY/YYYY with consecutive
+   * years, as the server validates. With neither known, blank blocks nothing.
+   */
+  const sessionKnown = Boolean(readAcademic(school).currentAcademicSession ?? sessionDefault);
+  const sessionOk = sessionShown.trim()
+    ? isAcademicSession(sessionShown.trim())
+    : !sessionKnown;
   // Displayed, never sent: the year's label, which row is now, which have ended.
   const nowAt = nowIndex(terms, today);
   const yearText = yearLabel(academic.yearStart, academic.yearEnd);
@@ -363,9 +392,10 @@ export function SchoolSettings({
     contactPhone.trim() !== (savedContact.contactPhone ?? "") ||
     location.trim() !== (savedContact.location ?? "");
   const savedAcademic = readAcademic(school);
+  const savedSession = savedAcademic.currentAcademicSession ?? sessionDefault ?? "";
   const calendarDirty =
-    JSON.stringify([academic.yearStart ?? "", academic.yearEnd ?? "", academic.terms ?? []]) !==
-    JSON.stringify([savedAcademic.yearStart ?? "", savedAcademic.yearEnd ?? "", savedAcademic.terms ?? []]);
+    JSON.stringify([academic.yearStart ?? "", academic.yearEnd ?? "", academic.terms ?? [], sessionShown.trim()]) !==
+    JSON.stringify([savedAcademic.yearStart ?? "", savedAcademic.yearEnd ?? "", savedAcademic.terms ?? [], savedSession]);
   const taxonomyDirty = YEAR_GROUPS.some(
     (yg) => shown(labels, yg) !== shown(savedAcademic.yearGroupLabels ?? {}, yg),
   );
@@ -533,6 +563,28 @@ export function SchoolSettings({
           The year label comes from these dates, so it can never disagree with
           them.
         </p>
+
+        {/*
+          * L75 (Lydia, 25 Nov; S19 live b9142de): the academic session new
+          * classes default to. The server holds a default and the admin edits
+          * it here; D05's name for it. No frame draws this field, so it
+          * carries no line of its own (raised for Lydia's words).
+          */}
+        <div className="mt-5 max-w-[240px]">
+          <label htmlFor="set-session" className={S_LABEL}>
+            Academic session
+          </label>
+          <input
+            id="set-session"
+            value={sessionShown}
+            onChange={(e) =>
+              setAcademic((a) => ({ ...a, currentAcademicSession: e.target.value }))
+            }
+            placeholder="2026/2027"
+            aria-invalid={!sessionOk || undefined}
+            className={S_FIELD}
+          />
+        </div>
 
         <div className="mt-6">
           <p className={S_LABEL}>Terms</p>
@@ -799,7 +851,7 @@ export function SchoolSettings({
           failureNote={calendarNote}
           phase={calendar}
           onSave={saveCalendar}
-          disabled={issues.length > 0}
+          disabled={issues.length > 0 || !sessionOk}
           dirty={calendarDirty}
         />
       </SettingsSection>
@@ -949,4 +1001,10 @@ export function SchoolSettings({
       {/* "Share feedback" moved to the foot of SettingsView - see there. */}
     </>
   );
+}
+
+/** L75: YYYY/YYYY with consecutive years, as the server validates it. */
+function isAcademicSession(value: string): boolean {
+  const m = /^(\d{4})\/(\d{4})$/.exec(value);
+  return m !== null && Number(m[2]) === Number(m[1]) + 1;
 }
