@@ -243,6 +243,21 @@ export interface LearningWork {
   kind: "review" | "new_work";
 }
 
+/**
+ * One concept due for a return (S51, `DueConceptResponse`): where its review
+ * starts, as `nextWork` gives one, and the subject its lesson is in. `dueAt`
+ * orders the list on the server and is never shown.
+ */
+export interface DueConcept {
+  conceptId: string;
+  conceptName: string;
+  subject?: string | null;
+  dueAt: string;
+  lessonId: string;
+  segmentId?: string | null;
+  segmentPosition: number;
+}
+
 /** One row of the student's own recent lesson activity. */
 export interface DashboardProgressRow {
   lessonId: string;
@@ -584,6 +599,13 @@ export interface StudentSignInDetail {
 }
 
 export const studentsApi = {
+  /**
+   * Every concept due for a return now, soonest first, across all subjects
+   * (S51), under the same rules as `nextWork`. See `useDueConcepts`.
+   */
+  dueConcepts: () =>
+    api.get<{ concepts: DueConcept[] }>("/api/v1/students/me/due-concepts"),
+
   /**
    * Enrol one student directly. POST /api/v1/students
    *

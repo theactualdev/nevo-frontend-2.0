@@ -10,6 +10,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { HomeDashboard } from "./HomeDashboard";
+import { studentsApi } from "@/lib/api/students";
 import { lessonsApi } from "@/lib/api/lessons";
 import {
   flushPendingProgress,
@@ -1563,3 +1564,107 @@ describe("Home with nothing set, on a short screen", () => {
   });
 });
 
+/**
+ * S51 (b9142de): the Home frame's "several" card, from
+ * `GET /students/me/due-concepts` - where the engine puts a review first and
+ * two or more concepts are due in one subject. Its line, no name, no count,
+ * and "See what's ready" to that subject's page (23b).
+ */
+describe("several reviews due (S51)", () => {
+  afterEach(() => vi.restoreAllMocks());
+  const due = (conceptId: string, conceptName: string, subject: string | null) => ({
+    conceptId,
+    conceptName,
+    subject,
+    dueAt: "2026-12-01T08:00:00Z",
+    lessonId: `les-${conceptId}`,
+    segmentId: null,
+    segmentPosition: 0,
+  });
+  const reviewFirst = () =>
+    dashboard.useStudentDashboard.mockReturnValue({
+      data: {
+        // A lesson set, so Home shows its lists rather than the first-lesson note.
+        assignments: [
+          {
+            id: "as-1",
+            status: "assigned",
+            availableFrom: null,
+            dueAt: null,
+            note: null,
+            lesson: { id: "les-new", title: "New Decimals", segmentCount: 4 },
+          },
+        ],
+        recentProgress: [],
+        nextWork: {
+          lessonId: "les-osm",
+          conceptId: "osm",
+          conceptName: "Osmosis",
+          segmentId: null,
+          segmentPosition: 0,
+          kind: "review",
+        },
+      },
+      failed: false,
+      loading: false,
+    });
+
+  it("draws the frame's several card where they share a subject, naming none and counting none", async () => {
+    signIn();
+    reviewFirst();
+    vi.spyOn(studentsApi, "dueConcepts").mockResolvedValue({
+      concepts: [due("osm", "Osmosis", "Science"), due("dif", "Diffusion", "Science")],
+    });
+
+    render(<HomeDashboard />);
+
+    const card = await screen.findByText("A few things from last week are ready for a quick review");
+    const link = card.closest("a")!;
+    expect(link).toHaveAttribute("href", "/student/progress/Science");
+    expect(link).toHaveTextContent("See what’s ready");
+    expect(screen.queryByText("Osmosis")).toBeNull();
+    expect(link.textContent).not.toMatch(/\d/);
+  });
+
+  it("keeps the one review the engine names where they are across subjects", async () => {
+    signIn();
+    reviewFirst();
+    vi.spyOn(studentsApi, "dueConcepts").mockResolvedValue({
+      concepts: [due("osm", "Osmosis", "Science"), due("frac", "Fractions", "Mathematics")],
+    });
+
+    render(<HomeDashboard />);
+
+    expect(await screen.findByText("Osmosis")).toBeInTheDocument();
+    expect(screen.getByText("Start a review")).toBeInTheDocument();
+    expect(screen.queryByText(/A few things from last week/)).toBeNull();
+  });
+
+  it("keeps the one review where only one is due", async () => {
+    signIn();
+    reviewFirst();
+    vi.spyOn(studentsApi, "dueConcepts").mockResolvedValue({
+      concepts: [due("osm", "Osmosis", "Science")],
+    });
+
+    render(<HomeDashboard />);
+
+    expect(await screen.findByText("Osmosis")).toBeInTheDocument();
+    expect(screen.queryByText(/A few things from last week/)).toBeNull();
+  });
+
+  it("asks nothing where the engine puts no review first", async () => {
+    signIn();
+    dashboard.useStudentDashboard.mockReturnValue({
+      data: { assignments: [], recentProgress: [], nextWork: null },
+      failed: false,
+      loading: false,
+    });
+    const read = vi.spyOn(studentsApi, "dueConcepts");
+
+    render(<HomeDashboard />);
+    await screen.findByText(/Welcome back/);
+
+    expect(read).not.toHaveBeenCalled();
+  });
+});

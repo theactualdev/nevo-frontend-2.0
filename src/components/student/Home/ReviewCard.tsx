@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LearningWork } from "@/lib/api/students";
 import { reviewSessionHref } from "@/lib/lessons/reviewHref";
+import { subjectSlug } from "@/hooks/useStudentProgress";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,9 +25,7 @@ import { cn } from "@/lib/utils";
  *   under them on a phone, beside them from tablet width.
  * - The line is the frame's: "Something from last week is ready for a quick
  *   review" - Lydia's L9 sentence (19 Nov) as the frame settled it on 26 Nov.
- * The frame's "several" state ("A few things from last week ...", "See
- * what's ready") is not drawn: `nextWork` is one concept, and where that
- * button would go across subjects is asked (handoff diff, 30 Nov).
+ * The frame's "several" state is `ReviewsReadyCard`, below (S51).
  *
  * Start a review opens the review session, whose entry screen still lets the
  * child say "Not now"; ending it comes back Home, where it was opened.
@@ -118,6 +117,50 @@ export function ReviewCard({
           )}
         >
           Start a review
+        </span>
+      </Link>
+    </section>
+  );
+}
+
+/**
+ * THE HOME FRAME'S "several" STATE (S51, `GET /students/me/due-concepts`):
+ * where two or more concepts are due and they share one subject. Its line is
+ * the frame's - "A few things from last week are ready for a quick review" -
+ * with no concept named and no count, "because a number there is a queue
+ * length and reads as a debt"; its button follows its destination, "See
+ * what's ready", and opens 23b, the subject page's due list - "the same place
+ * Subject Detail sends them, so the learner reaches one screen from either".
+ *
+ * Due across subjects, Home keeps the one review `nextWork` names: where this
+ * button would open then is not drawn (L112 e, raised).
+ */
+export function ReviewsReadyCard({ subject }: { subject: string }) {
+  return (
+    <section
+      aria-labelledby="home-review"
+      className="mt-7 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:130ms]"
+    >
+      <div className="flex items-baseline justify-between gap-3">
+        <h2
+          id="home-review"
+          className="text-[17px] font-semibold tracking-[-0.01em] text-nevo-near-black"
+        >
+          Review
+        </h2>
+        <span className="text-[13px] text-nevo-near-black/60">
+          A quick look back
+        </span>
+      </div>
+      <Link
+        href={`/student/progress/${subjectSlug(subject)}`}
+        className="group mt-3.5 flex cursor-pointer flex-col items-stretch gap-3.5 rounded-xl bg-nevo-cream-elevated px-5 py-[18px] no-underline shadow-elevation-1 transition-transform active:scale-[0.99] sm:flex-row sm:items-center sm:gap-4"
+      >
+        <p className="min-w-0 flex-1 text-[14px] leading-[1.5] text-nevo-near-black/72">
+          A few things from last week are ready for a quick review
+        </p>
+        <span className="flex h-11 shrink-0 items-center justify-center rounded-[10px] bg-nevo-navy px-5 text-[14.5px] font-medium text-nevo-cream transition-colors group-hover:bg-nevo-navy/90">
+          See what&rsquo;s ready
         </span>
       </Link>
     </section>

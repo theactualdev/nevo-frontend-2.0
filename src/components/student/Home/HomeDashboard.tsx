@@ -19,7 +19,8 @@ import { useHasSession } from "@/hooks/useHasSession";
 import { useStudentAssignments } from "@/hooks/useStudentAssignments";
 import { useStudentDashboard } from "@/hooks/useStudentDashboard";
 import { TodaysWarmUpCard } from "@/components/student/Profiling/WarmUpCard";
-import { ReviewCard } from "./ReviewCard";
+import { ReviewCard, ReviewsReadyCard } from "./ReviewCard";
+import { sharedSubject, useDueConcepts } from "@/hooks/useDueConcepts";
 import { LessonPreviewSheet } from "@/components/student/Lessons/LessonPreviewSheet";
 import type { LessonSummary } from "@/components/student/Lessons/lessonCatalog";
 
@@ -368,6 +369,17 @@ export function HomeDashboard() {
     live.nextWork.conceptName?.trim()
       ? live.nextWork
       : null;
+  /*
+   * ONE REVIEW OR SEVERAL (S51). Asked only where the engine puts a review
+   * first (`dueReview`), so the ordering stays the engine's. Several due in
+   * one subject is the frame's "several" card; one, several across subjects
+   * (not drawn: L112 e), or a read that failed is the one `nextWork` names.
+   * Held until the list answers, so the card lands once rather than turning
+   * from one into the other under the child.
+   */
+  const dueList = useDueConcepts(signedIn && Boolean(dueReview));
+  const dueTogetherIn = sharedSubject(dueList.concepts);
+  const dueListAnswered = dueList.concepts !== null || dueList.failed;
 
   /*
    * NO CAUGHT-UP LINE UNTIL THE BACKEND SAYS SO - signed in or not.
@@ -476,7 +488,13 @@ export function HomeDashboard() {
             (Lydia, 31 Oct Q1 and 2 Nov Q7), in place of frame 22's chip: a
             thing a child starts, not a label. See `ReviewCard`.
           */}
-          {dueReview && <ReviewCard review={dueReview} />}
+          {dueReview &&
+            dueListAnswered &&
+            (dueTogetherIn ? (
+              <ReviewsReadyCard subject={dueTogetherIn} />
+            ) : (
+              <ReviewCard review={dueReview} />
+            ))}
 
           {/*
             THE FRAME'S IN-PROGRESS CARD, before Today's lessons as Nevo Home
