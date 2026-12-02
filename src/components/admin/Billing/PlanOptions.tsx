@@ -18,8 +18,11 @@ import { WINDOW } from "./CostSheet";
  * each plan's name, its published per-student rate and period, and what its
  * access window covers. VAT is the school's own rate, through `formatVatRate`.
  * D11d's "Saves ₦15,000 per student compared to paying per term" would be our
- * subtraction, and its "Recommended" / "Flexible" badges a claim nothing
- * sends, so neither is drawn.
+ * subtraction, so it is not drawn. Its "Recommended" / "Flexible" tags, its
+ * "Plan changes take effect ..." line and its "Your cost on this plan" box
+ * are drawn as the server sends them (S33, backend b9142de) - every figure in
+ * the box is the server's own, none of ours - and not at all where it sends
+ * none.
  *
  * PUBLISHED RATES, SAID SO. A founding-partner school pays its own rate, which
  * the cost sheet above shows; the line under the heading keeps the two apart.
@@ -28,9 +31,7 @@ import { WINDOW } from "./CostSheet";
  * relationship manager" and has no self-service route, on purpose - SCRUM-98:
  * "Nothing commercial is self-service". D11d's "Switch to this plan" would
  * promise an action this screen cannot take, so the control says what pressing
- * it does: it asks. Same route as "Request another account". D11d's "Plan
- * changes take effect at the start of your next billing cycle" is not stated:
- * nothing sends it.
+ * it does: it asks. Same route as "Request another account".
  *
  * ITS OWN READ AND ITS OWN FAILURE. A plan list that could not be read costs
  * this section, never the billing page above it - and SAYS so (backlog 107):
@@ -106,6 +107,11 @@ export function PlanOptions({
   if (!plans || plans.length === 0) return null;
 
   const vat = formatVatRate(vatRate);
+  /* D11d's line under the cards, where a switch is offered and the server says when it applies. */
+  const takesEffect = plans.find((p) => p.plan !== current && p.takesEffect?.trim())?.takesEffect?.trim() ?? null;
+  /* D11d's "Your cost on this plan", for the plan the school is on: the server's own sheet. */
+  const mine = plans.find((p) => p.plan === current);
+  const cost = mine?.schoolCost ?? null;
 
   const ask = (plan: PlanOption) => {
     if (asked === "sending" || asked === "sent") return;
@@ -146,6 +152,11 @@ export function PlanOptions({
                 isCurrent && "ring-2 ring-nevo-navy/70",
               )}
             >
+              {plan.label ? (
+                <span className="mb-3 inline-flex h-6 w-fit items-center rounded-full bg-nevo-violet/28 px-3 text-[10.5px] font-bold tracking-[0.16em] text-nevo-navy uppercase">
+                  {plan.label}
+                </span>
+              ) : null}
               <div className="flex items-center justify-between gap-3">
                 <h3 className="m-0 text-[16px] font-semibold text-nevo-near-black">{plan.name}</h3>
                 {isCurrent ? (
@@ -202,6 +213,22 @@ export function PlanOptions({
           );
         })}
       </div>
+      {takesEffect ? (
+        <p className="m-0 mt-4 text-[13px] text-nevo-near-black/58">{takesEffect}</p>
+      ) : null}
+      {mine && cost ? (
+        <div className="mt-6 rounded-xl bg-[#ede8dc] px-[22px] py-[18px]">
+          <div className="text-[11px] font-bold tracking-[0.2em] text-nevo-violet uppercase">
+            {`Your cost on this plan · ${mine.name}`}
+          </div>
+          {/* The frame's sum, every figure the server's: count, rate, total
+              before VAT, the VAT, and the total. "students", not the frame's
+              "active students": the count is everyone billed (082). */}
+          <p className="m-0 mt-2 text-[15px] leading-[1.5] font-medium text-nevo-near-black tabular-nums">
+            {`${cost.studentCount} ${cost.studentCount === 1 ? "student" : "students"} × ${formatMoney(cost.perStudentRate, cost.currency)} = ${formatMoney(cost.totalBeforeVat, cost.currency)} + VAT (${formatMoney(cost.vatAmount, cost.currency)}) = ${formatMoney(cost.totalWithVat, cost.currency)} / ${mine.billingPeriod}`}
+          </p>
+        </div>
+      ) : null}
     </section>
   );
 }

@@ -49,6 +49,49 @@ beforeEach(() => {
   submit.mockResolvedValue({});
 });
 
+/*
+ * S33 (backend b9142de): D11d's tags, its takes-effect line and the school's
+ * own cost on its plan, as the server sends them - every figure its own.
+ */
+describe("the plans, with what the server now sends (S33)", () => {
+  const sent: PlanOption[] = [
+    {
+      ...PLANS[0],
+      label: "Recommended",
+      current: true,
+      takesEffect: "Takes effect at the start of your next billing cycle.",
+      schoolCost: {
+        pricingModel: "per_student",
+        pricingPlan: "annual",
+        accessWindow: "year_round",
+        studentCount: 340,
+        perStudentRate: "150000.00",
+        rateType: "standard",
+        rateLockedUntil: null,
+        totalBeforeVat: "51000000.00",
+        vatRate: "7.50",
+        vatAmount: "3825000.00",
+        totalWithVat: "54825000.00",
+        currency: "NGN",
+      },
+    },
+    { ...PLANS[1], label: "Flexible", takesEffect: "Takes effect at the start of your next billing cycle." },
+  ];
+
+  it("tag each plan, say when a change applies, and say the school's cost on its plan", async () => {
+    planOptions.mockResolvedValue(sent);
+    const { container } = render(<PlanOptions current="annual" vatRate="7.50" />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Recommended/));
+    const text = visibleText(container);
+    expect(text).toMatch(/Flexible/);
+    expect(text).toMatch(/Takes effect at the start of your next billing cycle\./);
+    expect(text).toMatch(/Your cost on this plan · Annual/i);
+    expect(text).toMatch(/340 students × ₦150,000(\.00)? = ₦51,000,000(\.00)? \+ VAT \(₦3,825,000(\.00)?\) = ₦54,825,000(\.00)? \/ year/);
+    // The frame's saving is still our subtraction, and stays out.
+    expect(text).not.toMatch(/Saves/);
+  });
+});
+
 describe("the plans", () => {
   it("show each plan as the server sends it, with the school's VAT rate", async () => {
     const { container } = render(<PlanOptions current="annual" vatRate="7.50" />);
