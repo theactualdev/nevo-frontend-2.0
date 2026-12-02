@@ -295,6 +295,14 @@ export interface CalculationMiniStep {
   acceptedAnswers?: (string | number | boolean)[];
 }
 
+/**
+ * How one step's working is set out on screen (S50, b9142de): "separate from
+ * the scaffold, which is a drawing beside the working, not the working
+ * itself" (backend). Authored where the lesson named one, otherwise derived by
+ * the server - never here.
+ */
+export type CalculationLayout = "table" | "vertical" | "equation" | "grid" | "formula";
+
 export interface CalculationStep {
   stepId: string;
   stepNumber: number;
@@ -302,6 +310,8 @@ export interface CalculationStep {
   expectedInput: CalculationStepInput;
   hint: string;
   confirmationText: string;
+  /** S50: every delivered step has one; null or absent on older reads. */
+  layout?: CalculationLayout | null;
   /**
    * The step in its own ordered pieces, for Slower (Teslim, 8c4ccef): "Ordered,
    * teacher-approved pieces revealed while this step is asked. Empty means pace
