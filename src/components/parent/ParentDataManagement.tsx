@@ -334,9 +334,10 @@ export function ParentDataManagement({
         <div className={CARD}>
           <h2 className={H3}>This link is no longer active</h2>
           <p className={BODY}>
+            {/* No "fresh link": the school can't resend to a parent who
+                consented or withdrew (S61's 409s; Lydia, 4 Nov). */}
             It may have expired, been replaced by a newer one, or the school may
-            have updated your details. Contact your child&rsquo;s school and
-            they can send you a fresh link.
+            have updated your details. Contact your child&rsquo;s school.
           </p>
         </div>
         <Footer school={invitation} />

@@ -125,7 +125,10 @@ export function ParentPortal({ token }: { token: string }) {
       <Shell>
         <div className="rounded-[14px] bg-nevo-cream-elevated px-[22px] py-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
           {/* A failed read, in Lydia's words (SCRUM-321): nothing about
-              whether consent is recorded - unread, the page doesn't know. */}
+              whether consent is recorded - unread, the page doesn't know.
+              The dead link's line stops at contacting the school: it can't
+              send a fresh link to a parent who consented or withdrew (S61's
+              409s), and a 404 can't tell those from an expired one (4 Nov). */}
           <h1 className="text-[21px] font-semibold text-nevo-near-black">
             {phase === "failed"
               ? "We couldn’t load this just now"
@@ -134,7 +137,7 @@ export function ParentPortal({ token }: { token: string }) {
           {phase === "failed" ? null : (
             <p className="mt-3 text-[15px] leading-[1.6] text-nevo-near-black/68">
               It may have expired, been replaced by a newer one, or the school may have updated
-              your details. Contact your child&rsquo;s school and they can send you a fresh link.
+              your details. Contact your child&rsquo;s school.
             </p>
           )}
           {phase === "failed" ? <TryAgain onClick={retry} /> : null}

@@ -400,6 +400,9 @@ describe("when the request does not land", () => {
 
     expect(await screen.findByText(/no longer active/i)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Object/i })).not.toBeInTheDocument();
+    // Lydia, 4 Nov: it stops at contacting the school - no resend promised.
+    expect(document.body.textContent).toMatch(/Contact your child.s school\./);
+    expect(document.body.textContent).not.toMatch(/send you a (fresh|new)|fresh (one|link)|send a new one/i);
   });
 });
 

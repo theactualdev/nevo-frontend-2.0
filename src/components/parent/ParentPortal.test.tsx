@@ -138,6 +138,10 @@ describe("when the link does not resolve", () => {
     render(<ParentPortal token={TOKEN} />);
 
     expect(await screen.findByText(/no longer active/i)).toBeInTheDocument();
+    // Lydia, 4 Nov: true for an expired link AND a withdrawn one - the school
+    // can't resend to a parent who withdrew, so nothing promises it.
+    expect(document.body.textContent).toMatch(/Contact your child.s school\./);
+    expect(document.body.textContent).not.toMatch(/send you a (fresh|new)|fresh (one|link)|send a new one/i);
     expect(
       screen.queryByRole("button", { name: /Yes, I give my consent/ }),
     ).not.toBeInTheDocument();

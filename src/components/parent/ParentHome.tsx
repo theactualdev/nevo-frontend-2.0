@@ -164,11 +164,17 @@ export function ParentHome() {
               Sign in
             </a>
           )}
-          <p className={BODY}>
-            {phase === "not-parent"
-              ? "If you can’t find it, your child’s school can send you a new one."
-              : "Haven’t set up an account yet? Open the consent link your child’s school sent you, or ask them to send a new one."}
-          </p>
+          {/*
+            * No "send you a new one" (4 Nov: an untrue state is worse than a
+            * missing one): the school's resend is refused for a parent who
+            * consented or withdrew (S61's 409s), so neither line promises it.
+            */}
+          {phase === "not-parent" ? null : (
+            <p className={BODY}>
+              Haven&rsquo;t set up an account yet? Open the consent link your child&rsquo;s school
+              sent you.
+            </p>
+          )}
         </Card>
       </Shell>
     );
