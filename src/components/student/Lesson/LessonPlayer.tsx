@@ -4798,7 +4798,8 @@ export function LessonPlayer({
                     offerHint(segment.id, hintKey);
                     return;
                   }
-                  // A strong level's own hint, shown without being asked for.
+                  // The step's own hint, shown without being asked for: a
+                  // strong level's, or a miss's (L112 b).
                   const conceptId = segment.calculation?.conceptId;
                   trackEvent(SIGNAL_EVENT_TYPES.HINT_OFFERED, {
                     segmentId: segment.id,
@@ -4985,10 +4986,7 @@ export function LessonPlayer({
         />
       )}
 
-      {/* Chevron nav — dims under the attention accommodation. Nothing on it
-          reacts to a hint: the forward control's glow went with design's
-          D124 (6 Oct), "Anything that reacts visibly to a child's difficulty
-          tells them they are being watched." */}
+      {/* Chevron nav — dims under the attention accommodation. */}
       {/* In line with the step above it: the calculation's column box, then
           the solver's own width (SCRUM-347: the Solver Frame's 680 and 880). */}
       {nextHeld && (
@@ -5045,6 +5043,24 @@ export function LessonPlayer({
           onClick={
             calcBlocking ? () => setHeldNextOn(segment.id) : handleNext
           }
+          /*
+           * FRUSTRATION GUIDES THE FORWARD CHEVRON (design handoff, 28 Nov:
+           * "bounded, three pulses and then rest, never perpetual motion";
+           * Lydia, 1 Dec, L112 a: the handoff is newer than D124, which had
+           * taken the glow away). The engine's hint is the frustration
+           * response this client is told of (`offer_hint`, 37b's frustration
+           * hint), so the glow goes with that hint on screen under the
+           * section - not in the check's sheet, over a Next that is held, or
+           * under parts still to come - and stops with it. Each hint that
+           * comes into view starts it again; reduced motion has none.
+           */
+          className={cn(
+            hintOnScreen &&
+              !hintInSheet &&
+              !calcBlocking &&
+              !partsLeft &&
+              "motion-safe:animate-nevo-glow-guide",
+          )}
         />
       </nav>
 

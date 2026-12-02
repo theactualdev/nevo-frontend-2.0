@@ -297,18 +297,52 @@ describe("judging a step", () => {
 });
 
 describe("the hint", () => {
-  it("never appears because the child missed - that is the engine's call", () => {
-    const props = show();
+  /*
+   * OPEN ON EVERY MISS, AS DRAWN (Lydia, 1 Dec, L112 b; the Solver Frame's
+   * s2-wrong: "A wrong attempt keeps the value the child typed and has the
+   * hint already open"). Every miss, so nothing is counted: no threshold.
+   */
+  it("opens on every miss, the pick kept, and the child can close it", () => {
+    const props = {
+      onSolved: vi.fn(),
+      onStepAnswered: vi.fn(),
+      onHintOpened: vi.fn(),
+      onHintShown: vi.fn(),
+    };
+    render(<CalculationSolver calculation={build()} {...props} />);
+    const HINT_TEXT = "Look at the bottom number of each fraction.";
+
+    expect(screen.queryByText(HINT_TEXT)).toBeNull();
+    // Picked and checked: a miss.
+    pick("1 and 2");
+
+    expect(screen.getByText(HINT_TEXT)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "1 and 2" })).toHaveAttribute("aria-pressed", "true");
+    // Shown, not asked for: the child did not open it.
+    expect(props.onHintOpened).not.toHaveBeenCalled();
+    expect(props.onHintShown).toHaveBeenCalledExactlyOnceWith("step", "s1");
+
+    tap("Close hint");
+    expect(screen.queryByText(HINT_TEXT)).toBeNull();
+    tap("Check my answer");
+    // The next miss opens it again.
+    expect(screen.getByText(HINT_TEXT)).toBeInTheDocument();
+  });
+
+  it("opens no second hint over the engine's after a miss", () => {
+    render(
+      <CalculationSolver
+        calculation={build()}
+        onSolved={vi.fn()}
+        engineHint="Count the pieces in each bar."
+      />,
+    );
 
     pick("1 and 2");
     tap("Check my answer");
-    tap("Check my answer");
 
-    expect(props.onStepAnswered).toHaveBeenCalledTimes(3);
-    expect(
-      screen.queryByText("Look at the bottom number of each fraction."),
-    ).toBeNull();
-    expect(props.onHintOpened).not.toHaveBeenCalled();
+    expect(screen.getByText("Count the pieces in each bar.")).toBeInTheDocument();
+    expect(screen.queryByText("Look at the bottom number of each fraction.")).toBeNull();
   });
 
   it("opens this step's hint when the child asks for it", () => {

@@ -187,11 +187,25 @@ describe("SubjectDetail", () => {
 
     render(<SubjectDetail subject={null} slug="Mathematics" />);
 
-    await waitFor(() => expect(screen.getByText("Fractions")).toBeTruthy());
-    // Present and named, but not a link to nowhere.
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Mathematics" })).toBeTruthy(),
+    );
+    // Not a link to nowhere - and not a chip either (L112 g).
     expect(
       screen.queryByRole("link", { name: /take another look/i }),
     ).toBeNull();
+    expect(screen.queryByText("Fractions")).toBeNull();
+  });
+
+  it("draws no chips for the concepts that are not ready again (L112 g)", async () => {
+    signIn();
+
+    render(<SubjectDetail subject={null} slug="Mathematics" />);
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1, name: "Mathematics" })).toBeTruthy(),
+    );
+    expect(screen.queryByText(/been working on/)).toBeNull();
   });
 
   it("titles a signed-in page from the slug, never from the designed fixture", async () => {
@@ -301,8 +315,21 @@ describe("which subject a link opens", () => {
    * dashed out, so "Mathematics" and "mathematics" - two subjects, grouped
    * apart - shared one link, and "Yorùbá" became "yor-b-". The link carries
    * the name now, and the page matches on it.
+   *
+   * Each subject's concepts are due, so they are drawn as its review cards:
+   * the chips that named every concept are gone (L112 g).
    */
-  const two = () =>
+  const two = () => {
+    hooks.useDueReviews.mockReturnValue({
+      due: new Set(["c-upper", "c-lower", "c-yo"]),
+      playable: new Map([
+        ["c-upper", "l-upper"],
+        ["c-lower", "l-lower"],
+        ["c-yo", "l-yo"],
+      ]),
+      loading: false,
+      failed: false,
+    });
     hooks.useStudentProgress.mockReturnValue({
       subjects: [
         {
@@ -328,6 +355,7 @@ describe("which subject a link opens", () => {
       failed: false,
       live: true,
     });
+  };
 
   it("opens the subject whose case it carries, not its namesake", async () => {
     signIn();

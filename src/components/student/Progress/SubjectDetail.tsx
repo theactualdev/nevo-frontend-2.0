@@ -319,14 +319,16 @@ function LiveSubjectDetail({
    *
    * `playable` is the hook's own answer to which due concepts can be opened.
    * One whose schedule row carries no lesson is due but cannot be started, so
-   * it is not offered as a card with a button to nowhere: it stays in the
-   * list below, named, as it was.
+   * it is not offered as a card with a button to nowhere.
+   *
+   * NO CHIPS BELOW THEM (Lydia, 1 Dec, L112 g: "Follow the frame and drop
+   * the chips"). The concepts not ready again were listed as chips under
+   * "What you've been working on", which the Subject Detail frame does not
+   * draw: under the cards it draws the lessons, and that is all.
    */
   const ready = review.due.size
     ? concepts.filter((c) => review.due.has(c.conceptId) && review.playable.has(c.conceptId))
     : [];
-  const readyIds = new Set(ready.map((c) => c.conceptId));
-  const rest = concepts.filter((c) => !readyIds.has(c.conceptId));
   const [allShown, setAllShown] = useState(false);
   const shown = allShown ? ready : ready.slice(0, REVIEW_CARDS_SHOWN);
   /** The first card the control was hiding: focus goes there once pressed. */
@@ -421,24 +423,6 @@ function LiveSubjectDetail({
         </>
       )}
 
-      {rest.length > 0 && (
-        <>
-          <h2 className="mt-7 text-base font-semibold text-nevo-near-black">
-            What you&apos;ve been working on
-          </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
-            {rest.map((c) => (
-              <span
-                key={c.conceptId}
-                className="rounded-full bg-nevo-violet/20 px-3 py-1.5 text-[13px] text-nevo-navy"
-              >
-                {c.name}
-              </span>
-            ))}
-          </div>
-        </>
-      )}
-
       {lessonsFailed ? (
         <>
           <h2 className="mt-7 text-base font-semibold text-nevo-near-black">
@@ -484,7 +468,10 @@ function LiveSubjectDetail({
         </>
       )}
 
-      {concepts.length === 0 && lessons.length === 0 && !lessonsFailed && (
+      {/* Nothing drawn above - no card, no lesson - is the frame's early
+          line, never a blank page (rule 5). Concepts alone draw nothing now
+          (L112 g). */}
+      {ready.length === 0 && lessons.length === 0 && !lessonsFailed && (
         <SubjectEarly name={name} />
       )}
     </DetailFrame>

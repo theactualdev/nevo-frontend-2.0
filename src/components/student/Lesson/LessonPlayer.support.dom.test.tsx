@@ -168,14 +168,23 @@ describe("the hint card, closed by the child", () => {
     expect(screen.queryByText(HINT)).toBeNull();
   });
 
-  it("never makes the forward chevron glow (D124)", () => {
-    // "Anything that reacts visibly to a child's difficulty tells them they
-    // are being watched." The hint is on screen; the chevron is unchanged.
+  it("guides the forward chevron while the hint is on screen, and stops as it closes (L112 a)", () => {
+    // The handoff's frustration behaviour: three glows, then rest - the
+    // animation's own count, never a loop.
     render(<LessonPlayer lesson={TWO} plan={hinted()} />);
     expect(screen.getByText(HINT)).toBeInTheDocument();
 
     const nextChevron = screen.getByRole("button", { name: "Next" });
-    expect(nextChevron.className).not.toMatch(/glow|animate/);
+    expect(nextChevron.className.split(" ")).toContain("motion-safe:animate-nevo-glow-guide");
+
+    fireEvent.click(screen.getByRole("button", { name: "Close hint" }));
+    expect(nextChevron.className).not.toMatch(/glow/);
+  });
+
+  it("leaves the forward chevron still with no hint on screen", () => {
+    render(<LessonPlayer lesson={TWO} plan={null} />);
+
+    expect(screen.getByRole("button", { name: "Next" }).className).not.toMatch(/glow|animate/);
   });
 });
 

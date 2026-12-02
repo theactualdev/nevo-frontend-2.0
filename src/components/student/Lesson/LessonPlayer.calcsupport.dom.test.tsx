@@ -210,7 +210,9 @@ describe("the server's support after a calculation miss", () => {
 
     expect(await screen.findByText("Picture it")).toBeInTheDocument();
     expect(card()).toHaveTextContent("Here it is as a picture.");
-    expect(screen.queryByText(HINT)).toBeNull();
+    // The step's hint is open as on every miss (L112 b) - the miss's, not
+    // the server's support, so the card does not claim it.
+    expect(card()).not.toHaveTextContent("hint");
   });
 
   it("adds the step's hint at strong, and the card says both", async () => {
