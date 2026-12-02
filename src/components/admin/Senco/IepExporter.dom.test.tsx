@@ -171,3 +171,21 @@ describe("a refusal in the IEP exporter", () => {
     expect(visibleText(container)).not.toMatch(/don't have access/);
     expect(visibleText(container)).not.toMatch(/lesson content|review the wording/i);
   });
+
+/*
+ * Rule 1 (Hub, 1 Dec; L125): D08's line said "how {first} learns best", the
+ * learning-styles claim Lydia took off the child on 17 Oct. It is gone.
+ */
+describe("what the draft is said to cover", () => {
+  it("never says how the child learns best", async () => {
+    list.mockResolvedValue([student(1)]);
+    const { container } = render(<IepExporterView />);
+
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(
+        /The draft covers engagement, pacing and working memory, and areas of growth\. It never includes scores\./,
+      ),
+    );
+    expect(visibleText(container)).not.toMatch(/learns? best/i);
+  });
+});

@@ -45,9 +45,13 @@ import {
  * through a human, and no shortcut may be added.
  *
  * The register is fixed too: PROSE A PARENT COULD READ. No scores, no clinical
- * shorthand, no confidence figures. The draft covers engagement, how the
- * learner learns best, pacing and working memory, and areas of growth - and
- * the backend composes it that way; this screen must not add a number to it.
+ * shorthand, no confidence figures. The draft covers engagement, pacing and
+ * working memory, and areas of growth - and the backend composes it that way;
+ * this screen must not add a number to it.
+ *
+ * NOT "HOW {first} LEARNS BEST" (Hub, 1 Dec; with Lydia as L125). D08's line
+ * says it, and it is the learning-styles claim her 17 Oct ruling took off the
+ * child (architecture rule 1). It came out of this screen's line.
  *
  * The reviewer is the signed-in SENCo, taken server-side from the caller
  * rather than picked from a list. D8's tablet frame draws a "Reviewing member
@@ -655,9 +659,8 @@ export function IepExporterView({
                   </div>
 
                   <p className="m-0 text-[13px] leading-[1.55] text-nevo-near-black/58">
-                    The draft covers engagement, how {firstName} learns best,
-                    pacing and working memory, and areas of growth. It never
-                    includes scores.
+                    The draft covers engagement, pacing and working memory,
+                    and areas of growth. It never includes scores.
                   </p>
 
                   <button
