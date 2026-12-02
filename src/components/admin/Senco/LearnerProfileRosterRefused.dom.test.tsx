@@ -168,8 +168,18 @@ describe("What Nevo has noticed, otherwise", () => {
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/Amara has been finishing lessons rather than leaving them open\./),
     );
-    // The count stays out until the roster declares its window (S22).
+    // The row declares no window, so no count (S22).
     expect(visibleText(container)).not.toMatch(/6 lessons/);
+  });
+
+  // S22 (backend b9142de): with the row's declared window, the count is said with it.
+  it("says the count with the window the roster row declares", async () => {
+    h.roster.mockResolvedValue([
+      { ...onRoster([{ pattern: "completed_lessons", count: 6 }]), observationWindowDays: 30 },
+    ]);
+    const { container } = render(<LearnerProfileView studentId="s1" />);
+
+    await waitFor(() => expect(visibleText(container)).toMatch(/6 lessons in the last 30 days/));
   });
 
   it("still says a read that FAILED, which a retry can mend", async () => {

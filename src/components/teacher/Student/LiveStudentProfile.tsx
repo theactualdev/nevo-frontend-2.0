@@ -17,7 +17,6 @@ import { useStudentDirectory } from "@/hooks/useStudentDirectory";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import {
   OBSERVATION_COPY,
-  DECLARED_OBSERVATION_WINDOW_DAYS,
   observationCountWithin,
 } from "@/lib/constants/observations";
 import { LiveSessionPanel } from "./LiveSessionPanel";
@@ -149,7 +148,7 @@ export function LiveStudentProfile({
   const look = directory.find((s) => s.studentId === studentId)?.look ?? null;
   /* C08's "What Nevo has noticed", from the class this profile was opened
      from. Also before the guard below. */
-  const observations = useRosterObservations(classId, studentId);
+  const { observations, windowDays: observationWindowDays } = useRosterObservations(classId, studentId);
   /* C08 and C14 A5 both draw the way back as "{class} · Roster". */
   const { liveClasses } = useTeacherClasses();
   /*
@@ -502,12 +501,11 @@ export function LiveStudentProfile({
               )}
             >
               {observations.map((o) => {
-                // Only with a declared window - none yet (S22): the server
-                // counts 30 days and the contract doesn't say.
+                // Only with the window the roster row declares (S22).
                 const chip = observationCountWithin(
                   o.pattern,
                   o.count,
-                  DECLARED_OBSERVATION_WINDOW_DAYS,
+                  observationWindowDays,
                 );
                 return (
                   <div

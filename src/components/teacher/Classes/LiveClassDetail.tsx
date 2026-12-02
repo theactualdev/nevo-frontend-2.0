@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   OBSERVATION_COPY,
-  DECLARED_OBSERVATION_WINDOW_DAYS,
   observationCountWithin,
 } from "@/lib/constants/observations";
 import { accountStatus, rosterMarker } from "@/lib/constants/accountStatus";
@@ -377,12 +376,11 @@ export function LiveClassDetail({
                         {student.observations.map((o) => {
                           const copy = OBSERVATION_COPY[o.pattern];
                           if (!copy) return null;
-                          // Only with a declared window - none yet (S22): the
-                          // server counts 30 days and the contract doesn't say.
+                          // Only with the window this row declares (S22).
                           const times = observationCountWithin(
                             o.pattern,
                             o.count,
-                            DECLARED_OBSERVATION_WINDOW_DAYS,
+                            student.observationWindowDays,
                           );
                           return (
                             /*

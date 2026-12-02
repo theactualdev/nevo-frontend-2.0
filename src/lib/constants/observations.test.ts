@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ObservationPattern } from "@/lib/api/classes";
 import {
-  DECLARED_OBSERVATION_WINDOW_DAYS,
   OBSERVATION_COPY,
   inTheLast,
   observationCount,
@@ -9,19 +8,14 @@ import {
 } from "./observations";
 
 /**
- * S22 (25 Nov): the roster's counts are a 30-day window the contract does not
- * declare, so a count is shown only WITH a declared window - and none is
- * declared yet, so none is shown.
+ * S22: the roster's counts cover a window, and each row declares it
+ * (`observationWindowDays`, backend b9142de). A count is shown only WITH a
+ * declared window, and never from a window we assumed.
  */
 describe("a count and its window", () => {
-  it("declares no window until the contract does", () => {
-    expect(DECLARED_OBSERVATION_WINDOW_DAYS).toBeNull();
-  });
-
   it("shows no count without a window", () => {
     expect(observationCountWithin("completed_lessons", 12, null)).toBeNull();
     expect(observationCountWithin("completed_lessons", 12, undefined)).toBeNull();
-    expect(observationCountWithin("completed_lessons", 12, DECLARED_OBSERVATION_WINDOW_DAYS)).toBeNull();
   });
 
   it("says the window beside the count once one is declared", () => {
