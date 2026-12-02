@@ -168,7 +168,8 @@ describe("a completed removal", () => {
 
     await waitFor(() =>
       expect(visibleText(container)).toMatch(
-        /1 class handed over\. Folake can no longer open their console\./,
+        // D06b's words (30 Nov audit, AO-134); visibleText folds ’ to '.
+        /Handed over\. Folake Adeyemi's access has ended\./,
       ),
     );
     // The confirmation is on screen BEFORE the parent is told to close.

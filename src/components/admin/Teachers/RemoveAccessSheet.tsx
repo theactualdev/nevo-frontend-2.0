@@ -297,8 +297,8 @@ export function RemoveAccessSheet({
               <CheckIcon />
             </span>
             <span className="text-[14.5px] font-semibold text-nevo-navy">
-              {held.length} {held.length === 1 ? "class" : "classes"} handed
-              over. {firstName} can no longer open their console.
+              {/* D06b's words (30 Nov audit, AO-134), with the full name. */}
+              {`Handed over. ${teacher.name}’s access has ended.`}
             </span>
           </div>
         ) : phase === "partial" ? (
