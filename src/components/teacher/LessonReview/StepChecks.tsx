@@ -11,6 +11,7 @@ import type {
 } from "@/lib/api/lessons";
 import { cn } from "@/lib/utils";
 import { answerText, LEVELS, levelWords, type CheckRow, type ChecksView } from "./reviewModel";
+import { TransferLinks } from "./TransferSets";
 
 /**
  * C07k step 3, the checks (SCRUM-291).
@@ -104,6 +105,7 @@ export function StepChecks({
   onAcceptParts,
   acceptingParts = false,
   partsRefusal = null,
+  onOpenTransfer,
   onChangeLevel,
 }: {
   view: ChecksView;
@@ -118,8 +120,15 @@ export function StepChecks({
   onAcceptParts?: () => void;
   acceptingParts?: boolean;
   partsRefusal?: string | null;
+  /** Open a transfer set's own screen (C25), by its key. */
+  onOpenTransfer?: (key: string) => void;
 }) {
   const hasGuided = [...view.toSign, ...view.reviewed, ...view.guidedOnly].some((r) => r.guided);
+  // A transfer item is drawn on its set's own screen (C25), not in the lists.
+  const listed = (rows: CheckRow[]) => rows.filter((r) => !r.transferKind);
+  const toSign = listed(view.toSign);
+  const reviewed = listed(view.reviewed);
+  const unmarkable = listed(view.unmarkable);
   const sub = !view.exists
     ? "This lesson has no checks, so there is nothing to accept here."
     : !signed
@@ -159,7 +168,7 @@ export function StepChecks({
         </div>
       )}
 
-      {view.toSign.length > 0 && (
+      {toSign.length > 0 && (
         <CheckList
           label={
             /* A check can carry its answer from the file and a level Nevo
@@ -168,26 +177,31 @@ export function StepChecks({
                Lydia's words, 5 Nov. */
             view.levelsToSign ? "What Nevo wrote, yours to accept" : "Answers Nevo wrote - yours to accept"
           }
-          rows={view.toSign}
+          rows={toSign}
           onChangeLevel={onChangeLevel}
         />
       )}
-      {view.reviewed.length > 0 && (
+      {reviewed.length > 0 && (
         <CheckList
           label={
             view.signoff?.kind === "checks" ? "The checks" : "Answers from your file - nothing to accept"
           }
-          rows={view.reviewed}
+          rows={reviewed}
           onChangeLevel={onChangeLevel}
         />
       )}
       {view.guidedOnly.length > 0 && <CheckList label="Guiding questions" rows={view.guidedOnly} />}
 
-      {view.unmarkable.length > 0 && (
+      {/* C24's way to C25: each transfer set is reviewed on its own screen. */}
+      {view.transferSets.length > 0 && onOpenTransfer && (
+        <TransferLinks sets={view.transferSets} onOpen={onOpenTransfer} />
+      )}
+
+      {unmarkable.length > 0 && (
         <div className="mt-6">
           <span className={SECTION_LABEL}>Nevo can&rsquo;t mark these</span>
           <div className="mt-3 flex flex-col gap-2.5">
-            {view.unmarkable.map((row) => (
+            {unmarkable.map((row) => (
               <div key={row.key} className={cn(CARD, "px-[17px] py-[15px]")}>
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
@@ -400,7 +414,7 @@ function CheckList({
  * The answer a check is marked against: its choices with the right ones
  * ticked, or the answer itself where there are no choices.
  */
-function Answer({
+export function Answer({
   type,
   options,
   answerKey,
