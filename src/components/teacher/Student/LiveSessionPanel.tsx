@@ -84,7 +84,11 @@ function SessionDetail({
    * A WAY OUT WHILE IT WAITS (T132). The loading overlay covered the screen
    * with no close, no Escape and no backdrop - a read that never answered
    * held the teacher there until a reload. The same ways out the panel
-   * itself has, nothing more: this screen is frozen pending counsel (T143).
+   * itself has, nothing more.
+   *
+   * It once said this screen was "frozen pending counsel (T143)". That is
+   * not a live hold: Lydia's own L67 (25 Nov) put the mark correction here
+   * (SessionAnswers, S23), and nothing is held on counsel (Hub, 2 Dec).
    */
   useEffect(() => {
     if (detail) return;
