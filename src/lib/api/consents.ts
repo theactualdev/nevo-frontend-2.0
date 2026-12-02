@@ -314,6 +314,12 @@ export interface ParentRightLog {
   total: number;
   limit: number;
   offset: number;
+  /**
+   * How many requests are in each state (S26, backend b29c070) - e.g.
+   * `{open: 3, resolved: 1}` - whatever page or status is read. A state with
+   * no requests is ABSENT, not 0. Absent altogether from an older server.
+   */
+  countsByStatus?: Record<string, number>;
 }
 
 export const consentsApi = {

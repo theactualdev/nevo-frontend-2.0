@@ -19,6 +19,25 @@ beforeEach(() => {
   rightsLog.mockReset();
 });
 
+describe("openParentRequests, on the server's own count (S26)", () => {
+  it("takes the open count from the first read, without paging", async () => {
+    rightsLog.mockResolvedValueOnce({
+      entries: rows(100, 100),
+      total: 400,
+      limit: 100,
+      offset: 0,
+      countsByStatus: { open: 3, resolved: 1 },
+    });
+    await expect(openParentRequests()).resolves.toBe(3);
+    expect(rightsLog).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads an absent open as none - a state with no requests is left out, not 0", async () => {
+    rightsLog.mockResolvedValueOnce({ entries: [], total: 2, limit: 100, offset: 0, countsByStatus: { resolved: 2 } });
+    await expect(openParentRequests()).resolves.toBe(0);
+  });
+});
+
 describe("openParentRequests", () => {
   it("counts the unresolved rows on every page, and stops at the total", async () => {
     rightsLog
