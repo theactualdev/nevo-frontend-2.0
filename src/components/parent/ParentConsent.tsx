@@ -381,8 +381,13 @@ export function ParentConsent({
             This link is no longer active
           </h1>
           <p className={BODY}>
+            {/* A PROMISE CUT (Lydia, 4 Nov: an untrue state is worse than a missing one).
+             * This line said the school could send a fresh link. It can't for a parent
+             * who already consented or withdrew - S61's resend answers 409
+             * `consent_already_given` / `parent_already_refused` - and a 404 can't tell
+             * those links from an expired one, so the line stops at contacting the school. */}
             It may have expired or been replaced by a newer one. Contact{" "}
-            {invitation.schoolName} and they can send you a fresh one.
+            {invitation.schoolName}.
           </p>
         </div>
       </Shell>

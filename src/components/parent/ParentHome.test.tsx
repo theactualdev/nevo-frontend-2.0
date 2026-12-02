@@ -105,6 +105,12 @@ describe("a parent who is not signed in", () => {
     expect(
       await screen.findByText(/Open the consent link your child’s school sent you/i),
     ).toBeInTheDocument();
+    // Lydia, 4 Nov: no "ask them to send a new one" - resend is refused once
+    // a parent has consented or withdrawn.
+    expect(document.body.textContent).toMatch(
+      /Haven’t set up an account yet\? Open the consent link your child’s school sent you\./,
+    );
+    expect(document.body.textContent).not.toMatch(/send you a (fresh|new)|fresh (one|link)|send a new one/i);
   });
 
   it("promises the code by email only - no code goes to a phone (backlog 58)", async () => {
@@ -148,6 +154,8 @@ describe("a parent who is not signed in", () => {
     render(<ParentHome />);
 
     expect(await screen.findByText(/This page is for parents and guardians/i)).toBeInTheDocument();
+    // Nor here: "your child's school can send you a new one" was untrue too.
+    expect(document.body.textContent).not.toMatch(/send you a (fresh|new)|fresh (one|link)|send a new one/i);
   });
 });
 

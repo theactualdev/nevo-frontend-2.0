@@ -252,6 +252,10 @@ describe("giving consent", () => {
     expect(
       screen.queryByRole("button", { name: /Yes, I give my consent/ }),
     ).not.toBeInTheDocument();
+    // Lydia, 4 Nov: no promise the school can't keep - its resend is refused
+    // for a parent who consented or withdrew, and a 404 can't tell those apart.
+    expect(document.body.textContent).toMatch(/been replaced by a newer one\. Contact Brightgate Academy\./);
+    expect(document.body.textContent).not.toMatch(/send you a (fresh|new)|fresh (one|link)|send a new one/i);
   });
 });
 
