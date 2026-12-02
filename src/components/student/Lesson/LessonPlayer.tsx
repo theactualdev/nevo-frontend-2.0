@@ -172,7 +172,7 @@ import {
   type OnChunkSeen,
 } from "./TextSegment";
 import { ReadingPauseScreen } from "./ReadingPauseScreen";
-import { EndedState, ResumeState, ReviewDoneState } from "./PlayerStates";
+import { EndedState, RestState, ResumeState, ReviewDoneState } from "./PlayerStates";
 import { VisualSegment } from "./VisualSegment";
 import type { MediaFailReason } from "./useMediaSource";
 
@@ -1280,6 +1280,15 @@ export function LessonPlayer({
     at: number;
   } | null>(null);
   /**
+   * 37c: the attention accommodation's rest between parts, as a state of the
+   * player (the Lesson Player Frame's `rest`) - the part it was taken on, and
+   * the part to come back at. Let go of with any move to another part.
+   */
+  const [readingRest, setReadingRest] = useState<{
+    segmentId: string;
+    at: number;
+  } | null>(null);
+  /**
    * Where the child tapped out of the end-of-lesson check (Lydia, 16 Nov):
    * the next question to ask, for when they move on into it again this visit.
    */
@@ -2299,6 +2308,7 @@ export function LessonPlayer({
     setObserved((o) => ({ ...o, replays: 0 }));
     setReadingResume(null);
     setReadingPause(null);
+    setReadingRest(null);
     const nextSegment = asEntered(lesson.segments[next]);
     const nextPlan = livePlanFor(nextSegment.id);
     setIndex(next);
@@ -3950,9 +3960,10 @@ export function LessonPlayer({
    * which put it 130-260px lower than the frame draws it.
    */
   const STATE_BOX: Record<
-    "pause" | "review-entry" | "resume-entry" | "review-done" | "ended",
+    "pause" | "rest" | "review-entry" | "resume-entry" | "review-done" | "ended",
     string
   > = {
+    rest: "min-h-[520px] px-10",
     "resume-entry": "min-h-[420px] px-2",
     ended: "min-h-[420px] px-2",
     pause: "min-h-[460px]",
@@ -3960,7 +3971,7 @@ export function LessonPlayer({
     "review-done": "min-h-[520px] px-10",
   };
   const inPlayerChrome = (
-    state: "pause" | "review-entry" | "resume-entry" | "review-done" | "ended",
+    state: "pause" | "rest" | "review-entry" | "resume-entry" | "review-done" | "ended",
     body: ReactNode,
     onExit: () => void,
   ) => (
@@ -3990,7 +4001,7 @@ export function LessonPlayer({
           </div>
         </div>
       </div>
-      {state === "pause" && leaveDialog}
+      {(state === "pause" || state === "rest") && leaveDialog}
     </div>
   );
 
@@ -4445,6 +4456,22 @@ export function LessonPlayer({
   // 17e's pause, inside the player (handoff, 28 Nov) - see
   // `ReadingPauseScreen`. Mid-lesson, so the exit asks, as it does anywhere
   // in the lesson.
+  // 37c's rest, inside the player (QA 30): the part comes back at the next
+  // piece on Continue. Mid-lesson, so the exit asks, as it does anywhere.
+  if (readingRest?.segmentId === segment.id) {
+    const at = readingRest.at;
+    return inPlayerChrome(
+      "rest",
+      <RestState
+        onContinue={() => {
+          setReadingRest(null);
+          setReadingResume({ segmentId: segment.id, at });
+        }}
+      />,
+      requestExit,
+    );
+  }
+
   if (readingPause?.segmentId === segment.id) {
     const questionsNext =
       readingPause.end &&
@@ -4818,6 +4845,7 @@ export function LessonPlayer({
                     : undefined
                 }
                 onReadingPause={pauseReading}
+                onReadingRest={(at) => setReadingRest({ segmentId: segment.id, at })}
                 onChunkSeen={(chunkId, action) =>
                   trackEvent(SIGNAL_EVENT_TYPES.READING_CHUNK_VIEWED, {
                     segmentId: segment.id,
@@ -5355,6 +5383,7 @@ function SegmentBody({
   onReadProgress,
   readingResumeAt,
   onReadingPause,
+  onReadingRest,
   rechunkPart,
   onChunkSeen,
   onReplay,
@@ -5401,6 +5430,8 @@ function SegmentBody({
   readingResumeAt?: number;
   /** A group marked `pauseAfter` was read: 17e's pause (L7). */
   onReadingPause: (resumeAt: number) => void;
+  /** A part read under the attention accommodation: 37c's rest. */
+  onReadingRest?: (resumeAt: number) => void;
   /** The re-chunked part on screen (17d S4), where the engine asked. */
   rechunkPart?: number;
   onChunkSeen: OnChunkSeen;
@@ -5441,6 +5472,7 @@ function SegmentBody({
       onChunkSeen={onChunkSeen}
       readingResumeAt={readingResumeAt}
       onReadingPause={onReadingPause}
+      onReadingRest={onReadingRest}
       rechunkPart={rechunkPart}
     />
   ) : null;

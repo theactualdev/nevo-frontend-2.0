@@ -1,6 +1,6 @@
 "use client";
 
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { LessonContext } from "@/context/LessonContext";
 import { cn } from "@/lib/utils";
 
@@ -81,6 +81,54 @@ export function ResumeState({
           </button>
         )}
       </div>
+    </div>
+  );
+}
+
+/** How long the rest holds before its Continue surfaces (37c, "about four seconds"). */
+export const REST_REVEAL_MS = 4_000;
+
+/**
+ * `rest` (37c): the attention accommodation's pause between parts, as the
+ * Lesson Player Frame draws it inside its chrome - the quiet ring, the line,
+ * and Continue, which surfaces after about four seconds. No countdown and no
+ * timer pressure.
+ *
+ * Its line is at /82, not the frame's /55 (Hub, 30 Nov): 3.2:1 on cream is
+ * under AA for the one sentence on the screen.
+ *
+ * Continue is inert until it surfaces, not merely invisible: `opacity-0` with
+ * `pointer-events-none` stops a mouse and nothing else, so it stayed in the
+ * tab order and a screen reader announced a live Continue the moment the
+ * rest began. `disabled` closes both and leaves the fade alone.
+ */
+export function RestState({ onContinue }: { onContinue: () => void }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), REST_REVEAL_MS);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div className="flex w-full flex-col items-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500">
+      <span
+        aria-hidden
+        data-rest-ring
+        className="mb-6 size-10 rounded-full border-2 border-nevo-violet/40"
+      />
+      <p className="text-base leading-[1.6] text-nevo-near-black/82 sm:text-[18px] xl:text-[19px]">
+        Take a breath. Ready when you are.
+      </p>
+      <button
+        type="button"
+        disabled={!ready}
+        onClick={onContinue}
+        className={cn(
+          "mt-7 flex h-12 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-7 text-[15px] font-semibold text-nevo-cream transition-opacity duration-500",
+          ready ? "opacity-100" : "pointer-events-none opacity-0",
+        )}
+      >
+        Continue
+      </button>
     </div>
   );
 }
