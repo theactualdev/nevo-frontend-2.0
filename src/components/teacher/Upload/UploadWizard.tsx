@@ -464,6 +464,14 @@ export function UploadWizard() {
    */
   const heldBySafety =
     staged.failed && staged.failureKind === "parse" && staged.reasonCode === "safety_held";
+  /**
+   * HELD AT THE FIRST CHECK (`safety_held_at_source`, S43): the same stop
+   * screen - no "Try this file again", a refusal refuses again - with the
+   * at-source line, never "stopped partway". It fell through to the parse
+   * that "stopped partway" once the server split the two codes.
+   */
+  const heldAtSource =
+    staged.failed && staged.failureKind === "parse" && staged.reasonCode === "safety_held_at_source";
 
   /**
    * The fallback screen, and which failure it is about, from either source.
@@ -496,7 +504,9 @@ export function UploadWizard() {
             kind:
               staged.failureKind === "request"
                 ? "unreachable"
-                : heldBySafety
+                : heldAtSource
+                  ? "safetyHeldAtSource"
+                  : heldBySafety
                   ? "safetyHeld"
                   : staged.failureKind === "file" ||
                       (staged.reasonCode && UNREADABLE_REASONS.has(staged.reasonCode))

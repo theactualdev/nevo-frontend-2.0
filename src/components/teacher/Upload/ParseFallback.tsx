@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { CHECK_REFUSED_ROUTE } from "./QuestionsLeftOut";
 
 /**
  * Block-path fallback states (C07f, SCRUM-102.4): the three failure shapes,
@@ -31,6 +32,8 @@ export type FallbackKind =
   | "parseFailed"
   /** A safety check stopped the parse (`reasonCode: "safety_held"`). */
   | "safetyHeld"
+  /** The first check held the teacher's own file (`safety_held_at_source`). */
+  | "safetyHeldAtSource"
   | "unreachable";
 
 /**
@@ -41,6 +44,20 @@ export type FallbackKind =
  */
 export const SAFETY_HELD_LINE =
   "Nevo stopped partway through this lesson because of a safety check, so the sections it would normally propose are not here. Nothing has reached your class.";
+
+/**
+ * HELD AT THE FIRST CHECK (`reasonCode: "safety_held_at_source"`, backend
+ * 541a136, S43). The check that reads the teacher's own file refused it, so
+ * nothing was read and "stopped partway" would be untrue - and until 541a136
+ * this hold shared `safety_held`, so that is what it said.
+ *
+ * The server's own sentence for it, up to its invitation: "tell us the
+ * reference below" names no route, and Lydia's standing rule (10 Nov) keeps an
+ * invitation like that off the screen. In its place, her one route for where a
+ * check refused something (11 Nov, item 1), which is exactly this. The
+ * reference is beneath it, as for every stop.
+ */
+export const SAFETY_HELD_AT_SOURCE_LINE = `Our safety check held this file back, so the lesson has not been prepared. ${CHECK_REFUSED_ROUTE}`;
 
 /**
  * THE SAME STOP ON A RE-READ (Lydia, 10 Nov, item 4). The earlier reading is
@@ -67,6 +84,7 @@ export const FALLBACK_HEADINGS: Record<FallbackKind, string> = {
   unreadable: "We hit a snag",
   parseFailed: "We hit a snag",
   safetyHeld: "We hit a snag",
+  safetyHeldAtSource: "We hit a snag",
   unreachable: "We hit a snag",
 };
 
@@ -78,6 +96,7 @@ const FOOT_NOTES: Record<FallbackKind, string> = {
   // Nothing: sending it again would be refused again, and Lydia's line already
   // says the one thing a teacher needs - that nothing reached the class.
   safetyHeld: "",
+  safetyHeldAtSource: "",
   // C07f's own footnote for this state, from the 31 Aug frame.
   unreachable: "Nothing is wrong with your file - try again in a moment.",
 };
@@ -406,7 +425,7 @@ export function ParseFallback({
           </div>
         )}
 
-        {kind === "safetyHeld" && (
+        {(kind === "safetyHeld" || kind === "safetyHeldAtSource") && (
           /*
             HER LINE, AND THE REFERENCE BENEATH IT (Lydia, 11 Nov, item 7: "one
             line beneath the stop sentence reading 'Reference {code}' and
@@ -426,7 +445,9 @@ export function ParseFallback({
               </svg>
             </span>
             <p className="mt-[18px] max-w-[460px] text-[16px] leading-[1.6] text-nevo-near-black">
-              {SAFETY_HELD_LINE}
+              {/* Held at the first check: the server's sentence and
+                  Lydia's route, not "stopped partway" (S43). */}
+              {kind === "safetyHeldAtSource" ? SAFETY_HELD_AT_SOURCE_LINE : SAFETY_HELD_LINE}
             </p>
             <IncidentLine id={incident} />
             <div className="mt-[22px] flex flex-wrap items-center justify-center gap-3">

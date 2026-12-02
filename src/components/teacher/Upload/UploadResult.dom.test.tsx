@@ -378,6 +378,56 @@ describe("a re-read a safety check stopped", () => {
     expect(screen.queryByText(REREAD)).not.toBeInTheDocument();
   });
 
+  /*
+   * HELD AT THE FIRST CHECK on a re-read (S43, `safety_held_at_source`) is a
+   * hold too: no "Try that again", the server's sentence never as sent (its
+   * "tell us" has no route), and the re-read's own line above the earlier
+   * reading, as it said before the server split the codes.
+   */
+  it("treats a re-read held at the first check as a hold, with no Try that again", async () => {
+    awaitParseRun.mockResolvedValue({
+      status: "failed",
+      finished: true,
+      failureReason: SERVER,
+      incidentId: "ca8435c98d08",
+      reasonCode: "safety_held_at_source",
+    });
+    show();
+
+    tryAgain();
+
+    expect(await screen.findByText(REREAD)).toBeInTheDocument();
+    expect(screen.queryByText(SERVER)).not.toBeInTheDocument();
+    expect(screen.queryByText(/tell us/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Try that again" })).not.toBeInTheDocument();
+  });
+
+  it("says the at-source line, not stopped partway, where it has nothing to show", async () => {
+    awaitParseRun.mockResolvedValue({
+      status: "failed",
+      finished: true,
+      failureReason: SERVER,
+      reasonCode: "safety_held_at_source",
+    });
+    render(
+      <UploadResult
+        lesson={{ ...LESSON, segments: [], segmentCount: 0 } as LessonDetailResponse}
+        fileName="fractions.pdf"
+        onUploadAnother={vi.fn()}
+        onRegenerated={vi.fn()}
+      />,
+    );
+
+    tryAgain();
+
+    expect(
+      await screen.findByText(
+        "Our safety check held this file back, so the lesson has not been prepared. If that looks wrong, use Share feedback in the sidebar and we will look at the check rather than at your material.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/stopped partway/i)).not.toBeInTheDocument();
+  });
+
   it("leaves any other failed re-read as it was", async () => {
     awaitParseRun.mockResolvedValue({
       status: "failed",
