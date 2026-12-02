@@ -204,10 +204,11 @@ describe("the re-teach box's retry", () => {
 /**
  * SCRUM-315 (Lydia, 7 Nov): the pick holds visibly chosen and the control
  * stays PRESSABLE - never disabled - with no spinner, no progress and no
- * verdict before the server's. Her 9 Nov rulings, restated 10 Nov: past
- * about two seconds, one neutral line about the system, "Nevo has your answer
- * and is still working."; and the retry "appears only on a real failure
- * rather than on a timer", reading "Send again".
+ * verdict before the server's. Her 9 Nov rulings, restated 10 Nov: one
+ * neutral line about the system once the wait runs long - since her rulings
+ * doc (1 Dec, ruling 4), "Still checking your answer." at three seconds; and
+ * the retry "appears only on a real failure rather than on a timer", reading
+ * "Send again".
  */
 describe("a pick held for its mark (SCRUM-315)", () => {
   /** A reply on its way that can be sent again, and can fail, as the player's. */
@@ -267,7 +268,12 @@ describe("a pick held for its mark (SCRUM-315)", () => {
     ).not.toContain("border-nevo-navy");
   });
 
-  it("says nothing for about two seconds, then her one neutral line, and offers nothing", () => {
+  it("is her 1 Dec line, at her measured three seconds (ruling 4)", () => {
+    expect(MARK_WAIT_LINE).toBe("Still checking your answer.");
+    expect(SLOW_MARK_MS).toBe(3_000);
+  });
+
+  it("says nothing for three seconds, then her one neutral line, and offers nothing", () => {
     vi.useFakeTimers();
     const mark = retryable();
     mount(() => mark.reply);

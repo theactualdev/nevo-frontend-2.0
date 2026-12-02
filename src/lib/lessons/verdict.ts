@@ -21,9 +21,10 @@
  * nothing to wait for. A promise is waited for with the child's pick held
  * quietly (SCRUM-315, Lydia, 7 Nov): the pick visibly chosen, the control
  * still pressable, no spinner, no progress and no verdict before the
- * server's. A wait past about two seconds says one neutral line about the
- * system, and only a send that really failed offers to send it again
- * (`SLOW_MARK_MS`, `MarkWait`; Lydia, 9 Nov, restated 10 Nov).
+ * server's. A wait past three seconds says one neutral line about the system,
+ * and only a send that really failed offers to send it again (`SLOW_MARK_MS`,
+ * `MarkWait`; Lydia, 9 Nov, restated 10 Nov; threshold and words from her
+ * rulings doc, 1 Dec, ruling 4).
  */
 export type Verdict = boolean | null;
 
@@ -47,17 +48,28 @@ export type PendingVerdict = Promise<Verdict> & {
 export type VerdictReply = Verdict | PendingVerdict;
 
 /**
- * HOW LONG A HELD PICK WAITS BEFORE THE NEUTRAL LINE (Lydia, 9 Nov: "If a
- * wait longer than about two seconds is still possible after his fix, bring
- * it back to me and we will add one neutral line about the system rather
- * than a state on the child's answer"). It was: replies ran 2.3 to 8.6 s on
- * 9 Nov, and her 10 Nov rulings restate the line. It says nothing about the
- * answer, and it offers nothing - the retry is not on a timer any more.
+ * HOW LONG A HELD PICK WAITS BEFORE THE NEUTRAL LINE: THREE SECONDS (Lydia's
+ * rulings doc, 1 Dec, ruling 4: "The check latency threshold: 3 seconds, as
+ * measured. The still-checking copy appears then"). It was about two (9 Nov:
+ * "If a wait longer than about two seconds is still possible after his fix,
+ * bring it back to me and we will add one neutral line about the system
+ * rather than a state on the child's answer"), set before the latency was
+ * measured. It says nothing about the answer, and it offers nothing - the
+ * retry is not on a timer.
+ *
+ * Counted from the send: every hold is started in the send's own state
+ * update, and its timer as that commits. No wall clock is read, and nothing
+ * here is sent to the engine.
  */
-export const SLOW_MARK_MS = 2_000;
+export const SLOW_MARK_MS = 3_000;
 
-/** Her words for it (9 Nov, restated 10 Nov). */
-export const MARK_WAIT_LINE = "Nevo has your answer and is still working.";
+/**
+ * Her words for it (rulings doc, 1 Dec, ruling 4), in place of the 9 Nov
+ * "Nevo has your answer and is still working.". The one line for an answer on
+ * its way, wherever the server marks one: a quick check, the end-of-lesson
+ * check and a calculation step.
+ */
+export const MARK_WAIT_LINE = "Still checking your answer.";
 
 /** Her word for sending it again, shown on a real failure only. */
 export const SEND_AGAIN = "Send again";

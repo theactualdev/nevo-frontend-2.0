@@ -17,11 +17,12 @@ import { cn } from "@/lib/utils";
  * restated in her 10 Nov rulings).
  *
  * - Held, the pick stays chosen and nothing is said (7 Nov).
- * - Past about two seconds, ONE NEUTRAL LINE ABOUT THE SYSTEM, never about the
- *   answer: "Nevo has your answer and is still working." (`slow`).
+ * - Past three seconds, ONE NEUTRAL LINE ABOUT THE SYSTEM, never about the
+ *   answer: "Still checking your answer." (`slow`; rulings doc, 1 Dec, ruling
+ *   4 - it was "Nevo has your answer and is still working." at about two).
  * - "Send again" ONLY ON A REAL FAILURE, never on a timer (`failed`): a send
  *   that failed with nothing on the device to mark it by. The line goes then -
- *   "still working" is not true of a send that failed.
+ *   "still checking" is not true of a send that failed.
  *
  * `hold` is the caller's own count of the holds it has started - each pick,
  * check or "Send again" a new one - and null while nothing is held. Both
