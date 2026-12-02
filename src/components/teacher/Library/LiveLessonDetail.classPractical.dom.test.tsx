@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { LessonDetailResponse, LessonSegment } from "@/lib/api/lessons";
+import type { InteractiveActivityVariant } from "@/lib/api/variants";
 
 const { useLessonReview, useSegmentReview, setClassPractical } = vi.hoisted(() => ({
   useLessonReview: vi.fn(),
@@ -35,7 +36,7 @@ const REMOVE = "Remove from class practicals";
 const LINE = "Run it with the whole class, or let students do it on their own as usual.";
 const FAILED = "That didn’t save, and nothing has changed. Try again in a moment.";
 
-const ACTIVITY = {
+const ACTIVITY: InteractiveActivityVariant = {
   type: "activity",
   title: "Ramps",
   materials: [],
