@@ -172,14 +172,46 @@ describe("the header's two create buttons (Olayinka, 23 Nov; D05)", () => {
   it("sit together in one group, Add a class first, 8 apart and 10 from xl - not spread across the row", async () => {
     list.mockResolvedValue(ACTIVE);
     const { container } = render(<ClassesView />);
-    await screen.findByRole("button", { name: "Add several" });
+    await screen.findByRole("button", { name: "Add several classes" });
     const group = container.querySelector("[data-class-actions]")!;
-    expect([...group.querySelectorAll("button")].map((b) => b.textContent)).toEqual([
+    expect([...group.querySelectorAll("button")].map((b) => b.getAttribute("aria-label"))).toEqual([
       "Add a class",
-      "Add several",
+      "Add several classes",
     ]);
     expect(group.className).toMatch(/\bgap-2\b/);
     expect(group.className).toMatch(/\bxl:gap-2\.5\b/);
+  });
+
+  /*
+   * D05's tablet labels (30 Nov audit, AO-092): "Add", "Several" and "Assign"
+   * below 1280, the full words from it - each with a full accessible name that
+   * CONTAINS the visible word (WCAG label-in-name).
+   */
+  it("shows D05's short labels below 1280 and the full ones from it, each named in full", async () => {
+    list.mockResolvedValue(ACTIVE);
+    const { container } = render(<ClassesView />);
+    await screen.findByRole("button", { name: "Add several classes" });
+    const pairs: [string, string, string][] = [
+      ["Add a class", "Add", "Add a class"],
+      ["Add several classes", "Several", "Add several"],
+    ];
+    for (const [name, short, full] of pairs) {
+      const button = screen.getByRole("button", { name });
+      const [tablet, desktop] = [...button.querySelectorAll("span")].filter(
+        (s) => s.textContent === short || s.textContent === full,
+      );
+      expect(tablet.textContent).toBe(short);
+      expect(tablet.className).toMatch(/(^|\s)xl:hidden(\s|$)/);
+      expect(desktop.textContent).toBe(full);
+      expect(desktop.className).toMatch(/(^|\s)max-xl:hidden(\s|$)/);
+      // Label-in-name: what a voice user reads off the screen is in the name.
+      expect(name.toLowerCase()).toContain(short.toLowerCase());
+      expect(name.toLowerCase()).toContain(full.toLowerCase());
+    }
+    const assign = (await screen.findAllByRole("button", { name: "Assign a teacher" }))[0];
+    const shortAssign = [...assign.querySelectorAll("span")].find((s) => s.textContent === "Assign")!;
+    expect(shortAssign.className).toMatch(/(^|\s)xl:hidden(\s|$)/);
+    expect(container.textContent).toMatch(/Assign a teacher/);
   });
 
   it("pulses the dot beside Assign a teacher in the Teacher column", async () => {

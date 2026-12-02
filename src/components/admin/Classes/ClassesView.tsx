@@ -293,23 +293,33 @@ export function ClassesView() {
              * the middle of the row. D05: "Add a class" then "Add several",
              * 10 apart on desktop and 8 on the tablet frame.
              */
+            /*
+             * D05's TABLET LABELS (30 Nov audit, AO-092): "Add" and "Several"
+             * below 1280, the full words from it. Each keeps a full accessible
+             * name that CONTAINS the visible word (WCAG label-in-name), so
+             * "Several" alone is never all a screen reader or voice user gets.
+             */
             <div data-class-actions className="flex flex-none items-center gap-2 xl:gap-2.5">
               <button
                 type="button"
+                aria-label="Add a class"
                 onClick={() => setCreating(true)}
                 disabled={writesPaused}
                 className={PRIMARY_BTN}
               >
                 <PlusIcon />
-                Add a class
+                <span className="xl:hidden">Add</span>
+                <span className="max-xl:hidden">Add a class</span>
               </button>
               <button
                 type="button"
+                aria-label="Add several classes"
                 onClick={() => setBulking(true)}
                 disabled={writesPaused}
                 className={GHOST_BTN}
               >
-                Add several
+                <span className="xl:hidden">Several</span>
+                <span className="max-xl:hidden">Add several</span>
               </button>
             </div>
           ) : null}
@@ -544,6 +554,7 @@ export function ClassesView() {
                             <NoTeacherYet />
                           ) : (
                             <AssignTeacherButton
+                              short
                               disabled={writesPaused}
                               onClick={() => setAssigningClass(c)}
                             />

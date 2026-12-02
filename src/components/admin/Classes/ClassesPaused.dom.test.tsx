@@ -46,7 +46,7 @@ describe("Classes while setup is unfinished", () => {
     const { container } = render(withGate(<ClassesView />, "not_active"));
 
     await waitFor(() => expect(screen.getByRole("button", { name: /Add a class/ })).toBeDisabled());
-    expect(screen.getByRole("button", { name: "Add several" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Add several classes" })).toBeDisabled();
     expect(visibleText(container)).toMatch(/Paused until your school is active\./);
   });
 
