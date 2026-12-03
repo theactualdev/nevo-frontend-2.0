@@ -252,6 +252,48 @@ export interface ActivityAvailability {
   reason: "safety_instruction_not_rendered" | (string & {});
 }
 
+/**
+ * A SECTION'S CLASS-PRACTICAL DECISION (C26), as the section read carries it:
+ * the contract's `ClassPractical`. Saved on the lesson section, not on a
+ * class, so one decision covers every class given that lesson (the class
+ * read's own note). Teacher reads only; absent or null is no decision yet.
+ *
+ * Its own name because `ClassPractical` in `api/classes` is the class list's
+ * entry, which adds the lesson and section it came from.
+ */
+export interface SegmentClassPractical {
+  suitable: boolean;
+  /** Optional details (L121): a bare mark carries none. Not drawn. */
+  materials?: string[];
+  requirements?: string[];
+  safety?: string | null;
+  approvedBy: string;
+  approvedAt: string;
+}
+
+/**
+ * `PUT .../segments/{id}/class-practical`. Only `suitable` is required, and
+ * Lydia's L121 (1 Dec) is that a bare mark saves - "Blocking the save turns
+ * an optional record into a toll" - so the one-tap mark sends nothing else.
+ */
+export interface ClassPracticalWrite {
+  suitable: boolean;
+  materials?: string[];
+  requirements?: string[];
+}
+
+/** What the write returns: the decision, and the section it is on. */
+export interface ClassPracticalSaved {
+  lessonId: string;
+  segmentId: string;
+  suitable: boolean;
+  materials: string[];
+  requirements: string[];
+  safety: string | null;
+  approvedBy: string;
+  approvedAt: string;
+}
+
 export interface LessonSegment extends SegmentVariants {
   id: string;
   /**
@@ -261,6 +303,8 @@ export interface LessonSegment extends SegmentVariants {
   conceptId?: string | null;
   /** SCRUM-290: see `ActivityAvailability`. Teacher reads only. */
   activityAvailability?: ActivityAvailability | null;
+  /** C26: see `SegmentClassPractical`. Teacher reads only. */
+  classPractical?: SegmentClassPractical | null;
   /** Shipped 1 Sep. 0 or absent means no estimate - see `LessonSummary`. */
   estimatedMinutes?: number;
   segmentKey: string;
@@ -1409,6 +1453,18 @@ export const lessonsApi = {
   approveSegment: (lessonId: string, segmentId: string) =>
     api.post<SegmentApproval>(
       `/api/v1/lessons/${lessonId}/segments/${segmentId}/approve`,
+    ),
+
+  /**
+   * Mark a section as a class practical, or take the mark off (C26).
+   * `suitable: false` is the removal. A section with no activity steps is
+   * refused (409 `class_practical_requires_activity`), so the control is
+   * only drawn where there are steps.
+   */
+  setClassPractical: (lessonId: string, segmentId: string, body: ClassPracticalWrite) =>
+    api.put<ClassPracticalSaved>(
+      `/api/v1/lessons/${lessonId}/segments/${segmentId}/class-practical`,
+      body,
     ),
 
 

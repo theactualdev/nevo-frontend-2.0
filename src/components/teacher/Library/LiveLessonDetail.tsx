@@ -23,6 +23,12 @@ import { useLessonReview } from "@/hooks/useLessonReview";
 import { useSegmentReview } from "@/hooks/useSegmentReview";
 import { TryAgain } from "@/components/teacher/shared/ReadFailed";
 import { hasOpened, openedLabel } from "@/lib/lessons/openedAt";
+import {
+  ClassPracticalControl,
+  ClassPracticalTag,
+  hasActivity,
+  useClassPractical,
+} from "./ClassPractical";
 
 /**
  * Lesson detail for a real lesson (C06b), built from what
@@ -151,6 +157,13 @@ function SegmentRow({
    */
   outstanding: boolean;
 }) {
+  const practical = useClassPractical(lessonId, segment);
+  /*
+   * C26: only a section with an activity can be a class practical - the
+   * server refuses the rest - so only those carry the control, in both of
+   * C06b's states.
+   */
+  const activity = hasActivity(segment);
   return (
     <div
       className={cn(
@@ -171,6 +184,7 @@ function SegmentRow({
           </span>
           {/* The tablet row draws no type tag. */}
           <TypeTag className="hidden xl:inline">{typeLabel(segment.contentType)}</TypeTag>
+          {activity && practical.marked && <ClassPracticalTag popped={practical.justMarked} />}
           <Link
             href={`/teacher/lessons/${lessonId}/variants?section=${index + 1}`}
             className="cursor-pointer text-[12.5px] font-medium text-nevo-navy underline-offset-2 transition-[filter] hover:underline"
@@ -223,6 +237,7 @@ function SegmentRow({
             Worth a look
           </p>
         )}
+        {activity && <ClassPracticalControl practical={practical} />}
       </div>
       {progress ? (
         <div className="flex shrink-0 items-center gap-3.5 xl:gap-3">
