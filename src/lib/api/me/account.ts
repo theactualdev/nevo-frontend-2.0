@@ -1,5 +1,6 @@
 import { api } from "../client";
 import type { LoginResponse } from "../auth";
+import { setSession } from "@/lib/auth/session";
 
 /**
  * /ME'S ACCOUNT CALLS: signing up, the emailed code, which kind of account is
@@ -137,4 +138,29 @@ export const meAccountApi = {
  */
 export function resendGuardianInvite(): Promise<MeConsent> {
   return api.post<MeConsent>("/api/v1/me/guardian-invite/resend");
+}
+
+/**
+ * STORING A /ME SESSION (plan, shared piece 2; the guard is the /me seam's).
+ * A /me learner's role is "student", exactly as a school child's is, so the
+ * door that gets a token - the code screen, or sign-in - stores it, asks
+ * `GET /auth/me` which kind of account it is, and stores that with it. Only
+ * then can the guard keep the session on /me.
+ *
+ * Returns who signed in, so the door can branch on `consent` (and turn a
+ * school account away). If the question fails the token is still stored, with
+ * no account type: the guard reads that as a school session, which /me's own
+ * pages refuse - so the door asks again rather than going on.
+ */
+export async function storeMeSession(login: LoginResponse): Promise<MeWhoAmI> {
+  const session = {
+    token: login.accessToken,
+    expiresAt: login.expiresAt,
+    userId: login.userId,
+    role: login.role,
+  };
+  setSession(session);
+  const who = await meAccountApi.whoAmI();
+  setSession({ ...session, accountType: who.accountType });
+  return who;
 }
