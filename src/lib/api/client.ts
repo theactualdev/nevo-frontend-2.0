@@ -19,6 +19,7 @@ import {
 } from "@/lib/auth/accountPause";
 import { withdrawnDoor } from "@/lib/auth/consentHold";
 import { onboardingDoor } from "@/lib/auth/onboardingGate";
+import { isMePage, meOnboardingDoor, meSessionEndedDoor } from "./me/doors";
 import { closeRememberedChild } from "@/lib/auth/deviceRoster";
 import { noteServerClock } from "./serverClock";
 import { isAdminRole } from "@/lib/constants/permissions";
@@ -179,6 +180,16 @@ const ANONYMOUS_PATHS = [
   "/api/v1/auth/password-reset/complete",
   "/api/v1/auth/sso/callback",
   "/api/v1/student-entry/",
+  /*
+   * /me's doors (3 Dec): an account made, its address verified or a code sent
+   * again, a reset asked for, a guardian's link and their consent, and the
+   * waitlist. Each is open in the spec, and none is anybody's yet.
+   */
+  "/api/v1/auth/register",
+  "/api/v1/auth/verify-email",
+  "/api/v1/auth/password-reset/request",
+  "/api/v1/guardian/",
+  "/api/v1/me/waitlist",
 ];
 
 /** Is this a door, sent as nobody whoever is signed in? */
@@ -236,6 +247,14 @@ export function sessionExpiredDoor(
    */
   from?: string | null,
 ): string {
+  /*
+   * A /me PAGE GOES TO /me's DOOR, whatever the role (3 Dec). A /me learner's
+   * role is "student", the school child's door, and the route guard keeps a
+   * /me session off school pages - so it was sent home to /me, without its
+   * place and without a word. The page decides because only a /me session is
+   * ever on a /me page, and the page outlives the cleared session.
+   */
+  if (isMePage(from)) return meSessionEndedDoor(code, from);
   const base =
     role === "teacher"
       ? "/auth/teacher/session-expired"
@@ -326,6 +345,9 @@ function handleAuthFailure(
  */
 function holdIfWithdrawn(status: number, detail: unknown): void {
   if (typeof window === "undefined" || redirecting) return;
+  // The held screen is a school child's, about their parent (plan, 2 Dec:
+  // "consent withdrawn (not applicable on /me)"). A /me page never goes there.
+  if (isMePage(window.location.pathname)) return;
   const door = withdrawnDoor(
     getSession()?.role,
     status,
@@ -355,13 +377,12 @@ function holdIfWithdrawn(status: number, detail: unknown): void {
  */
 function finishOnboardingIfRequired(status: number, detail: unknown): void {
   if (typeof window === "undefined" || redirecting) return;
-  const door = onboardingDoor(
-    getSession()?.role,
-    status,
-    detail,
-    window.location.pathname,
-    window.location.search,
-  );
+  const { pathname, search } = window.location;
+  // A /me page has its own onboarding: the refusal's `navigatesTo` names the
+  // school's even for a /me account (backend source, e074d67).
+  const door = isMePage(pathname)
+    ? meOnboardingDoor(status, detail, pathname, search)
+    : onboardingDoor(getSession()?.role, status, detail, pathname, search);
   if (!door) return;
   redirecting = true;
   window.location.assign(door);
