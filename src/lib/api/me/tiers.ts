@@ -1,0 +1,39 @@
+/**
+ * /me's tiers: their keys, what a learner calls them, and how a price reads.
+ *
+ * The keys are the server's (`src/nevo/me/tiers.py` at e074d67): `free`,
+ * `monthly_12`, `monthly_25`. The server calls them "neutral identifiers.
+ * What a learner reads them as is Lydia's" - and her frames (54 to 57) read
+ * them as Free, Standard and Full. ME-R3 asks her to confirm those names, and
+ * ME-K7 asks Teslim to send a `name` on the tier itself; when that lands, the
+ * name comes from the response and this table goes.
+ *
+ * A key this table does not know has no name, and a sentence that needs one
+ * is not drawn (rule 5) - never a key printed at a learner.
+ */
+
+export type MeTierKey = "free" | "monthly_12" | "monthly_25";
+
+const TIER_NAMES: Record<MeTierKey, string> = {
+  free: "Free",
+  monthly_12: "Standard",
+  monthly_25: "Full",
+};
+
+export function tierName(key: string | null | undefined): string | null {
+  if (!key || !Object.prototype.hasOwnProperty.call(TIER_NAMES, key)) return null;
+  return TIER_NAMES[key as MeTierKey];
+}
+
+/**
+ * "₦2,499": a price exactly as the server sends it, in whole naira.
+ *
+ * NEVER ROUNDED. The server's own note: ₦2,499 is load-bearing, because from
+ * ₦2,500 Paystack adds a flat ₦100 and the fee nearly quadruples (ruling C4).
+ * A price that is not a whole number of naira is not one the server sends,
+ * so it has no reading here.
+ */
+export function naira(price: number | null | undefined): string | null {
+  if (typeof price !== "number" || !Number.isInteger(price) || price < 0) return null;
+  return `₦${new Intl.NumberFormat("en-GB").format(price)}`;
+}
