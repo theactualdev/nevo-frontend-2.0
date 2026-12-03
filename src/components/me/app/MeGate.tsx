@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ErrorScreen } from "@/components/shared/SystemScreens";
 import { authApi } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
-import { meAccountApi, type WhoAmI } from "@/lib/api/me/account";
+import { meAccountApi, type MeWhoAmI } from "@/lib/api/me/account";
 import { meOnboardingPath, meSessionEndedDoor } from "@/lib/api/me/doors";
 import { probeApi } from "@/lib/api/probe";
 import { getSession } from "@/lib/auth/session";
@@ -45,7 +45,7 @@ export function MeGate({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
   const exempt = isMeOnboarding(pathname) || pathname === WAITING;
 
-  const [account, setAccount] = useState<WhoAmI | null>(null);
+  const [account, setAccount] = useState<MeWhoAmI | null>(null);
   const [ready, setReady] = useState(false);
   const [failure, setFailure] = useState<unknown>(null);
   const [retrying, setRetrying] = useState(false);

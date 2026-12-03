@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { MeShell } from "./MeShell";
 import { MeAccountProvider } from "./MeAccount";
-import type { WhoAmI } from "@/lib/api/me/account";
+import type { MeWhoAmI } from "@/lib/api/me/account";
 
 /*
  * THE /me SHELL. The frames' rail and bottom nav (Nevo Sidebar Rail, Nevo
@@ -19,7 +19,7 @@ vi.mock("next/navigation", () => ({
   usePathname: () => nav.pathname,
 }));
 
-const ada: WhoAmI = {
+const ada: MeWhoAmI = {
   userId: "learner-1",
   accountType: "individual",
   role: "student",

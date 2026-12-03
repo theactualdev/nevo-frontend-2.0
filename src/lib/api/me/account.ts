@@ -13,16 +13,16 @@ import { api } from "@/lib/api/client";
  * `not_required` for an adult; `dormant` is the account after fourteen days
  * with no consent.
  */
-export type GuardianConsentState = "not_required" | "outstanding" | "granted" | "dormant";
+export type MeConsentStateName = "not_required" | "outstanding" | "granted" | "dormant";
 
 /** `ConsentState`. */
-export interface GuardianConsent {
+export interface MeConsentHeadline {
   required: boolean;
-  state: GuardianConsentState;
+  state: MeConsentStateName;
 }
 
 /** `GET /api/v1/auth/me` (`WhoAmI`). */
-export interface WhoAmI {
+export interface MeWhoAmI {
   userId: string;
   accountType: "school" | "individual";
   role: string;
@@ -32,10 +32,10 @@ export interface WhoAmI {
   lastName?: string | null;
   schoolId?: string | null;
   /** Null or absent for a school account. */
-  consent?: GuardianConsent | null;
+  consent?: MeConsentHeadline | null;
 }
 
 export const meAccountApi = {
   /** `GET /api/v1/auth/me`: who the stored session's account is. */
-  whoAmI: () => api.get<WhoAmI>("/api/v1/auth/me"),
+  whoAmI: () => api.get<MeWhoAmI>("/api/v1/auth/me"),
 };
