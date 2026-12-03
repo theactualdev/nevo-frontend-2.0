@@ -84,6 +84,15 @@ export function meOnboardingDoor(
   if (!isOnboardingRequired({ status, detail })) return null;
   const path = barePath(pathname);
   if (path === ME_ONBOARDING || path.startsWith(`${ME_ONBOARDING}/`)) return null;
+  return meOnboardingPath(pathname, search);
+}
+
+/**
+ * /me's onboarding, with the page to come back to once it is finished: the
+ * refusal's door above, and the signed-in gate's for a learner who arrives
+ * with onboarding unfinished. Never a door as the way back.
+ */
+export function meOnboardingPath(pathname: string, search = ""): string {
   const back = `${pathname}${search}`;
   return isMeAppPage(back)
     ? `${ME_ONBOARDING}?${RETURN_PARAM}=${encodeURIComponent(back)}`
