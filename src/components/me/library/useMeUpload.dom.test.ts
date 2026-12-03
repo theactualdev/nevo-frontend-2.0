@@ -146,7 +146,7 @@ describe("prepared", () => {
     status.mockResolvedValue(at({ status: "ready" }));
     let mode: "visible" | "hidden" = "visible";
     const { result, rerender } = renderHook(() => useMeUpload(), {
-      wrapper: ({ children }) => createElement(Activity, { mode }, children),
+      wrapper: ({ children }) => createElement(Activity, { mode, children }),
     });
     await flush();
     await act(async () => {
