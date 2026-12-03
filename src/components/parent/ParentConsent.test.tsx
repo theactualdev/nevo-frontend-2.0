@@ -698,9 +698,11 @@ describe("whether the child can start", () => {
   /*
    * D01e IN LYDIA'S WORDS (SCRUM-321, 7 Nov): no cause the server doesn't
    * have, not "nothing more you need to do" (a held check clears only once
-   * the parent confirms again, signed in), and the link's real lifetime.
+   * the parent confirms again, signed in). And NO stated link lifetime: "30
+   * days from the day it was sent" went untrue with S36 (3 Dec), and a dated
+   * line waits on L139 (Lydia, 4 Nov: untrue is worse than missing).
    */
-  it("says the child can't start yet, what's left, and how long the link works", async () => {
+  it("says the child can't start yet and what's left, and states no link lifetime", async () => {
     done("mismatch");
     const { container } = render(<ParentConsent token={TOKEN} invitation={inv()} />);
     giveConsent();
@@ -711,18 +713,18 @@ describe("whether the child can start", () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText("You’ll need to confirm once more, signed in to your account.")).toBeInTheDocument();
-    expect(screen.getByText("This link works for 30 days from the day it was sent.")).toBeInTheDocument();
     const text = container.textContent ?? "";
+    expect(text).not.toMatch(/30 days|link works for|from the day it was sent/i);
     expect(text).not.toMatch(/all we needed|getting (her|their|the) class ready|nothing more you need|stays active/i);
   });
 
-  it("says it again after Maybe later, so later isn't a dead end", async () => {
+  it("says it again after Maybe later, still with no link lifetime", async () => {
     done("mismatch");
-    render(<ParentConsent token={TOKEN} invitation={inv()} />);
+    const { container } = render(<ParentConsent token={TOKEN} invitation={inv()} />);
     giveConsent();
     fireEvent.click(await screen.findByRole("button", { name: "Maybe later" }));
     expect(await screen.findByText("Amara can’t start yet.")).toBeInTheDocument();
-    expect(screen.getByText("This link works for 30 days from the day it was sent.")).toBeInTheDocument();
+    expect(container.textContent).not.toMatch(/30 days|link works for|from the day it was sent/i);
   });
 
   it("says none of it when nothing holds them", async () => {
