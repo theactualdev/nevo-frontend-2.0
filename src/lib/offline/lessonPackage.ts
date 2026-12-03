@@ -177,6 +177,12 @@ export interface OfflinePackageSegment {
   /** As a live open carries them - see `ReadingGroup`. Typed, not kept. */
   readingGroups?: LessonSegment["readingGroups"];
   contentType: LessonContentType;
+  /**
+   * As on the live read (S35): the engine's, and what makes a section
+   * co-construction offline exactly as online. A package from before 1 Dec
+   * has none, and that copy's calculations open as their text (rule 5).
+   */
+  mechanism?: LessonSegment["mechanism"];
   sequenceOrder: number;
   availableModalities?: LessonSegment["availableModalities"];
   /** The four variants, nested here where a lesson detail flattens them. */
@@ -303,6 +309,8 @@ export function detailFromPackage(
         id: s.id,
         segmentKey: s.key,
         contentType: s.contentType,
+        // Absent stays absent: "none sent" is not a mechanism to fill in.
+        ...(s.mechanism ? { mechanism: s.mechanism } : {}),
         sequenceOrder: s.sequenceOrder,
         title: s.title ?? null,
         body: s.body,

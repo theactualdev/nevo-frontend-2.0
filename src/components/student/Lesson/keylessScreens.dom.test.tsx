@@ -73,6 +73,7 @@ const WITH_KEYS = {
       id: "seg-1",
       segmentKey: "s1",
       contentType: "calculation",
+      mechanism: "co_construction",
       sequenceOrder: 1,
       title: "Solving",
       body: "Body.",
