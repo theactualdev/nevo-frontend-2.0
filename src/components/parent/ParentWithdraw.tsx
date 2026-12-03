@@ -34,12 +34,12 @@ import {
  *    and no Restore (Lydia, 9 Nov, item 7: restore stays signed-in only).
  *  - used, expired, already withdrawn, or unknown: "This link is no longer
  *    active" and "Contact your child's school." - true in all four; any more
- *    would need words no frame has (asked of Lydia via the Hub, 3 Dec).
+ *    would need words no frame has (L157).
  *  - a consent that doesn't stop access (camera, offline_storage,
  *    cross_border_transfer): no words name it, before or after. Its withdrawn
  *    card says nothing about restoring - the account offers no Restore for
  *    those (D01c draws it only for a suspended child) - so it draws only its
- *    heading until Lydia gives the words (asked via the Hub, 3 Dec).
+ *    heading until Lydia gives the words (L156, held with L108).
  *
  * REDUCED (S77): the read carries no school name or contact and no
  * `parentAccountReady`, so the footer names no school, and the restore line
@@ -168,7 +168,7 @@ export function ParentWithdraw({ token }: { token: string }) {
           ) : (
             /* A consent that doesn't stop access: the account offers no
                Restore for it, so no restore line and no route there - only the
-               heading until Lydia words it (asked via the Hub, 3 Dec). */
+               heading until Lydia words it (L156). */
             <h1 className={H3}>Withdraw Consent</h1>
           )}
         </div>
@@ -188,7 +188,8 @@ export function ParentWithdraw({ token }: { token: string }) {
             {`This will suspend ${child}’s access straight away. You can restore it yourself later from your account.`}
           </p>
         ) : null}
-        {/* "Keep active" changes nothing: it leaves for the parent's home. */}
+        {/* "Keep active" changes nothing: it leaves for the parent's home
+            (L157). Which button is navy waits on Lydia (L158). */}
         <Link href="/parent-portal" className={`${PRIMARY} block text-center`}>
           Keep active
         </Link>
