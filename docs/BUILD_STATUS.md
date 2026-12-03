@@ -1386,6 +1386,16 @@ before they are ready.
 | `src/components/admin/**`, `src/app/admin/**`                      | admin session               |
 | `src/components/teacher/**`, `src/app/teacher/**`                  | teacher session             |
 | `src/lib/api/**`, `src/hooks/**`, `src/proxy.ts`, `scripts/**`, CI | **shared — collision zone** |
+| `src/app/me/**`, `src/app/guardian/**`, `src/app/waitlist/**`     | /me session (from 3 Dec)    |
+| `src/components/me/**`, `src/lib/api/me/**`, `src/lib/mocks/me/**` | /me session (from 3 Dec)    |
+
+**/me, from 3 Dec.** One session builds all of /me (`status/me-plan-2026-12-02.md`).
+It touches the school's files only where the plan's section D lists a minimal diff
+(`session.ts`, `proxy.ts`, `client.ts`, `reset-password/page.tsx`, `dates.ts`,
+`sitemap.ts`/`robots.ts`, CI), each on its own small branch, announced under Handoffs
+below first, with the school's targeted tests run. It reuses school components by
+importing them, never by copying or editing them. The scenario names are the
+backend's (`src/lib/mocks/me/index.ts`); nothing a learner loads may import that folder.
 
 In the shared zone, run `git log -1 -- <file>` before editing to see who last moved
 it, and keep the diff minimal. Stage with explicit paths — never `git add -A`, which
