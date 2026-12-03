@@ -1661,6 +1661,12 @@ deployed spec disagree. It runs in CI on every push and PR. If it fails on your
 branch, the client is wrong about the API — read the finding before assuming the gate
 is.
 
+**/me teacher lane, 3 Dec: `src/lib/dates.ts` gains `lagosDate`** (shared piece 4).
+Additive: `longDate` is untouched. /me's server counts in Lagos (a free month resets at
+23:00 UTC the day before the 1st), so every /me date goes through `lagosDate` ("1 March",
+Africa/Lagos), never a viewer-zone formatter. Frame 57's panel is
+`components/me/library/LimitPanel.tsx`; its consent kind takes admin's resend as `onResend`.
+
 ---
 
 ## Blockers that are DEAD — verified 6 Sep, do not plan around these
