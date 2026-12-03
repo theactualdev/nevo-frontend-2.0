@@ -48,15 +48,15 @@ type Outcome = {
   reasonGiven: boolean;
 } | null;
 
-const CARD =
+export const CARD =
   "rounded-[14px] bg-nevo-cream-elevated px-[22px] py-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)]";
-const H3 = "text-[16px] font-semibold text-nevo-near-black";
-const BODY = "mt-1.5 text-[14.5px] leading-[1.55] text-nevo-near-black/68";
-const NOTE =
+export const H3 = "text-[16px] font-semibold text-nevo-near-black";
+export const BODY = "mt-1.5 text-[14.5px] leading-[1.55] text-nevo-near-black/68";
+export const NOTE =
   "mt-3.5 rounded-[10px] bg-nevo-violet/14 px-4 py-3 text-[14px] leading-[1.5] text-nevo-near-black/80";
-const PRIMARY =
+export const PRIMARY =
   "mt-4 w-full rounded-[10px] bg-nevo-navy px-5 py-3 text-[15px] font-semibold text-nevo-cream transition-transform active:scale-[0.99] disabled:opacity-45 cursor-pointer disabled:cursor-not-allowed";
-const QUIET =
+export const QUIET =
   "mt-2.5 w-full rounded-[10px] border border-nevo-navy/25 px-5 py-3 text-[15px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45";
 
 /*
@@ -194,7 +194,7 @@ export type DataSubject = Pick<
  * school could restore access - the opposite of what is true: the parent who
  * withdrew restores it from their own account, and the school can't.
  */
-const RESTORE_LINE =
+export const RESTORE_LINE =
   "If you change your mind, you can restore this yourself from your account. Your school cannot do it for you.";
 
 /**
@@ -929,14 +929,14 @@ function formatDecided(iso: string): string {
  * saying WHEN is an improvement, not a precondition for telling them their
  * child is suspended.
  */
-function withdrawalSentence(decidedAt: string | null, child: string): string {
+export function withdrawalSentence(decidedAt: string | null, child: string): string {
   const when = decidedAt ? formatDecided(decidedAt) : "";
   return when
     ? `You withdrew consent on ${when}. ${child} can no longer access Nevo.`
     : `You withdrew consent. ${child} can no longer access Nevo.`;
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
+export function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-dvh bg-nevo-cream px-5 py-8 text-nevo-near-black">
       <div className="mx-auto w-full max-w-[560px]">
@@ -955,7 +955,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Footer({ school }: { school: DataSubject | null }) {
+export function Footer({ school }: { school: DataSubject | null }) {
   // The school's own contact details are shown ONLY when they exist. They come
   // from the billing contact and are null for most schools, and a "call your
   // school" line with nothing after it is worse than not offering the route.
