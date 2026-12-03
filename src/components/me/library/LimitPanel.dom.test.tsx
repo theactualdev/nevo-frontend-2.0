@@ -86,6 +86,20 @@ describe("allowance used, lower tier", () => {
 
     expect(drawn()).toBeNull();
   });
+
+  it.each([
+    ["an allowance", { allowance: undefined }, {}],
+    ["a whole allowance", { allowance: 2.5 }, {}],
+    ["the next tier's count", {}, { lessonsPerMonth: undefined }],
+  ])("is not drawn without %s to print", (_, usage, upgradeTo) => {
+    panel({
+      kind: "allowance",
+      usage: { ...FREE_USED.usage!, ...usage } as never,
+      upgradeTo: { tier: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, ...upgradeTo } as never,
+    });
+
+    expect(drawn()).toBeNull();
+  });
 });
 
 describe("allowance used, top tier", () => {
@@ -102,6 +116,15 @@ describe("allowance used, top tier", () => {
 
   it("is not drawn over a reset date it cannot read", () => {
     panel({ kind: "top", usage: { used: 25, allowance: 25, resetsAt: "soon", tier: "monthly_25" } });
+
+    expect(drawn()).toBeNull();
+  });
+
+  it("is not drawn without an allowance to print", () => {
+    panel({
+      kind: "top",
+      usage: { used: 25, resetsAt: "2027-02-28T23:00:00+00:00", tier: "monthly_25" } as never,
+    });
 
     expect(drawn()).toBeNull();
   });
