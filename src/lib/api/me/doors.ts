@@ -1,0 +1,91 @@
+import { isOnboardingRequired, RETURN_PARAM } from "@/lib/auth/onboardingGate";
+
+/**
+ * THE CLIENT'S DOORS ON /me (3 Dec).
+ *
+ * A /me learner's session says `role: "student"`, as a school child's does,
+ * and every one of `client.ts`'s global doors was chosen by role. So a /me
+ * learner whose session ended, or who had not finished onboarding, was sent
+ * to a school page - which the route guard turns a /me session away from, so
+ * they landed on /me's Home having lost the place they were in, with nothing
+ * said.
+ *
+ * The page a refusal lands on says whose session it was: the route guard
+ * keeps a /me session on /me pages and everyone else off them, and the page
+ * is still there to read after the session has been cleared. So these doors
+ * are chosen by the page, not the role.
+ *
+ * Wave 1 has no /me "session ended" screen: 28a, 28b and 28d in /me words are
+ * wave 2 (plan, section A). Until then the ending lands on /me's sign-in,
+ * with the backend's reason carried for those screens and the page the
+ * learner was on carried back.
+ */
+
+const ME_ROOT = "/me";
+const ME_SIGN_IN = "/me/sign-in";
+const ME_ONBOARDING = "/me/onboarding";
+
+/**
+ * /me's doors: the pages for someone not signed in. The same list as the
+ * route guard's in `proxy.ts`; nobody is sent back to one of these after
+ * signing in, since the guard would only turn them round to Home.
+ */
+const ME_DOORS = [ME_ROOT, "/me/signup", "/me/verify", ME_SIGN_IN, "/me/forgot-password"];
+
+/** The bare path of a page address: no query, no fragment, no trailing slash. */
+function barePath(page: string): string {
+  return page.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+}
+
+/** Is this address /me, or a page under it? */
+export function isMePage(page: string | null | undefined): boolean {
+  if (!page) return false;
+  const path = barePath(page);
+  return path === ME_ROOT || path.startsWith(`${ME_ROOT}/`);
+}
+
+/** A /me page a signed-in learner works on: under /me, and not a door. */
+function isMeAppPage(page: string): boolean {
+  return isMePage(page) && !ME_DOORS.includes(barePath(page));
+}
+
+/**
+ * Where a /me learner goes when their session ends: /me's sign-in, with the
+ * backend's reason and the way back to the page they were on.
+ */
+export function meSessionEndedDoor(
+  code: string | null | undefined,
+  from: string | null | undefined,
+): string {
+  const query = [
+    code ? `reason=${encodeURIComponent(code)}` : null,
+    from && isMeAppPage(from) ? `${RETURN_PARAM}=${encodeURIComponent(from)}` : null,
+  ].filter(Boolean);
+  return query.length ? `${ME_SIGN_IN}?${query.join("&")}` : ME_SIGN_IN;
+}
+
+/**
+ * Where a /me learner goes when the server will not let them learn until
+ * onboarding is finished (409 `onboarding_required`), or null for any other
+ * refusal.
+ *
+ * The refusal's `navigatesTo` is the school's onboarding route even for an
+ * individual account (backend source at e074d67), so it is not followed: the
+ * learner goes to /me's onboarding, with the refused page as the way back.
+ * Null while they are already in onboarding, which would only send them back
+ * into the flow they are finishing.
+ */
+export function meOnboardingDoor(
+  status: number,
+  detail: unknown,
+  pathname: string,
+  search = "",
+): string | null {
+  if (!isOnboardingRequired({ status, detail })) return null;
+  const path = barePath(pathname);
+  if (path === ME_ONBOARDING || path.startsWith(`${ME_ONBOARDING}/`)) return null;
+  const back = `${pathname}${search}`;
+  return isMeAppPage(back)
+    ? `${ME_ONBOARDING}?${RETURN_PARAM}=${encodeURIComponent(back)}`
+    : ME_ONBOARDING;
+}

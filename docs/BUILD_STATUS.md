@@ -1436,6 +1436,12 @@ shows what they have that you do not.
 
 ### Handoffs currently waiting
 
+**From the /me session: `feat/me-client-doors`, 3 Dec. It touches `src/lib/api/client.ts`.**
+
+- The global doors now ask the page as well as the role. On a /me page (`isMePage`, in the new `src/lib/api/me/doors.ts`): an ended session goes to `/me/sign-in` with `reason` and `next`, not the school's session-expired screen; a 409 `onboarding_required` goes to `/me/onboarding?next=`, not the school's continue route (the refusal's `navigatesTo` names the school's route even for a /me account); and a 403 `consent_withdrawn` never chooses the school's held screen. Every school page decides exactly as before.
+- `ANONYMOUS_PATHS` gains /me's doors: `/auth/register`, `/auth/verify-email` (and `/resend`), `/auth/password-reset/request`, `/guardian/{token}` (and `/consent`) and `/me/waitlist`. None of the school's paths changes.
+- Tests: `src/lib/api/client.me.dom.test.ts` and `src/lib/api/me/doors.test.ts`, plus the school's client suites (`client.dom`, `client.anonymous.dom`, `client.onboardingReturn.dom`, `client.withdrawn.dom`) and `useSessionLapse`.
+
 **For the student session — ALL FIVE ARE DONE, 7 Sep.** Left here as a record of
 what closed, because two of them were wrong about _why_ they mattered:
 
