@@ -1,5 +1,14 @@
+import type { Metadata } from "next";
 import { MeGate } from "@/components/me/app/MeGate";
 import { MeShell } from "@/components/me/app/MeShell";
+
+/**
+ * Never indexed: every page here sits behind sign-in. Launch day leaves this
+ * alone; the doors' own layout, in `(public)`, carries the line it lifts.
+ */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 /**
  * Every /me page behind sign-in. The gate asks the server who this is before
