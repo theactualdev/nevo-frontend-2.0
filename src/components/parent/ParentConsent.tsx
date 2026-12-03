@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { legalHref, markLegalOpenedFrom } from "@/lib/legal/returns";
 import { useStillHere } from "@/hooks/useStillHere";
-import { CONFIRM_ONCE_MORE, ChildHeldLines, LINK_LIFETIME_LINE, isHeld } from "./childHeld";
+import { CONFIRM_ONCE_MORE, ChildHeldLines, isHeld } from "./childHeld";
 import { ApiError, apiErrorCode } from "@/lib/api/client";
 import { setSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
@@ -459,11 +459,13 @@ export function ParentConsent({
               A copy of your consent has been sent to you.
             </p>
           )}
-          {held ? (
-            <p className="mt-2 text-center text-[12px] leading-[1.5] text-nevo-near-black/50">
-              {LINK_LIFETIME_LINE}
-            </p>
-          ) : null}
+          {/*
+            * NO LINK LIFETIME LINE (Lydia, 4 Nov: an untrue state is worse
+            * than a missing one). "This link works for 30 days from the day
+            * it was sent" stopped being true when S36 went live (backend
+            * e074d67, 3 Dec): consenting now moves the link's expiry to at
+            * least 30 days from that moment. A dated line waits on L139.
+            */}
         </div>
       </Shell>
     );
@@ -498,12 +500,9 @@ export function ParentConsent({
             </p>
           )}
           {/* D01e: "Maybe later" is never a dead end - the link brings them
-              back to set up their account, for as long as it works. */}
-          {held ? (
-            <p className="mt-2 text-[12px] leading-[1.5] text-nevo-near-black/50">
-              {LINK_LIFETIME_LINE}
-            </p>
-          ) : null}
+              back to set up their account, for as long as it works. Its
+              lifetime isn't stated: the old "30 days from the day it was
+              sent" went untrue with S36 (3 Dec); a dated line waits on L139. */}
         </div>
       </Shell>
     );

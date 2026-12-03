@@ -8,13 +8,13 @@
  *  - a held date-of-birth check clears only once the school has re-checked AND
  *    the parent has confirmed again (`apply_check`, "once held, even agreeing
  *    corrected dates require both adults' fresh checks") - from their account;
- *  - the link works for 30 days from when it was sent.
+ *  - the link's lifetime isn't stated: since S36 (3 Dec) consenting moves its
+ *    expiry, so "30 days from the day it was sent" went untrue (cut; a dated
+ *    line waits on L139).
  *
  * "Held" is the server's `ageCheck: "mismatch"` - the only state that stops a
  * child (`age_check_blocks`).
  */
-
-export const LINK_LIFETIME_LINE = "This link works for 30 days from the day it was sent.";
 
 /** What's left for the parent, on its own (SCRUM-321). */
 export const CONFIRM_ONCE_MORE = "You’ll need to confirm once more, signed in to your account.";
