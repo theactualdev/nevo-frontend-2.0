@@ -1436,6 +1436,13 @@ shows what they have that you do not.
 
 ### Handoffs currently waiting
 
+**From the /me session: `feat/me-session-seam`, 3 Dec. It touches `src/lib/auth/session.ts` and `src/proxy.ts`.**
+
+- `StoredSession` gains `accountType?: "school" | "individual"`. Only /me's doors write it, from `GET /auth/me`. A refresh of the same account keeps it, as `method` is kept.
+- A second mirror cookie, `nevo.account` (`ACCOUNT_COOKIE`), sits beside `nevo.role`. It is written only when `accountType` is set, and deleted by `clearSession`, by a `setSession` for an account that did not say, and on a page load with no session. A school session never gets one, so the guard reads it exactly as before.
+- `proxy.ts` gains a /me branch: the five doors (`/me`, `/me/signup`, `/me/verify`, `/me/sign-in`, `/me/forgot-password`) stay open, and everything else under /me needs `role=student` with `account=individual`, or goes to `/me/sign-in?next=`. A /me learner at `/student/**`, `/auth/login` or `/auth/sign-in` goes to `/me/home`. `/me` and `/me/:path*` join the matcher. Nothing changes for a session without the account cookie.
+- Tests: `src/proxy.test.ts` and `src/lib/auth/session.dom.test.ts`, plus the 209 test files that import the session store.
+
 **For the student session — ALL FIVE ARE DONE, 7 Sep.** Left here as a record of
 what closed, because two of them were wrong about _why_ they mattered:
 

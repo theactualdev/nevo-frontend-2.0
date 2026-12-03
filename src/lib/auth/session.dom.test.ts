@@ -135,6 +135,70 @@ describe("how a session signed in", () => {
   });
 });
 
+/*
+ * WHICH KIND OF ACCOUNT, for /me (3 Dec). A /me learner's session says
+ * `role: "student"`, exactly as a school child's does, so the role cannot tell
+ * the route guard which product is theirs. `GET /auth/me` says
+ * (`accountType`), and it is kept with the session and mirrored to a cookie of
+ * its own, as the role is.
+ */
+describe("which kind of account signed in", () => {
+  const ACCOUNT = "nevo.account";
+  const accountCookie = () =>
+    document.cookie
+      .split(";")
+      .map((c) => c.trim())
+      .find((c) => c.startsWith(`${ACCOUNT}=`) && c.length > ACCOUNT.length + 1);
+
+  it("is kept with the session and mirrored for the route guard", () => {
+    clearSession();
+    setSession({ ...session(future()), role: "student", accountType: "individual" });
+
+    expect(
+      JSON.parse(window.localStorage.getItem("nevo.auth.session") ?? "{}"),
+    ).toMatchObject({ accountType: "individual" });
+    expect(accountCookie()).toBe(`${ACCOUNT}=individual`);
+  });
+
+  it("survives a token refresh, which does not say what kind of account it is", () => {
+    clearSession();
+    setSession({ ...session(future()), accountType: "individual" });
+    setSession({ ...session(future()), token: "tok-refreshed" });
+
+    expect(getSession()).toMatchObject({
+      token: "tok-refreshed",
+      accountType: "individual",
+    });
+    expect(accountCookie()).toBe(`${ACCOUNT}=individual`);
+  });
+
+  it("is never handed to a different account", () => {
+    clearSession();
+    setSession({ ...session(future()), accountType: "individual" });
+    setSession({ ...session(future()), userId: "user-2" });
+
+    expect(getSession()?.accountType).toBeUndefined();
+    expect(accountCookie()).toBeUndefined();
+  });
+
+  it("goes when the session does", () => {
+    clearSession();
+    setSession({ ...session(future()), accountType: "individual" });
+    clearSession();
+
+    expect(accountCookie()).toBeUndefined();
+  });
+
+  it("is not mirrored for a session that never said", () => {
+    // Every school door stores a session without asking, and the guard reads
+    // no cookie as a school account, exactly as it did before /me.
+    clearSession();
+    setSession(session(future()));
+
+    expect(accountCookie()).toBeUndefined();
+  });
+});
+
 describe("the name a child is called on a shared tablet", () => {
   /*
    * The name used to come from the ONE legacy remembered profile - whichever
@@ -248,6 +312,23 @@ describe("a page load that finds the role cookie but no session", () => {
     expect(cookieSays()).toBe(`${ROLE}=teacher`);
     expect(fresh.arrivedWithoutSession()).toBe(false);
     fresh.clearSession();
+  });
+
+  it("drops the account cookie with it", async () => {
+    const ACCOUNT = "nevo.account";
+    window.localStorage.clear();
+    document.cookie = `${ROLE}=student; Path=/`;
+    document.cookie = `${ACCOUNT}=individual; Path=/`;
+
+    const fresh = await freshLoad();
+
+    expect(fresh.getSession()).toBeNull();
+    expect(
+      document.cookie
+        .split(";")
+        .map((c) => c.trim())
+        .find((c) => c.startsWith(`${ACCOUNT}=`) && c.length > ACCOUNT.length + 1),
+    ).toBeUndefined();
   });
 
   it("says nothing happened on a device with neither", async () => {
