@@ -234,6 +234,7 @@ export function ParentDataManagement({
   act,
   restore,
   notice = null,
+  account = null,
 }: {
   /** The tokenised link's, when the page was opened from one. */
   token?: string;
@@ -248,6 +249,11 @@ export function ParentDataManagement({
   restore?: () => Promise<void>;
   /** The server's own words about the last thing done, shown once. */
   notice?: string | null;
+  /**
+   * Signed in only: D01g's "Her account" facts for this child, from the
+   * children read (S12) - the same for every guardian (L130).
+   */
+  account?: AccountFacts | null;
 }) {
   const [open, setOpen] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -596,6 +602,8 @@ export function ParentDataManagement({
           );
         })}
       </div>
+
+      {account ? <AccountCard child={childLead} facts={account} /> : null}
 
       <RequestDataRow
         child={child}
@@ -1009,5 +1017,52 @@ function Footer({ school }: { school: DataSubject | null }) {
         </Link>
       </p>
     </div>
+  );
+}
+
+/** D01g's account facts, as the children read sends them (S12). */
+export interface AccountFacts {
+  /** The child's account is active (`status: "active"`). */
+  active: boolean;
+  classNames: string[];
+  lessonsOpen: boolean;
+}
+
+/**
+ * D01g's "Her account" card - the child by name, never a pronoun - for every
+ * guardian (Lydia, L130; S12 live 3 Dec). Each row draws only in the state the
+ * frame gives words for: Account "Active", the Class, Lessons "Open". A child
+ * whose account isn't active, or whose lessons aren't open, has no frame words
+ * for that row, so the row is absent rather than worded here (raised).
+ */
+function AccountCard({ child, facts }: { child: string; facts: AccountFacts }) {
+  const rows: { label: string; value: string }[] = [];
+  if (facts.active) rows.push({ label: "Account", value: "Active" });
+  if (facts.classNames.length > 0) rows.push({ label: "Class", value: facts.classNames.join(", ") });
+  if (facts.lessonsOpen) rows.push({ label: "Lessons", value: "Open" });
+  if (rows.length === 0) return null;
+  return (
+    <section
+      aria-label={`${child}’s account`}
+      className="mt-3.5 rounded-xl bg-nevo-cream-elevated px-[18px] py-4"
+    >
+      <h3 className="m-0 text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+        {`${child}’s account`}
+      </h3>
+      <dl className="m-0 mt-1.5">
+        {rows.map((r, i) => (
+          <div
+            key={r.label}
+            className={cn(
+              "flex items-center justify-between gap-3 py-[13px]",
+              i < rows.length - 1 && "border-b border-nevo-near-black/8",
+            )}
+          >
+            <dt className="text-[14px] text-nevo-near-black/60">{r.label}</dt>
+            <dd className="m-0 text-[14px] font-semibold text-nevo-near-black">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
