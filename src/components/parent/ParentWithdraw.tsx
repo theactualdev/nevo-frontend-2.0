@@ -34,7 +34,12 @@ import {
  *    and no Restore (Lydia, 9 Nov, item 7: restore stays signed-in only).
  *  - used, expired, already withdrawn, or unknown: "This link is no longer
  *    active" and "Contact your child's school." - true in all four; any more
- *    would need words no frame has (raised).
+ *    would need words no frame has (asked of Lydia via the Hub, 3 Dec).
+ *  - a consent that doesn't stop access (camera, offline_storage,
+ *    cross_border_transfer): no words name it, before or after. Its withdrawn
+ *    card says nothing about restoring - the account offers no Restore for
+ *    those (D01c draws it only for a suspended child) - so it draws only its
+ *    heading until Lydia gives the words (asked via the Hub, 3 Dec).
  *
  * REDUCED (S77): the read carries no school name or contact and no
  * `parentAccountReady`, so the footer names no school, and the restore line
@@ -51,9 +56,12 @@ type Phase =
 /** The server's word for a child it has no name for. */
 const NO_NAME = "your child";
 
-function lead(link: WithdrawLink): string {
-  const name = link.studentFirstName?.trim() || NO_NAME;
-  return name.charAt(0).toUpperCase() + name.slice(1);
+/**
+ * As D01c does it: the name as the server sends it mid-sentence, and only a
+ * sentence's first letter lifted - never "suspend Your child's access".
+ */
+function sentenceCase(s: string): string {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
 export function ParentWithdraw({ token }: { token: string }) {
@@ -139,24 +147,30 @@ export function ParentWithdraw({ token }: { token: string }) {
     );
   }
 
-  const child = lead(phase.link);
+  const child = phase.link.studentFirstName?.trim() || NO_NAME;
+  const childLead = sentenceCase(child);
 
   if (phase.kind === "withdrawn") {
     return (
       <Shell>
         <div className={CARD}>
-          <h1 className={H3}>
-            {phase.link.stopsAccess ? `${child}’s account is suspended` : "Withdraw Consent"}
-          </h1>
           {phase.link.stopsAccess ? (
-            <p className={BODY}>{withdrawalSentence(phase.link.usedAt, child)}</p>
-          ) : null}
-          <p className={BODY}>{RESTORE_LINE}</p>
-          {/* The emailed link's route back (Lydia, 9 Nov, item 7): restore is
-              signed-in only, so the page offers sign-in, not Restore. */}
-          <Link href="/parent-sign-in" className={`${QUIET} mt-4 block text-center`}>
-            Sign in
-          </Link>
+            <>
+              <h1 className={H3}>{`${childLead}’s account is suspended`}</h1>
+              <p className={BODY}>{withdrawalSentence(phase.link.usedAt, childLead)}</p>
+              <p className={BODY}>{RESTORE_LINE}</p>
+              {/* The emailed link's route back (Lydia, 9 Nov, item 7): restore
+                  is signed-in only, so the page offers sign-in, not Restore. */}
+              <Link href="/parent-sign-in" className={`${QUIET} mt-4 block text-center`}>
+                Sign in
+              </Link>
+            </>
+          ) : (
+            /* A consent that doesn't stop access: the account offers no
+               Restore for it, so no restore line and no route there - only the
+               heading until Lydia words it (asked via the Hub, 3 Dec). */
+            <h1 className={H3}>Withdraw Consent</h1>
+          )}
         </div>
         <Footer school={null} />
       </Shell>

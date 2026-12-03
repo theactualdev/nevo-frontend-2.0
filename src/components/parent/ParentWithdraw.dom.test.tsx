@@ -118,4 +118,48 @@ describe("a consent that doesn't stop access", () => {
     await screen.findByRole("heading", { name: "Withdraw Consent" });
     expect(document.body.textContent).not.toMatch(/suspend/i);
   });
+
+  /*
+   * Lydia, 4 Nov: untrue is worse than missing. The account offers no Restore
+   * for a consent that doesn't stop access (D01c draws it only for a suspended
+   * child), so once withdrawn the page promises no restoring and no route to it.
+   */
+  it("once withdrawn, promises no restoring and offers no route to it", async () => {
+    api.read.mockResolvedValue(link({ consentType: "camera", stopsAccess: false }));
+    api.withdraw.mockResolvedValue(
+      link({ consentType: "camera", stopsAccess: false, state: "used", usedAt: "2026-12-03T21:30:00Z" }),
+    );
+    render(<ParentWithdraw token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw consent" }));
+    await waitFor(() => expect(api.withdraw).toHaveBeenCalledWith(TOKEN));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Withdraw consent" })).toBeNull());
+    expect(document.body.textContent).not.toMatch(/restore|suspend/i);
+    expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
+  });
+});
+
+/*
+ * D01c's casing: the name as sent mid-sentence, a sentence's first letter
+ * lifted - so a child with no first name is "your child" mid-sentence and
+ * "Your child" only where a sentence starts.
+ */
+describe("a child the server sends no name for", () => {
+  it("reads 'your child' mid-sentence, never 'Your child'", async () => {
+    api.read.mockResolvedValue(link({ studentFirstName: null }));
+    render(<ParentWithdraw token={TOKEN} />);
+    expect(
+      await screen.findByText(
+        "This will suspend your child’s access straight away. You can restore it yourself later from your account.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("starts the suspended card's sentences with 'Your child'", async () => {
+    api.read.mockResolvedValue(link({ studentFirstName: null }));
+    api.withdraw.mockResolvedValue(link({ studentFirstName: null, state: "used", usedAt: "2026-12-03T21:30:00Z" }));
+    render(<ParentWithdraw token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw consent" }));
+    expect(await screen.findByRole("heading", { name: "Your child’s account is suspended" })).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/You withdrew consent on 3 December 2026\. Your child can no longer access Nevo\./);
+  });
 });
