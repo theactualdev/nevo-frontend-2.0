@@ -359,3 +359,34 @@ describe("restoring from the account (SCRUM-321)", () => {
     expect(screen.getByRole("button", { name: "Restore consent" })).toBeEnabled();
   });
 });
+
+/*
+ * D01g's "Her account" card, for every guardian (Lydia, L130; S12 live 3 Dec):
+ * Account "Active", the Class, Lessons "Open" - each only in the state the
+ * frame gives words for. The child by name, never a pronoun.
+ */
+describe("the child's account (S12)", () => {
+  it("shows Account, Class and Lessons as D01g draws them", async () => {
+    myChildren.mockResolvedValue([{ ...AMARA, status: "active", classNames: ["JSS 2A"], lessonsOpen: true }]);
+    render(<ParentMyData />);
+    const card = await screen.findByRole("region", { name: "Amara’s account" });
+    expect(card).toHaveTextContent("AccountActive");
+    expect(card).toHaveTextContent("ClassJSS 2A");
+    expect(card).toHaveTextContent("LessonsOpen");
+  });
+
+  it("draws no row it has no words for: lessons not open, an account not active", async () => {
+    myChildren.mockResolvedValue([{ ...AMARA, status: "invited", classNames: ["JSS 2A"], lessonsOpen: false }]);
+    render(<ParentMyData />);
+    const card = await screen.findByRole("region", { name: "Amara’s account" });
+    expect(card).toHaveTextContent("ClassJSS 2A");
+    expect(card).not.toHaveTextContent(/Account|Lessons/);
+  });
+
+  it("draws no card when the read sends none of it", async () => {
+    myChildren.mockResolvedValue([{ ...AMARA, status: "invited", classNames: [], lessonsOpen: false }]);
+    render(<ParentMyData />);
+    await screen.findByText(/Amara[’']s data on Nevo/i);
+    expect(screen.queryByRole("region", { name: "Amara’s account" })).toBeNull();
+  });
+});

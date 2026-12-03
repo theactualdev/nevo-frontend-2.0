@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { ROLE_COOKIE } from "@/lib/auth/session";
+import { ACCOUNT_COOKIE, ROLE_COOKIE, type AccountType } from "@/lib/auth/session";
 import { isAdminRole, USER_ROLES } from "@/lib/constants/permissions";
 
 /**
@@ -87,12 +87,58 @@ const PRE_AUTH_ADMIN_ROUTES = ["/admin/onboarding"];
  */
 const PRE_AUTH_STUDENT_ROUTES = ["/student/onboarding"];
 
+/**
+ * /me: Nevo for one person (3 Dec). Its learner's role is "student", the same
+ * as a school child's, so the account mirror beside the role says which
+ * product a session belongs to (`ACCOUNT_COOKIE`, from `GET /auth/me`).
+ */
+const ME_ROOT = "/me";
+const ME_HOME = "/me/home";
+const ME_SIGN_IN = "/me/sign-in";
+const INDIVIDUAL: AccountType = "individual";
+/**
+ * Welcome, sign-up, the code screen, sign-in and forgot password: how a
+ * learner gets a session, so reachable without one. Exact paths, never
+ * prefixes - everything else under /me is the signed-in app.
+ */
+const ME_DOORS = [
+  ME_ROOT,
+  "/me/signup",
+  "/me/verify",
+  ME_SIGN_IN,
+  "/me/forgot-password",
+];
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   const role = request.cookies.get(ROLE_COOKIE)?.value;
   const isTeacher = role === USER_ROLES.TEACHER;
   const isAdmin = isAdminRole(role);
   const isStudent = role === USER_ROLES.STUDENT;
+  /**
+   * One test for both directions - in at the app, out at the doors - so the
+   * two can never disagree and pass a learner back and forth between them.
+   */
+  const isMeLearner =
+    isStudent && request.cookies.get(ACCOUNT_COOKIE)?.value === INDIVIDUAL;
+
+  if (pathname === ME_ROOT || pathname.startsWith(`${ME_ROOT}/`)) {
+    const path = pathname.replace(/\/+$/, "") || ME_ROOT;
+    if (ME_DOORS.includes(path)) {
+      // Nobody signed in has any use for their own door. A school account
+      // is let through: its sign-in there is the wrong-door screen's (D128).
+      return isMeLearner
+        ? NextResponse.redirect(new URL(ME_HOME, request.url))
+        : NextResponse.next();
+    }
+    if (!isMeLearner) {
+      const url = new URL(ME_SIGN_IN, request.url);
+      // Query and all: the Paystack return page's reference lives there.
+      url.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+      return NextResponse.redirect(url);
+    }
+    return NextResponse.next();
+  }
 
   if (pathname.startsWith("/teacher")) {
     if (PRE_AUTH_TEACHER_ROUTES.some((p) => pathname.startsWith(p))) {
@@ -123,6 +169,10 @@ export function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/student")) {
+    // A /me learner has no school app; their session renders /me or nothing.
+    if (isMeLearner) {
+      return NextResponse.redirect(new URL(ME_HOME, request.url));
+    }
     /*
      * A SIGNED-IN CHILD DOES NOT START ONBOARDING AGAIN.
      *
@@ -178,7 +228,9 @@ export function proxy(request: NextRequest) {
     (pathname === STUDENT_SIGN_IN || pathname === STUDENT_RETURNING_SIGN_IN) &&
     isStudent
   ) {
-    return NextResponse.redirect(new URL(STUDENT_HOME, request.url));
+    return NextResponse.redirect(
+      new URL(isMeLearner ? ME_HOME : STUDENT_HOME, request.url),
+    );
   }
 
   return NextResponse.next();
@@ -198,5 +250,7 @@ export const config = {
     "/student/:path*",
     "/auth/login",
     "/auth/sign-in",
+    "/me",
+    "/me/:path*",
   ],
 };
