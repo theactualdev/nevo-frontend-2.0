@@ -7,6 +7,7 @@ import { TryAgain } from "./TryAgain";
 import { ApiError } from "@/lib/api/client";
 import { getSession } from "@/lib/auth/session";
 import { parentApi, type ParentChild, type ParentLearningEvidence } from "@/lib/api/parent";
+import { classesOf } from "./childClasses";
 import { ageChecksApi, holdStage } from "@/lib/api/ageChecks";
 import { ChildWeek } from "./ChildWeek";
 import { legalHref } from "@/lib/legal/returns";
@@ -279,6 +280,7 @@ export function ParentHome() {
           studentId={selectedChild.studentId}
           firstName={selectedChild.firstName}
           schoolName={selectedChild.schoolName}
+          classNames={classesOf(selectedChild)}
         />
       ) : (
         <Card>
