@@ -222,6 +222,12 @@ export interface CalculationFallback {
   segmentId: string;
   /** Why, in words about our checks - see `LessonSegment.calculationRefused`. */
   reason: string;
+  /**
+   * What the engine said the section was (S35) - `co_construction` for every
+   * fallback the adapter makes - so a report names what was meant to draw.
+   * Absent where none was sent.
+   */
+  mechanism?: string;
   /** What the solver threw, where it was the solver that failed. */
   error?: unknown;
 }
@@ -236,16 +242,18 @@ export interface CalculationFallback {
  * values taken out, because the ids in a path cannot be told from a token.
  * The reason is ours (`calculationFor`): never the lesson's words. A solver
  * that threw adds its message, cut down as any crash's is, and its frames.
+ * The engine's mechanism goes beside the segment where one was sent (S35).
  */
 export function calculationFallbackReport(
-  { lessonId, segmentId, reason, error }: CalculationFallback,
+  { lessonId, segmentId, reason, mechanism, error }: CalculationFallback,
   pathname: string,
 ): ClientErrorReport {
   const thrown =
     error === undefined ? "" : ` - ${reportableMessage(error, pathname)}`;
+  const meant = mechanism === undefined ? "" : ` (mechanism ${mechanism})`;
   return {
     message:
-      `Calculation shown as its source text: lesson ${lessonId}, segment ${segmentId}: ${reason}${thrown}`.slice(
+      `Calculation shown as its source text: lesson ${lessonId}, segment ${segmentId}${meant}: ${reason}${thrown}`.slice(
         0,
         MESSAGE_MAX,
       ),

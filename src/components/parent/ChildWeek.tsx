@@ -28,10 +28,13 @@ export function ChildWeek({
   studentId,
   firstName,
   schoolName,
+  classNames = [],
 }: {
   studentId: string;
   firstName: string | null;
   schoolName: string;
+  /** S12: the child's classes, for D02's eyebrow ("{school} · {class}"). */
+  classNames?: string[];
 }) {
   const [progress, setProgress] = useState<ChildSubjectProgress | null>(null);
   /** The day the window is judged against, captured once when the read lands. */
@@ -96,7 +99,7 @@ export function ChildWeek({
     <>
       <div className="px-1">
         <span className="text-[12.5px] font-medium text-nevo-near-black/55">
-          {schoolName}
+          {[schoolName, classNames.join(", ")].filter(Boolean).join(" · ")}
         </span>
         <h1 className="m-0 mt-1.5 text-[24px] leading-[1.25] font-semibold tracking-[-0.015em] text-nevo-near-black md:text-[28px] lg:text-[30px]">
           {copy.heading}

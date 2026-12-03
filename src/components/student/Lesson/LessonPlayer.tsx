@@ -1462,20 +1462,23 @@ export function LessonPlayer({
 
   /*
    * A CALCULATION THE CHILD IS GIVEN AS TEXT IS REPORTED, as they meet it:
-   * one the server offered that this app refused (`calculationFor`), or one
-   * whose solver failed here. Once per segment a page - `clientErrors`.
+   * one the engine chose as co-construction that this app refused
+   * (`calculationFor`), or one whose solver failed here - with the engine's
+   * mechanism named (S35). Once per segment a page - `clientErrors`.
    */
   const fellBack = segment.calculationRefused;
   const failure = failedCalcs.get(segment.id);
+  const meant = segment.mechanism;
   useEffect(() => {
     if (fellBack === undefined) return;
     reportCalculationFallback({
       lessonId: lesson.id,
       segmentId: segment.id,
       reason: fellBack,
+      ...(meant === undefined ? {} : { mechanism: meant }),
       ...(failure === undefined ? {} : { error: failure }),
     });
-  }, [lesson.id, segment.id, fellBack, failure]);
+  }, [lesson.id, segment.id, fellBack, meant, failure]);
 
   /**
    * The engine's mid-lesson read, asked at each segment boundary and when the
