@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
-import { Activity, createElement } from "react";
+import { Activity, createElement, type ActivityProps } from "react";
 
 const { create, status, confirm, list } = vi.hoisted(() => ({
   create: vi.fn(),
@@ -146,7 +146,9 @@ describe("prepared", () => {
     status.mockResolvedValue(at({ status: "ready" }));
     let mode: "visible" | "hidden" = "visible";
     const { result, rerender } = renderHook(() => useMeUpload(), {
-      wrapper: ({ children }) => createElement(Activity, { mode, children }),
+      // `children` as the third argument (react/no-children-prop); the props
+      // type wants it among the props, so they are asserted without it.
+      wrapper: ({ children }) => createElement(Activity, { mode } as ActivityProps, children),
     });
     await flush();
     await act(async () => {
