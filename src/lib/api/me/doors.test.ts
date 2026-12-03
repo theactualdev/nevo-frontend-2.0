@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMePage, meOnboardingDoor, meSessionEndedDoor } from "./doors";
+import { isMePage, meOnboardingDoor, meOnboardingPath, meSessionEndedDoor } from "./doors";
 
 /*
  * THE CLIENT'S DOORS ON /me. A /me session only ever renders /me pages (the
@@ -66,5 +66,18 @@ describe("meOnboardingDoor", () => {
   it("does nothing while the learner is already in onboarding", () => {
     expect(meOnboardingDoor(409, refused, "/me/onboarding")).toBeNull();
     expect(meOnboardingDoor(409, refused, "/me/onboarding/motor")).toBeNull();
+  });
+});
+
+describe("meOnboardingPath", () => {
+  it("is /me's onboarding, with the page to come back to once it is finished", () => {
+    expect(meOnboardingPath("/me/lessons", "?tab=all")).toBe(
+      "/me/onboarding?next=%2Fme%2Flessons%3Ftab%3Dall",
+    );
+  });
+
+  it("takes no way back to a door", () => {
+    expect(meOnboardingPath("/me")).toBe("/me/onboarding");
+    expect(meOnboardingPath("/me/sign-in")).toBe("/me/onboarding");
   });
 });
