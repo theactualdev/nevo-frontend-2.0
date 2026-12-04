@@ -10,6 +10,32 @@ import { api } from "../client";
  * `src/nevo/me/usage.py`.
  */
 
+/**
+ * One of the learner's own lessons in `GET /api/v1/lessons`, as a /me account
+ * reads it (`_individual_lessons`, e074d67): `LessonSummaryResponse` with the
+ * school's keys OMITTED, not empty - no assignments, classes, author or
+ * review state. Newest first.
+ *
+ * `status` is the PREPARATION's, not the learner's: nothing here says how far
+ * they are through a lesson (asked of Teslim through the Hub, 3 Dec).
+ */
+export interface MeLesson {
+  id: string;
+  title: string;
+  description?: string | null;
+  status: "pending" | "processing" | "completed" | "completed_with_review" | "failed";
+  sourceType: string;
+  segmentCount: number;
+  /** Free text from the upload, or null. */
+  subject?: string | null;
+  /** 0 when nothing was estimated - the schema's default, never a real lesson's. */
+  estimatedMinutes?: number;
+  /** Lydia's could-not-prepare sentence, on a failed lesson only. */
+  failureReason?: string | null;
+  incidentId?: string | null;
+  createdAt: string;
+}
+
 /** `GET /api/v1/me/usage`. */
 export interface MeUsage {
   tier: string;
@@ -79,4 +105,11 @@ export function uploadRefusalOf(detail: unknown): UploadRefusal | null {
 export const meLibraryApi = {
   /** `GET /api/v1/me/usage` - this period's lessons, and when they reset. */
   usage: () => api.get<MeUsage>("/api/v1/me/usage"),
+  /** `GET /api/v1/lessons` - the lessons this learner uploaded, newest first. */
+  lessons: () => api.get<MeLesson[]>("/api/v1/lessons"),
 };
+
+/** The player's address for one of the learner's own lessons (the student lane's route). */
+export function meLessonHref(lessonId: string): string {
+  return `/me/lessons/${encodeURIComponent(lessonId)}`;
+}
