@@ -1,0 +1,57 @@
+import { Wordmark } from "@/components/shared/BrandMarks";
+import { cn } from "@/lib/utils";
+
+/**
+ * THE /ME DOOR FRAME, as `Nevo Registration Frame`, `Nevo Code Entry Frame`,
+ * `Nevo Login Frame` and `Nevo Forgot Password Frame` all draw it: the
+ * wordmark in the top corner (15 / 18 / 19 tall - the shared `corner` size),
+ * then a body that centres one column, capped at 820, on cream. No letterbox
+ * on this route.
+ *
+ * Frame padding: 32 on a phone, 64 from 768, 80 from 1280; the corner sits at
+ * 70% of it from the top. A phone's body starts 16 below the corner.
+ *
+ * `top`: the column starts at the top rather than the middle - frame 50 does
+ * this on a phone once the guardian group makes the form taller than the
+ * screen.
+ */
+export function MeDoorFrame({
+  children,
+  top = false,
+}: {
+  children: React.ReactNode;
+  top?: boolean;
+}) {
+  return (
+    <div className="flex min-h-[100dvh] flex-col">
+      <header className="flex-none px-8 pt-[22px] md:px-16 md:pt-[45px] xl:px-20 xl:pt-14">
+        <Wordmark size="corner" />
+      </header>
+      <main
+        className={cn(
+          "flex flex-1 justify-center px-8 pt-4 pb-8 md:px-16 md:pt-0 md:pb-16 xl:px-20 xl:pb-20",
+          top ? "items-start md:items-center" : "items-center",
+        )}
+      >
+        <div className="mx-auto flex w-full max-w-[820px] flex-col items-center text-center">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/** The frames' working state: a navy ring and a present-tense line. */
+export function MeDoorWorking({ line }: { line: string }) {
+  return (
+    <div role="status" className="flex flex-col items-center">
+      <span
+        aria-hidden="true"
+        className="block size-10 rounded-full border-[3px] border-nevo-navy/18 border-t-nevo-navy motion-safe:animate-spin motion-safe:[animation-duration:900ms]"
+      />
+      <p className="mt-5 text-base text-nevo-near-black/70 md:text-[17px] xl:text-lg">
+        {line}
+      </p>
+    </div>
+  );
+}
