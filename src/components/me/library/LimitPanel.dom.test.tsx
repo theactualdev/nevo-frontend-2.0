@@ -1,0 +1,176 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { LimitPanel, limitPanelFor, type LimitPanelProps } from "./LimitPanel";
+import { uploadRefusalOf, type UploadRefusal } from "@/lib/api/me/library";
+
+/**
+ * FRAME 57's four panels, in the frame's approved words, filled from the
+ * server's refusal. Bodies are the backend's own (`_upload_refusal` at
+ * e074d67): a free learner on their third lesson, a Full learner on their
+ * twenty-fifth, and an under-18 whose guardian has not agreed.
+ */
+
+const FREE_USED: UploadRefusal = {
+  code: "upload_allowance_exhausted",
+  offer: "upgrade",
+  upgradeTo: { tier: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499 },
+  usage: { used: 3, allowance: 3, resetsAt: "2027-02-28T23:00:00+00:00", tier: "free" },
+};
+
+const FULL_USED: UploadRefusal = {
+  code: "upload_allowance_exhausted",
+  offer: "contact",
+  usage: { used: 25, allowance: 25, resetsAt: "2027-02-28T23:00:00+00:00", tier: "monthly_25" },
+};
+
+const CONSENT: UploadRefusal = {
+  code: "upload_consent_required",
+  offer: "guardian_consent",
+  guardianContact: "folake.adebayo@gmail.com",
+};
+
+const CONFIRMING: UploadRefusal = {
+  code: "upload_allowance_exhausted",
+  offer: "payment_confirming",
+  paymentConfirming: { tier: "monthly_12" },
+  usage: { used: 3, allowance: 3, resetsAt: "2027-02-28T23:00:00+00:00", tier: "free" },
+};
+
+const panel = (props: LimitPanelProps) => render(<LimitPanel {...props} />);
+const drawn = () => document.querySelector("[data-limit-panel]");
+
+/** A viewer west of Lagos: a formatter that names no zone formats in theirs. */
+const asViewerIn = (zone: string) => {
+  const Real = Intl.DateTimeFormat;
+  function Viewer(locales?: string | string[], options?: Intl.DateTimeFormatOptions) {
+    return new Real(locales, { timeZone: zone, ...options });
+  }
+  vi.stubGlobal("Intl", Object.create(Intl, { DateTimeFormat: { value: Viewer } }));
+};
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("allowance used, lower tier", () => {
+  it("says frame 57's words, with the reset day in Lagos and the next tier up", () => {
+    // West of Lagos, so the viewer's own zone would print 28 February.
+    asViewerIn("America/New_York");
+    panel(limitPanelFor(FREE_USED, vi.fn())!);
+
+    expect(drawn()!).toHaveTextContent(
+      "You have used all 3 of your lessons for this month. They reset on 1 March. " +
+        "If you need more before then, Standard gives you 12 lessons a month.",
+    );
+    expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+  });
+
+  it("names Full as the next tier for a Standard learner", () => {
+    panel({
+      kind: "allowance",
+      usage: { used: 12, allowance: 12, resetsAt: "2027-01-14T10:00:00+00:00", tier: "monthly_12" },
+      upgradeTo: { tier: "monthly_25", lessonsPerMonth: 25, priceNaira: 6999 },
+    });
+
+    expect(drawn()!).toHaveTextContent(
+      "You have used all 12 of your lessons for this month. They reset on 14 January. " +
+        "If you need more before then, Full gives you 25 lessons a month.",
+    );
+  });
+
+  it("is not drawn for a tier it has no name for", () => {
+    panel({
+      kind: "allowance",
+      usage: { used: 3, allowance: 3, resetsAt: "2027-02-28T23:00:00+00:00", tier: "free" },
+      upgradeTo: { tier: "monthly_40", lessonsPerMonth: 40, priceNaira: 9999 },
+    });
+
+    expect(drawn()).toBeNull();
+  });
+});
+
+describe("allowance used, top tier", () => {
+  it("routes to a conversation, not a fourth price", () => {
+    panel(limitPanelFor(FULL_USED, vi.fn())!);
+
+    expect(drawn()!).toHaveTextContent(
+      "You have used all 25 of your lessons for this month. They reset on 1 March. " +
+        "If you need more than 25 a month, tell us what you are working on and we will find a way.",
+    );
+    expect(screen.getByRole("link", { name: "Get in touch" })).toHaveAttribute("href", "/me/enquiry");
+    expect(screen.queryByText(/₦/)).not.toBeInTheDocument();
+  });
+
+  it("is not drawn over a reset date it cannot read", () => {
+    panel({ kind: "top", usage: { used: 25, allowance: 25, resetsAt: "soon", tier: "monthly_25" } });
+
+    expect(drawn()).toBeNull();
+  });
+});
+
+describe("consent outstanding at upload", () => {
+  it("names where the page went, and sends it again from here", () => {
+    const resend = vi.fn();
+    panel(limitPanelFor(CONSENT, resend)!);
+
+    expect(drawn()!).toHaveTextContent(
+      "Uploading opens once your guardian agrees. We sent folake.adebayo@gmail.com a page " +
+        "to read, and you can send it again from here.",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send it again" }));
+    expect(resend).toHaveBeenCalledTimes(1);
+  });
+
+  it("is pressable, never disabled", () => {
+    panel(limitPanelFor(CONSENT, vi.fn())!);
+
+    expect(screen.getByRole("button", { name: "Send it again" })).toBeEnabled();
+  });
+});
+
+describe("progress locked", () => {
+  it("says what Nevo is following and what the tier shows, at the server's price", () => {
+    panel({ kind: "progress", priceNaira: 2499 });
+
+    expect(drawn()!).toHaveTextContent(
+      "Nevo is already following how your mastery is building across every concept you have " +
+        "worked on, and bringing concepts back when they are ready. The ₦2,499 tier shows you " +
+        "the picture: which of the three levels you have reached on each concept, and how it " +
+        "has moved over the last 90 days.",
+    );
+    expect(screen.getByRole("link", { name: "See what's included" })).toHaveAttribute("href", "/me/tiers");
+    expect(drawn()!.className).toMatch(/max-w-\[520px\]/);
+  });
+
+  it("never rounds a price", () => {
+    panel({ kind: "progress", priceNaira: 2499 });
+
+    expect(drawn()!).not.toHaveTextContent("₦2,500");
+    expect(drawn()!).not.toHaveTextContent("₦2.5k");
+  });
+});
+
+describe("which panel a refusal draws", () => {
+  it("branches on the code and the offer, never the status", () => {
+    const resend = vi.fn();
+    expect(limitPanelFor(FREE_USED, resend)?.kind).toBe("allowance");
+    expect(limitPanelFor(FULL_USED, resend)?.kind).toBe("top");
+    expect(limitPanelFor(CONSENT, resend)?.kind).toBe("consent");
+  });
+
+  it("draws nothing while a payment is still confirming - no words yet (ME-C9)", () => {
+    expect(limitPanelFor(CONFIRMING, vi.fn())).toBeNull();
+  });
+
+  it("draws nothing for a consent refusal with nobody named - 'We sent  a page' is untrue", () => {
+    expect(
+      limitPanelFor({ code: "upload_consent_required", offer: "guardian_consent" }, vi.fn()),
+    ).toBeNull();
+  });
+
+  it("reads the refusal out of an API error's nested detail, and nothing else", () => {
+    expect(uploadRefusalOf({ detail: CONSENT })).toEqual(CONSENT);
+    expect(uploadRefusalOf({ detail: { code: "school_account_required" } })).toBeNull();
+    expect(uploadRefusalOf({ detail: "Not Found" })).toBeNull();
+    expect(uploadRefusalOf(null)).toBeNull();
+  });
+});

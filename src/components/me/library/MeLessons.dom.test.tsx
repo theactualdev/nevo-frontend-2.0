@@ -1,0 +1,218 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { ApiError } from "@/lib/api/client";
+
+const { lessons } = vi.hoisted(() => ({ lessons: vi.fn() }));
+vi.mock("@/lib/api/me/library", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/me/library")>();
+  return { ...actual, meLibraryApi: { ...actual.meLibraryApi, lessons } };
+});
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: router.push, replace: vi.fn(), back: vi.fn() }),
+}));
+
+import { meLessonHref } from "@/lib/api/me/library";
+import { MeLessons, timeLine } from "./MeLessons";
+
+/**
+ * /me's Lessons tab, reduced as the Hub ruled on 3 Dec ((c)): the learner's
+ * own lessons from `GET /lessons` (e074d67, `_individual_lessons`), with no
+ * progress mark and no status chips, because that list carries the
+ * preparation's status and nothing about the learner's.
+ */
+
+const lesson = (over: Record<string, unknown> = {}) => ({
+  id: "l-1",
+  title: "Osmosis",
+  description: null,
+  status: "completed",
+  sourceType: "pdf",
+  segmentCount: 9,
+  subject: "Biology",
+  estimatedMinutes: 24,
+  failureReason: null,
+  incidentId: null,
+  createdAt: "2026-11-24T09:00:00Z",
+  ...over,
+});
+
+const tab = () => document.querySelector("[data-me-lessons]") as HTMLElement;
+
+const open = async (rows: unknown = [lesson()]) => {
+  if (rows instanceof Error) lessons.mockRejectedValue(rows);
+  else lessons.mockResolvedValue(rows);
+  render(<MeLessons />);
+  await waitFor(() => expect(tab().dataset.meLessons).not.toBe("reading"));
+};
+
+const card = (title: string) => screen.getByRole("button", { name: new RegExp(title) });
+
+beforeEach(() => {
+  lessons.mockReset();
+  router.push.mockReset();
+});
+
+describe("the list", () => {
+  it("draws each lesson the learner uploaded, under its subject, with its time", async () => {
+    await open([
+      lesson(),
+      lesson({ id: "l-2", title: "Cell division", estimatedMinutes: 18 }),
+      lesson({ id: "l-3", title: "Supply and demand", subject: "Economics" }),
+    ]);
+
+    expect(tab().dataset.meLessons).toBe("list");
+    expect(screen.getByRole("heading", { level: 2, name: "Biology" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Economics" })).toBeInTheDocument();
+    expect(card("Osmosis")).toHaveTextContent("About 24 min");
+    expect(card("Cell division")).toHaveTextContent("About 18 min");
+  });
+
+  it("opens a lesson prepared with review notes the same way as any other", async () => {
+    await open([lesson({ status: "completed_with_review" })]);
+
+    expect(card("Osmosis")).toBeInTheDocument();
+  });
+
+  it("puts a lesson with no subject under no heading, never an invented one", async () => {
+    await open([lesson({ subject: null }), lesson({ id: "l-2", title: "Essay notes", subject: "  " })]);
+
+    expect(screen.queryByRole("heading", { level: 2 })).not.toBeInTheDocument();
+    expect(card("Osmosis")).toBeInTheDocument();
+    expect(card("Essay notes")).toBeInTheDocument();
+  });
+
+  it("says nothing about the learner's progress: no mark, and no status chips", async () => {
+    await open();
+
+    for (const chip of ["All", "In progress", "Not started", "Completed"]) {
+      expect(screen.queryByRole("button", { name: chip })).not.toBeInTheDocument();
+    }
+    expect(tab()).not.toHaveTextContent(/In progress|Not started|Completed|finished/);
+    expect(document.querySelector("[aria-pressed]")).toBeNull();
+  });
+
+  it.each([
+    ["being prepared", "pending"],
+    ["still being prepared", "processing"],
+    ["that could not be prepared", "failed"],
+  ])("leaves out a lesson %s until ME-D11 draws it", async (_, status) => {
+    await open([
+      lesson(),
+      lesson({
+        id: "l-2",
+        title: "Photosynthesis",
+        status,
+        failureReason: status === "failed" ? "Nevo could not prepare this one." : null,
+      }),
+    ]);
+
+    expect(screen.queryByText("Photosynthesis")).not.toBeInTheDocument();
+    expect(tab()).not.toHaveTextContent("could not prepare");
+    expect(card("Osmosis")).toBeInTheDocument();
+  });
+});
+
+describe("search", () => {
+  it("narrows by title", async () => {
+    await open([lesson(), lesson({ id: "l-2", title: "Cell division" })]);
+
+    fireEvent.change(screen.getByLabelText("Search lessons"), { target: { value: "cell" } });
+
+    expect(screen.queryByText("Osmosis")).not.toBeInTheDocument();
+    expect(card("Cell division")).toBeInTheDocument();
+  });
+
+  it("finding nothing, says so in the frame's words and clears", async () => {
+    await open();
+
+    fireEvent.change(screen.getByLabelText("Search lessons"), { target: { value: "zzz" } });
+
+    expect(screen.getByRole("heading", { name: "No lessons match your search" })).toBeInTheDocument();
+    expect(tab()).toHaveTextContent("Try a different word, or clear the search to see everything.");
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(card("Osmosis")).toBeInTheDocument();
+  });
+});
+
+describe("the preview", () => {
+  it("shows the lesson's title, subject, time and own description, and starts it on /me", async () => {
+    await open([lesson({ description: "How water crosses a membrane." })]);
+
+    fireEvent.click(card("Osmosis"));
+    const sheet = await screen.findByRole("dialog");
+
+    expect(within(sheet).getByRole("heading", { name: "Osmosis" })).toBeInTheDocument();
+    expect(sheet).toHaveTextContent("Biology");
+    expect(sheet).toHaveTextContent("About 24 minutes");
+    expect(sheet).toHaveTextContent("How water crosses a membrane.");
+    expect(sheet).not.toHaveTextContent(/partway|finished/);
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Start" }));
+    expect(router.push).toHaveBeenCalledWith("/me/lessons/l-1");
+  });
+
+  it("draws no description line when the lesson has none", async () => {
+    await open([lesson({ description: "   " })]);
+
+    fireEvent.click(card("Osmosis"));
+    const sheet = await screen.findByRole("dialog");
+
+    expect(sheet.querySelectorAll("p")).toHaveLength(0);
+  });
+
+  it("draws no subject chip, not an empty one, when the upload named no subject", async () => {
+    await open([lesson({ subject: null })]);
+
+    fireEvent.click(card("Osmosis"));
+    const sheet = await screen.findByRole("dialog");
+
+    // The time sits alone on its row.
+    expect(within(sheet).getByText("About 24 minutes").parentElement?.children).toHaveLength(1);
+  });
+});
+
+/** The heading and nothing under it: no line of ours, and not the school's. */
+describe("nothing to show", () => {
+  const onlyTheHeading = () => {
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Lessons");
+    expect(tab().textContent).toBe("Lessons");
+    expect(screen.queryByLabelText("Search lessons")).not.toBeInTheDocument();
+  };
+
+  it("no lessons yet - and never 'Your lessons will show up here soon'", async () => {
+    await open([]);
+
+    expect(tab().dataset.meLessons).toBe("none");
+    onlyTheHeading();
+  });
+
+  it("only lessons still being prepared", async () => {
+    await open([lesson({ status: "processing" })]);
+
+    expect(tab().dataset.meLessons).toBe("none");
+    onlyTheHeading();
+  });
+
+  it("a list that cannot be read", async () => {
+    await open(new ApiError(503, "HTTP 503"));
+
+    expect(tab().dataset.meLessons).toBe("unread");
+    onlyTheHeading();
+  });
+});
+
+describe("meLessonHref", () => {
+  it("is the /me player's address, with the id as one path segment", () => {
+    expect(meLessonHref("l-1")).toBe("/me/lessons/l-1");
+    expect(meLessonHref("a/b?c")).toBe("/me/lessons/a%2Fb%3Fc");
+  });
+});
+
+describe("timeLine", () => {
+  it("is the estimate, or the parts when nothing was estimated - never '0 min'", () => {
+    expect(timeLine({ estimatedMinutes: 12, segmentCount: 4 })).toBe("About 12 min");
+    expect(timeLine({ estimatedMinutes: 0, segmentCount: 4 })).toBe("4 parts");
+    expect(timeLine({ segmentCount: 1 })).toBe("1 part");
+  });
+});
