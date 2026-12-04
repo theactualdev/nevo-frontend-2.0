@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { LessonEndingRoute } from "./LessonEndingRoute";
+import { LearnerRouteProvider } from "../learnerRoute";
 
 /**
  * THE SUMMARY ROUTE DREW A PAGE OF HEADINGS WITH NOTHING UNDER THEM.
@@ -65,6 +66,41 @@ describe("opening a summary directly", () => {
 
     expect(body()).toMatch(/isn.t ready yet/i);
     expect(body()).toMatch(/Back to my lessons/i);
+  });
+});
+
+describe("the not-ready lines on /me, where there is no teacher", () => {
+  const onMe = (screenName: "summary" | "review") =>
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonEndingRoute lessonId="l-1" screen={screenName} />
+      </LearnerRouteProvider>,
+    );
+
+  it("names the teacher on the school's route", () => {
+    state.value = lessonWith(null);
+    render(<LessonEndingRoute lessonId="l-1" screen="summary" />);
+
+    expect(body()).toMatch(
+      /There's no summary for it yet\. Your teacher will know when there is\./,
+    );
+  });
+
+  it("keeps the summary gate's title alone on /me", () => {
+    state.value = lessonWith(null);
+    onMe("summary");
+
+    expect(body()).toMatch(/isn.t ready yet/i);
+    expect(body()).not.toMatch(/teacher|no summary for it/i);
+    expect(body()).toMatch(/Back to my lessons/i);
+  });
+
+  it("keeps the setting-up title alone on /me", () => {
+    state.value = { lesson: null, live: true, loading: false, failed: false, empty: true };
+    onMe("review");
+
+    expect(body()).toMatch(/isn.t ready yet/i);
+    expect(body()).not.toMatch(/teacher|still getting it set up/i);
   });
 });
 
