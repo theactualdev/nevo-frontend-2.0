@@ -12,8 +12,9 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: router.push, replace: vi.fn(), back: vi.fn() }),
 }));
 
-import { meLessonHref } from "@/lib/api/me/library";
-import { MeLessons, timeLine } from "./MeLessons";
+import { isOpenableLesson, meLessonHref } from "@/lib/api/me/library";
+import { MeLessons } from "./MeLessons";
+import { timeLine } from "./MeLessonPreview";
 
 /**
  * /me's Lessons tab, reduced as the Hub ruled on 3 Dec ((c)): the learner's
@@ -199,6 +200,16 @@ describe("nothing to show", () => {
 
     expect(tab().dataset.meLessons).toBe("unread");
     onlyTheHeading();
+  });
+});
+
+describe("isOpenableLesson", () => {
+  it("is the two prepared states, and nothing still preparing or failed", () => {
+    expect(isOpenableLesson({ status: "completed" })).toBe(true);
+    expect(isOpenableLesson({ status: "completed_with_review" })).toBe(true);
+    expect(isOpenableLesson({ status: "pending" })).toBe(false);
+    expect(isOpenableLesson({ status: "processing" })).toBe(false);
+    expect(isOpenableLesson({ status: "failed" })).toBe(false);
   });
 });
 
