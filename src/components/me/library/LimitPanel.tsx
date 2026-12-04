@@ -51,6 +51,10 @@ const ROUTE_ONWARD = {
   progress: "/me/tiers",
 } as const;
 
+/** A count of lessons the server sent: a whole number, never a blank or a fraction. */
+const isCount = (n: unknown): n is number =>
+  typeof n === "number" && Number.isInteger(n) && n >= 0;
+
 /** The panel's sentence, or null when the server left a blank unfilled. */
 export function limitLine(props: LimitPanelProps): string | null {
   switch (props.kind) {
@@ -58,6 +62,7 @@ export function limitLine(props: LimitPanelProps): string | null {
       const resets = lagosDate(props.usage.resetsAt);
       const next = tierName(props.upgradeTo.tier);
       if (!resets || !next) return null;
+      if (!isCount(props.usage.allowance) || !isCount(props.upgradeTo.lessonsPerMonth)) return null;
       return (
         `You have used all ${props.usage.allowance} of your lessons for this month. ` +
         `They reset on ${resets}. If you need more before then, ${next} gives you ` +
@@ -66,7 +71,7 @@ export function limitLine(props: LimitPanelProps): string | null {
     }
     case "top": {
       const resets = lagosDate(props.usage.resetsAt);
-      if (!resets) return null;
+      if (!resets || !isCount(props.usage.allowance)) return null;
       return (
         `You have used all ${props.usage.allowance} of your lessons for this month. ` +
         `They reset on ${resets}. If you need more than ${props.usage.allowance} a month, ` +

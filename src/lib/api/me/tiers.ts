@@ -12,7 +12,37 @@
  * is not drawn (rule 5) - never a key printed at a learner.
  */
 
+import { api } from "../client";
+
 export type MeTierKey = "free" | "monthly_12" | "monthly_25";
+
+/** One tier in `GET /api/v1/me/tiers` (`MeTierResponse`). */
+export interface MeTier {
+  key: string;
+  lessonsPerMonth: number;
+  /** Whole naira. Null for a tier with no price, the free one. */
+  priceNaira: number | null;
+  currency?: "NGN";
+}
+
+/** `GET /api/v1/me/tiers` (`MeTiersResponse`). */
+export interface MeTiers {
+  tiers: MeTier[];
+  purchasable: boolean;
+  /** What lies above the top tier: always `contact`. */
+  aboveTopTier?: "contact";
+}
+
+export const meTiersApi = {
+  /** The tiers, their allowances and their prices, as the server holds them. */
+  tiers: () => api.get<MeTiers>("/api/v1/me/tiers"),
+};
+
+/** The price of the tier with this key, as the server sends it; null for none. */
+export function priceOf(tiers: MeTiers | null | undefined, key: string | null | undefined) {
+  if (!key) return null;
+  return tiers?.tiers.find((tier) => tier.key === key)?.priceNaira ?? null;
+}
 
 const TIER_NAMES: Record<MeTierKey, string> = {
   free: "Free",
