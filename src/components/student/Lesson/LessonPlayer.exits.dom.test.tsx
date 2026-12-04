@@ -9,6 +9,7 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { LessonPlayer } from "./LessonPlayer";
+import { LearnerRouteProvider } from "../learnerRoute";
 import { LessonContext, LessonProvider } from "@/context/LessonContext";
 import { GIVES_WAY_AFTER_MS } from "./QuickCheckSheet";
 import { LESSON_STATUS } from "@/lib/api/lessons";
@@ -736,6 +737,22 @@ describe("a saved lesson withdrawn for safety while open", () => {
     // The arrows and the format and depth controls are not drawn.
     expect(screen.queryByRole("button", { name: "Next" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Previous" })).toBeNull();
+  });
+
+  it("on /me says Nevo is having another look, in Lydia's /me words (1 Dec)", () => {
+    const onMe = (withdrawn: boolean) => (
+      <LearnerRouteProvider route="me">
+        <LessonPlayer lesson={LESSON} plan={null} live withdrawn={withdrawn} />
+      </LearnerRouteProvider>
+    );
+    const view = render(onMe(false));
+    next();
+    view.rerender(onMe(true));
+    next();
+
+    expect(screen.getByRole("heading", { name: ENDING })).toBeTruthy();
+    expect(screen.getByText("Nevo is having another look at it.")).toBeTruthy();
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 
   it("is written as left at the part finished, never completed", () => {
