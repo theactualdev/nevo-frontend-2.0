@@ -1,0 +1,140 @@
+import { api } from "../client";
+import type { LoginResponse } from "../auth";
+
+/**
+ * /ME'S ACCOUNT CALLS: signing up, the emailed code, which kind of account is
+ * signed in, and the guardian wait (plan section B rows 2, 3 and 7; backend
+ * e074d67, `nevo/api/individual_auth.py` and `nevo/api/guardian_consent.py`).
+ *
+ * Signing in and asking for a password reset are the school's own calls, and
+ * stay in `lib/api/auth.ts`: `authApi.loginPassword` and
+ * `authApi.requestPasswordReset` answer a /me account the same way.
+ *
+ * REFUSALS ARE READ BY `detail.code`, never by the status alone (spec, section
+ * 2). None of these codes is in the OpenAPI document yet (ME-K3), so they are
+ * typed here from the backend's own code:
+ *
+ *  - `too_many_attempts` (429) on the code, sign-in and both guardian sends,
+ *    always with `retryAt`. See `components/me/account/useServerPause`.
+ *  - `verification_code_invalid` (400): one message for a wrong code and an
+ *    expired one - the server does not say which.
+ *  - `email_unverified` (403) from `authApi.loginPassword`: the password was
+ *    right and the address never proven.
+ *  - `guardian_contact_is_learner` (422), `consent_not_required` and
+ *    `consent_already_granted` (409) from naming a guardian;
+ *    `guardian_not_nominated` (409) from sending again with nobody named.
+ *
+ * A 404 with no code from register, the code or its resend means /me sign-up
+ * is switched off on the server (`me_registration_enabled`), not a missing
+ * page.
+ */
+
+/** `RegisterRequest`. `acceptTerms` is `const: true`: unticked, nothing is sent. */
+export interface MeRegistration {
+  firstName: string;
+  email: string;
+  password: string;
+  /** `YYYY-MM-DD`, as typed. The server alone decides what an age means. */
+  dateOfBirth: string;
+  acceptTerms: true;
+}
+
+/** `ConsentState`, on `WhoAmI`: the headline; `GET /me/consent` has the rest. */
+export interface MeConsentHeadline {
+  /** False for an adult. */
+  required: boolean;
+  state: MeConsentStateName;
+}
+
+export type MeConsentStateName =
+  | "not_required"
+  | "outstanding"
+  | "granted"
+  | "dormant";
+
+/**
+ * `WhoAmI` (`GET /auth/me`). A /me account omits the school's keys rather than
+ * sending them empty, so `schoolId` is ABSENT on /me, never null.
+ */
+export interface MeWhoAmI {
+  userId: string;
+  accountType: "school" | "individual";
+  role: string;
+  emailVerified: boolean;
+  email?: string | null;
+  firstName?: string | null;
+  lastName?: string | null;
+  schoolId?: string | null;
+  consent?: MeConsentHeadline | null;
+}
+
+/**
+ * `ConsentResponse` (`GET /me/consent` and both guardian sends).
+ *
+ * The waiting screen draws its buttons from `actions` and what is held back
+ * from `blocked` - never from `state` (plan, admin lane 8): `actions` is
+ * `["resend_invite", "change_contact"]` once a guardian is named, and
+ * `["invite_guardian"]` while nobody is.
+ */
+export interface MeConsent {
+  required: boolean;
+  state: MeConsentStateName;
+  guardianContact?: string | null;
+  invitedAt?: string | null;
+  lastSentAt?: string | null;
+  /** Set once fourteen days have passed unanswered. */
+  dormantSince?: string | null;
+  blocked: string[];
+  actions: string[];
+}
+
+export const meAccountApi = {
+  /**
+   * Create the account. Always 202 - the same for an address that already
+   * has an account, so the screen can never say which - and the code goes by
+   * email. A guardian's address is NEVER sent here: it is held by the app and
+   * sent with `inviteGuardian` once the code is in (spec, section 4).
+   */
+  register: (body: MeRegistration) =>
+    api.post<unknown>("/api/v1/auth/register", body).then(() => undefined),
+
+  /**
+   * The six digits from the email. 200 is a session - `SessionResponse`, the
+   * login shape - which the door stores; this call stores nothing.
+   */
+  verifyEmail: (body: { email: string; code: string }) =>
+    api.post<LoginResponse>("/api/v1/auth/verify-email", body),
+
+  /**
+   * Send a fresh code. Always 202. Its limit (one every 2 minutes, five a
+   * day) is silent, so nothing on screen can say when the next one may go
+   * (ME-K9).
+   */
+  resendCode: (email: string) =>
+    api
+      .post<unknown>("/api/v1/auth/verify-email/resend", { email })
+      .then(() => undefined),
+
+  /** Which kind of account this session is, and whether the address is proven. */
+  whoAmI: () => api.get<MeWhoAmI>("/api/v1/auth/me"),
+
+  /** Where the guardian's consent stands, and what the learner can do about it. */
+  consent: () => api.get<MeConsent>("/api/v1/me/consent"),
+
+  /**
+   * Name a guardian, or change the one named: 201. A change kills the old
+   * link at once.
+   */
+  inviteGuardian: (contact: string) =>
+    api.post<MeConsent>("/api/v1/me/guardian-invite", { contact }),
+
+  resendGuardianInvite: () => resendGuardianInvite(),
+};
+
+/**
+ * Send the guardian's link again. Exported on its own because the upload's
+ * consent panel (teacher lane) calls it as well as the waiting screen.
+ */
+export function resendGuardianInvite(): Promise<MeConsent> {
+  return api.post<MeConsent>("/api/v1/me/guardian-invite/resend");
+}
