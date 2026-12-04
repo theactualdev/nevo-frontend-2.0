@@ -111,9 +111,10 @@ const lesson = (seg: ContentSegment): LessonDetailResponse =>
     modules: [],
   }) as unknown as LessonDetailResponse;
 
+/** A section the engine chose as co-construction (S35), carrying `variant`. */
 const segmentOf = (variant: CalculationVariant) => {
   const built = lessonFromContent(
-    lesson(segment({ calculationVariant: variant })),
+    lesson(segment({ mechanism: "co_construction", calculationVariant: variant })),
   );
   if (!built) throw new Error("the adapter refused the whole lesson");
   return built.segments[0];
@@ -1199,6 +1200,7 @@ describe("what a calculation segment offers", () => {
       ["text", "visual", "audio", "interactive"],
     ]) {
       const built = offered({
+        mechanism: "co_construction",
         availableModalities,
         calculationVariant: algebra(),
         visualVariant: PICTURE,
@@ -1213,8 +1215,9 @@ describe("what a calculation segment offers", () => {
     }
   });
 
-  it("gives one offered as interactive that our checks refuse as its source text, and says why", () => {
+  it("gives one the engine chose as co-construction that our checks refuse as its source text, and says why", () => {
     const built = offered({
+      mechanism: "co_construction",
       availableModalities: ["interactive"],
       calculationVariant: UNMARKABLE,
     } as unknown as Partial<ContentSegment>);
@@ -1233,6 +1236,7 @@ describe("what a calculation segment offers", () => {
   it("adds its narration where it has a clip, and never its picture", () => {
     for (const availableModalities of [["interactive"], ["interactive", "visual"]]) {
       const built = offered({
+        mechanism: "co_construction",
         availableModalities,
         calculationVariant: UNMARKABLE,
         visualVariant: PICTURE,
@@ -1252,6 +1256,7 @@ describe("what a calculation segment offers", () => {
   it("says why in our words, never the lesson's", () => {
     const refused = (variant: CalculationVariant) =>
       offered({
+        mechanism: "co_construction",
         availableModalities: ["interactive"],
         calculationVariant: variant,
       } as unknown as Partial<ContentSegment>).calculationRefused;
@@ -1287,6 +1292,7 @@ describe("what a calculation segment offers", () => {
     ];
     const reasons = unreadable.map((variant) => {
       const built = offered({
+        mechanism: "co_construction",
         availableModalities: ["interactive"],
         calculationVariant: variant,
       } as unknown as Partial<ContentSegment>);
@@ -1300,8 +1306,9 @@ describe("what a calculation segment offers", () => {
     ]);
   });
 
-  it("gives one offered as interactive with no payload at all as its text", () => {
+  it("gives one the engine chose as co-construction with no payload at all as its text", () => {
     const built = offered({
+      mechanism: "co_construction",
       availableModalities: ["interactive"],
       calculationVariant: null,
     } as unknown as Partial<ContentSegment>);
@@ -1313,12 +1320,15 @@ describe("what a calculation segment offers", () => {
   it("renders the server's own fallback as the server offers it, with nothing to report", () => {
     // The server could not build it: it sends no variant and offers text,
     // and audio where it made some, for a teacher to review.
+    // Its mechanism is then explanation: the engine's rule reads the variant.
     const withClip = offered({
+      mechanism: "explanation",
       availableModalities: ["text", "audio"],
       calculationVariant: null,
       audioVariant: CLIP,
     } as unknown as Partial<ContentSegment>);
     const textOnly = offered({
+      mechanism: "explanation",
       availableModalities: ["text"],
       calculationVariant: null,
       audioVariant: CLIP,
@@ -1330,17 +1340,64 @@ describe("what a calculation segment offers", () => {
     expect(textOnly).not.toHaveProperty("calculationRefused");
   });
 
-  it("reports only what the server offered as interactive", () => {
-    // A variant stored beside a text-only offer - content from before the
-    // server's rule - is the server's own call, and this app's refusal of it
-    // is no fault of ours to report.
-    const built = offered({
-      availableModalities: ["text", "audio"],
-      calculationVariant: UNMARKABLE,
-      audioVariant: CLIP,
+  /*
+   * S35: THE ENGINE'S `mechanism` SAYS WHICH SECTIONS ARE CO-CONSTRUCTION.
+   * A variant being there is not the engine saying so: a drawable one beside
+   * any other mechanism, or none, is no calculation and nothing to report.
+   */
+  it("draws no solver where the engine chose anything but co-construction", () => {
+    for (const mechanism of ["explanation", "interactive"]) {
+      const built = offered({
+        mechanism,
+        availableModalities: ["text", "interactive"],
+        calculationVariant: algebra(),
+      } as unknown as Partial<ContentSegment>);
+
+      expect(built.calculation, mechanism).toBeUndefined();
+      expect(built.calculationVariant, mechanism).toBeUndefined();
+      expect(built.modalities, mechanism).toEqual(["text"]);
+      expect(built.text?.body.default).toBe("We move the letters to one side.");
+      // The engine chose; nothing failed.
+      expect(built, mechanism).not.toHaveProperty("calculationRefused");
+      expect(built.mechanism).toBe(mechanism);
+    }
+  });
+
+  it("opens a copy with no mechanism as its text, with nothing to report (rule 5)", () => {
+    // Only a copy saved before 1 Dec has none. Its calculation is not guessed
+    // back from the variant, and an old copy is not a fault.
+    const drawable = offered({
+      availableModalities: ["interactive"],
+      calculationVariant: algebra(),
+    } as unknown as Partial<ContentSegment>);
+    const noPayload = offered({
+      availableModalities: ["interactive"],
+      calculationVariant: null,
     } as unknown as Partial<ContentSegment>);
 
-    expect(built.modalities).toEqual(["text", "audio"]);
-    expect(built).not.toHaveProperty("calculationRefused");
+    for (const built of [drawable, noPayload]) {
+      expect(built.calculation).toBeUndefined();
+      expect(built.modalities).toEqual(["text"]);
+      expect(built).not.toHaveProperty("calculationRefused");
+      expect(built).not.toHaveProperty("mechanism");
+    }
+  });
+
+  it("keeps the engine's mechanism on what it builds, refused or drawn", () => {
+    const drawn = offered({
+      mechanism: "co_construction",
+      availableModalities: ["interactive"],
+      calculationVariant: algebra(),
+    } as unknown as Partial<ContentSegment>);
+    const refused = offered({
+      mechanism: "co_construction",
+      availableModalities: ["interactive"],
+      calculationVariant: UNMARKABLE,
+    } as unknown as Partial<ContentSegment>);
+
+    expect(drawn.mechanism).toBe("co_construction");
+    // The report a fallback sends names what was meant to draw.
+    expect(refused.mechanism).toBe("co_construction");
+    expect(refused.calculationRefused).toBeDefined();
   });
 });

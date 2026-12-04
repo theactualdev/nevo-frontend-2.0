@@ -160,6 +160,14 @@ describe("a parent who is not signed in", () => {
 });
 
 describe("one child", () => {
+  /* D02's eyebrow, "{school} · {class}" - the class from S12 (parent-49). */
+  it("names the child's class after the school, from the children read (S12)", async () => {
+    myChildren.mockResolvedValue([{ ...CHILD, classNames: ["JSS 2A"] }]);
+    render(<ParentHome />);
+    await screen.findByRole("heading", { name: "Amara’s week" });
+    expect(screen.getByText(`${CHILD.schoolName} · JSS 2A`)).toBeInTheDocument();
+  });
+
   it("goes straight to the week, with no list of one to pick from", async () => {
     render(<ParentHome />);
 
