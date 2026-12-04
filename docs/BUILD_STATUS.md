@@ -1386,6 +1386,16 @@ before they are ready.
 | `src/components/admin/**`, `src/app/admin/**`                      | admin session               |
 | `src/components/teacher/**`, `src/app/teacher/**`                  | teacher session             |
 | `src/lib/api/**`, `src/hooks/**`, `src/proxy.ts`, `scripts/**`, CI | **shared — collision zone** |
+| `src/app/me/**`, `src/app/guardian/**`, `src/app/waitlist/**`     | /me session (from 3 Dec)    |
+| `src/components/me/**`, `src/lib/api/me/**`, `src/lib/mocks/me/**` | /me session (from 3 Dec)    |
+
+**/me, from 3 Dec.** One session builds all of /me (`status/me-plan-2026-12-02.md`).
+It touches the school's files only where the plan's section D lists a minimal diff
+(`session.ts`, `proxy.ts`, `client.ts`, `reset-password/page.tsx`, `dates.ts`,
+`sitemap.ts`/`robots.ts`, CI), each on its own small branch, announced under Handoffs
+below first, with the school's targeted tests run. It reuses school components by
+importing them, never by copying or editing them. The scenario names are the
+backend's (`src/lib/mocks/me/index.ts`); nothing a learner loads may import that folder.
 
 In the shared zone, run `git log -1 -- <file>` before editing to see who last moved
 it, and keep the diff minimal. Stage with explicit paths — never `git add -A`, which
@@ -1425,6 +1435,19 @@ its life. **Push early, even unfinished, or say here that you are holding it.**
 shows what they have that you do not.
 
 ### Handoffs currently waiting
+
+**From the /me session: `feat/me-session-seam`, 3 Dec. It touches `src/lib/auth/session.ts` and `src/proxy.ts`.**
+
+- `StoredSession` gains `accountType?: "school" | "individual"`. Only /me's doors write it, from `GET /auth/me`. A refresh of the same account keeps it, as `method` is kept.
+- A second mirror cookie, `nevo.account` (`ACCOUNT_COOKIE`), sits beside `nevo.role`. It is written only when `accountType` is set, and deleted by `clearSession`, by a `setSession` for an account that did not say, and on a page load with no session. A school session never gets one, so the guard reads it exactly as before.
+- `proxy.ts` gains a /me branch: the five doors (`/me`, `/me/signup`, `/me/verify`, `/me/sign-in`, `/me/forgot-password`) stay open, and everything else under /me needs `role=student` with `account=individual`, or goes to `/me/sign-in?next=`. A /me learner at `/student/**`, `/auth/login` or `/auth/sign-in` goes to `/me/home`. `/me` and `/me/:path*` join the matcher. Nothing changes for a session without the account cookie.
+- Tests: `src/proxy.test.ts` and `src/lib/auth/session.dom.test.ts`, plus the 209 test files that import the session store.
+
+**From the /me session: `feat/me-client-doors`, 3 Dec. It touches `src/lib/api/client.ts`.**
+
+- The global doors now ask the page as well as the role. On a /me page (`isMePage`, in the new `src/lib/api/me/doors.ts`): an ended session goes to `/me/sign-in` with `reason` and `next`, not the school's session-expired screen; a 409 `onboarding_required` goes to `/me/onboarding?next=`, not the school's continue route (the refusal's `navigatesTo` names the school's route even for a /me account); and a 403 `consent_withdrawn` never chooses the school's held screen. Every school page decides exactly as before.
+- `ANONYMOUS_PATHS` gains /me's doors: `/auth/register`, `/auth/verify-email` (and `/resend`), `/auth/password-reset/request`, `/guardian/{token}` (and `/consent`) and `/me/waitlist`. None of the school's paths changes.
+- Tests: `src/lib/api/client.me.dom.test.ts` and `src/lib/api/me/doors.test.ts`, plus the school's client suites (`client.dom`, `client.anonymous.dom`, `client.onboardingReturn.dom`, `client.withdrawn.dom`) and `useSessionLapse`.
 
 **For the student session — ALL FIVE ARE DONE, 7 Sep.** Left here as a record of
 what closed, because two of them were wrong about _why_ they mattered:
@@ -1656,10 +1679,23 @@ which the E2E's `[data-nevo-sample]` assertion cannot see. No `hydrated` gate on
 that branch either, so a real signed-in admin takes it on SSR and the first client
 frame. **S — one element moved inside the mark, plus the gate.**
 
+**From the /me session: `feat/me-quiet-hooks`, 3 Dec. It touches `src/hooks/useConsentGate.ts` and `src/hooks/useSignals.ts`.**
+
+- Both read `useLearnerRoute()` (`components/student/learnerRoute.tsx`, the Student Console's; the /me (app) layout sets it to "me"). On the school's route neither changes.
+- `useConsentGate` on /me: not read, and answers that nothing is withdrawn. Its route answers a /me account 403 `school_account_required` (e074d67), and a /me consent has no withdrawal: the server gates upload alone on it (ruling A, `consent/guardian.py`).
+- `useSignals` on /me: collects nothing, so nothing is sent, held in the outbox or tried again while the signal routes are closed to /me (ME-K1).
+- Tests: `useConsentGate.me.dom.test.tsx` and `useSignals.me.test.tsx`, plus the school's suites for every reader of either hook (hooks, student Profiling, Onboarding, Lesson, AskNevo and Auth, context, lib/signals, lib/profiling, lib/auth).
+
 **For any session:** `npm run contract` now fails the build when the client and the
 deployed spec disagree. It runs in CI on every push and PR. If it fails on your
 branch, the client is wrong about the API — read the finding before assuming the gate
 is.
+
+**/me teacher lane, 3 Dec: `src/lib/dates.ts` gains `lagosDate`** (shared piece 4).
+Additive: `longDate` is untouched. /me's server counts in Lagos (a free month resets at
+23:00 UTC the day before the 1st), so every /me date goes through `lagosDate` ("1 March",
+Africa/Lagos), never a viewer-zone formatter. Frame 57's panel is
+`components/me/library/LimitPanel.tsx`; its consent kind takes admin's resend as `onResend`.
 
 ---
 

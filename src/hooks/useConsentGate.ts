@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { useLearnerRoute } from "@/components/student/learnerRoute";
 import { consentsApi, processingWithdrawn } from "@/lib/api/consents";
 import type { ConsentGate } from "@/lib/auth/consentAnswer";
 import { getSession, onSessionChange } from "@/lib/auth/session";
@@ -13,6 +14,12 @@ export {
 
 const ASKING: ConsentGate = { withdrawn: false, known: false, unreadable: false };
 const NOBODY: ConsentGate = { withdrawn: false, known: false, unreadable: true };
+/** On /me: nothing has been withdrawn, and nothing is read to say so. */
+const NOTHING_WITHDRAWN: ConsentGate = {
+  withdrawn: false,
+  known: true,
+  unreadable: false,
+};
 
 /** When a failed read goes again, with `retry`: then every minute. */
 const RETRY_MS = [5_000, 15_000, 30_000, 60_000];
@@ -56,10 +63,21 @@ const whoOnServer = (): string | null | undefined => undefined;
  * no Try again of its own - the event stream, which no child sees. The read
  * goes again after `RETRY_MS`, and at once when the device comes back online,
  * until one answers. It stays `unreadable` meanwhile, never back to asking.
+ *
+ * ON /ME IT IS NOT READ (`useLearnerRoute`). The route answers a /me account
+ * 403 `school_account_required` (`account_scope.py`, e074d67), so it failed
+ * every time there: the baseline sent the learner to the school's unchecked
+ * hold, and the event stream read it again every minute. Nor does it ask
+ * anything /me has. A /me consent is `not_required`, `outstanding`, `granted`
+ * or `dormant` - never withdrawn - and the server gates one thing on it:
+ * "Upload is the one gated action" (ruling A, 24 Nov, `consent/guardian.py`).
+ * So on /me the answer is that nothing has been withdrawn, for whoever is
+ * signed in.
  */
 export function useConsentGate({
   retry = false,
 }: { retry?: boolean } = {}): ConsentGate {
+  const onMe = useLearnerRoute() === "me";
   /*
    * WHO, not merely whether anyone is: an answer is about one child, and a
    * tablet changes hands. An answer read for one account is never shown for
@@ -78,7 +96,7 @@ export function useConsentGate({
     // A signed-out visitor is on the designed walkthrough, or a child with no
     // account yet. There is nobody to read for, and the endpoint is
     // Bearer-only.
-    if (!who) return;
+    if (!who || onMe) return;
     let cancelled = false;
     /** The next read after a failed one, while one is waiting. */
     let again: ReturnType<typeof setTimeout> | undefined;
@@ -118,11 +136,12 @@ export function useConsentGate({
       clearTimeout(again);
       window.removeEventListener("online", onOnline);
     };
-  }, [who, retry]);
+  }, [who, retry, onMe]);
 
   // Before hydration nothing is known about the session, so nothing is
   // settled: still asking.
   if (who === undefined) return ASKING;
   if (who === null) return NOBODY;
+  if (onMe) return NOTHING_WITHDRAWN;
   return read?.who === who ? read.gate : ASKING;
 }
