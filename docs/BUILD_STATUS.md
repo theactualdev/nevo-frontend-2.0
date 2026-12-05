@@ -1449,6 +1449,13 @@ shows what they have that you do not.
 - `ANONYMOUS_PATHS` gains /me's doors: `/auth/register`, `/auth/verify-email` (and `/resend`), `/auth/password-reset/request`, `/guardian/{token}` (and `/consent`) and `/me/waitlist`. None of the school's paths changes.
 - Tests: `src/lib/api/client.me.dom.test.ts` and `src/lib/api/me/doors.test.ts`, plus the school's client suites (`client.dom`, `client.anonymous.dom`, `client.onboardingReturn.dom`, `client.withdrawn.dom`) and `useSessionLapse`.
 
+**From the /me session: `feat/me-home`, 5 Dec. It touches `src/hooks/useStudentDashboard.ts`, `useStudentAssignments.ts`, `useStudentLessons.ts`, `useNextLessonHref.ts` and `src/lib/api/students.ts`.**
+
+- The dashboard's `assignments` is optional in both types now. A /me account's `GET /students/me/dashboard` leaves the key out (`student_dashboard`, e074d67), and three readers read it bare, which throws on /me: Home, `useStudentLessons` and `useNextLessonHref`. They read it with `?? []` or `?.` now; `useStudentLesson` already did.
+- `useStudentAssignments` reads `useLearnerRoute()`. On /me it makes no call and answers none: a /me learner is never assigned anything, and the route answers a /me account 403 `school_account_required`. On the school's route nothing changes.
+- `HomeDashboard` takes /me's branches: the /me never line, the learner's own lessons through the teacher lane's `meLibraryApi.lessons` and `MeLessonPreview`, the name from the /me account, and no warm-up, review or `users/me` call on /me. On the school's route nothing changes.
+- Tests: `HomeDashboard.me.dom.test.tsx` and `app/me/(app)/home/page.dom.test.tsx`, plus the school's suites for every reader (student Home, Lessons, Onboarding and Downloads; hooks; components/me; app/me; lib/mocks).
+
 **For the student session — ALL FIVE ARE DONE, 7 Sep.** Left here as a record of
 what closed, because two of them were wrong about _why_ they mattered:
 
