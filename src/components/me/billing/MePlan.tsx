@@ -1,0 +1,320 @@
+"use client";
+
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Button } from "@/components/shared";
+import { ErrorScreen } from "@/components/shared/SystemScreens";
+import { useStillHere } from "@/hooks/useStillHere";
+import { ApiError } from "@/lib/api/client";
+import { meBillingApi, type MeSubscription } from "@/lib/api/me/billing";
+import { meLibraryApi, type MeUsage } from "@/lib/api/me/library";
+import { meTiersApi, tierName, type MeTiers } from "@/lib/api/me/tiers";
+import { lagosDate } from "@/lib/dates";
+
+const ME_PROFILE = "/me/profile";
+const ME_TIERS = "/me/tiers";
+
+/** Frame 56's words, verbatim (approved). Dates, the plan and the counts are data. */
+export const ME_PLAN_COPY = {
+  back: "Profile",
+  heading: "Your Nevo month",
+  whatYouHave: "What you have",
+  endsOn: "Ends on",
+  endedOn: "Ended on",
+  used: "Used this month",
+  lessonsAMonth: (n: number) => `${n} lessons a month`,
+  usedOf: (used: number, allowance: number) => `${used} of ${allowance}`,
+  running: (date: string) =>
+    `Nothing renews on its own. Buy another month before ${date} and your lessons carry on without a break.`,
+  lapsed: (date: string) =>
+    `Your month ended on ${date}. Your lessons are all still here and you can keep opening them, and your progress comes back into view when you buy another month.`,
+  buy: "Buy another month",
+  tiers: "See the tiers",
+  pendingHeading: "Your payment is still being confirmed",
+  pending:
+    "We have not had confirmation of your payment yet. This can take longer when the money comes by bank transfer. You do not need to pay again. Your lessons unlock as soon as the payment is confirmed.",
+} as const;
+
+/**
+ * TWO MONTHS - HELD. Frame 56 says "You have two months" / "Both of your
+ * payments came through, so your second month starts when the first one
+ * ends."; Lydia's ruling 12 (1 Dec) says "You've paid for two months." /
+ * "Two payments came through, so the month after this one is already paid
+ * for. You do not need to pay again until it ends." With Lydia through the
+ * Hub, 5 Dec. Built, not drawn: null until the words are settled. "Got it"
+ * is settled (Teslim, 4 Dec).
+ */
+export const ME_PLAN_TWO_MONTHS: { heading: string; body: string } | null = null;
+const GOT_IT = "Got it";
+
+/**
+ * How often a payment still being confirmed is asked about while the screen
+ * is open: the return page's rhythm (plan, "already settled"). Each read of
+ * `GET /me/subscription` asks Paystack itself, so the card changes in place
+ * the moment the money lands.
+ */
+export const PENDING_READ_MS = 10_000;
+
+/** One row of the card: the label carries the verb, the value is the bare fact. */
+type PlanRow = { label: string; value: string };
+
+/** A count the server sent: a whole number, never a blank or a fraction. */
+const isCount = (n: unknown): n is number =>
+  typeof n === "number" && Number.isInteger(n) && n >= 0;
+
+/**
+ * 56 YOUR NEVO MONTH (`Nevo Subscription Frame`), inside the shell: what the
+ * learner has, when it ends, how much of it is used - and, because nothing
+ * renews itself, the way to buy another month. Lapsed is a calm billing
+ * fact, never an error: the same card, the same button, the same place.
+ *
+ * From `GET /me/subscription`, with `GET /me/usage` for the count and
+ * `GET /me/tiers` for a paid month's allowance. A row whose value did not
+ * come is not drawn (rule 5).
+ *
+ *  - RUNNING (`periodEnd`): "Ends on", the running line, Buy another month
+ *    for the same tier (`/me/checkout?tier=`, the teacher lane's link shape).
+ *  - LAPSED (`endedAt`, back on Free): "Ended on", the lapsed line. The
+ *    server does not say which tier ran out, so Buy another month goes to the
+ *    tiers until it does (asked of Teslim, 5 Dec).
+ *  - PENDING (`pendingPayment`): the buy prompt is replaced in its own
+ *    footprint by 56's panel - no second payment offered - and the read is
+ *    repeated every ten seconds until the payment settles.
+ *  - NEVER BOUGHT (Free, no dates) - ME-C12: the rows that have data, no
+ *    line, and no "Buy another month", which says "another"; See the tiers
+ *    stays.
+ *  - TWO MONTHS (`doublePayment`) - HELD: frame 56's words and Lydia's
+ *    ruling 12 differ (raised 5 Dec). The panel is built (`MePlanTwoMonths`)
+ *    and drawn only once `ME_PLAN_TWO_MONTHS` has words.
+ */
+export function MePlan() {
+  const here = useStillHere();
+  const [sub, setSub] = useState<MeSubscription | null>(null);
+  const [usage, setUsage] = useState<MeUsage | null>(null);
+  const [tiers, setTiers] = useState<MeTiers | null>(null);
+  const [failure, setFailure] = useState<unknown>(null);
+  const [retrying, setRetrying] = useState(false);
+  const [twoMonthsSeen, setTwoMonthsSeen] = useState(false);
+  const reading = useRef(false);
+
+  /** Read all three. `quiet`: a re-read, which keeps what is shown if it fails. */
+  const read = useCallback(
+    (quiet: boolean) => {
+      if (reading.current) return;
+      reading.current = true;
+      void Promise.allSettled([
+        meBillingApi.subscription(),
+        meLibraryApi.usage(),
+        meTiersApi.tiers(),
+      ]).then(([subscription, used, offered]) => {
+        reading.current = false;
+        if (!here.current) return;
+        setRetrying(false);
+        if (subscription.status === "rejected") {
+          const error: unknown = subscription.reason;
+          // An ended session: the client's door is already on its way.
+          if (quiet || (error instanceof ApiError && error.status === 401)) return;
+          setFailure(error);
+          return;
+        }
+        setFailure(null);
+        setSub(subscription.value);
+        if (used.status === "fulfilled") setUsage(used.value);
+        if (offered.status === "fulfilled") setTiers(offered.value);
+      });
+    },
+    [here],
+  );
+
+  useEffect(() => {
+    read(false);
+    const back = () => {
+      if (document.visibilityState === "visible") read(true);
+    };
+    document.addEventListener("visibilitychange", back);
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [read]);
+
+  const pendingRef = sub?.pendingPayment?.reference ?? null;
+  useEffect(() => {
+    if (!pendingRef) return;
+    const timer = window.setTimeout(() => read(true), PENDING_READ_MS);
+    return () => window.clearTimeout(timer);
+  }, [pendingRef, sub, read]);
+
+  if (failure !== null) {
+    return (
+      <ErrorScreen
+        error={failure}
+        mark={false}
+        retrying={retrying}
+        retry={() => {
+          setRetrying(true);
+          read(false);
+        }}
+      />
+    );
+  }
+  if (!sub) return null;
+
+  const ends = lagosDate(sub.periodEnd);
+  const ended = lagosDate(sub.endedAt);
+  const running = ends !== null;
+  const lapsed = !running && ended !== null;
+  const pending = Boolean(sub.pendingPayment);
+
+  const allowance = tiers?.tiers.find((tier) => tier.key === sub.tier)?.lessonsPerMonth;
+  const plan = running
+    ? isCount(allowance)
+      ? ME_PLAN_COPY.lessonsAMonth(allowance)
+      : null
+    : tierName(sub.tier);
+  const date: PlanRow | null = running
+    ? { label: ME_PLAN_COPY.endsOn, value: ends }
+    : lapsed
+      ? { label: ME_PLAN_COPY.endedOn, value: ended }
+      : null;
+  const used =
+    usage && isCount(usage.used) && isCount(usage.allowance)
+      ? ME_PLAN_COPY.usedOf(usage.used, usage.allowance)
+      : null;
+  const candidates: (PlanRow | null)[] = [
+    plan ? { label: ME_PLAN_COPY.whatYouHave, value: plan } : null,
+    date,
+    used ? { label: ME_PLAN_COPY.used, value: used } : null,
+  ];
+  const rows = candidates.filter((row): row is PlanRow => row !== null);
+
+  const line = running
+    ? ME_PLAN_COPY.running(ends)
+    : lapsed
+      ? ME_PLAN_COPY.lapsed(ended)
+      : null;
+  const buyHref = running ? `/me/checkout?tier=${encodeURIComponent(sub.tier)}` : ME_TIERS;
+
+  return (
+    <div className="flex flex-1 flex-col">
+      <div className="flex flex-none justify-center px-2 pt-1.5 md:px-[34px] md:pt-[34px] xl:px-[42px] xl:pt-[42px]">
+        <div className="flex w-full max-w-[440px]">
+          <Link
+            href={ME_PROFILE}
+            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[10px] pr-3 text-[14.5px] font-medium text-nevo-violet-text outline-none focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35"
+          >
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M15 5l-7 7 7 7"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>{ME_PLAN_COPY.back}</span>
+          </Link>
+        </div>
+      </div>
+      <div className="flex flex-1 items-center justify-center px-5 pb-10 md:px-11 md:pb-11 xl:px-[52px] xl:pb-[52px]">
+        <div className="flex w-full max-w-[440px] flex-col items-start">
+          <h1 className="text-[23px] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[26px]">
+            {ME_PLAN_COPY.heading}
+          </h1>
+          {rows.length > 0 ? (
+            <dl className="mt-[22px] w-full rounded-xl bg-nevo-cream-elevated px-[22px] py-5">
+              {rows.map((row, i) => (
+                <div
+                  key={row.label}
+                  className={
+                    "flex min-h-6 items-center justify-between gap-4" +
+                    (i > 0 ? " mt-[15px] border-t border-nevo-near-black/12 pt-[15px]" : "")
+                  }
+                >
+                  <dt className="text-[15.5px] text-nevo-near-black/62">{row.label}</dt>
+                  <dd className="text-right text-[15.5px] text-nevo-near-black">{row.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+
+          {pending ? (
+            <div className="mt-[22px] flex w-full flex-col items-start rounded-xl bg-nevo-violet/16 px-[22px] py-5 md:px-6 md:py-[22px]">
+              <span
+                aria-hidden="true"
+                className="block size-3 rounded-full bg-nevo-violet motion-safe:animate-nevo-dot-pulse"
+              />
+              <h2 className="mt-3.5 text-[17px] font-semibold tracking-[-0.008em] text-nevo-near-black md:text-lg">
+                {ME_PLAN_COPY.pendingHeading}
+              </h2>
+              <p className="mt-2.5 text-[15px] leading-[1.68] text-pretty text-nevo-violet-text md:text-[15.5px]">
+                {ME_PLAN_COPY.pending}
+              </p>
+            </div>
+          ) : (
+            <>
+              {line ? (
+                <p className="mt-5 text-base leading-[1.62] text-pretty text-nevo-near-black/72 md:text-[17px] xl:text-lg">
+                  {line}
+                </p>
+              ) : null}
+              {running || lapsed ? (
+                <Button asChild className="mt-6 h-13 w-full text-base">
+                  <Link href={buyHref}>{ME_PLAN_COPY.buy}</Link>
+                </Button>
+              ) : null}
+              <Link
+                href={ME_TIERS}
+                className={
+                  "inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] text-[14.5px] font-medium text-nevo-violet-text outline-none focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35" +
+                  (running || lapsed ? " mt-1.5" : " mt-6")
+                }
+              >
+                {ME_PLAN_COPY.tiers}
+              </Link>
+            </>
+          )}
+
+          {ME_PLAN_TWO_MONTHS && sub.doublePayment && !twoMonthsSeen ? (
+            <MePlanTwoMonths
+              words={ME_PLAN_TWO_MONTHS}
+              onGotIt={() => setTwoMonthsSeen(true)}
+            />
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 56's TWO MONTHS panel: the pending panel's footprint, wash and radius, no
+ * pulse (nothing is in flight), and no payment action. It stays until "Got
+ * it", which tells the server so it is not shown again; the panel goes at
+ * once, whatever the server answers - a failed call only means it may come
+ * back on the next visit.
+ */
+export function MePlanTwoMonths({
+  words,
+  onGotIt,
+}: {
+  words: { heading: string; body: string };
+  onGotIt: () => void;
+}) {
+  return (
+    <div className="mt-[22px] flex w-full flex-col items-start rounded-xl bg-nevo-violet/16 px-[22px] py-5 md:px-6 md:py-[22px]">
+      <h2 className="text-[17px] font-semibold tracking-[-0.008em] text-nevo-near-black md:text-lg">
+        {words.heading}
+      </h2>
+      <p className="mt-2.5 text-[15px] leading-[1.68] text-pretty text-nevo-violet-text md:text-[15.5px]">
+        {words.body}
+      </p>
+      <Button
+        className="mt-4 h-10 px-[18px] text-[15px]"
+        onClick={() => {
+          onGotIt();
+          void meBillingApi.doublePaymentSeen().catch(() => undefined);
+        }}
+      >
+        {GOT_IT}
+      </Button>
+    </div>
+  );
+}

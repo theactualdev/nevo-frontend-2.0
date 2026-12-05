@@ -9,6 +9,7 @@ import { meBillingApi, type MeSubscription } from "./billing";
 
 beforeEach(() => {
   api.get.mockReset();
+  api.post.mockReset();
 });
 
 describe("the learner's plan", () => {
@@ -30,5 +31,11 @@ describe("the learner's plan", () => {
     expect(plan.tier).toBe("free");
     expect(plan.periodEnd).toBeUndefined();
     expect(plan.pendingPayment).toBeUndefined();
+  });
+
+  it("tells the server the two-months notice has been read, with no body, and resolves to nothing", async () => {
+    api.post.mockResolvedValue(undefined);
+    await expect(meBillingApi.doublePaymentSeen()).resolves.toBeUndefined();
+    expect(api.post).toHaveBeenCalledWith("/api/v1/me/subscription/double-payment/seen");
   });
 });
