@@ -2,20 +2,34 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { ChevronLeft } from "lucide-react";
 import { BottomNav, Sidebar } from "@/components/shared";
 import { StudentAvatar } from "@/components/shared/StudentAvatar";
 import { useSessionLapse } from "@/hooks/useSessionLapse";
 import { useSessionRefresh } from "@/hooks/useSessionRefresh";
 import { useMeAccount } from "./MeAccount";
-import { ME_NAV, ME_PROFILE_HREF, isMeBareRoute, isMeOnboarding } from "./meNav";
+import {
+  ME_NAV,
+  ME_PROFILE_HREF,
+  isMeBareRoute,
+  isMeOnboarding,
+  isMeProfilePage,
+  meActiveHref,
+  meHasBottomNav,
+  mePhoneTop,
+  meProfileBack,
+} from "./meNav";
 
 /**
- * THE /me SHELL: the rail on tablet and desktop, the bottom nav and a top bar
- * on a phone, around every /me page but onboarding and the lesson player,
- * which are drawn bare. Built from the school route's own pieces (`Sidebar`,
- * `BottomNav`, `StudentAvatar`), which the /me frames reuse.
+ * THE /me SHELL: the rail on tablet and desktop, and on a phone what each
+ * page's frame draws (`meNav`): the bottom nav on its own tabs' pages only,
+ * and above the page the wordmark and disc, a Back control, the wordmark
+ * alone or nothing. Around every /me page but onboarding, the lesson player
+ * and the enquiry page, which are drawn bare. Built from the school route's
+ * own pieces (`Sidebar`, `BottomNav`, `StudentAvatar`), which the /me frames
+ * reuse.
  *
  * What the school's shell carries and this does not, each because /me has no
  * route for it today: the notification bell, Ask Nevo, Downloads and the
@@ -27,6 +41,7 @@ import { ME_NAV, ME_PROFILE_HREF, isMeBareRoute, isMeOnboarding } from "./meNav"
  */
 export function MeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
+  const router = useRouter();
   // Renews the session before it expires, and says so when it cannot - here,
   // not on a tab, so they cover onboarding and the player too.
   useSessionRefresh();
@@ -41,9 +56,19 @@ export function MeShell({ children }: { children: React.ReactNode }) {
     setCollapsed(!window.matchMedia("(min-width: 1280px)").matches);
   }, []);
 
+  // The page Profile was opened from, for the Back control on Profile's pages
+  // on a phone: the last page outside them, and never a bare one.
+  const openedFrom = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isMeBareRoute(pathname) && !isMeProfilePage(pathname)) {
+      openedFrom.current = pathname;
+    }
+  }, [pathname]);
+
   if (isMeBareRoute(pathname)) {
-    // The text size applies in the player, where the reading is - never in
-    // onboarding, whose tasks are sized and timed to measure.
+    // The text size applies in the player and the enquiry form, where the
+    // reading is - never in onboarding, whose tasks are sized and timed to
+    // measure.
     return (
       <div
         data-nevo-console="student"
@@ -54,10 +79,8 @@ export function MeShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const within = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const activeHref = within(ME_PROFILE_HREF)
-    ? ME_PROFILE_HREF
-    : ME_NAV.find((item) => within(item.href))?.href;
+  const activeHref = meActiveHref(pathname);
+  const top = mePhoneTop(pathname);
   const name = account.firstName?.trim() ?? "";
 
   return (
@@ -82,33 +105,50 @@ export function MeShell({ children }: { children: React.ReactNode }) {
       </div>
 
       <div className="relative flex min-w-0 flex-1 flex-col">
-        <header className="flex h-[60px] shrink-0 items-center justify-between px-5 md:hidden">
-          <Image
-            src="/brand/nevo-wordmark.png"
-            alt="Nevo"
-            width={344}
-            height={116}
-            priority
-            className="h-[14px] w-auto"
-          />
-          <Link
-            href={ME_PROFILE_HREF}
-            aria-label="Profile"
-            aria-current={activeHref === ME_PROFILE_HREF ? "page" : undefined}
-            className="flex size-10 cursor-pointer rounded-full transition-[filter] hover:brightness-110"
-          >
-            <StudentAvatar className="size-full" />
-          </Link>
-        </header>
+        {top === "back" ? (
+          // The frame's 56 bar, the Back control alone in it.
+          <header className="flex h-14 shrink-0 items-center px-3 md:hidden">
+            <button
+              type="button"
+              aria-label="Back"
+              onClick={() => router.push(meProfileBack(pathname, openedFrom.current))}
+              className="flex size-11 cursor-pointer items-center justify-center rounded-[10px] transition-colors hover:bg-nevo-near-black/[0.06] active:bg-nevo-near-black/[0.12]"
+            >
+              <ChevronLeft className="size-6 text-nevo-near-black" strokeWidth={2} />
+            </button>
+          </header>
+        ) : top !== "none" ? (
+          <header className="flex h-[60px] shrink-0 items-center justify-between px-5 md:hidden">
+            <Image
+              src="/brand/nevo-wordmark.png"
+              alt="Nevo"
+              width={344}
+              height={116}
+              priority
+              className="h-[14px] w-auto"
+            />
+            {top === "brand" && (
+              <Link
+                href={ME_PROFILE_HREF}
+                aria-label="Profile"
+                className="flex size-10 cursor-pointer rounded-full transition-[filter] hover:brightness-110"
+              >
+                <StudentAvatar className="size-full" />
+              </Link>
+            )}
+          </header>
+        ) : null}
 
         {/* Only the content region scrolls; the rail and the nav stay put. */}
         <main className="nevo-text-zoom min-h-0 flex-1 overflow-y-auto">
           <div className="flex min-h-full flex-col">{children}</div>
         </main>
 
-        <div className="shrink-0 px-3 pb-3 md:hidden">
-          <BottomNav items={ME_NAV} activeHref={activeHref} />
-        </div>
+        {meHasBottomNav(pathname) && (
+          <div className="shrink-0 px-3 pb-3 md:hidden">
+            <BottomNav items={ME_NAV} activeHref={activeHref} />
+          </div>
+        )}
       </div>
     </div>
   );

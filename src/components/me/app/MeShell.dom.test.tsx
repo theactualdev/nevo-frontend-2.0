@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { MeShell } from "./MeShell";
 import { MeAccountProvider } from "./MeAccount";
 import type { MeWhoAmI } from "@/lib/api/me/account";
@@ -10,12 +10,25 @@ import type { MeWhoAmI } from "@/lib/api/me/account";
  * learner's own row. Downloads is closed to /me accounts (account_scope,
  * e074d67), so it is not offered: a tab that leads to a refusal is an untrue
  * state, and whether the nav drops it for good is Lydia's (ME-D8). Onboarding
- * and the lesson player are drawn bare, as on the school route.
+ * and the lesson player are drawn bare, as on the school route, and so is the
+ * enquiry page (frame 60).
+ *
+ * ON A PHONE (design c73b10e), the bottom nav belongs to its own tabs' pages:
+ * Home, Lessons and Progress and the pages under them. Profile and the money
+ * screens it leads to draw the rail alone, with Profile marked, and each
+ * frame draws its own top: a Back control on Profile, the page's own back
+ * row on Tiers, Your plan and Checkout, the wordmark alone on the return from
+ * Paystack. Waiting keeps the wordmark and the disc, under Home, with no nav.
  */
 
 const nav = vi.hoisted(() => ({ pathname: "/me/home" }));
+const router = vi.hoisted(() => ({
+  replace: vi.fn(),
+  push: vi.fn(),
+  back: vi.fn(),
+}));
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
+  useRouter: () => router,
   usePathname: () => nav.pathname,
 }));
 
@@ -29,18 +42,53 @@ const ada: MeWhoAmI = {
   consent: { required: false, state: "not_required" },
 };
 
+/** A fresh element each time, so a re-render reaches the shell. */
+const tree = () => (
+  <MeAccountProvider value={ada}>
+    <MeShell>
+      <p>the page</p>
+    </MeShell>
+  </MeAccountProvider>
+);
+
 function renderAt(pathname: string) {
   nav.pathname = pathname;
-  return render(
-    <MeAccountProvider value={ada}>
-      <MeShell>
-        <p>the page</p>
-      </MeShell>
-    </MeAccountProvider>,
-  );
+  const view = render(tree());
+  return {
+    ...view,
+    /** A move inside the app: the same shell, at a new address. */
+    goTo(next: string) {
+      nav.pathname = next;
+      view.rerender(tree());
+    },
+  };
 }
 
-afterEach(cleanup);
+/** The rail: the Primary nav that folds. */
+const rail = () =>
+  screen
+    .getAllByRole("navigation", { name: "Primary" })
+    .find((primary) => within(primary).queryByRole("button", { name: /sidebar/ }));
+
+/** The bottom nav, on a phone: every Primary nav that is not the rail. */
+const bottomNav = () =>
+  screen
+    .queryAllByRole("navigation", { name: "Primary" })
+    .filter((primary) => !within(primary).queryByRole("button", { name: /sidebar/ }));
+
+/** What the rail marks as the learner's place. */
+const railMarks = () =>
+  within(rail()!)
+    .queryAllByRole("link", { current: "page" })
+    .map((link) => link.getAttribute("href"));
+
+/** The phone's top bar, when the page's frame draws one. */
+const topBar = () => screen.queryByRole("banner");
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
 
 describe("the /me shell", () => {
   it("offers /me's three tabs, in the frames' order, in both navs", () => {
@@ -106,7 +154,7 @@ describe("the /me shell", () => {
     }
   });
 
-  it.each(["/me/onboarding", "/me/onboarding/motor", "/me/lessons/l-1"])(
+  it.each(["/me/onboarding", "/me/onboarding/motor", "/me/lessons/l-1", "/me/enquiry"])(
     "draws %s bare",
     (path) => {
       renderAt(path);
@@ -116,13 +164,133 @@ describe("the /me shell", () => {
     },
   );
 
-  it.each(["/me/home", "/me/lessons", "/me/lessons/l-1/summary", "/me/waiting", "/me/profile"])(
-    "draws %s in the shell",
+});
+
+describe("the bottom nav, on a phone", () => {
+  it.each(["/me/home", "/me/lessons", "/me/lessons/l-1/summary", "/me/progress"])(
+    "is drawn on %s, a page of its own tabs",
     (path) => {
       renderAt(path);
 
       expect(screen.getByText("the page")).toBeTruthy();
-      expect(screen.getAllByRole("navigation", { name: "Primary" })).toHaveLength(2);
+      expect(rail()).toBeTruthy();
+      expect(bottomNav()).toHaveLength(1);
     },
   );
+
+  it.each([
+    "/me/profile",
+    "/me/tiers",
+    "/me/plan",
+    "/me/checkout",
+    "/me/billing/complete",
+    "/me/waiting",
+  ])("is not drawn on %s, which has the rail alone", (path) => {
+    renderAt(path);
+
+    expect(screen.getByText("the page")).toBeTruthy();
+    expect(rail()).toBeTruthy();
+    expect(bottomNav()).toHaveLength(0);
+  });
+});
+
+describe("the learner's place on the rail", () => {
+  it.each(["/me/tiers", "/me/plan", "/me/checkout", "/me/billing/complete"])(
+    "is Profile on %s, a money screen Profile leads to",
+    (path) => {
+      renderAt(path);
+
+      expect(railMarks()).toEqual(["/me/profile"]);
+    },
+  );
+
+  it("is Home on Waiting", () => {
+    renderAt("/me/waiting");
+
+    expect(railMarks()).toEqual(["/me/home"]);
+  });
+});
+
+describe("the top bar, on a phone", () => {
+  it.each(["/me/home", "/me/lessons", "/me/progress", "/me/waiting"])(
+    "is the wordmark and the learner's disc on %s",
+    (path) => {
+      renderAt(path);
+
+      const bar = within(topBar()!);
+      expect(bar.getByAltText("Nevo")).toBeTruthy();
+      expect(bar.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe(
+        "/me/profile",
+      );
+      expect(bar.queryByRole("button", { name: "Back" })).toBeNull();
+    },
+  );
+
+  it("is a Back control alone on Profile", () => {
+    renderAt("/me/profile");
+
+    const bar = within(topBar()!);
+    expect(bar.getByRole("button", { name: "Back" })).toBeTruthy();
+    expect(bar.queryByAltText("Nevo")).toBeNull();
+    expect(bar.queryByRole("link")).toBeNull();
+  });
+
+  it.each(["/me/tiers", "/me/plan", "/me/checkout"])(
+    "is not drawn on %s, which leads with its own back row",
+    (path) => {
+      renderAt(path);
+
+      expect(topBar()).toBeNull();
+    },
+  );
+
+  it("is the wordmark alone on the return from Paystack", () => {
+    renderAt("/me/billing/complete");
+
+    const bar = within(topBar()!);
+    expect(bar.getByAltText("Nevo")).toBeTruthy();
+    expect(bar.queryByRole("link")).toBeNull();
+    expect(bar.queryByRole("button")).toBeNull();
+  });
+});
+
+describe("Profile's Back control", () => {
+  it("returns to the page Profile was opened from", () => {
+    const view = renderAt("/me/lessons");
+    view.goTo("/me/profile");
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(router.push).toHaveBeenCalledWith("/me/lessons");
+  });
+
+  it("returns there still after a visit to Your plan and back", () => {
+    // Your plan's back row is a link to Profile, so the browser's history
+    // would lead to Your plan again.
+    const view = renderAt("/me/progress");
+    view.goTo("/me/profile");
+    view.goTo("/me/plan");
+    view.goTo("/me/profile");
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(router.push).toHaveBeenCalledWith("/me/progress");
+  });
+
+  it("goes Home when Profile is the first page opened", () => {
+    renderAt("/me/profile");
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(router.push).toHaveBeenCalledWith("/me/home");
+  });
+
+  it("goes up to Profile from a page under it", () => {
+    const view = renderAt("/me/home");
+    view.goTo("/me/profile/password");
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(router.push).toHaveBeenCalledWith("/me/profile");
+  });
 });
