@@ -242,6 +242,25 @@ describe("the lesson inside a package", () => {
     ]);
   });
 
+  it("carries the engine's mechanism, and leaves one it did not send absent (S35)", async () => {
+    const saved = lesson({
+      segments: [
+        segment({ mechanism: "explanation" }),
+        segment({ id: "s2", key: "sum", sequenceOrder: 2, mechanism: "co_construction" }),
+        // A package from before 1 Dec: none, and none is filled in.
+        segment({ id: "s3", key: "old", sequenceOrder: 3 }),
+      ],
+    });
+    const kept = await lessonFromPackage(pkg(JSON.stringify(saved)), ID);
+
+    expect(kept?.segments.map((s) => s.mechanism)).toEqual([
+      "explanation",
+      "co_construction",
+      undefined,
+    ]);
+    expect(kept?.segments[2]).not.toHaveProperty("mechanism");
+  });
+
   it("refuses chunks that are not a list", async () => {
     const odd = JSON.stringify(
       lesson({ segments: [segment({ readingChunks: "c1" })] }),

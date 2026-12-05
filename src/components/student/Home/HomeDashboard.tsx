@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { isOpenToStudent, unavailableReason } from "@/lib/lessons/availability";
 import { isFinishedRow } from "@/lib/lessons/finishedRow";
@@ -12,6 +12,10 @@ import type { LucideIcon } from "lucide-react";
 import { SampleRegion } from "@/components/shared/SampleRegion";
 import { useHydrated } from "@/hooks/useHydrated";
 import type { DashboardProgressRow, LearningWork } from "@/lib/api/students";
+import { isOpenableLesson, meLibraryApi, type MeLesson } from "@/lib/api/me/library";
+import { useLearnerRoute, type LearnerRoute } from "@/components/student/learnerRoute";
+import { useMeAccountIfAny } from "@/components/me/app/MeAccount";
+import { MeLessonPreview, timeLine } from "@/components/me/library/MeLessonPreview";
 import { useDisplayName } from "@/components/student/Shell/useDisplayName";
 import { TAB_FILL } from "@/components/student/Shell/TabPage";
 import { cn } from "@/lib/utils";
@@ -60,6 +64,8 @@ interface TodayLesson {
   key: string;
   icon: LucideIcon;
   lesson: LessonSummary;
+  /** On /me, the learner's own lesson, which /me's preview opens. */
+  me?: MeLesson;
 }
 
 // ── Signed-out fixtures ─────────────────────────────────────────────────────
@@ -138,6 +144,125 @@ function Greeting({ name }: { name: string }) {
 }
 
 /**
+ * THE GREETING, BY WHOEVER CAN NAME THE LEARNER ON THIS ROUTE.
+ *
+ * The school's name is `useDisplayName`'s, which asks `users/me`. That route
+ * answers a /me account 403 `school_account_required` (`account_scope.py`,
+ * e074d67), so on /me it is never asked: the name is the account the /me gate
+ * let in (`GET /auth/me`), which it has already read. Its first name only, as
+ * the school's greeting uses.
+ */
+function HomeGreeting({ route }: { route: LearnerRoute }) {
+  return route === "me" ? <MeGreeting /> : <SchoolGreeting />;
+}
+
+function SchoolGreeting() {
+  const { name } = useDisplayName();
+  return <Greeting name={name} />;
+}
+
+function MeGreeting() {
+  const account = useMeAccountIfAny();
+  return <Greeting name={account?.firstName?.trim() ?? ""} />;
+}
+
+/**
+ * Nothing set yet, in each route's words (Nevo Home Frame, `homeState`
+ * never): the school's frame and the Individual Learner one differ in this
+ * line alone.
+ */
+const FIRST_LESSON_LINE: Record<LearnerRoute, string> = {
+  school: "When your teacher sets your first lesson, you'll find it right here.",
+  me: "Upload something to study and your first lesson appears here.",
+};
+
+/**
+ * THE LEARNER'S OWN LESSONS, ON /ME ONLY: `GET /lessons`, through the
+ * library's read (`meLibraryApi.lessons`), newest first. Never asked on the
+ * school's route, where Today's lessons are what was set. Null until it
+ * answers; a read that fails says nothing either way.
+ */
+function useMeLessons(enabled: boolean): {
+  lessons: MeLesson[] | null;
+  failed: boolean;
+} {
+  const [state, setState] = useState<{
+    lessons: MeLesson[] | null;
+    failed: boolean;
+  }>({ lessons: null, failed: false });
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    meLibraryApi.lessons().then(
+      (lessons) => {
+        if (alive) setState({ lessons, failed: false });
+      },
+      () => {
+        if (alive) setState({ lessons: null, failed: true });
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [enabled]);
+
+  return enabled ? state : { lessons: null, failed: false };
+}
+
+/**
+ * TODAY'S LESSONS ON /ME: the learner's own lessons that are ready to open
+ * and certainly not started (frame 19's outstanding state, which on the
+ * school's route is work set and not started).
+ *
+ * Ready is the library's rule (`isOpenableLesson`), so Home and the Lessons
+ * tab never disagree about a lesson. One still being prepared, or one that
+ * could not be, stays off until ME-D11 draws its card.
+ *
+ * NOT STARTED IS ONLY WHAT IS KNOWN. /me's `GET /lessons` says nothing of the
+ * learner's progress, and the dashboard carries their most recent progress
+ * rows only. A lesson with a row there is not new. A lesson made after the
+ * oldest of those rows, with none, cannot have been started: a row of its
+ * would be newer than that one, and listed. A lesson made before it might
+ * have a row the dashboard leaves out, so it is left off rather than offered
+ * as new. Missing is better than untrue (Lydia, 4 Nov). The fuller list waits
+ * on the learner's own progress per lesson, which is asked of Teslim.
+ */
+function meToday(
+  lessons: readonly MeLesson[],
+  recentProgress: readonly DashboardProgressRow[],
+  latest: ReadonlyMap<string, DashboardProgressRow>,
+): TodayLesson[] {
+  const oldest = recentProgress.reduce<number | null>((earliest, row) => {
+    const at = Date.parse(row.updatedAt);
+    return earliest === null || at < earliest ? at : earliest;
+  }, null);
+  return lessons
+    .filter((lesson) => isOpenableLesson(lesson) && !latest.has(lesson.id))
+    .filter(
+      (lesson) => oldest === null || Date.parse(lesson.createdAt) > oldest,
+    )
+    .map((lesson) => {
+      const subject = lesson.subject?.trim();
+      const description = lesson.description?.trim();
+      return {
+        key: lesson.id,
+        icon: BookOpen,
+        lesson: {
+          id: lesson.id,
+          lessonId: lesson.id,
+          title: lesson.title,
+          timeEstimate: timeLine(lesson),
+          status: "not_started" as const,
+          ...(subject ? { subject } : {}),
+          ...(description ? { description } : {}),
+        },
+        me: lesson,
+      };
+    });
+}
+
+/**
  * ZERO AND ABSENT BOTH MEAN "NO ESTIMATE" - the same rule `useStudentLessons`
  * applies to the Lessons tab's cards, so one lesson reads the same on both.
  * Today's cards used to say "Due 3 Oct" here instead; the frame draws the time
@@ -160,8 +285,19 @@ function timeEstimate(lesson: {
  * card is absent entirely. Reduced-motion aware; a settled empty state when
  * nothing has been set yet.
  */
-export function HomeDashboard() {
-  const { name: displayName } = useDisplayName();
+export function HomeDashboard({
+  lead,
+}: {
+  /**
+   * What the page puts above the lessons, where the school's warm-up sits: on
+   * /me, the admin lane's consent card and the teacher lane's upload entry
+   * (plan D), so neither lane edits Home to place its own. Drawn in every
+   * state, the unread one included.
+   */
+  lead?: ReactNode;
+} = {}) {
+  const route = useLearnerRoute();
+  const onMe = route === "me";
   const signedIn = useHasSession();
   const hydrated = useHydrated();
   const { data: live, failed, loading, refresh } = useStudentDashboard();
@@ -176,7 +312,9 @@ export function HomeDashboard() {
   // Every assignment, finished ones included - the dashboard leaves those
   // out. Read once here, for `everSet` alone. See `useStudentAssignments`.
   const { data: everyAssignment } = useStudentAssignments();
+  const mine = useMeLessons(onMe && signedIn);
   const [preview, setPreview] = useState<LessonSummary | null>(null);
+  const [mePreview, setMePreview] = useState<MeLesson | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
   let today: TodayLesson[] = TODAY;
@@ -205,7 +343,10 @@ export function HomeDashboard() {
        * treated as open, so a finished lesson stayed in Today's list and was
        * counted in its "N ready".
        */
-      const open = live.assignments.filter((a) => isOpenToStudent(a));
+      // None on /me, whose dashboard leaves the key out (e074d67): a /me
+      // lesson is the learner's own, and comes in by the library's door below.
+      const setWorkList = live.assignments ?? [];
+      const open = setWorkList.filter((a) => isOpenToStudent(a));
 
       // `exited` counts as part-way. A child who deliberately left a lesson is
       // still partway through it - the status records HOW they left, not
@@ -255,7 +396,7 @@ export function HomeDashboard() {
        * recognise, and we will not write one for it. No assignment, so the
        * link carries none (`lessonHref`).
        */
-      const setWork = new Set(live.assignments.map((a) => a.lesson.id));
+      const setWork = new Set(setWorkList.map((a) => a.lesson.id));
       const library = [...latest.values()]
         .filter((row) => !setWork.has(row.lessonId) && partWay(row.lessonId))
         .flatMap((row) => {
@@ -271,7 +412,7 @@ export function HomeDashboard() {
                 title,
                 ...(subject ? { subject } : {}),
                 ...(place ? { place } : {}),
-                href: lessonHref(row.lessonId),
+                href: lessonHref(row.lessonId, null, route),
               },
             },
           ];
@@ -331,7 +472,7 @@ export function HomeDashboard() {
       everSet =
         today.length > 0 ||
         inProgress !== null ||
-        live.assignments.some(
+        setWorkList.some(
           (a) =>
             unavailableReason(a) === null &&
             (a.status === "completed" ||
@@ -339,6 +480,22 @@ export function HomeDashboard() {
         ) ||
         (everyAssignment ?? []).some((a) => unavailableReason(a) === null) ||
         [...latest.values()].some((row) => isFinishedRow(row));
+
+      if (onMe) {
+        // Nothing is set on /me: what is new is the learner's own. See `meToday`.
+        today = meToday(mine.lessons ?? [], live.recentProgress, latest);
+        /*
+         * NEVER, ON /ME: the server says the learner has no lessons, and no
+         * progress shows for any. A read that failed or has not answered
+         * says nothing either way, so the line waits. One still being
+         * prepared is a lesson, so the line does not tell them to upload.
+         */
+        everSet = !(
+          mine.lessons !== null &&
+          mine.lessons.length === 0 &&
+          latest.size === 0
+        );
+      }
     } else {
       today = [];
       inProgress = null;
@@ -363,7 +520,14 @@ export function HomeDashboard() {
    * yet, and is asked. A review with no name is left off - a chip with no
    * concept is not one a child can recognise.
    */
+  /*
+   * NONE ON /ME. The review's routes - the due concepts and the review
+   * session - answer a /me account 403 `school_account_required`
+   * (`account_scope.py`, e074d67), so no card offers one there until they
+   * open (plan, wave 3).
+   */
   const dueReview: LearningWork | null =
+    !onMe &&
     signedIn &&
     live?.nextWork?.kind === "review" &&
     live.nextWork.conceptName?.trim()
@@ -395,8 +559,10 @@ export function HomeDashboard() {
    * none either. D98 already ruled out the other notes (6 Oct).
    */
 
-  const openPreview = (lesson: LessonSummary) => {
-    setPreview(lesson);
+  // /me's own preview for the learner's own lesson, the school's otherwise.
+  const openPreview = (item: TodayLesson) => {
+    if (item.me) setMePreview(item.me);
+    else setPreview(item.lesson);
     setPreviewOpen(true);
   };
 
@@ -408,7 +574,13 @@ export function HomeDashboard() {
   // Downloads all had it. Found by marking the fixture branch with
   // `SampleRegion` and then seeing `student:home` in the server markup for a
   // request that carried a student's cookie.
-  if (!hydrated || (signedIn && loading)) {
+  /*
+   * ON /ME THE LESSONS READ IS WAITED FOR TOO. It decides as much of the
+   * screen as the dashboard does - whether there is nothing yet, and what is
+   * new - so it is not drawn and then redrawn under the learner.
+   */
+  const meReading = onMe && signedIn && mine.lessons === null && !mine.failed;
+  if (!hydrated || (signedIn && (loading || (meReading && !failed)))) {
     return (
       <div className={HOME_PAGE}>
         <div className={HOME_COLUMN}>
@@ -430,9 +602,11 @@ export function HomeDashboard() {
     return (
       <div className={HOME_PAGE}>
         <div className={HOME_COLUMN}>
-          <Greeting name={displayName} />
-          {/* The warm-up does not wait on the lessons read (D18). */}
-          <TodaysWarmUpCard />
+          <HomeGreeting route={route} />
+          {/* The warm-up does not wait on the lessons read (D18). Its routes
+              answer a /me account 403, so /me has none. */}
+          {!onMe && <TodaysWarmUpCard />}
+          {lead}
           <div className="mt-8 rounded-[16px] bg-nevo-cream-elevated p-[22px] shadow-elevation-1">
             <p className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&apos;t load your lessons just now
@@ -470,17 +644,20 @@ export function HomeDashboard() {
       <div className={cn(HOME_COLUMN, nothingSet && TAB_FILL)}>
       {/* Greeting */}
       <div className="motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
-        <Greeting name={displayName} />
+        <HomeGreeting route={route} />
       </div>
 
       {/* The daily warm-up opens the session (SCRUM-104) - a quick
           calibration presented as a game, never an assessment. Above the
           lessons rather than among them: it shows whether or not any are
-          queued (D18, 1 Oct). */}
-      <TodaysWarmUpCard />
+          queued (D18, 1 Oct). Its routes answer a /me account 403, so /me
+          has none. */}
+      {!onMe && <TodaysWarmUpCard />}
+
+      {lead}
 
       {nothingSet ? (
-        <FirstLessonNote />
+        <FirstLessonNote route={route} />
       ) : (
         <>
           {/*
@@ -540,7 +717,7 @@ export function HomeDashboard() {
                 >
                   Today&apos;s lessons
                 </h2>
-                <span className="text-[13px] text-nevo-near-black/60">
+                <span className="text-[13px] text-nevo-near-black/68">
                   {today.length} ready
                 </span>
               </div>
@@ -555,7 +732,7 @@ export function HomeDashboard() {
                     key={item.key}
                     item={item}
                     index={i}
-                    onOpen={() => openPreview(item.lesson)}
+                    onOpen={() => openPreview(item)}
                   />
                 ))}
               </div>
@@ -564,11 +741,19 @@ export function HomeDashboard() {
         </>
       )}
 
-      <LessonPreviewSheet
-        lesson={preview}
-        open={previewOpen}
-        onOpenChange={setPreviewOpen}
-      />
+      {onMe ? (
+        <MeLessonPreview
+          lesson={mePreview}
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+        />
+      ) : (
+        <LessonPreviewSheet
+          lesson={preview}
+          open={previewOpen}
+          onOpenChange={setPreviewOpen}
+        />
+      )}
       </div>
     </div>
   );
@@ -599,7 +784,7 @@ function InProgressCard({ item }: { item: PickUp }) {
           {item.title}
         </span>
         {item.subject && (
-          <span className="mt-1 block text-[13px] text-nevo-near-black/55">
+          <span className="mt-1 block text-[13px] text-nevo-near-black/68">
             {item.subject}
           </span>
         )}
@@ -714,7 +899,7 @@ function PickUpMark() {
  * than any missing feature". The newer Home frame's line says when the lesson
  * will be here, and nothing about the teacher (audit, 2 Nov, backlog 33).
  */
-function FirstLessonNote() {
+function FirstLessonNote({ route }: { route: LearnerRoute }) {
   return (
     <div className="mt-8 flex items-center gap-3.5 rounded-[12px] bg-nevo-violet/14 px-5 py-[18px] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
       <span
@@ -722,8 +907,7 @@ function FirstLessonNote() {
         className="size-2.5 shrink-0 rounded-full bg-nevo-violet"
       />
       <p className="text-[15px] leading-[1.45] text-nevo-near-black">
-        When your teacher sets your first lesson, you&apos;ll find it right
-        here.
+        {FIRST_LESSON_LINE[route]}
       </p>
     </div>
   );
@@ -768,7 +952,7 @@ function TodayCard({
         <p className="text-[15px] font-semibold leading-[1.3] text-nevo-near-black">
           {item.lesson.title}
         </p>
-        <p className="mt-1.5 text-[13px] text-nevo-near-black/60">
+        <p className="mt-1.5 text-[13px] text-nevo-near-black/68">
           {item.lesson.timeEstimate}
         </p>
       </div>

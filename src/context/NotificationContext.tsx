@@ -201,10 +201,18 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
        * root for every role, but only the student bell reads it - the teacher
        * and admin consoles keep their own - so a staff session read the same
        * feed twice, once here for nothing. Nobody but a student owns it.
+       *
+       * Nor a /me learner, whose role is "student" too: `/api/notifications`
+       * answers a /me account 403 `school_account_required` (e074d67), and
+       * /me's shell draws no bell. Only a session that has been told it is
+       * /me's is left out; one with no account type is a school's.
        */
       const session = getSession();
       const next =
-        session?.role === USER_ROLES.STUDENT ? (session.userId ?? null) : null;
+        session?.role === USER_ROLES.STUDENT &&
+        session.accountType !== "individual"
+          ? (session.userId ?? null)
+          : null;
       if (ownerRef.current === next) return; // a token refresh: same child
       ownerRef.current = next;
       // A different child, or nobody: nothing of the last one survives.
