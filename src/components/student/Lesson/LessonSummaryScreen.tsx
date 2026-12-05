@@ -11,8 +11,8 @@ import {
 } from "@/lib/lessons/checkOutcome";
 import type { Lesson } from "@/lib/types";
 import { loadCheckOutcome } from "./reviewStore";
-
-const LESSONS_HREF = "/student/lessons";
+import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
+import { useLearnerRoute } from "../learnerRoute";
 
 /**
  * Lesson Summary (frame 18 · Lesson Summary) — the calm after-lesson recap,
@@ -44,6 +44,7 @@ export function LessonSummaryScreen({
   progressRow?: DashboardProgressRow | null;
 }) {
   const router = useRouter();
+  const hrefs = learnerHrefs(useLearnerRoute());
   const summary = lesson.summary;
   // Kept in sessionStorage (client-only) - read after mount. Undefined until
   // it has been, so the row's copy is never drawn and then swapped for it.
@@ -153,7 +154,7 @@ export function LessonSummaryScreen({
         <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 sm:flex-row sm:gap-3 xl:max-w-[640px]">
           <Button
             className="w-full sm:flex-1"
-            onClick={() => router.push(LESSONS_HREF)}
+            onClick={() => router.push(hrefs.lessons)}
           >
             Back to lessons
           </Button>
@@ -163,7 +164,7 @@ export function LessonSummaryScreen({
             <Button
               variant="ghost"
               className="w-full sm:w-auto sm:px-7"
-              onClick={() => router.push(`${LESSONS_HREF}/${lesson.id}/review`)}
+              onClick={() => router.push(hrefs.ending(lesson.id, "review"))}
             >
               Review answers
             </Button>

@@ -99,6 +99,31 @@ describe("a lesson that is not there", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to lessons" }));
     expect(push).toHaveBeenCalledWith("/student/lessons");
   });
+
+  /*
+   * On /me this is also the lesson Nevo could not prepare (409
+   * `lesson_preparation_failed`, which the hook reads as not opened). D90 as
+   * drawn, with NO line under it: the server's message invites the learner
+   * to send it in, which /me has no route for (Lydia, 10 Nov; Hub, 5 Dec).
+   */
+  it("on /me is the same screen, with no line and /me's way back", () => {
+    state({ missing: true });
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonRoute lessonId="les-1" />
+      </LearnerRouteProvider>,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "We couldn't open that lesson." }),
+    ).toBeTruthy();
+    expect(document.querySelector("p")).toBeNull();
+    expect(screen.queryByText(/send it to us/i)).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to lessons" }));
+    expect(push).toHaveBeenCalledExactlyOnceWith("/me/lessons");
+  });
 });
 
 describe("a lesson that would not load", () => {

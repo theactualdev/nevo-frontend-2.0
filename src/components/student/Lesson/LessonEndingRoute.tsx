@@ -10,6 +10,7 @@ import { LessonNotOpened } from "./LessonNotOpened";
 import { LessonSummaryScreen } from "./LessonSummaryScreen";
 import { ReviewAnswersScreen } from "./ReviewAnswersScreen";
 import { useLearnerRoute } from "../learnerRoute";
+import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
 
 /**
  * The two screens that come AFTER a lesson: its summary, and its answers.
@@ -32,7 +33,6 @@ import { useLearnerRoute } from "../learnerRoute";
  * The states are `LessonRoute`'s, deliberately: a child who cannot open their
  * summary should meet the same words as a child who cannot open the lesson.
  */
-const LESSONS_HREF = "/student/lessons";
 
 /**
  * The summary gate's line. The school's says the teacher will know; /me has
@@ -52,6 +52,7 @@ export function LessonEndingRoute({
 }) {
   const router = useRouter();
   const learnerRoute = useLearnerRoute();
+  const hrefs = learnerHrefs(learnerRoute);
   const { lesson, live, loading, failed, empty, progressRow } =
     useStudentLesson(lessonId, { adapt: false });
   const hydrated = useHydrated();
@@ -80,7 +81,7 @@ export function LessonEndingRoute({
         title="This lesson isn't ready yet"
         body={NO_SUMMARY_LINE[learnerRoute]}
         actionLabel="Back to my lessons"
-        onAction={() => router.push(LESSONS_HREF)}
+        onAction={() => router.push(hrefs.lessons)}
       />
     );
   }
@@ -113,7 +114,7 @@ export function LessonEndingRoute({
         body="It hasn't gone anywhere. Give it a moment and try again."
         actionLabel="Try again"
         onAction={() => window.location.reload()}
-        onBack={() => router.push(LESSONS_HREF)}
+        onBack={() => router.push(hrefs.lessons)}
       />
     );
   }
@@ -126,14 +127,14 @@ export function LessonEndingRoute({
    * The 404 is the lesson route's own D90 screen, so the two cannot drift.
    */
   if (!empty) {
-    return <LessonNotOpened onBack={() => router.push(LESSONS_HREF)} />;
+    return <LessonNotOpened onBack={() => router.push(hrefs.lessons)} />;
   }
   return (
     <LessonMessage
       title="This lesson isn't ready yet"
       body={SETTING_UP_LINE[learnerRoute]}
       actionLabel="Back to my lessons"
-      onAction={() => router.push(LESSONS_HREF)}
+      onAction={() => router.push(hrefs.lessons)}
     />
   );
 }
