@@ -58,6 +58,14 @@ export function isMeBareRoute(pathname: string): boolean {
 }
 
 /**
+ * A page after a lesson, its summary or its answers, under the lesson's own
+ * address, which is the player (Nevo Post-Lesson Frame, board 18a).
+ */
+function isMePostLesson(pathname: string): boolean {
+  return /^\/me\/lessons\/[^/]+\/./.test(pathname);
+}
+
+/**
  * Profile and every page under it, and the money screens it leads to. The
  * Tiers, Subscription, Checkout and Payment Confirming frames each draw the
  * rail with Profile marked.
@@ -81,31 +89,37 @@ export function meActiveHref(pathname: string): string | undefined {
 
 /**
  * Whether a phone draws the bottom nav: on its own tabs' pages only, Home,
- * Lessons and Progress and the pages under them. Every other frame draws the
- * rail alone (the Hub, 5 Dec, design c73b10e).
+ * Lessons and Progress and the pages under them, but not the pages after a
+ * lesson, which Nevo Post-Lesson Frame draws without it. Every other frame
+ * draws the rail alone (the Hub, 5 Dec, design c73b10e).
  */
 export function meHasBottomNav(pathname: string): boolean {
-  return ME_NAV.some((item) => within(pathname, item.href));
+  return (
+    ME_NAV.some((item) => within(pathname, item.href)) && !isMePostLesson(pathname)
+  );
 }
 
 /**
- * What a phone draws above a page in the shell, as its frame does:
- *  - "brand": the wordmark and the learner's disc, which on a phone is the
- *    only way into Profile;
+ * What a phone draws above a page in the shell, as its frame does, and no
+ * chrome a frame does not draw (the Hub, 5 Dec):
+ *  - "brand": the wordmark and the learner's disc, on Home and Waiting (Nevo
+ *    Home and Guardian Waiting Frames). On a phone the disc is the way into
+ *    Profile, one tap from any tab through Home;
  *  - "back": a Back control alone, on Profile and the pages under it (Nevo
  *    Profile and Change Password Frames);
- *  - "wordmark": the wordmark alone, on the return from Paystack (Nevo
- *    Payment Confirming Frame);
  *  - "none": nothing, on Tiers, Your plan and Checkout, which open with their
- *    own back row (Nevo Tiers, Subscription and Checkout Frames).
+ *    own back row (Nevo Tiers, Subscription and Checkout Frames);
+ *  - "wordmark": the wordmark alone, everywhere else: Lessons, Progress, the
+ *    pages after a lesson and the return from Paystack (Nevo Lessons,
+ *    Progress, Post-Lesson and Payment Confirming Frames).
  */
 export type MePhoneTop = "brand" | "back" | "wordmark" | "none";
 
 export function mePhoneTop(pathname: string): MePhoneTop {
   if (within(pathname, ME_PROFILE_HREF)) return "back";
   if (ME_MONEY.some((href) => within(pathname, href))) return "none";
-  if (within(pathname, ME_PAYSTACK_RETURN)) return "wordmark";
-  return "brand";
+  if (within(pathname, ME_HOME) || within(pathname, ME_WAITING)) return "brand";
+  return "wordmark";
 }
 
 /**

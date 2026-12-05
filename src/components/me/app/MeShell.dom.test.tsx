@@ -14,11 +14,13 @@ import type { MeWhoAmI } from "@/lib/api/me/account";
  * enquiry page (frame 60).
  *
  * ON A PHONE (design c73b10e), the bottom nav belongs to its own tabs' pages:
- * Home, Lessons and Progress and the pages under them. Profile and the money
- * screens it leads to draw the rail alone, with Profile marked, and each
- * frame draws its own top: a Back control on Profile, the page's own back
- * row on Tiers, Your plan and Checkout, the wordmark alone on the return from
- * Paystack. Waiting keeps the wordmark and the disc, under Home, with no nav.
+ * Home, Lessons and Progress and the pages under them, but not the pages
+ * after a lesson (Nevo Post-Lesson Frame). Profile and the money screens it
+ * leads to draw the rail alone, with Profile marked. Each frame draws its own
+ * top: the wordmark and the disc on Home and on Waiting (under Home, with no
+ * nav), a Back control on Profile, the page's own back row on Tiers, Your
+ * plan and Checkout, and the wordmark alone everywhere else. No chrome a
+ * frame does not draw (the Hub, 5 Dec).
  */
 
 const nav = vi.hoisted(() => ({ pathname: "/me/home" }));
@@ -119,13 +121,19 @@ describe("the /me shell", () => {
     }
   });
 
-  it("marks the tab the learner is on, below it too", () => {
-    renderAt("/me/lessons/l-1/summary");
+  it("marks the tab the learner is on, in both navs", () => {
+    renderAt("/me/lessons");
 
     for (const current of screen.getAllByRole("link", { current: "page" })) {
       expect(current.getAttribute("href")).toBe("/me/lessons");
     }
     expect(screen.getAllByRole("link", { current: "page" })).toHaveLength(2);
+  });
+
+  it("marks the tab on the rail below it too, after a lesson", () => {
+    renderAt("/me/lessons/l-1/summary");
+
+    expect(railMarks()).toEqual(["/me/lessons"]);
   });
 
   it("leads to Profile from the learner's own disc, and marks it there", () => {
@@ -167,7 +175,7 @@ describe("the /me shell", () => {
 });
 
 describe("the bottom nav, on a phone", () => {
-  it.each(["/me/home", "/me/lessons", "/me/lessons/l-1/summary", "/me/progress"])(
+  it.each(["/me/home", "/me/lessons", "/me/progress"])(
     "is drawn on %s, a page of its own tabs",
     (path) => {
       renderAt(path);
@@ -185,6 +193,8 @@ describe("the bottom nav, on a phone", () => {
     "/me/checkout",
     "/me/billing/complete",
     "/me/waiting",
+    "/me/lessons/l-1/summary",
+    "/me/lessons/l-1/review",
   ])("is not drawn on %s, which has the rail alone", (path) => {
     renderAt(path);
 
@@ -212,7 +222,7 @@ describe("the learner's place on the rail", () => {
 });
 
 describe("the top bar, on a phone", () => {
-  it.each(["/me/home", "/me/lessons", "/me/progress", "/me/waiting"])(
+  it.each(["/me/home", "/me/waiting"])(
     "is the wordmark and the learner's disc on %s",
     (path) => {
       renderAt(path);
@@ -244,8 +254,14 @@ describe("the top bar, on a phone", () => {
     },
   );
 
-  it("is the wordmark alone on the return from Paystack", () => {
-    renderAt("/me/billing/complete");
+  it.each([
+    "/me/lessons",
+    "/me/progress",
+    "/me/lessons/l-1/summary",
+    "/me/lessons/l-1/review",
+    "/me/billing/complete",
+  ])("is the wordmark alone on %s", (path) => {
+    renderAt(path);
 
     const bar = within(topBar()!);
     expect(bar.getByAltText("Nevo")).toBeTruthy();
