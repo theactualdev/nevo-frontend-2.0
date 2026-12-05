@@ -134,6 +134,8 @@ const detail = (calc: Record<string, unknown>): LessonDetailResponse =>
       {
         ...textSegment("calc-1", 1, BODY),
         contentType: "calculation",
+        // The engine's choice (S35): what makes this section the solver.
+        mechanism: "co_construction",
         availableModalities: ["interactive"],
         calculationVariant: variant([CHOICE]),
         ...calc,
@@ -233,6 +235,8 @@ describe("a calculation this app cannot draw", () => {
       lessonId: "l-1",
       segmentId: "calc-1",
       reason: "step 1 of 1: a choice with fewer than two options",
+      // What was meant to draw, named in the report (S35).
+      mechanism: "co_construction",
     });
   });
 
@@ -259,6 +263,7 @@ describe("a calculation this app cannot draw", () => {
         lessonId: "l-1",
         segmentId: "calc-1",
         reason: "the solver failed on the device",
+        mechanism: "co_construction",
       });
       expect((fallback as { error: Error }).error.message).toBe(
         "the drawing broke",
@@ -279,5 +284,38 @@ describe("a calculation this app cannot draw", () => {
     } finally {
       quiet.mockRestore();
     }
+  });
+});
+
+/*
+ * S35: THE ENGINE'S `mechanism` DECIDES, NOT THE VARIANT BEING THERE. A copy
+ * saved before 1 Dec carries none, and opens as its text with nothing
+ * reported (rule 5; the Hub, 3 Dec): an old copy is expected, not a fault.
+ */
+describe("a section the engine did not call co-construction", () => {
+  it("opens as its text, with nothing reported, where no mechanism was sent", () => {
+    render(
+      <LessonPlayer
+        lesson={built({ mechanism: undefined })}
+        plan={opensOn("interactive")}
+      />,
+    );
+
+    expect(screen.getByText(BODY)).toBeInTheDocument();
+    expect(screen.queryByText(PROMPT)).toBeNull();
+    expect(report).not.toHaveBeenCalled();
+  });
+
+  it("opens as its text, with nothing reported, where the engine chose explanation", () => {
+    render(
+      <LessonPlayer
+        lesson={built({ mechanism: "explanation", availableModalities: ["text"] })}
+        plan={null}
+      />,
+    );
+
+    expect(screen.getByText(BODY)).toBeInTheDocument();
+    expect(screen.queryByText(PROMPT)).toBeNull();
+    expect(report).not.toHaveBeenCalled();
   });
 });
