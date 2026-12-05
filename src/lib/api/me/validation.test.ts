@@ -35,6 +35,10 @@ describe("invalidFields", () => {
     expect(invalidFields(refusal(["body", "items", 0], ["body"]))).toEqual([]);
   });
 
+  it("names nothing a query or path refused - nobody typed those", () => {
+    expect(invalidFields(refusal(["query", "email"], ["path", "token"]))).toEqual([]);
+  });
+
   it("names nothing for FastAPI's stock shape, which this backend does not send", () => {
     expect(invalidFields({ detail: [{ loc: ["body", "email"], msg: "x" }] })).toEqual([]);
   });
