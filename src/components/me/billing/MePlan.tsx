@@ -10,6 +10,7 @@ import { meBillingApi, type MeSubscription } from "@/lib/api/me/billing";
 import { meLibraryApi, type MeUsage } from "@/lib/api/me/library";
 import { meTiersApi, tierName, type MeTiers } from "@/lib/api/me/tiers";
 import { lagosDate } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import { ME_BILLING_HEADING, MeBillingFrame } from "./MeBillingFrame";
 
 const ME_PROFILE = "/me/profile";
@@ -96,6 +97,8 @@ export function MePlan() {
   const [failure, setFailure] = useState<unknown>(null);
   const [retrying, setRetrying] = useState(false);
   const [twoMonthsSeen, setTwoMonthsSeen] = useState(false);
+  /** One more each time a read comes back, answered or not: the poll's clock. */
+  const [settled, setSettled] = useState(0);
   const reading = useRef(false);
 
   /** Read all three. `quiet`: a re-read, which keeps what is shown if it fails. */
@@ -111,6 +114,7 @@ export function MePlan() {
         reading.current = false;
         if (!here.current) return;
         setRetrying(false);
+        setSettled((n) => n + 1);
         if (subscription.status === "rejected") {
           const error: unknown = subscription.reason;
           // An ended session: the client's door is already on its way.
@@ -136,12 +140,14 @@ export function MePlan() {
     return () => document.removeEventListener("visibilitychange", back);
   }, [read]);
 
+  // Re-armed after EVERY read, a failed quiet one included: a blip must not
+  // stop the asking while the panel still says it is waiting (Hub, 5 Dec).
   const pendingRef = sub?.pendingPayment?.reference ?? null;
   useEffect(() => {
     if (!pendingRef) return;
     const timer = window.setTimeout(() => read(true), PENDING_READ_MS);
     return () => window.clearTimeout(timer);
-  }, [pendingRef, sub, read]);
+  }, [pendingRef, settled, read]);
 
   if (failure !== null) {
     return (
@@ -270,12 +276,20 @@ export function MePlan() {
 export function MePlanTwoMonths({
   words,
   onGotIt,
+  className = "mt-[22px]",
 }: {
   words: { heading: string; body: string };
   onGotIt: () => void;
+  /** Its distance from what is above it: 22 on 56, 24 under 55's paid line. */
+  className?: string;
 }) {
   return (
-    <div className="mt-[22px] flex w-full flex-col items-start rounded-xl bg-nevo-violet/16 px-[22px] py-5 md:px-6 md:py-[22px]">
+    <div
+      className={cn(
+        "flex w-full flex-col items-start rounded-xl bg-nevo-violet/16 px-[22px] py-5 md:px-6 md:py-[22px]",
+        className,
+      )}
+    >
       <h2 className="text-[17px] font-semibold tracking-[-0.008em] text-nevo-near-black md:text-lg">
         {words.heading}
       </h2>
