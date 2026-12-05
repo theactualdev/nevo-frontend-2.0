@@ -1679,6 +1679,13 @@ frame. **S — one element moved inside the mark, plus the gate.**
 - `useSignals` on /me: collects nothing, so nothing is sent, held in the outbox or tried again while the signal routes are closed to /me (ME-K1).
 - Tests: `useConsentGate.me.dom.test.tsx` and `useSignals.me.test.tsx`, plus the school's suites for every reader of either hook (hooks, student Profiling, Onboarding, Lesson, AskNevo and Auth, context, lib/signals, lib/profiling, lib/auth).
 
+**From the /me session: `feat/me-onboarding`, 5 Dec. It touches `src/components/student/Onboarding/OnboardingResume.tsx`.**
+
+- `OnboardingResume` reads `useLearnerRoute()`. On the school's route nothing changes: its three ways out are the same paths, now under `WAYS_OUT.school`.
+- On /me (the new `/me/onboarding` page): a run with nothing done opens on 07, in the manual path's variant; the run that finishes the baseline closes on 13 and then 16, then /me's Home; Module 4 is never asked (the server holds it `unavailable` and done for a /me learner, e074d67). The ways out are /me's, and a lesson the server names as `/student/lessons/<id>` is taken as `/me/lessons/<id>` (`meWayBack`, `lib/api/me/doors.ts`).
+- For the Student Console: when `learnerHrefs` (feat/me-player) reaches main, `WAYS_OUT`'s Home and lessons move onto it.
+- Tests: `OnboardingResume.me.dom.test.tsx`, `app/me/(app)/onboarding/page.dom.test.tsx` and `lib/api/me/doors.returns.test.ts`, plus the school's suites (student Onboarding and Profiling, app/student/onboarding, lib/auth, lib/api/me, components/me, app/me).
+
 **For any session:** `npm run contract` now fails the build when the client and the
 deployed spec disagree. It runs in CI on every push and PR. If it fails on your
 branch, the client is wrong about the API — read the finding before assuming the gate
