@@ -35,10 +35,12 @@ const confirming = (scenario: string, index = 0) => ({
  * `POST /me/checkout` refused, as the server answers once Paystack has said
  * the earlier payment is still pending (409 `payment_pending`) or was left on
  * a page that is still payable (409 `payment_abandoned`). NOT what the seeded
- * server itself answers: Paystack cannot speak to a seeded reference, the
- * server's guard needs Paystack's word, and without it the server starts a
- * new checkout on the live key. That is why the harness never presses Pay,
- * and why no scenario here answers 201.
+ * server itself answers: its guard needs Paystack's word, and Paystack cannot
+ * speak to a seeded reference. Past the guard, `start_checkout` refuses a
+ * seeded learner on the live key with 403 `synthetic_account_live_payments`
+ * before Paystack is called or a row is written; on a test key the checkout
+ * runs in Paystack's test mode. Neither takes real money - and still the
+ * harness never presses Pay, and no scenario here answers 201.
  */
 const stillConfirming = (scenario: string, index = 0) => ({
   "POST /api/v1/me/checkout": {
