@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { LessonRoute } from "./LessonRoute";
 import { LessonLoadingSkeleton } from "./LessonLoadingSkeleton";
+import { LearnerRouteProvider } from "../learnerRoute";
 
 /**
  * What a child sees when a lesson does not simply open.
@@ -98,6 +99,31 @@ describe("a lesson that is not there", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to lessons" }));
     expect(push).toHaveBeenCalledWith("/student/lessons");
   });
+
+  /*
+   * On /me this is also the lesson Nevo could not prepare (409
+   * `lesson_preparation_failed`, which the hook reads as not opened). D90 as
+   * drawn, with NO line under it: the server's message invites the learner
+   * to send it in, which /me has no route for (Lydia, 10 Nov; Hub, 5 Dec).
+   */
+  it("on /me is the same screen, with no line and /me's way back", () => {
+    state({ missing: true });
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonRoute lessonId="les-1" />
+      </LearnerRouteProvider>,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "We couldn't open that lesson." }),
+    ).toBeTruthy();
+    expect(document.querySelector("p")).toBeNull();
+    expect(screen.queryByText(/send it to us/i)).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to lessons" }));
+    expect(push).toHaveBeenCalledExactlyOnceWith("/me/lessons");
+  });
 });
 
 describe("a lesson that would not load", () => {
@@ -113,6 +139,40 @@ describe("a lesson that would not load", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Go back" }));
     expect(push).toHaveBeenCalledWith("/student/lessons");
+  });
+});
+
+describe("a lesson Nevo is still setting up", () => {
+  it("says the teacher will know, on the school's route", () => {
+    state({ empty: true });
+    render(<LessonRoute lessonId="les-1" />);
+
+    expect(
+      screen.getByRole("heading", { name: "This lesson isn't ready yet" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Nevo is still getting it set up. Your teacher will know when it's ready.",
+      ),
+    ).toBeTruthy();
+  });
+
+  it("on /me keeps the title and names no teacher: no /me line is drawn", () => {
+    state({ empty: true });
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonRoute lessonId="les-1" />
+      </LearnerRouteProvider>,
+    );
+
+    expect(
+      screen.getByRole("heading", { name: "This lesson isn't ready yet" }),
+    ).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/teacher/i);
+    expect(screen.queryByText(/still getting it set up/)).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Back to my lessons" }),
+    ).toBeTruthy();
   });
 });
 

@@ -1,0 +1,294 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { clearSession, setSession } from "@/lib/auth/session";
+import { meFetch, type Fixtures } from "@/lib/mocks/me";
+import { ME_PLAN_COPY, ME_PLAN_TWO_MONTHS, MePlan, MePlanTwoMonths, PENDING_READ_MS } from "./MePlan";
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/me/plan",
+}));
+
+const SUB = "GET /api/v1/me/subscription";
+const USAGE = "GET /api/v1/me/usage";
+const TIERS = "GET /api/v1/me/tiers";
+
+const TIER_LIST = {
+  tiers: [
+    { key: "free", lessonsPerMonth: 3, priceNaira: null, currency: "NGN" },
+    { key: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, currency: "NGN" },
+    { key: "monthly_25", lessonsPerMonth: 25, priceNaira: 4499, currency: "NGN" },
+  ],
+  purchasable: true,
+  aboveTopTier: "contact",
+};
+// 23:00 UTC is midnight in Lagos: the 18th there, whatever the viewer's zone.
+const RUNNING = { tier: "monthly_12", periodEnd: "2027-02-17T23:00:00Z", autoRenews: false };
+const LAPSED = { tier: "free", endedAt: "2027-01-17T23:00:00Z", autoRenews: false };
+const NEVER = { tier: "free", autoRenews: false };
+const usage = (tier: string, used: number, allowance: number) => ({
+  tier,
+  used,
+  allowance,
+  remaining: allowance - used,
+  resetsAt: "2027-02-17T23:00:00Z",
+});
+
+function serve(sub: unknown, over: Fixtures = {}) {
+  const stub = meFetch({
+    [SUB]: sub,
+    [USAGE]: usage("monthly_12", 7, 12),
+    [TIERS]: TIER_LIST,
+    ...over,
+  });
+  vi.stubGlobal("fetch", vi.fn(stub.fetch));
+  return stub;
+}
+const card = () => document.querySelector("dl") as HTMLElement;
+const rowsOf = (dl: HTMLElement) =>
+  [...dl.querySelectorAll("dt")].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
+
+beforeEach(() => {
+  setSession({
+    token: "tok",
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    userId: "learner-1",
+    role: "student",
+  });
+});
+afterEach(() => {
+  cleanup();
+  clearSession();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe("/me's Your Nevo month (frame 56)", () => {
+  it("draws a running month as data, says nothing renews, and buys the same tier again", async () => {
+    const stub = serve(RUNNING);
+    render(<MePlan />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Your Nevo month" })).toBeInTheDocument();
+    expect(rowsOf(card())).toEqual([
+      ["What you have", "12 lessons a month"],
+      ["Ends on", "18 February"],
+      ["Used this month", "7 of 12"],
+    ]);
+    expect(
+      screen.getByText(
+        "Nothing renews on its own. Buy another month before 18 February and your lessons carry on without a break.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute(
+      "href",
+      "/me/checkout?tier=monthly_12",
+    );
+    expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+    expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/me/profile");
+    expect(screen.queryByText(/renew automatically|auto-renew/i)).toBeNull();
+    expect(stub.misses).toEqual([]);
+  });
+
+  it("draws a lapsed month as the same card with its two values changed - no warning, and the tiers to buy from", async () => {
+    serve(LAPSED, { [USAGE]: usage("free", 2, 3) });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(rowsOf(card())).toEqual([
+      ["What you have", "Free"],
+      ["Ended on", "18 January"],
+      ["Used this month", "2 of 3"],
+    ]);
+    expect(
+      screen.getByText(
+        "Your month ended on 18 January. Your lessons are all still here and you can keep opening them, and your progress comes back into view when you buy another month.",
+      ),
+    ).toBeInTheDocument();
+    // The server does not say which tier ran out (asked of Teslim), so the tiers.
+    expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute("href", "/me/tiers");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("replaces the buy prompt with 56's panel while a payment is confirming, offering no second payment", async () => {
+    serve({ ...LAPSED, pendingPayment: { reference: "ref-1", tier: "monthly_12" } });
+    render(<MePlan />);
+    const panel = (await screen.findByRole("heading", { name: ME_PLAN_COPY.pendingHeading })).parentElement!;
+    expect(within(panel).getByText(ME_PLAN_COPY.pending)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Buy another month" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "See the tiers" })).toBeNull();
+    expect(screen.queryByText(/^Your month ended on/)).toBeNull();
+    expect(rowsOf(card())[0]).toEqual(["What you have", "Free"]);
+  });
+
+  it("asks again every ten seconds while the payment is confirming, and the card changes in place once it lands", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let paid = false;
+    const confirming = meFetch({
+      [SUB]: { ...NEVER, pendingPayment: { reference: "ref-1", tier: "monthly_12" } },
+      [USAGE]: usage("free", 0, 3),
+      [TIERS]: TIER_LIST,
+    });
+    const done = meFetch({ [SUB]: RUNNING, [USAGE]: usage("monthly_12", 0, 12), [TIERS]: TIER_LIST });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => (paid ? done : confirming).fetch(input, init)),
+    );
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: ME_PLAN_COPY.pendingHeading });
+    expect(confirming.calls.filter((c) => c === SUB)).toHaveLength(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PENDING_READ_MS);
+    });
+    await waitFor(() => expect(confirming.calls.filter((c) => c === SUB)).toHaveLength(2));
+    expect(screen.getByRole("heading", { name: ME_PLAN_COPY.pendingHeading })).toBeInTheDocument();
+
+    paid = true;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PENDING_READ_MS);
+    });
+    expect(await screen.findByRole("link", { name: "Buy another month" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: ME_PLAN_COPY.pendingHeading })).toBeNull();
+    expect(rowsOf(card())[1]).toEqual(["Ends on", "18 February"]);
+
+    // Settled: no more asking.
+    const asked = done.calls.filter((c) => c === SUB).length;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PENDING_READ_MS * 3);
+    });
+    expect(done.calls.filter((c) => c === SUB)).toHaveLength(asked);
+  });
+
+  it("never asks again on a timer when nothing is confirming", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const stub = serve(RUNNING);
+    render(<MePlan />);
+    await screen.findByRole("link", { name: "Buy another month" });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PENDING_READ_MS * 3);
+    });
+    expect(stub.calls.filter((c) => c === SUB)).toHaveLength(1);
+  });
+
+  it("for a learner who never bought (ME-C12): the rows that have data, no line, no 'another' - and the tiers", async () => {
+    serve(NEVER, { [USAGE]: usage("free", 1, 3) });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(rowsOf(card())).toEqual([
+      ["What you have", "Free"],
+      ["Used this month", "1 of 3"],
+    ]);
+    expect(screen.queryByRole("link", { name: "Buy another month" })).toBeNull();
+    expect(screen.queryByText(/Nothing renews|Your month ended/)).toBeNull();
+    expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+  });
+
+  it("draws no row whose value did not come - an unknown tier, a failed usage read", async () => {
+    serve(
+      { ...RUNNING, tier: "monthly_99" },
+      { [USAGE]: { __status: 500, body: { detail: { code: "x" } } } },
+    );
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(rowsOf(card())).toEqual([["Ends on", "18 February"]]);
+  });
+
+  it("holds the two-months notice while its words are unsettled (frame 56 and ruling 12 differ)", async () => {
+    const stub = serve({
+      ...RUNNING,
+      doublePayment: { references: ["a", "b"], tier: "monthly_12", periodEnd: RUNNING.periodEnd },
+    });
+    render(<MePlan />);
+    await screen.findByRole("link", { name: "Buy another month" });
+    expect(ME_PLAN_TWO_MONTHS).toBeNull();
+    expect(screen.queryByText(/two months/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
+    expect(stub.calls.some((c) => c.startsWith("POST"))).toBe(false);
+  });
+
+  // The panel itself, built for when the words are settled. Test words only:
+  // neither frame 56's nor ruling 12's is chosen here.
+  const WORDS = { heading: "Test heading", body: "Test body." };
+  const SEEN = "POST /api/v1/me/subscription/double-payment/seen";
+
+  it("the held two-months panel says what the learner has, offers no payment, and Got it tells the server", async () => {
+    const stub = meFetch({ [SEEN]: { __status: 204, body: null } });
+    vi.stubGlobal("fetch", vi.fn(stub.fetch));
+    const gotIt = vi.fn();
+    render(<MePlanTwoMonths words={WORDS} onGotIt={gotIt} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Test heading" })).toBeInTheDocument();
+    expect(screen.getByText("Test body.")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(gotIt).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(stub.calls).toEqual([SEEN]));
+    expect(stub.misses).toEqual([]);
+  });
+
+  it("Got it lets the panel go even when the server cannot be told", async () => {
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))));
+    const gotIt = vi.fn();
+    render(<MePlanTwoMonths words={WORDS} onGotIt={gotIt} />);
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(gotIt).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(1));
+  });
+
+  it("says so when it cannot read the plan, and draws it on Try again", async () => {
+    let up = false;
+    const good = meFetch({ [SUB]: RUNNING, [USAGE]: usage("monthly_12", 7, 12), [TIERS]: TIER_LIST });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) =>
+        up ? good.fetch(input, init) : Promise.reject(new TypeError("Failed to fetch")),
+      ),
+    );
+    render(<MePlan />);
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    up = true;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Your Nevo month" })).toBeInTheDocument();
+  });
+
+  it("reads again when the learner comes back to the tab", async () => {
+    const stub = serve(RUNNING);
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await waitFor(() => expect(stub.calls.filter((c) => c === SUB)).toHaveLength(2));
+  });
+
+  it("keeps asking after a read that fails while confirming, so the card still changes once the payment lands", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let read = 0;
+    const confirming = meFetch({
+      [SUB]: { ...NEVER, pendingPayment: { reference: "ref-1", tier: "monthly_12" } },
+      [USAGE]: usage("free", 0, 3),
+      [TIERS]: TIER_LIST,
+    });
+    const done = meFetch({ [SUB]: RUNNING, [USAGE]: usage("monthly_12", 0, 12), [TIERS]: TIER_LIST });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith("/me/subscription")) read += 1;
+        // The first read confirming, the second lost to a blip, the third paid.
+        if (read === 2) return Promise.reject(new TypeError("Failed to fetch"));
+        return (read >= 3 ? done : confirming).fetch(input, init);
+      }),
+    );
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: ME_PLAN_COPY.pendingHeading });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PENDING_READ_MS);
+    });
+    await waitFor(() => expect(read).toBe(2));
+    expect(screen.getByRole("heading", { name: ME_PLAN_COPY.pendingHeading })).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PENDING_READ_MS);
+    });
+    expect(await screen.findByRole("link", { name: "Buy another month" })).toBeInTheDocument();
+    expect(read).toBe(3);
+  });
+});

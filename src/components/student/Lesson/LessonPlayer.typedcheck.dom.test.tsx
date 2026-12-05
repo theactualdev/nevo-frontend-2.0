@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { LessonPlayer } from "./LessonPlayer";
+import { LearnerRouteProvider } from "../learnerRoute";
 import { clearSession, setSession } from "@/lib/auth/session";
 import type { Lesson } from "@/lib/types";
 
@@ -28,7 +29,9 @@ vi.mock("@/hooks/useLessonProgress", () => ({
   useLessonProgress: () => ({ ...progress }),
 }));
 
-const { trackEvent, saveAttempt, controlBreak, submitTyped } = vi.hoisted(() => ({
+const { trackEvent, saveAttempt, controlBreak, submitTyped, runtimeEnabled } = vi.hoisted(() => ({
+  /** What each render told the runtime engine: whether to ask it anything. */
+  runtimeEnabled: [] as boolean[],
   trackEvent: vi.fn(),
   saveAttempt: vi.fn(),
   controlBreak: vi.fn(),
@@ -45,12 +48,15 @@ vi.mock("@/hooks", () => ({
   useSignals: () => ({ trackEvent }),
 }));
 vi.mock("@/hooks/useRuntimeAdaptation", () => ({
-  useRuntimeAdaptation: () => ({
-    offeredBreak: null,
-    reason: null,
-    plan: null,
-    forSegmentId: null,
-  }),
+  useRuntimeAdaptation: (_lesson: unknown, _segments: unknown, enabled: boolean) => {
+    runtimeEnabled.push(enabled);
+    return {
+      offeredBreak: null,
+      reason: null,
+      plan: null,
+      forSegmentId: null,
+    };
+  },
 }));
 vi.mock("@/hooks/useScaffoldLevel", () => ({ useScaffoldLevel: () => null }));
 vi.mock("@/hooks/useAssignmentNote", () => ({ useAssignmentNote: () => null }));
@@ -120,6 +126,7 @@ const typeAndCheck = async (dialog: HTMLElement) => {
 };
 
 beforeEach(() => {
+  runtimeEnabled.length = 0;
   progress.sessionId = SESSION;
   trackEvent.mockReset();
   saveAttempt.mockReset().mockResolvedValue({});
@@ -184,5 +191,46 @@ describe("typing what was worked out, from the check", () => {
     // Back at the check's options, still to be answered.
     expect(within(dialog).getByRole("button", { name: /The numerator/ })).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: "Type what you worked out" })).toBeInTheDocument();
+  });
+});
+
+/*
+ * ON /ME, NEITHER. The typed route and the runtime engine both answer a /me
+ * account 403 until ME-K1 opens them, so the check offers no typed way in
+ * (plan row 27: absent until the route opens) and the engine is never asked.
+ */
+describe("the same check on /me", () => {
+  const intoCheckOnMe = () => {
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonPlayer lesson={LESSON} plan={null} live />
+      </LearnerRouteProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+    return screen.findByRole("dialog");
+  };
+
+  it("offers no typed way in, and keeps its options", async () => {
+    const dialog = await intoCheckOnMe();
+
+    expect(
+      within(dialog).queryByRole("button", { name: "Type what you worked out" }),
+    ).toBeNull();
+    expect(within(dialog).getByRole("button", { name: /The numerator/ })).toBeInTheDocument();
+    expect(submitTyped).not.toHaveBeenCalled();
+  });
+
+  it("never asks the runtime engine anything", async () => {
+    await intoCheckOnMe();
+
+    expect(runtimeEnabled.length).toBeGreaterThan(0);
+    expect(runtimeEnabled.every((on) => on === false)).toBe(true);
+  });
+
+  it("still asks it on the school route, outside a check", () => {
+    // The control: the school's live lesson asks until a check opens.
+    render(<LessonPlayer lesson={LESSON} plan={null} live />);
+
+    expect(runtimeEnabled).toContain(true);
   });
 });

@@ -5,6 +5,7 @@ import { ApiError } from "@/lib/api/client";
 import { intelligenceApi, type EngineConfig } from "@/lib/api/intelligence";
 import { studentsApi, type AccommodationType } from "@/lib/api/students";
 import { getSession } from "@/lib/auth/session";
+import { useLearnerRoute } from "@/components/student/learnerRoute";
 import { useHasSession } from "./useHasSession";
 
 /** The accommodation flags an `AdaptationPlan` carries. */
@@ -71,6 +72,10 @@ export function useAccommodations(): ActiveAccommodations | null {
  * of the child, which is also the visible transition rule 7 forbids. A failed
  * read settles too - waiting on it for ever would trade a late accommodation
  * for a lesson that never opens.
+ *
+ * NOT READ ON /me. Both routes answer a /me account 403 until ME-K1 opens
+ * them, so there it settles at once with none - which is what a refused read
+ * already meant here - rather than asking twice to be turned away.
  */
 export function useAccommodationsState(): {
   active: ActiveAccommodations | null;
@@ -79,6 +84,7 @@ export function useAccommodationsState(): {
   support: EngineConfig["support"] | null;
 } {
   const signedIn = useHasSession();
+  const onMe = useLearnerRoute() === "me";
   const [active, setActive] = useState<ActiveAccommodations | null>(null);
   /** Keyed by child, like `settledFor`, so one child's never reaches another. */
   const [support, setSupport] = useState<{
@@ -101,7 +107,7 @@ export function useAccommodationsState(): {
      * nothing, since no session means no `userId` either.
      */
     const studentId = getSession()?.userId;
-    if (!studentId) return;
+    if (!studentId || onMe) return;
     let cancelled = false;
     const apply = (list: readonly AccommodationType[] | undefined) => {
       if (cancelled) return;
@@ -135,13 +141,13 @@ export function useAccommodationsState(): {
     return () => {
       cancelled = true;
     };
-  }, [signedIn]);
+  }, [signedIn, onMe]);
 
   const studentId = signedIn ? (getSession()?.userId ?? null) : null;
   return {
     active,
-    // Nobody signed in has nothing to wait for.
-    settled: !studentId || settledFor === studentId,
+    // Nobody signed in, or nothing /me may read, has nothing to wait for.
+    settled: !studentId || onMe || settledFor === studentId,
     support: studentId && support?.for === studentId ? support.value : null,
   };
 }
