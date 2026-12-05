@@ -109,7 +109,20 @@ export const meLibraryApi = {
   lessons: () => api.get<MeLesson[]>("/api/v1/lessons"),
 };
 
-/** The player's address for one of the learner's own lessons (the student lane's route). */
+/**
+ * Ready to open: the lessons the Lessons tab and Home draw. A lesson prepared
+ * with review notes (`completed_with_review`) opens the same way - no teacher
+ * waits on it on /me. Preparing and failed lessons wait for ME-D11.
+ */
+export function isOpenableLesson(lesson: Pick<MeLesson, "status">): boolean {
+  return lesson.status === "completed" || lesson.status === "completed_with_review";
+}
+
+/**
+ * The player's address for one of the learner's own lessons. Temporary: it
+ * gives way to the Student Console's `lessonHref(id, undefined, "me")` once
+ * that is batched (the Hub, 4 Dec).
+ */
 export function meLessonHref(lessonId: string): string {
   return `/me/lessons/${encodeURIComponent(lessonId)}`;
 }

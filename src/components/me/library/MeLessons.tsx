@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { BookOpen, Calculator, Leaf, Search, XIcon, type LucideIcon } from "lucide-react";
-import { Button, NevoKeyboard, useNevoKeyboardDock } from "@/components/shared";
-import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { BookOpen, Calculator, Leaf, Search, type LucideIcon } from "lucide-react";
+import { NevoKeyboard, useNevoKeyboardDock } from "@/components/shared";
 import { EmptyArt, TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
-import { meLessonHref, meLibraryApi, type MeLesson } from "@/lib/api/me/library";
+import { isOpenableLesson, meLibraryApi, type MeLesson } from "@/lib/api/me/library";
+import { MeLessonPreview, timeLine } from "./MeLessonPreview";
 
 /**
  * /ME'S LESSONS TAB, REDUCED (plan item 4; the Hub's ruling (c), 3 Dec 22:55Z).
@@ -21,10 +20,7 @@ import { meLessonHref, meLibraryApi, type MeLesson } from "@/lib/api/me/library"
  *    one, newest first as the server sends them;
  *  - each card with no progress mark, and no status chips; the search kept,
  *    with the frame's own no-match state;
- *  - the preview (21) with its title, subject, time and the lesson's own
- *    description, and its one button, which opens the player at
- *    `/me/lessons/<id>` - the player resumes a lesson stopped part-way itself
- *    (17h).
+ *  - the preview (21, `MeLessonPreview`, which Home opens too).
  *
  * The richer version is filed with Teslim (the learner's progress on each
  * lesson) and the reduced card goes to Lydia to confirm.
@@ -39,9 +35,6 @@ import { meLessonHref, meLibraryApi, type MeLesson } from "@/lib/api/me/library"
  * The same for a list that cannot be read (rule 5).
  */
 
-/** Ready to open. `completed_with_review` opens the same way: no teacher waits on it. */
-const OPENABLE: ReadonlySet<MeLesson["status"]> = new Set(["completed", "completed_with_review"]);
-
 /**
  * The card's mark for a subject - the school card's own three, and its book
  * for anything else. A /me subject is free text ("Biology"), so most land on
@@ -53,19 +46,6 @@ const SUBJECT_ICON: Record<string, LucideIcon> = {
   English: BookOpen,
   Science: Leaf,
 };
-
-/**
- * "About 12 min", or the count of parts when nothing was estimated - the rule
- * the school's Lessons tab and Home already keep (`useStudentLessons`,
- * `HomeDashboard`), so a lesson reads the same everywhere. Zero is the
- * schema's default, never a real estimate.
- */
-export function timeLine(lesson: Pick<MeLesson, "estimatedMinutes" | "segmentCount">): string {
-  const minutes = lesson.estimatedMinutes;
-  if (minutes && minutes > 0) return `About ${minutes} min`;
-  const count = lesson.segmentCount;
-  return `${count} ${count === 1 ? "part" : "parts"}`;
-}
 
 type ListState =
   | { kind: "reading" }
@@ -85,7 +65,7 @@ export function MeLessons() {
       .lessons()
       .then((rows) => {
         if (!cancelled) {
-          setList({ kind: "ready", lessons: rows.filter((l) => OPENABLE.has(l.status)) });
+          setList({ kind: "ready", lessons: rows.filter(isOpenableLesson) });
         }
       })
       .catch(() => {
@@ -190,7 +170,7 @@ export function MeLessons() {
             </div>
           )}
 
-          <PreviewSheet lesson={preview} open={previewOpen} onOpenChange={setPreviewOpen} />
+          <MeLessonPreview lesson={preview} open={previewOpen} onOpenChange={setPreviewOpen} />
         </>
       )}
     </div>
@@ -218,73 +198,5 @@ function LessonCard({ lesson, onOpen }: { lesson: MeLesson; onOpen: () => void }
         <p className="mt-1.5 text-[13px] text-nevo-near-black/60">{timeLine(lesson)}</p>
       </div>
     </button>
-  );
-}
-
-/**
- * Frame 21 without what it says about the learner's progress: no partway
- * line or bar, and no finished row. Its button is the frame's "Start"; the
- * player picks a stopped lesson up where it was left (17h).
- */
-function PreviewSheet({
-  lesson,
-  open,
-  onOpenChange,
-}: {
-  lesson: MeLesson | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const router = useRouter();
-  if (!lesson) return null;
-  const subject = lesson.subject?.trim();
-  const description = lesson.description?.trim();
-  return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        data-nevo-console="student"
-        side="bottom"
-        aria-describedby={undefined}
-        showCloseButton={false}
-        className="gap-0 rounded-t-[16px] border-0! bg-nevo-cream px-6 pt-3 pb-7 text-nevo-near-black shadow-[0_-8px_32px_rgba(0,0,0,0.16)] sm:inset-x-auto! sm:top-1/2 sm:bottom-auto! sm:left-1/2! sm:w-[480px] sm:max-w-[calc(100%-48px)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[16px] sm:px-8 sm:pt-5 sm:pb-8 sm:shadow-[0_8px_32px_rgba(0,0,0,0.16)]"
-      >
-        <div className="-mr-1.5 mb-1 flex shrink-0 justify-end">
-          <SheetClose asChild>
-            <button
-              type="button"
-              className="flex size-11 cursor-pointer items-center justify-center rounded-full bg-nevo-navy/8 text-nevo-navy transition-colors hover:bg-nevo-navy/14"
-            >
-              <XIcon className="size-4" strokeWidth={2.4} />
-              <span className="sr-only">Close preview</span>
-            </button>
-          </SheetClose>
-        </div>
-
-        <SheetTitle className="text-[23px] font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-2xl">
-          {lesson.title}
-        </SheetTitle>
-
-        <div className="mt-3 flex items-center gap-2.5 sm:mt-3.5">
-          {subject && (
-            <span className="rounded-full bg-nevo-violet/25 px-3 py-1 text-[13px] text-nevo-navy">
-              {subject}
-            </span>
-          )}
-          <span className="text-sm text-nevo-near-black/60">
-            {timeLine(lesson).replace(/\bmin\b/, "minutes")}
-          </span>
-        </div>
-
-        {description && (
-          <p className="mt-[18px] text-[15px] leading-[1.6] text-nevo-near-black sm:text-base">
-            {description}
-          </p>
-        )}
-
-        <Button className="mt-7 w-full text-base" onClick={() => router.push(meLessonHref(lesson.id))}>
-          Start
-        </Button>
-      </SheetContent>
-    </Sheet>
   );
 }
