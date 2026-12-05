@@ -42,6 +42,8 @@ import {
   type AppliedAdaptations,
 } from "@/hooks/useRuntimeAdaptation";
 import { useLessonExit } from "./LessonExit";
+import { useLearnerRoute } from "../learnerRoute";
+import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
 import { useScaffoldLevel } from "@/hooks/useScaffoldLevel";
 import { intelligenceApi, type AdaptSegment } from "@/lib/api/intelligence";
 import type {
@@ -180,8 +182,6 @@ import type { MediaFailReason } from "./useMediaSource";
 // leaving one part way goes Home (IA: "Leave for now" -> Home Dashboard). A
 // review's own entry and ending go back to where it was opened from, when
 // that was said - see `reviewBack`.
-const LESSONS_HREF = "/student/lessons";
-const HOME_HREF = "/student/dashboard";
 
 const DENSITIES: { id: Density; label: string }[] = [
   { id: DENSITY.SIMPLIFY, label: "Simplify" },
@@ -267,9 +267,16 @@ const REROUTED = {
 /** S52: a sitting the server refused ends as left - nothing was completed. */
 const REFUSED_EXIT = { completionStatus: "exited" } as const;
 
+/** /me's completion button, from its frame 18 - see the completion. */
+const ME_SEE_HOW_IT_WENT = "See how this one went";
+
 const WITHDRAWN_ENDING = {
   heading: "That's the end of this one for now.",
-  note: "Your teacher is having another look at it.",
+  note: {
+    school: "Your teacher is having another look at it.",
+    // /me has no teacher: Lydia's /me ending, 1 Dec (plan, "Already settled").
+    me: "Nevo is having another look at it.",
+  },
 } as const;
 
 /** Design's ending for a partial offline copy (D142, 8 Oct), verbatim. */
@@ -562,8 +569,11 @@ export function LessonPlayer({
     failedCalcs.has(s.id) ? asSourceText(s, SOLVER_FAILED) : s;
   // Every exit from the lesson - see `useLessonExit`.
   const exitTo = useLessonExit();
+  // Whose route this is: an ending that names a teacher has a /me twin.
+  const learnerRoute = useLearnerRoute();
+  const hrefs = learnerHrefs(learnerRoute);
   // Where a review's entry and ending go - see `reviewBack`.
-  const reviewDoneHref = reviewBack || HOME_HREF;
+  const reviewDoneHref = reviewBack || hrefs.home;
   const total = lesson.segments.length;
 
   const planFor = (segmentId: string) =>
@@ -1462,20 +1472,23 @@ export function LessonPlayer({
 
   /*
    * A CALCULATION THE CHILD IS GIVEN AS TEXT IS REPORTED, as they meet it:
-   * one the server offered that this app refused (`calculationFor`), or one
-   * whose solver failed here. Once per segment a page - `clientErrors`.
+   * one the engine chose as co-construction that this app refused
+   * (`calculationFor`), or one whose solver failed here - with the engine's
+   * mechanism named (S35). Once per segment a page - `clientErrors`.
    */
   const fellBack = segment.calculationRefused;
   const failure = failedCalcs.get(segment.id);
+  const meant = segment.mechanism;
   useEffect(() => {
     if (fellBack === undefined) return;
     reportCalculationFallback({
       lessonId: lesson.id,
       segmentId: segment.id,
       reason: fellBack,
+      ...(meant === undefined ? {} : { mechanism: meant }),
       ...(failure === undefined ? {} : { error: failure }),
     });
-  }, [lesson.id, segment.id, fellBack, failure]);
+  }, [lesson.id, segment.id, fellBack, meant, failure]);
 
   /**
    * The engine's mid-lesson read, asked at each segment boundary and when the
@@ -1495,8 +1508,13 @@ export function LessonPlayer({
     // segment, and the engine must not be told they arrived on one. Nor for a
     // finished lesson reopened, whose sitting has ended (Teslim, 21 Oct: "use
     // review mode rather than sending in-lesson adaptation calls against that
-    // ended sitting") - see `finished`.
-    live && !review && !finished && checkOpensAt === null,
+    // ended sitting") - see `finished`. Nor on /me, where the route answers
+    // 403 until ME-K1 opens it: no plan arrives, and absence is the answer.
+    live &&
+      !review &&
+      !finished &&
+      checkOpensAt === null &&
+      learnerRoute !== "me",
     // The BACKEND's sitting, not the local correlation id above: the engine
     // refuses an `in_lesson` read without it - see `useRuntimeAdaptation`.
     progress.sessionId,
@@ -2434,7 +2452,7 @@ export function LessonPlayer({
       reportProgress(LESSON_STATUS.EXITED, { segment: index });
     }
     setEnding({ completionStatus: "exited", exitPosition: segment.id });
-    exitTo(HOME_HREF);
+    exitTo(hrefs.home);
   };
 
   /** Accept/decline the offered break; either way the offer is spent. */
@@ -2972,12 +2990,17 @@ export function LessonPlayer({
    *
    * Called a beat later, so a failure of any kind arrives as one, never as a
    * throw in the middle of a tap.
+   *
+   * NOT ON /ME: the write is a school route (`account_scope`), refused to a
+   * /me account as `school_account_required`. There the pick is kept for the
+   * visit at once, as with no sitting, and nothing is sent (Hub, 5 Dec).
    */
   const choiceWrite = (
     segmentId: string,
     body: SegmentChoiceWrite,
   ): Promise<unknown> | null => {
     const sitting = progress.sessionId;
+    if (learnerRoute === "me") return null;
     if (!choicesHeld || !sitting || !getToken()) return null;
     return Promise.resolve().then(() =>
       lessonsApi.saveSegmentChoice(lesson.id, sitting, segmentId, body),
@@ -3804,7 +3827,7 @@ export function LessonPlayer({
    * lesson nothing resolved, with its one way back and no retry.
    */
   if (progress.unavailable) {
-    return <LessonNotOpened onBack={() => exitTo(LESSONS_HREF)} />;
+    return <LessonNotOpened onBack={() => exitTo(hrefs.lessons)} />;
   }
 
   /*
@@ -3927,7 +3950,7 @@ export function LessonPlayer({
             reportProgress(LESSON_STATUS.EXITED, { segment: index });
           }
           setEnding({ completionStatus: "exited", exitPosition: segment.id });
-          exitTo(HOME_HREF);
+          exitTo(hrefs.home);
         }}
       />
   );
@@ -4005,7 +4028,7 @@ export function LessonPlayer({
   if (closedForSafety || refusedAs) {
     // 17i inside the player (handoff, 28 Nov): its one control, Back to my
     // lessons, under a plain rule - and no Ask Nevo (see `EndedState`).
-    const back = () => exitTo(LESSONS_HREF);
+    const back = () => exitTo(hrefs.lessons);
     return inPlayerChrome(
       "ended",
       <EndedState
@@ -4015,7 +4038,10 @@ export function LessonPlayer({
          * the saved copy's own where that was withdrawn (L14); and none
          * where the batch said so with no line to say.
          */
-        note={refusedAs?.message ?? (withdrawn ? WITHDRAWN_ENDING.note : null)}
+        note={
+          refusedAs?.message ??
+          (withdrawn ? WITHDRAWN_ENDING.note[learnerRoute] : null)
+        }
         onDone={back}
       />,
       back,
@@ -4131,7 +4157,7 @@ export function LessonPlayer({
           reportProgress(LESSON_STATUS.EXITED, { segment: index });
         }
         setEnding({ completionStatus: "exited", exitPosition: segment.id });
-        exitTo(HOME_HREF);
+        exitTo(hrefs.home);
       },
     );
   }
@@ -4243,7 +4269,7 @@ export function LessonPlayer({
               // The check is finished either way: the completion is held and
               // goes when it can (`useLessonProgress`).
               setEnding(finishedAs);
-              exitTo(LESSONS_HREF);
+              exitTo(hrefs.lessons);
             }}
             outcome={live ? checkOutcomeFrom(progress.saved) : null}
             onComplete={finishCheck}
@@ -4278,7 +4304,7 @@ export function LessonPlayer({
                 completionStatus: "exited",
                 exitPosition: lesson.segments[last].id,
               });
-              exitTo(HOME_HREF);
+              exitTo(hrefs.home);
             }}
             onAnswer={({ questionIndex, selectedId, responseTimeMs }) => {
               // The pick goes up on the attempt, where the server marks it - with
@@ -4359,7 +4385,7 @@ export function LessonPlayer({
               // leaving it, not of abandoning it.
               markComplete();
               setEnding(finishedAs);
-              exitTo(`${LESSONS_HREF}/${lesson.id}/review`);
+              exitTo(hrefs.ending(lesson.id, "review"));
             }}
           />
         </div>
@@ -4421,27 +4447,42 @@ export function LessonPlayer({
     if (partial) {
       return (
         <LessonComplete
-          onDone={() => exitTo(LESSONS_HREF)}
+          onDone={() => exitTo(hrefs.lessons)}
           heading={PARTIAL_ENDING.heading}
           note={PARTIAL_ENDING.note}
         />
       );
     }
+    const seeSummary = lesson.summary
+      ? () => exitTo(hrefs.ending(lesson.id, "summary"))
+      : undefined;
+    // Her end-of-lesson wait while the completion write is on its way. A
+    // partial copy writes no completion and a review closes on its own
+    // words, so neither says it.
+    const saving =
+      live && !progress.completionSaved && !progress.completionFailed;
+    /*
+     * /me's completion (its frame 18) draws ONE button, "See how this one
+     * went", on to the summary (18a). Under the school's own gate: with no
+     * summary there is nothing for it to open, and the screen keeps its way
+     * back to the lessons instead.
+     */
+    if (learnerRoute === "me" && seeSummary) {
+      return (
+        <LessonComplete
+          onDone={seeSummary}
+          doneLabel={ME_SEE_HOW_IT_WENT}
+          note={savedNote}
+          saving={saving}
+        />
+      );
+    }
     return (
       <LessonComplete
-        onDone={() => exitTo(LESSONS_HREF)}
+        onDone={() => exitTo(hrefs.lessons)}
         note={savedNote}
-        // Her end-of-lesson wait while the completion write is on its way. A
-        // partial copy writes no completion and a review closes on its own
-        // words, so neither says it.
-        saving={
-          live && !progress.completionSaved && !progress.completionFailed
-        }
-        onSeeSummary={
-          lesson.summary
-            ? () => exitTo(`${LESSONS_HREF}/${lesson.id}/summary`)
-            : undefined
-        }
+        saving={saving}
+        onSeeSummary={seeSummary}
       />
     );
   }
@@ -5042,9 +5083,15 @@ export function LessonPlayer({
            * allows on paper (`check.paper`). A pass is the server's word
            * (S38, `countsAsCheckPass`), and does what a right answer does:
            * the check behind the child, the section once every one is.
+           * Not on /me, where the route answers 403 until ME-K1 opens it
+           * (plan row 27: absent until then).
            */
           typed={
-            live && progress.sessionId && checkShown.check.id && checkShown.check.paper
+            live &&
+            learnerRoute !== "me" &&
+            progress.sessionId &&
+            checkShown.check.id &&
+            checkShown.check.paper
               ? {
                   submit: (steps, clientSubmissionId) =>
                     paperWorkApi.submitTyped(lesson.id, {

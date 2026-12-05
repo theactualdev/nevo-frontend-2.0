@@ -21,7 +21,12 @@ export function LessonMessage({
   onBack,
 }: {
   title: string;
-  body: string;
+  /**
+   * `null` where no line the frames hold is true - on /me, a school line that
+   * names a teacher with no /me twin drawn. The title stands alone then
+   * (rule 5); the line is never reworded here.
+   */
+  body: string | null;
   actionLabel: string;
   onAction: () => void;
   onBack?: () => void;
@@ -32,9 +37,11 @@ export function LessonMessage({
         <h1 className="text-[20px] font-semibold tracking-[-0.01em]">
           {title}
         </h1>
-        <p className="mt-2.5 text-[15.5px] leading-[1.55] text-nevo-near-black/70">
-          {body}
-        </p>
+        {body !== null && (
+          <p className="mt-2.5 text-[15.5px] leading-[1.55] text-nevo-near-black/70">
+            {body}
+          </p>
+        )}
         <div className="mt-6 flex flex-wrap gap-3">
           <button
             type="button"
@@ -57,3 +64,14 @@ export function LessonMessage({
     </div>
   );
 }
+
+/**
+ * "Isn't ready yet"'s line for a lesson Nevo has not finished setting up, on
+ * the lesson route and the after-lesson routes alike. The school's says the
+ * teacher will know; /me has no teacher and no line drawn for this state, so
+ * there it is absent.
+ */
+export const SETTING_UP_LINE = {
+  school: "Nevo is still getting it set up. Your teacher will know when it's ready.",
+  me: null,
+} as const;

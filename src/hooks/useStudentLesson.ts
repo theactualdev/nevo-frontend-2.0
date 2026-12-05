@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, apiErrorCode } from "@/lib/api/client";
 import { lessonsApi } from "@/lib/api/lessons";
 import { isOnboardingRequired } from "@/lib/auth/onboardingGate";
 import { getSession, getToken } from "@/lib/auth/session";
@@ -19,6 +19,7 @@ import { isFinishedRow } from "@/lib/lessons/finishedRow";
 import { lessonFromContent } from "@/lib/lessons/fromContent";
 import { getMockAdaptation, getMockLesson } from "@/lib/mocks";
 import type { AdaptationPlan, Lesson } from "@/lib/types";
+import { useLearnerRoute } from "@/components/student/learnerRoute";
 import { useAccommodationsState } from "./useAccommodations";
 import {
   unavailableReason,
@@ -198,6 +199,20 @@ export function useStudentLesson(
   },
 ): StudentLessonState {
   const signedIn = useHasSession();
+  /*
+   * ON /me (plan 2 Dec, section D, item 5) the lesson is the learner's own
+   * upload, read from the route /me shares, and three things the school's
+   * player does here are not done:
+   * - no saved copy is read or refreshed: /me has no Downloads, so there is
+   *   no shelf to keep a lesson on;
+   * - the engine is not asked to adapt it: `/api/intelligence/adapt` answers
+   *   a /me account 403 until ME-K1 opens it, so no plan arrives and the
+   *   player draws the lesson as authored (rule 5);
+   * - accommodations are not read, for the same reason - see
+   *   `useAccommodationsState`.
+   */
+  const learnerRoute = useLearnerRoute();
+  const onMe = learnerRoute === "me";
   const hydrated = useHydrated();
   /**
    * THE AUTHORED LESSONS ARE THE SIGNED-OUT WALKTHROUGH, AND NOTHING ELSE.
@@ -269,7 +284,7 @@ export function useStudentLesson(
     // response already carried, on every lesson open. Absent still means
     // ungrouped, which is exactly what that call's failure meant.
     void lessonsApi
-      .detail(lessonId)
+      .detail(lessonId, learnerRoute)
       .then((res) => {
         if (cancelled) return;
         // A lesson the child saved for offline is kept as fresh as their last
@@ -277,7 +292,7 @@ export function useStudentLesson(
         // copy has passed its status check on this connection (safety v2):
         // the refresh reads the copy, and nothing cached is read before it.
         const owner = getSession()?.userId;
-        if (owner) {
+        if (owner && !onMe) {
           void checkSavedLesson(owner, lessonId).then((verdict) => {
             if (verdict === "current") refreshSavedLesson(owner, res);
           });
@@ -311,6 +326,23 @@ export function useStudentLesson(
           return;
         }
         /*
+         * A LESSON NEVO COULD NOT PREPARE (409 `lesson_preparation_failed`,
+         * the shared read /me uses). Frame 28's D90, with NO line under it:
+         * the server's message ends by asking the learner to send it in,
+         * which /me has no route for, and Lydia's 10 Nov rule keeps such a
+         * line off screen until her own words arrive (Hub, 5 Dec). Not the
+         * failed load either - its Try again would be untrue, since trying
+         * again prepares nothing.
+         */
+        if (
+          err instanceof ApiError &&
+          err.status === 409 &&
+          apiErrorCode(err.detail) === "lesson_preparation_failed"
+        ) {
+          setResolved({ id: lessonId, missing: true });
+          return;
+        }
+        /*
          * NOT YET, BECAUSE ONBOARDING IS NOT FINISHED (409
          * `onboarding_required`, SCRUM-244). The client is already sending
          * the child to finish it (`onboardingDoor`), so this stays loading
@@ -335,7 +367,7 @@ export function useStudentLesson(
          * to fall straight to the copy.
          */
         const owner = getSession()?.userId;
-        if (!owner) {
+        if (!owner || onMe) {
           setResolved({ id: lessonId, failed: true });
           return;
         }
@@ -371,7 +403,7 @@ export function useStudentLesson(
     return () => {
       cancelled = true;
     };
-  }, [lessonId]);
+  }, [lessonId, learnerRoute, onMe]);
 
   // `?? null` because `mock` is now undefined for a signed-in child, and the
   // contract above promises `Lesson | null`.
@@ -380,7 +412,7 @@ export function useStudentLesson(
   // Only for a live lesson: a mock's ids mean nothing to the engine, and its
   // authored plan is richer than anything `lesson_load` returns.
   const adaptation = useAdaptation(
-    live && options?.adapt !== false ? lessonId : undefined,
+    live && options?.adapt !== false && !onMe ? lessonId : undefined,
     // `state`, not `resolved`: the id stamp is what keeps a previous lesson's
     // answer from being read as this one's, and the segments must come through
     // the same gate as the lesson they belong to.
@@ -412,7 +444,7 @@ export function useStudentLesson(
    * opens is worse than one that adapts a moment late. Whatever has not
    * answered by then is applied when it does.
    */
-  const adaptWanted = Boolean(live) && options?.adapt !== false;
+  const adaptWanted = Boolean(live) && options?.adapt !== false && !onMe;
   const planSettled =
     !adaptWanted || adaptation.plan !== null || adaptation.error !== null;
   const [waitedOutFor, setWaitedOutFor] = useState<string | null>(null);

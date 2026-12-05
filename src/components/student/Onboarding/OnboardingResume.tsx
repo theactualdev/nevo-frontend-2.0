@@ -33,25 +33,57 @@ import { ProbeEndState } from "@/components/student/Profiling/ProbeEndState";
 import { ErrorScreen } from "@/components/shared/SystemScreens";
 import { QuestSegments } from "@/components/student/Profiling/QuestMap";
 import { Letterbox } from "@/components/student/Shell/Letterbox";
+import { ProfilingIntro } from "@/components/student/Profiling/ProfilingIntro";
+import {
+  useLearnerRoute,
+  type LearnerRoute,
+} from "@/components/student/learnerRoute";
+import { meLessonIdOf, meWayBack } from "@/lib/api/me/doors";
+import { TransitionScreen } from "./TransitionScreen";
+import { YoureInScreen } from "./YoureInScreen";
 
-const HOME = "/student/dashboard";
-/** Where the nothing-state's "Go to my lessons" goes. */
-const LESSONS = "/student/lessons";
-/** The child's door, as `proxy.ts` sends a signed-out visitor to it. */
-const SIGN_IN = "/auth/login";
+/**
+ * The ways out, on each route: Home; the lessons the nothing-state's "Go to
+ * my lessons" and the error's Go back lead to; and the door a visitor with no
+ * session is sent to, as `proxy.ts` sends one.
+ */
+const WAYS_OUT: Record<
+  LearnerRoute,
+  { home: string; lessons: string; signIn: string }
+> = {
+  school: {
+    home: "/student/dashboard",
+    lessons: "/student/lessons",
+    signIn: "/auth/login",
+  },
+  me: { home: "/me/home", lessons: "/me/lessons", signIn: "/me/sign-in" },
+};
 
 /** The baseline's three, which the profiling run presents. */
 const BASELINE_MODULES = ONBOARDING_MODULES.filter((m) => m !== DOMAIN_PROBE);
 
 /**
  * `done` is Module 4 already held by the server, said before the child goes
- * on; `nothing` is the nothing-state (`ProbeEndState`).
+ * on; `nothing` is the nothing-state (`ProbeEndState`). `complete` and `in`
+ * are /me's close, 13 and then 16 (see `OnboardingResume`).
  */
-type Step = "baseline" | "probe" | "nothing" | "done" | "unread";
+type Step =
+  | "baseline"
+  | "probe"
+  | "nothing"
+  | "done"
+  | "unread"
+  | "complete"
+  | "in";
 
 /** Any of the first three is still to do, as the server holds them. */
 function baselineLeft(readiness: LearningReadiness): boolean {
   return BASELINE_MODULES.some((m) => !moduleCompleted(readiness, m));
+}
+
+/** None of the first three is done yet, as the server holds them. */
+function nothingDone(readiness: LearningReadiness): boolean {
+  return BASELINE_MODULES.every((m) => !moduleCompleted(readiness, m));
 }
 
 /**
@@ -197,6 +229,25 @@ function afterModuleFour(
  * cannot know.
  *
  * NO NOTICE, PIN OR YOU'RE IN. Those make an account, and this child has one.
+ *
+ * ON /ME (plan 2 Dec, student lane item 3) the same screen finishes a /me
+ * learner's onboarding, on /me's doors (`WAYS_OUT`, `meLessonIdOf`,
+ * `meWayBack`). Sign-up and the emailed code made the account, so this is
+ * where every /me learner's onboarding happens, and the Individual Learner
+ * folder draws one way through it: 07, the profiling run, 13, 16, into the
+ * app. So on /me:
+ *   - a run with nothing done yet opens on 07, in the manual path's variant,
+ *     as /me has one way in. One picked up part way opens on what is left;
+ *   - the run that finishes the baseline closes on 13 and then 16, whichever
+ *     sitting it comes in. 16 makes no account here: it is the end of
+ *     onboarding, "Into the app";
+ *   - Module 4 is never asked. The server holds it `unavailable` and done for
+ *     a /me learner (`learning_readiness`, e074d67), and its routes answer a
+ *     /me account 403;
+ *   - the lesson the server names as the way back is `/student/lessons/<id>`
+ *     for every account (ME-K6), so it is taken as `/me/lessons/<id>`.
+ * The words are the school's frames', which the /me frames are byte for byte.
+ * Whether they stand for an adult is Lydia's to say (ME-R1).
  */
 export function OnboardingResume({
   returnTo,
@@ -210,11 +261,15 @@ export function OnboardingResume({
   returnTo?: string;
 } = {}) {
   const router = useRouter();
+  const route = useLearnerRoute();
+  const onMe = route === "me";
+  const out = WAYS_OUT[route];
   const hydrated = useHydrated();
   const owner = hydrated ? (getSession()?.userId ?? null) : null;
   const signedOut = hydrated && !getToken();
   /** The lesson onboarding is being finished for, or none. */
-  const lessonId = lessonIdOf(returnTo) ?? undefined;
+  const lessonId =
+    (onMe ? meLessonIdOf(returnTo) : lessonIdOf(returnTo)) ?? undefined;
   const run = useCallback(
     () => (lessonId ? probeApi.readiness(lessonId) : probeApi.readiness()),
     [lessonId],
@@ -229,6 +284,8 @@ export function OnboardingResume({
   const step = moved ?? (readiness.failed && !data ? "unread" : from);
   /** Module 4 follows a module the child has just done, so it stretches first. */
   const [afterBaseline, setAfterBaseline] = useState(false);
+  /** On /me, 07 has been shown and has handed on to the run. */
+  const [transitioned, setTransitioned] = useState(false);
 
   /*
    * The baseline's markers and its `baseline_submitted` go on a `profiling`
@@ -280,17 +337,18 @@ export function OnboardingResume({
   const leaving = useRef<string | null>(null);
   useEffect(() => {
     // A visitor with no session has nothing to finish here, and reads nothing.
-    if (signedOut) router.replace(SIGN_IN);
+    if (signedOut) router.replace(out.signIn);
     else if (step === "home") {
       // Done: the server's way back, else the page they were refused, once
       // per tab - a page that still refuses sends them Home, not round again
-      // (`claimReturn`).
-      const back = wayBack([finishedTo.current, serverReturn], returnTo);
+      // (`claimReturn`). On /me, in /me's words (`meWayBack`).
+      const named = [finishedTo.current, serverReturn];
+      const back = onMe ? meWayBack(named, returnTo) : wayBack(named, returnTo);
       leaving.current ??=
-        back && claimReturn(getSession()?.userId, back) ? back : HOME;
+        back && claimReturn(getSession()?.userId, back) ? back : out.home;
       router.replace(leaving.current);
     }
-  }, [signedOut, step, router, returnTo, serverReturn]);
+  }, [signedOut, step, router, returnTo, serverReturn, onMe, out]);
 
   if (signedOut || step === null || step === "home") {
     // Reading, or on the way out: nothing to show for a moment.
@@ -299,7 +357,10 @@ export function OnboardingResume({
 
   if (step === "unread") {
     return (
-      <ErrorScreen retry={readAgain} onBack={() => router.replace(LESSONS)} />
+      <ErrorScreen
+        retry={readAgain}
+        onBack={() => router.replace(out.lessons)}
+      />
     );
   }
 
@@ -317,10 +378,50 @@ export function OnboardingResume({
           <ProbeEndState
             end={step}
             onGo={() =>
-              step === "done" ? setMoved("home") : router.replace(LESSONS)
+              step === "done" ? setMoved("home") : router.replace(out.lessons)
             }
           />
         </QuestSegments.Provider>
+      </Letterbox>
+    );
+  }
+
+  if (step === "complete") {
+    // 13, the end of profiling, with the three stops /me's run had.
+    return (
+      <Letterbox>
+        <QuestSegments.Provider value={BASELINE_MODULES.length}>
+          <ProfilingIntro mode="complete" onContinue={() => setMoved("in")} />
+        </QuestSegments.Provider>
+      </Letterbox>
+    );
+  }
+
+  if (step === "in") {
+    // 16, into the app: on once its hold is over.
+    return (
+      <YoureInScreen
+        track={profiling.trackEvent}
+        onDone={() => setMoved("home")}
+      />
+    );
+  }
+
+  if (
+    step === "baseline" &&
+    onMe &&
+    !transitioned &&
+    data &&
+    nothingDone(data)
+  ) {
+    // 07, into the profiling run: a /me run with nothing done yet opens here.
+    return (
+      <Letterbox>
+        <TransitionScreen
+          path="manual"
+          track={profiling.trackEvent}
+          onDone={() => setTransitioned(true)}
+        />
       </Letterbox>
     );
   }
@@ -361,6 +462,18 @@ export function OnboardingResume({
                   )
                 : Promise.resolve();
             setAfterBaseline(true);
+            /*
+             * ON /ME THE BASELINE ENDS ONBOARDING: 13, then 16. Module 4 is
+             * never asked there (see above), so nothing waits on its plan,
+             * and 13's words claim no write, so nothing waits on the trials.
+             */
+            if (onMe) {
+              void delivered.then(() => {
+                if (alive.current) profiling.flush();
+              });
+              setMoved("complete");
+              return;
+            }
             /*
              * Module 4 next, unless the server holds it done or unavailable.
              * A plan that failed, or found nothing to ask while readiness

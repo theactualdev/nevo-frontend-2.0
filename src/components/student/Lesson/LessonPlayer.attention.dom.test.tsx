@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { LessonPlayer } from "./LessonPlayer";
+import { LearnerRouteProvider } from "../learnerRoute";
 import { resetAttentionReports } from "@/hooks/useAttentionReports";
 import { clearSession, setSession } from "@/lib/auth/session";
 import type { Lesson } from "@/lib/types";
@@ -294,5 +295,30 @@ describe("the section on screen, to its sitting", () => {
     await settle();
 
     expect(report).not.toHaveBeenCalled();
+  });
+});
+
+/*
+ * ON /ME TOO (Hub, 5 Dec). The attention route is one /me shares with the
+ * school, so item 5 leaves the focus events on - and this pins it, so that
+ * turning off what /me is refused can never quietly take them with it.
+ */
+describe("the same sitting on /me", () => {
+  it("reports each section to the sitting, as on the school route", async () => {
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonPlayer lesson={LESSON} plan={null} live />
+      </LearnerRouteProvider>,
+    );
+    await settle();
+    expect(report.mock.calls[0][0]).toBe(SESSION);
+
+    next();
+    await settle();
+
+    expect(sent()).toEqual([
+      ["return", SEG_1],
+      ["return", SEG_2],
+    ]);
   });
 });

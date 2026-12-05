@@ -243,6 +243,17 @@ export interface ParentChild {
   status: string;
   schoolId: string;
   schoolName: string;
+  /**
+   * S12 (backend 5976fba, live 3 Dec): the child's classes by name, the same
+   * for every guardian (Lydia's L130: what gates a guardian is consent, not the
+   * order they arrived in). Absent from a server before S12.
+   */
+  classNames?: string[];
+  /**
+   * S12: true when the child's account is active and data-processing consent
+   * is confirmed - D01g's "Lessons · Open". Defaults to false in the spec.
+   */
+  lessonsOpen?: boolean;
 }
 
 /**

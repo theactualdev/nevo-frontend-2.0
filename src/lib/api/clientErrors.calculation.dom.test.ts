@@ -48,6 +48,26 @@ describe("the report for a calculation shown as text", () => {
     expect(report.incidentId).toBeNull();
   });
 
+  it("names the engine's mechanism beside the segment where one was sent (S35)", () => {
+    const report = calculationFallbackReport(
+      {
+        lessonId: LESSON,
+        segmentId: SEGMENT,
+        reason: "no steps",
+        mechanism: "co_construction",
+      },
+      PATH,
+    );
+
+    expect(report.message).toBe(
+      `Calculation shown as its source text: lesson ${LESSON}, segment ${SEGMENT} (mechanism co_construction): no steps`,
+    );
+    // Still the contract's fields alone: the mechanism goes in the message.
+    for (const key of Object.keys(report)) {
+      expect(CONTRACT_FIELDS).toContain(key);
+    }
+  });
+
   it("adds what the solver threw, cut down as any crash is, with its frames alone", () => {
     const error = new TypeError(
       'Cannot read "My answer is seven" of undefined',

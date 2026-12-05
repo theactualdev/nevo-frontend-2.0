@@ -26,6 +26,7 @@ import {
   withholdSignals,
 } from "@/lib/signals/outbox";
 import { consentAnswer, useConsentGate } from "./useConsentGate";
+import { useLearnerRoute } from "@/components/student/learnerRoute";
 
 /**
  * Form-factor tag for session context (Touch Signal Contract G6).
@@ -195,6 +196,15 @@ export function useSignals(
   /** The child whose consent could not be read: nothing is collected for them. */
   const unread = useRef<string | null>(null);
   const consent = consentAnswer(useConsentGate({ retry: true }));
+  /*
+   * NOTHING IS COLLECTED ON /ME (`useLearnerRoute`). No signal route is open
+   * to a /me account (`account_scope.py`, e074d67), so every batch would be
+   * refused 403 and dropped - the same loss, with a request for each. Which
+   * engine routes open to /me, and when, is ME-K1 (asked of Teslim); until
+   * then this stream takes nothing on /me, so nothing is sent, held in the
+   * outbox or tried again.
+   */
+  const onMe = useLearnerRoute() === "me";
   useEffect(() => {
     // The gate answered for whoever is signed in now; that is whose it was.
     const who = getSession()?.userId ?? null;
@@ -450,6 +460,8 @@ export function useSignals(
    */
   const trackEvent = useCallback(
     (type: SignalEventType, payload?: Record<string, unknown>) => {
+      // On /me, nothing while its signal routes are closed (ME-K1): see `onMe`.
+      if (onMe) return;
       // A withdrawn consent: nothing more is captured, let alone sent.
       if (stopped.current) return;
       // Nor while it cannot be read for the child signed in (SCRUM-257).
@@ -474,7 +486,7 @@ export function useSignals(
       });
       if (queue.current.length >= SIGNAL_BATCH.MAX_BATCH_SIZE) flush();
     },
-    [flush, stamp],
+    [flush, stamp, onMe],
   );
 
   useEffect(() => {

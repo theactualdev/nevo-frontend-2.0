@@ -3,8 +3,8 @@
 import { X } from "lucide-react";
 import { ProgressBar } from "@/components/shared";
 import { useLessonExit } from "./LessonExit";
-
-const HOME_HREF = "/student/dashboard";
+import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
+import { useLearnerRoute } from "../learnerRoute";
 
 /**
  * Lesson loading skeleton (Lesson Player frame) — the instant fallback while a
@@ -21,6 +21,7 @@ const HOME_HREF = "/student/dashboard";
  */
 export function LessonLoadingSkeleton() {
   const exitTo = useLessonExit();
+  const hrefs = learnerHrefs(useLearnerRoute());
   return (
     <div className="flex h-[calc(100dvh/var(--nevo-text-zoom,1))] flex-col bg-nevo-cream text-nevo-near-black">
       {/* Top bar echo — exit + title placeholder */}
@@ -29,7 +30,7 @@ export function LessonLoadingSkeleton() {
           <button
             type="button"
             aria-label="Exit lesson"
-            onClick={() => exitTo(HOME_HREF)}
+            onClick={() => exitTo(hrefs.home)}
             className="flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[10px] transition-colors hover:bg-nevo-near-black/[0.06] active:bg-nevo-near-black/[0.12]"
           >
             <X className="size-5" strokeWidth={2} />

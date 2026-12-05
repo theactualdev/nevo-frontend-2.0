@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { LessonPlayer } from "./LessonPlayer";
+import { LearnerRouteProvider } from "../learnerRoute";
 import { ApiError } from "@/lib/api/client";
 import { clearSession, setSession } from "@/lib/auth/session";
 import type { AdaptationPlan, Lesson } from "@/lib/types";
@@ -718,5 +719,61 @@ describe("a pace picked after a reload is the lesson's", () => {
     await settle();
 
     expect(writes()).toEqual([{ depth: null, slower: true }]);
+  });
+});
+
+/*
+ * ON /ME THE CHOICE IS KEPT FOR THE VISIT, AND NEVER SENT. The preference
+ * write is a school route (`account_scope`): a /me account is refused 403
+ * `school_account_required`, so every pick would send a call bound to fail,
+ * and a format would wait on that refusal before it showed (Hub, 5 Dec).
+ */
+describe("a choice on /me", () => {
+  const onMe = () =>
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonPlayer lesson={TWO} plan={null} live />
+      </LearnerRouteProvider>,
+    );
+
+  it("shows a format at once, with no wait and no write", async () => {
+    // A write, were one sent, would never answer: the wait would stay up.
+    held();
+    onMe();
+
+    fireEvent.click(pill("Picture"));
+    await settle();
+
+    expect(saveSegmentChoice).not.toHaveBeenCalled();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(group()).not.toHaveAttribute("aria-busy", "true");
+    expect(pressed()).toEqual(["Picture"]);
+    expect(screen.getByRole("img", { name: "Picture of seg-1" })).toBeInTheDocument();
+  });
+
+  it("keeps the format with its section for the visit", async () => {
+    onMe();
+
+    fireEvent.click(pill("Picture"));
+    await settle();
+    next();
+    prev();
+
+    expect(pressed()).toEqual(["Picture"]);
+    expect(saveSegmentChoice).not.toHaveBeenCalled();
+  });
+
+  it("switches the pace at once, and sends no write", async () => {
+    onMe();
+
+    fireEvent.click(chip("Simplify"));
+    await settle();
+    expect(text()).toContain("Simple seg-1.");
+    fireEvent.click(chip("Slower"));
+    await settle();
+    fireEvent.click(chip("Slower"));
+    await settle();
+
+    expect(saveSegmentChoice).not.toHaveBeenCalled();
   });
 });
