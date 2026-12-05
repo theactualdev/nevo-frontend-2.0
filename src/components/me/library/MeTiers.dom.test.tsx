@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@/lib/api/client";
+import type { MeTier } from "@/lib/api/me/tiers";
 
 const reads = vi.hoisted(() => ({ tiers: vi.fn(), subscription: vi.fn(), consent: vi.fn() }));
 vi.mock("@/lib/api/me/tiers", async (importOriginal) => {
@@ -19,9 +20,9 @@ import { MeTiers, checkoutHref, tierCard } from "./MeTiers";
  * with no price at all (`response_model_exclude_none`).
  */
 
-const FREE = { key: "free", lessonsPerMonth: 3, currency: "NGN" };
-const TWELVE = { key: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, currency: "NGN" };
-const TWENTY_FIVE = { key: "monthly_25", lessonsPerMonth: 25, priceNaira: 6999, currency: "NGN" };
+const FREE: MeTier = { key: "free", lessonsPerMonth: 3, currency: "NGN" };
+const TWELVE: MeTier = { key: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, currency: "NGN" };
+const TWENTY_FIVE: MeTier = { key: "monthly_25", lessonsPerMonth: 25, priceNaira: 6999, currency: "NGN" };
 const TIERS = { tiers: [FREE, TWELVE, TWENTY_FIVE], purchasable: true, aboveTopTier: "contact" };
 
 const ADULT = { required: false, state: "not_required", blocked: [], actions: [] };
