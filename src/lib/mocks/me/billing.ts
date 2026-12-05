@@ -141,6 +141,10 @@ export const billingSlice: MeSlice = {
     "GET /api/v1/me/subscription": paid("monthly_12", 6.5, confirming("confirming-while-renewal-due", 1)),
     ...stillConfirming("confirming-while-renewal-due", 1),
   },
+  // The month ran out a couple of hours ago; the lapse email is due.
+  "renewal-lapse-notice-due": {
+    "GET /api/v1/me/subscription": { ...free, endedAt: at(-0.1) },
+  },
   "lapsed-to-free": {
     "GET /api/v1/me/subscription": { ...free, endedAt: at(-10) },
   },
