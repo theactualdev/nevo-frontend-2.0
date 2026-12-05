@@ -20,8 +20,8 @@ export type MeTierKey = "free" | "monthly_12" | "monthly_25";
 export interface MeTier {
   key: string;
   lessonsPerMonth: number;
-  /** Whole naira. Null for a tier with no price, the free one. */
-  priceNaira: number | null;
+  /** Whole naira. Omitted for the tier with no price, the free one. */
+  priceNaira?: number | null;
   currency?: "NGN";
 }
 
