@@ -7,10 +7,11 @@ import { useStudentLesson } from "@/hooks/useStudentLesson";
 import { useWithdrawnForSafety } from "@/hooks/useWithdrawnForSafety";
 import { LessonError } from "./LessonError";
 import { LessonLoadingSkeleton } from "./LessonLoadingSkeleton";
-import { LessonMessage } from "./LessonMessage";
+import { LessonMessage, SETTING_UP_LINE } from "./LessonMessage";
 import { LessonNotOpened } from "./LessonNotOpened";
 import { LessonPlayer } from "./LessonPlayer";
 import { useLessonExit } from "./LessonExit";
+import { useLearnerRoute } from "../learnerRoute";
 
 const LESSONS_HREF = "/student/lessons";
 
@@ -72,6 +73,7 @@ export function LessonRoute({
 }) {
   // Leaving goes wherever this lesson was opened from - see `useLessonExit`.
   const exitTo = useLessonExit();
+  const learnerRoute = useLearnerRoute();
   const {
     lesson,
     live,
@@ -240,7 +242,7 @@ export function LessonRoute({
     return (
       <LessonMessage
         title="This lesson isn't ready yet"
-        body="Nevo is still getting it set up. Your teacher will know when it's ready."
+        body={SETTING_UP_LINE[learnerRoute]}
         actionLabel="Back to my lessons"
         onAction={() => exitTo(LESSONS_HREF)}
       />
