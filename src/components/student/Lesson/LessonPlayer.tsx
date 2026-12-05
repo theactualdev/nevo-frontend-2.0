@@ -2990,12 +2990,17 @@ export function LessonPlayer({
    *
    * Called a beat later, so a failure of any kind arrives as one, never as a
    * throw in the middle of a tap.
+   *
+   * NOT ON /ME: the write is a school route (`account_scope`), refused to a
+   * /me account as `school_account_required`. There the pick is kept for the
+   * visit at once, as with no sitting, and nothing is sent (Hub, 5 Dec).
    */
   const choiceWrite = (
     segmentId: string,
     body: SegmentChoiceWrite,
   ): Promise<unknown> | null => {
     const sitting = progress.sessionId;
+    if (learnerRoute === "me") return null;
     if (!choicesHeld || !sitting || !getToken()) return null;
     return Promise.resolve().then(() =>
       lessonsApi.saveSegmentChoice(lesson.id, sitting, segmentId, body),
