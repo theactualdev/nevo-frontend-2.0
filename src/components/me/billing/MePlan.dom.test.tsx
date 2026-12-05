@@ -259,4 +259,36 @@ describe("/me's Your Nevo month (frame 56)", () => {
     });
     await waitFor(() => expect(stub.calls.filter((c) => c === SUB)).toHaveLength(2));
   });
+
+  it("keeps asking after a read that fails while confirming, so the card still changes once the payment lands", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let read = 0;
+    const confirming = meFetch({
+      [SUB]: { ...NEVER, pendingPayment: { reference: "ref-1", tier: "monthly_12" } },
+      [USAGE]: usage("free", 0, 3),
+      [TIERS]: TIER_LIST,
+    });
+    const done = meFetch({ [SUB]: RUNNING, [USAGE]: usage("monthly_12", 0, 12), [TIERS]: TIER_LIST });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        if (String(input).endsWith("/me/subscription")) read += 1;
+        // The first read confirming, the second lost to a blip, the third paid.
+        if (read === 2) return Promise.reject(new TypeError("Failed to fetch"));
+        return (read >= 3 ? done : confirming).fetch(input, init);
+      }),
+    );
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: ME_PLAN_COPY.pendingHeading });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PENDING_READ_MS);
+    });
+    await waitFor(() => expect(read).toBe(2));
+    expect(screen.getByRole("heading", { name: ME_PLAN_COPY.pendingHeading })).toBeInTheDocument();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(PENDING_READ_MS);
+    });
+    expect(await screen.findByRole("link", { name: "Buy another month" })).toBeInTheDocument();
+    expect(read).toBe(3);
+  });
 });

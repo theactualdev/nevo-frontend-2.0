@@ -53,11 +53,24 @@ const leftUnfinished = (scenario: string) => ({
       detail: {
         code: "payment_abandoned",
         reference: ref(scenario),
-        paymentUrl: `https://checkout.paystack.com/seed-${scenario.slice(0, 40)}-0`,
+        paymentUrl: pageOf(scenario),
       },
     },
   },
 });
+
+/**
+ * `GET /me/checkout/{reference}` for one seeded payment, as the server reads
+ * it (Paystack cannot speak to a seeded reference, so the seeded status holds).
+ */
+const statusOf = (scenario: string, index: number, body: Record<string, unknown>) => ({
+  [`GET /api/v1/me/checkout/${ref(scenario, index)}`]: {
+    reference: ref(scenario, index),
+    tier: "monthly_12",
+    ...body,
+  },
+});
+const pageOf = (scenario: string) => `https://checkout.paystack.com/seed-${scenario.slice(0, 40)}-0`;
 
 export const billingSlice: MeSlice = {
   "january-learner-nothing-yet": { "GET /api/v1/me/subscription": free },
@@ -80,21 +93,41 @@ export const billingSlice: MeSlice = {
   "payment-confirming": {
     "GET /api/v1/me/subscription": { ...free, ...confirming("payment-confirming") },
     ...stillConfirming("payment-confirming"),
+    ...statusOf("payment-confirming", 0, { status: "pending" }),
   },
   "return-from-paystack-confirming": {
     "GET /api/v1/me/subscription": { ...free, ...confirming("return-from-paystack-confirming") },
     ...stillConfirming("return-from-paystack-confirming"),
+    ...statusOf("return-from-paystack-confirming", 0, { status: "pending" }),
   },
   "return-from-paystack-abandoned": {
     "GET /api/v1/me/subscription": free,
     ...leftUnfinished("return-from-paystack-abandoned"),
+    ...statusOf("return-from-paystack-abandoned", 0, {
+      status: "abandoned",
+      paymentUrl: pageOf("return-from-paystack-abandoned"),
+    }),
   },
-  "return-from-paystack-failed": { "GET /api/v1/me/subscription": free },
-  "return-from-paystack-paid": { "GET /api/v1/me/subscription": paid("monthly_12", 30) },
+  "return-from-paystack-failed": {
+    "GET /api/v1/me/subscription": free,
+    ...statusOf("return-from-paystack-failed", 0, { status: "failed" }),
+  },
+  "return-from-paystack-paid": {
+    "GET /api/v1/me/subscription": paid("monthly_12", 30),
+    ...statusOf("return-from-paystack-paid", 0, {
+      status: "success",
+      periodEnd: at(30),
+      paidTwice: false,
+    }),
+  },
   // Left two days ago; the late payment lands later (an interaction).
   "late-payment-from-old-checkout": {
     "GET /api/v1/me/subscription": free,
     ...leftUnfinished("late-payment-from-old-checkout"),
+    ...statusOf("late-payment-from-old-checkout", 0, {
+      status: "abandoned",
+      paymentUrl: pageOf("late-payment-from-old-checkout"),
+    }),
   },
   "exhausted-while-payment-confirming": {
     "GET /api/v1/me/subscription": { ...free, ...confirming("exhausted-while-payment-confirming") },
@@ -120,6 +153,12 @@ export const billingSlice: MeSlice = {
         tier: "monthly_12",
         periodEnd: at(60),
       },
+    }),
+    // The second payment, the one made on the abandoned page.
+    ...statusOf("paid-twice-through-abandoned-page", 1, {
+      status: "success",
+      periodEnd: at(60),
+      paidTwice: true,
     }),
   },
 };
