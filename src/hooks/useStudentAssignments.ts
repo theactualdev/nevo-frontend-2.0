@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect } from "react";
+import { useLearnerRoute } from "@/components/student/learnerRoute";
 import { assignmentsApi, type Assignment } from "@/lib/api/assignments";
 import { onHeldProgressLanded } from "@/lib/lessons/pendingProgress";
 import { useLiveQuery } from "./useLiveQuery";
@@ -28,10 +29,21 @@ import { useLiveQuery } from "./useLiveQuery";
  *
  * Read again when held progress lands, as the dashboard is: a held completion
  * finishes its assignment too. See `onHeldProgressLanded`.
+ *
+ * NOT ASKED ON /ME (`useLearnerRoute`). A /me learner is never assigned
+ * anything, and the route answers a /me account 403 `school_account_required`
+ * (`account_scope.py`, e074d67). So on /me the answer is the server's own
+ * rule, none, with no call made.
  */
+const NONE: Assignment[] = [];
+
 export function useStudentAssignments() {
-  const run = useCallback(() => assignmentsApi.list(), []);
-  const query = useLiveQuery<Assignment[]>(run, []);
+  const onMe = useLearnerRoute() === "me";
+  const run = useCallback(
+    () => (onMe ? Promise.resolve(NONE) : assignmentsApi.list()),
+    [onMe],
+  );
+  const query = useLiveQuery<Assignment[]>(run, [run]);
   const { refresh } = query;
   useEffect(() => onHeldProgressLanded(refresh), [refresh]);
   return query;

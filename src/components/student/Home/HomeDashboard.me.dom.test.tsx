@@ -1,0 +1,372 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { HomeDashboard } from "./HomeDashboard";
+import { LearnerRouteProvider } from "@/components/student/learnerRoute";
+import { MeAccountProvider } from "@/components/me/app/MeAccount";
+import type { MeWhoAmI } from "@/lib/api/me/account";
+import type { MeLesson } from "@/lib/api/me/library";
+import type { DashboardProgressRow, LearningWork } from "@/lib/api/students";
+import { clearSession, setSession } from "@/lib/auth/session";
+
+/**
+ * HOME ON /ME (plan 2 Dec, student lane item 4).
+ *
+ * The /me frame is the school's Home but for one line, the never-state's
+ * ("Upload something to study and your first lesson appears here."). What
+ * fills it is /me's own:
+ *
+ *  - The dashboard (`GET /students/me/dashboard`) is open to a /me account,
+ *    and leaves its `assignments` key out altogether: a /me learner is never
+ *    assigned anything (e074d67).
+ *  - The learner's own lessons come from `GET /lessons`, through the
+ *    library's read (the teacher lane's `meLibraryApi.lessons`).
+ *  - Assignments, the daily warm-up, the due-concepts review and `users/me`
+ *    all answer a /me account 403 `school_account_required`, so none is asked.
+ */
+
+const dashboard = vi.hoisted(() => ({ useStudentDashboard: vi.fn() }));
+vi.mock("@/hooks/useStudentDashboard", () => dashboard);
+
+const calls = vi.hoisted(() => ({
+  lessons: vi.fn(),
+  assignments: vi.fn(),
+  warmUp: vi.fn(),
+  dueConcepts: vi.fn(),
+  usersMe: vi.fn(),
+}));
+vi.mock("@/lib/api/me/library", async (orig) => {
+  const actual = await orig<typeof import("@/lib/api/me/library")>();
+  return { ...actual, meLibraryApi: { ...actual.meLibraryApi, lessons: calls.lessons } };
+});
+vi.mock("@/lib/api/assignments", async (orig) => {
+  const actual = await orig<typeof import("@/lib/api/assignments")>();
+  return { ...actual, assignmentsApi: { ...actual.assignmentsApi, list: calls.assignments } };
+});
+vi.mock("@/lib/api/baseline", async (orig) => {
+  const actual = await orig<typeof import("@/lib/api/baseline")>();
+  return {
+    ...actual,
+    baselineApi: { ...actual.baselineApi, recalibratePrompt: calls.warmUp },
+  };
+});
+vi.mock("@/lib/api/students", async (orig) => {
+  const actual = await orig<typeof import("@/lib/api/students")>();
+  return {
+    ...actual,
+    studentsApi: { ...actual.studentsApi, dueConcepts: calls.dueConcepts },
+  };
+});
+vi.mock("@/lib/api/users", async (orig) => {
+  const actual = await orig<typeof import("@/lib/api/users")>();
+  return { ...actual, usersApi: { ...actual.usersApi, me: calls.usersMe } };
+});
+// The preview's Start navigates.
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: router.push, replace: vi.fn(), back: vi.fn() }),
+  usePathname: () => "/me/home",
+}));
+
+/** The account the /me gate let in (`GET /auth/me`). */
+const ACCOUNT: MeWhoAmI = {
+  userId: "learner-1",
+  accountType: "individual",
+  role: "student",
+  emailVerified: true,
+  firstName: "Tolu",
+  lastName: "Adeyemi",
+};
+
+const onMe = ({ children }: { children: ReactNode }) => (
+  <LearnerRouteProvider route="me">
+    <MeAccountProvider value={ACCOUNT}>{children}</MeAccountProvider>
+  </LearnerRouteProvider>
+);
+
+/** The dashboard as a /me account reads it: no `assignments` key at all. */
+function meDashboard(
+  recentProgress: DashboardProgressRow[] = [],
+  nextWork: LearningWork | null = null,
+) {
+  return {
+    data: {
+      student: { id: "learner-1", firstName: "Tolu", ageBand: "senior_secondary" },
+      recentProgress,
+      nextWork,
+    },
+    failed: false,
+    loading: false,
+    refresh: vi.fn(),
+  };
+}
+
+const lesson = (id: string, title: string, over: Partial<MeLesson> = {}): MeLesson => ({
+  id,
+  title,
+  status: "completed",
+  sourceType: "upload",
+  segmentCount: 6,
+  subject: null,
+  estimatedMinutes: 12,
+  createdAt: "2026-12-01T09:00:00Z",
+  ...over,
+});
+
+const row = (
+  lessonId: string,
+  title: string,
+  over: Partial<DashboardProgressRow> = {},
+): DashboardProgressRow => ({
+  lessonId,
+  title,
+  status: "in_progress",
+  segmentPosition: 2,
+  segmentCount: 6,
+  updatedAt: "2026-12-03T10:00:00Z",
+  completedAt: null,
+  subject: null,
+  ...over,
+});
+
+const NEVER_LINE = "Upload something to study and your first lesson appears here.";
+
+function renderOnMe(lead?: ReactNode) {
+  return render(<HomeDashboard lead={lead} />, { wrapper: onMe });
+}
+
+/** Past the hydration gate, and the lessons read answered. */
+async function settled() {
+  await waitFor(() => expect(calls.lessons).toHaveBeenCalled());
+  await screen.findByRole("heading", { level: 1 });
+}
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("no network")));
+  for (const call of Object.values(calls)) call.mockReset();
+  calls.assignments.mockResolvedValue([]);
+  calls.warmUp.mockResolvedValue({ dimension: "wmc" });
+  calls.dueConcepts.mockResolvedValue({ concepts: [] });
+  calls.usersMe.mockRejectedValue(new Error("refused"));
+  dashboard.useStudentDashboard.mockReset();
+  router.push.mockReset();
+  clearSession();
+  setSession({
+    token: "tok-me",
+    expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    userId: "learner-1",
+    role: "student",
+  });
+  window.localStorage.clear();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  clearSession();
+});
+
+describe("Home on /me: what it asks", () => {
+  it("makes none of the calls a /me account is refused", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(
+      meDashboard([], {
+        lessonId: "lesson-a",
+        conceptId: "concept-1",
+        conceptName: "Osmosis",
+        segmentId: null,
+        segmentPosition: 0,
+        kind: "review",
+      }),
+    );
+    calls.lessons.mockResolvedValue([lesson("lesson-a", "Cell Biology")]);
+    renderOnMe();
+    await settled();
+
+    expect(calls.assignments).not.toHaveBeenCalled();
+    expect(calls.warmUp).not.toHaveBeenCalled();
+    expect(calls.dueConcepts).not.toHaveBeenCalled();
+    expect(calls.usersMe).not.toHaveBeenCalled();
+  });
+
+  it("draws no review card, whatever the engine names next (review waits on its routes)", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(
+      meDashboard([], {
+        lessonId: "lesson-a",
+        conceptId: "concept-1",
+        conceptName: "Osmosis",
+        segmentId: null,
+        segmentPosition: 0,
+        kind: "review",
+      }),
+    );
+    calls.lessons.mockResolvedValue([lesson("lesson-a", "Cell Biology")]);
+    renderOnMe();
+    await settled();
+
+    expect(screen.queryByText(/ready for a quick review/i)).toBeNull();
+    expect(screen.queryByText("Osmosis")).toBeNull();
+  });
+
+  it("greets the learner by the name the account the gate let in holds", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([]);
+    renderOnMe();
+    await settled();
+
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome back, Tolu");
+  });
+});
+
+describe("Home on /me: its four states", () => {
+  it("never: says /me's line when the learner has nothing yet, and never the school's", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([]);
+    renderOnMe();
+
+    expect(await screen.findByText(NEVER_LINE)).toBeTruthy();
+    expect(screen.queryByText(/teacher/i)).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Today's lessons" })).toBeNull();
+  });
+
+  it("in progress: the lesson stepped away from waits on the card, and opens in /me's player", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(
+      meDashboard([row("lesson-a", "Cell Biology", { subject: "Biology" })]),
+    );
+    calls.lessons.mockResolvedValue([lesson("lesson-a", "Cell Biology", { subject: "Biology" })]);
+    renderOnMe();
+    await settled();
+
+    const card = screen.getByRole("region", { name: /Here when you.re ready/ });
+    const link = within(card).getByRole("link");
+    expect(link.getAttribute("href")).toBe("/me/lessons/lesson-a");
+    expect(link.textContent).toContain("Cell Biology");
+    expect(link.textContent).toContain("Biology");
+    expect(screen.queryByText(NEVER_LINE)).toBeNull();
+  });
+
+  it("outstanding: ready lessons not yet started are Today's lessons; preparing and failed ones stay off", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-b", "Osmosis"),
+      lesson("lesson-c", "Photosynthesis", { status: "processing" }),
+      lesson("lesson-d", "Respiration", { status: "failed", failureReason: "We could not prepare this." }),
+      lesson("lesson-e", "Enzymes", { status: "completed_with_review" }),
+      lesson("lesson-f", "Diffusion", { status: "pending" }),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).getByText("2 ready")).toBeTruthy();
+    expect(within(today).getByRole("button", { name: /Osmosis/ })).toBeTruthy();
+    expect(within(today).getByRole("button", { name: /Enzymes/ })).toBeTruthy();
+    for (const absent of ["Photosynthesis", "Respiration", "Diffusion"]) {
+      expect(screen.queryByText(absent)).toBeNull();
+    }
+    expect(screen.queryByText(NEVER_LINE)).toBeNull();
+  });
+
+  it("outstanding: a card opens the library's preview, whose Start opens the lesson in /me's player", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-b", "Osmosis", { subject: "Biology", description: "How water crosses a membrane." }),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    fireEvent.click(within(today).getByRole("button", { name: /Osmosis/ }));
+    const sheet = await screen.findByRole("dialog");
+    expect(within(sheet).getByText("How water crosses a membrane.")).toBeTruthy();
+
+    fireEvent.click(within(sheet).getByRole("button", { name: "Start" }));
+    expect(router.push).toHaveBeenCalledWith("/me/lessons/lesson-b");
+  });
+
+  it("finished: everything done draws no note, no card and no list", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(
+      meDashboard([
+        row("lesson-a", "Cell Biology", { status: "completed", completedAt: "2026-12-03T11:00:00Z" }),
+      ]),
+    );
+    calls.lessons.mockResolvedValue([lesson("lesson-a", "Cell Biology")]);
+    renderOnMe();
+    await settled();
+
+    expect(screen.queryByText(NEVER_LINE)).toBeNull();
+    expect(screen.queryByText(/caught up/i)).toBeNull();
+    expect(screen.queryByRole("region", { name: /Here when you.re ready/ })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Today's lessons" })).toBeNull();
+  });
+});
+
+describe("Home on /me: what other lanes put on it", () => {
+  it("draws what the page leads with above the lessons, in every state", async () => {
+    // The admin lane's consent card and the teacher lane's upload entry reach
+    // Home this way (plan D), so neither lane edits Home to place its own.
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([]);
+    renderOnMe(<p>From the page</p>);
+
+    const note = await screen.findByText(NEVER_LINE);
+    const lead = screen.getByText("From the page");
+    expect(lead.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
+describe("Home on /me: only what is known", () => {
+  it("never lists as new a lesson it cannot tell was untouched", async () => {
+    // The dashboard carries the learner's most recent progress rows only. A
+    // lesson made after the oldest of them, with no row, cannot have been
+    // started: any row of its would be newer than that one, and listed. A
+    // lesson made before it might have a row the dashboard leaves out.
+    dashboard.useStudentDashboard.mockReturnValue(
+      meDashboard([row("lesson-a", "Cell Biology", { updatedAt: "2026-12-03T10:00:00Z" })]),
+    );
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-new", "New Notes", { createdAt: "2026-12-03T12:00:00Z" }),
+      lesson("lesson-a", "Cell Biology", { createdAt: "2026-12-01T09:00:00Z" }),
+      lesson("lesson-old", "Old Notes", { createdAt: "2026-11-20T09:00:00Z" }),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).getByRole("button", { name: /New Notes/ })).toBeTruthy();
+    expect(within(today).queryByRole("button", { name: /Old Notes/ })).toBeNull();
+    expect(within(today).queryByRole("button", { name: /Cell Biology/ })).toBeNull();
+  });
+
+  it("claims nothing is there when the lessons cannot be read, and still shows the lesson waiting", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard([row("lesson-a", "Cell Biology")]));
+    calls.lessons.mockRejectedValue(new Error("no network"));
+    renderOnMe();
+    await settled();
+
+    expect(screen.getByRole("region", { name: /Here when you.re ready/ })).toBeTruthy();
+    expect(screen.queryByText(NEVER_LINE)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Today's lessons" })).toBeNull();
+  });
+
+  it("says nothing when the only lessons are still being prepared (ME-D11 draws that card)", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([lesson("lesson-c", "Photosynthesis", { status: "processing" })]);
+    renderOnMe();
+    await settled();
+
+    expect(screen.queryByText(NEVER_LINE)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Today's lessons" })).toBeNull();
+  });
+
+  it("keeps the learner's name when the dashboard cannot be read", async () => {
+    dashboard.useStudentDashboard.mockReturnValue({
+      data: null,
+      failed: true,
+      loading: false,
+      refresh: vi.fn(),
+    });
+    calls.lessons.mockResolvedValue([]);
+    renderOnMe();
+
+    expect(await screen.findByText(/couldn.t load your lessons/i)).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome back, Tolu");
+    expect(calls.warmUp).not.toHaveBeenCalled();
+  });
+});

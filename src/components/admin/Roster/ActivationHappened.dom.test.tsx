@@ -178,17 +178,40 @@ describe("OB-05's What just happened", () => {
     expect(text).not.toMatch(/teacher account/);
   });
 
-  it("names no one on a later visit: Resend doesn't clear a stored failure yet", async () => {
+  /*
+   * S53 (7dc7964, live 3 Dec): a Resend that sends clears its entry on the
+   * server, so the stored list is true on any visit - and gone once cleared.
+   */
+  it("names who didn't get theirs on a later visit too, from the stored list", async () => {
     get.mockResolvedValue(
+      state({
+        stage: "activated",
+        canActivate: false,
+        deliveryFailures: [
+          { kind: "teacher_invitation", userId: "t1", name: "Ada Obi" },
+          { kind: "parent_request", userId: "s-7", name: "Amara Okafor" },
+        ],
+      }),
+    );
+    const { container } = render(<ActivationView />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Brightgate is active/));
+    expect(visibleText(container)).toMatch(/Some invitations didn.t send: Ada Obi\./);
+    expect(visibleText(container)).toMatch(/Some consent requests didn.t send:\s*Amara Okafor/);
+  });
+
+  it("drops a name once a Resend has cleared it, read again when the page comes back", async () => {
+    get.mockResolvedValueOnce(
       state({
         stage: "activated",
         canActivate: false,
         deliveryFailures: [{ kind: "teacher_invitation", userId: "t1", name: "Ada Obi" }],
       }),
     );
+    get.mockResolvedValue(state({ stage: "activated", canActivate: false, deliveryFailures: [] }));
     const { container } = render(<ActivationView />);
-    await waitFor(() => expect(visibleText(container)).toMatch(/Brightgate is active/));
-    expect(visibleText(container)).not.toMatch(/didn.t send|Ada Obi/);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Ada Obi/));
+    document.dispatchEvent(new Event("visibilitychange"));
+    await waitFor(() => expect(visibleText(container)).not.toMatch(/Ada Obi|didn.t send/));
   });
 
   it("shows no list on a later visit, when nothing just happened", async () => {

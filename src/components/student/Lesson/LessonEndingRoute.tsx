@@ -5,10 +5,11 @@ import { SampleRegion } from "@/components/shared/SampleRegion";
 import { useStudentLesson } from "@/hooks/useStudentLesson";
 import { useHydrated } from "@/hooks/useHydrated";
 import { LessonLoadingSkeleton } from "./LessonLoadingSkeleton";
-import { LessonMessage } from "./LessonMessage";
+import { LessonMessage, SETTING_UP_LINE } from "./LessonMessage";
 import { LessonNotOpened } from "./LessonNotOpened";
 import { LessonSummaryScreen } from "./LessonSummaryScreen";
 import { ReviewAnswersScreen } from "./ReviewAnswersScreen";
+import { useLearnerRoute } from "../learnerRoute";
 
 /**
  * The two screens that come AFTER a lesson: its summary, and its answers.
@@ -33,6 +34,15 @@ import { ReviewAnswersScreen } from "./ReviewAnswersScreen";
  */
 const LESSONS_HREF = "/student/lessons";
 
+/**
+ * The summary gate's line. The school's says the teacher will know; /me has
+ * no teacher and no line drawn for it, so there the title stands alone.
+ */
+const NO_SUMMARY_LINE = {
+  school: "There's no summary for it yet. Your teacher will know when there is.",
+  me: null,
+} as const;
+
 export function LessonEndingRoute({
   lessonId,
   screen,
@@ -41,6 +51,7 @@ export function LessonEndingRoute({
   screen: "summary" | "review";
 }) {
   const router = useRouter();
+  const learnerRoute = useLearnerRoute();
   const { lesson, live, loading, failed, empty, progressRow } =
     useStudentLesson(lessonId, { adapt: false });
   const hydrated = useHydrated();
@@ -67,7 +78,7 @@ export function LessonEndingRoute({
     return (
       <LessonMessage
         title="This lesson isn't ready yet"
-        body="There's no summary for it yet. Your teacher will know when there is."
+        body={NO_SUMMARY_LINE[learnerRoute]}
         actionLabel="Back to my lessons"
         onAction={() => router.push(LESSONS_HREF)}
       />
@@ -120,7 +131,7 @@ export function LessonEndingRoute({
   return (
     <LessonMessage
       title="This lesson isn't ready yet"
-      body="Nevo is still getting it set up. Your teacher will know when it's ready."
+      body={SETTING_UP_LINE[learnerRoute]}
       actionLabel="Back to my lessons"
       onAction={() => router.push(LESSONS_HREF)}
     />

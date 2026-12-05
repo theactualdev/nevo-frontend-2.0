@@ -42,6 +42,7 @@ import {
   type AppliedAdaptations,
 } from "@/hooks/useRuntimeAdaptation";
 import { useLessonExit } from "./LessonExit";
+import { useLearnerRoute } from "../learnerRoute";
 import { useScaffoldLevel } from "@/hooks/useScaffoldLevel";
 import { intelligenceApi, type AdaptSegment } from "@/lib/api/intelligence";
 import type {
@@ -269,7 +270,11 @@ const REFUSED_EXIT = { completionStatus: "exited" } as const;
 
 const WITHDRAWN_ENDING = {
   heading: "That's the end of this one for now.",
-  note: "Your teacher is having another look at it.",
+  note: {
+    school: "Your teacher is having another look at it.",
+    // /me has no teacher: Lydia's /me ending, 1 Dec (plan, "Already settled").
+    me: "Nevo is having another look at it.",
+  },
 } as const;
 
 /** Design's ending for a partial offline copy (D142, 8 Oct), verbatim. */
@@ -562,6 +567,8 @@ export function LessonPlayer({
     failedCalcs.has(s.id) ? asSourceText(s, SOLVER_FAILED) : s;
   // Every exit from the lesson - see `useLessonExit`.
   const exitTo = useLessonExit();
+  // Whose route this is: an ending that names a teacher has a /me twin.
+  const learnerRoute = useLearnerRoute();
   // Where a review's entry and ending go - see `reviewBack`.
   const reviewDoneHref = reviewBack || HOME_HREF;
   const total = lesson.segments.length;
@@ -1462,20 +1469,23 @@ export function LessonPlayer({
 
   /*
    * A CALCULATION THE CHILD IS GIVEN AS TEXT IS REPORTED, as they meet it:
-   * one the server offered that this app refused (`calculationFor`), or one
-   * whose solver failed here. Once per segment a page - `clientErrors`.
+   * one the engine chose as co-construction that this app refused
+   * (`calculationFor`), or one whose solver failed here - with the engine's
+   * mechanism named (S35). Once per segment a page - `clientErrors`.
    */
   const fellBack = segment.calculationRefused;
   const failure = failedCalcs.get(segment.id);
+  const meant = segment.mechanism;
   useEffect(() => {
     if (fellBack === undefined) return;
     reportCalculationFallback({
       lessonId: lesson.id,
       segmentId: segment.id,
       reason: fellBack,
+      ...(meant === undefined ? {} : { mechanism: meant }),
       ...(failure === undefined ? {} : { error: failure }),
     });
-  }, [lesson.id, segment.id, fellBack, failure]);
+  }, [lesson.id, segment.id, fellBack, meant, failure]);
 
   /**
    * The engine's mid-lesson read, asked at each segment boundary and when the
@@ -4015,7 +4025,10 @@ export function LessonPlayer({
          * the saved copy's own where that was withdrawn (L14); and none
          * where the batch said so with no line to say.
          */
-        note={refusedAs?.message ?? (withdrawn ? WITHDRAWN_ENDING.note : null)}
+        note={
+          refusedAs?.message ??
+          (withdrawn ? WITHDRAWN_ENDING.note[learnerRoute] : null)
+        }
         onDone={back}
       />,
       back,

@@ -17,6 +17,7 @@ import { useAvatarLook } from "@/components/student/Shell/useAvatarLook";
 import { PREFERRED_NAME_MAX } from "@/lib/api/users";
 import { useAccessibility } from "@/context/AccessibilityContext";
 import { cn } from "@/lib/utils";
+import { useLearnerRoute } from "@/components/student/learnerRoute";
 import { AvatarPickerSheet } from "./AvatarPickerSheet";
 import { SignOutSheet } from "./SignOutSheet";
 
@@ -39,6 +40,89 @@ const TEXT_SIZE_BUTTON =
   "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13px] font-medium transition-colors";
 
 /**
+ * Frame 27's column and heading, the same on both routes. Design's 820
+ * column, centred (Lydia, 16 Nov, SCRUM-347): it sat left at 600, 336-496px
+ * short of the right edge on a desktop.
+ */
+const PROFILE_COLUMN =
+  "mx-auto w-full max-w-[600px] px-5 py-2 pb-8 sm:px-8 sm:py-6 md:max-w-[908px] md:p-11 xl:max-w-[924px] xl:p-[52px]";
+const PROFILE_HEADING =
+  "text-2xl font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[30px] md:mt-2 xl:text-[32px]";
+
+/**
+ * Profile & Settings, as the route it is drawn on has it (`useLearnerRoute`):
+ * /me's for a /me learner, the school's for everyone else.
+ */
+export function ProfileSettings() {
+  return useLearnerRoute() === "me" ? (
+    <MeProfileSettings />
+  ) : (
+    <SchoolProfileSettings />
+  );
+}
+
+/** Where a /me learner signs in again: /me's own door, never the school's. */
+const ME_SIGN_IN = "/me/sign-in";
+
+/**
+ * PROFILE ON /ME, WAVE 1 (plan 2 Dec, student lane item 6).
+ *
+ * Frame 27 on /me draws "Your learning space", Accessibility, and under
+ * Account the learner's look and name, Your plan, Change password, "Tell us
+ * something" and Sign out. Sign out is the one row /me can keep its word on
+ * today, so it is the one drawn:
+ *
+ *  - the look and name, Accessibility, Change password and "Tell us
+ *    something" each need a route that answers a /me account 403
+ *    `school_account_required` (`users/me`, `settings/me`,
+ *    `auth/password/change`, `feedback`; `account_scope.py`, e074d67; ME-K1);
+ *  - Your plan opens the admin lane's /me/plan, which is not built yet;
+ *  - "Your learning space" says Nevo adjusts the lessons, which is not true
+ *    while the adapt route is closed to /me.
+ *
+ * Each joins as its route opens (ME-D10). None is drawn disabled, and none
+ * is reworded. The Sign out row is the frame's: no icon, and a chevron. With
+ * nothing above it under Account, it has no rule above it either.
+ */
+function MeProfileSettings() {
+  const { signOut } = useAuth();
+  const [signOutOpen, setSignOutOpen] = useState(false);
+
+  return (
+    <div className={PROFILE_COLUMN}>
+      <h1 className={PROFILE_HEADING}>Profile &amp; Settings</h1>
+
+      <SectionHeading>Account</SectionHeading>
+      <button
+        type="button"
+        onClick={() => setSignOutOpen(true)}
+        className="flex w-full cursor-pointer items-center justify-between py-4 text-left"
+      >
+        <span className="text-[15px] text-nevo-near-black">Sign out</span>
+        <ChevronRight
+          className="size-5 text-nevo-near-black/40"
+          strokeWidth={2}
+        />
+      </button>
+
+      <SignOutSheet
+        open={signOutOpen}
+        onOpenChange={setSignOutOpen}
+        noPin
+        onSignOut={() => {
+          setSignOutOpen(false);
+          signOut();
+          // A hard navigation, as the school's sign-out is: the route guard
+          // must read the cleared cookies, which a client-side push runs
+          // ahead of (#176).
+          window.location.assign(ME_SIGN_IN);
+        }}
+      />
+    </div>
+  );
+}
+
+/**
  * Profile & Settings (screen 27). Read-only learning preferences (observed, not
  * self-reported), accessibility controls, and account. Every change is
  * acknowledged with a quiet "Saved" pill, once it is kept.
@@ -56,7 +140,7 @@ const TEXT_SIZE_BUTTON =
  * something". Sign out comes last and is OURS - no frame draws it in this
  * list, and a child has to be able to sign out. Frame-lags, raised.
  */
-export function ProfileSettings() {
+function SchoolProfileSettings() {
   const router = useRouter();
   const { signOut, user } = useAuth();
   /*
@@ -118,12 +202,8 @@ export function ProfileSettings() {
     });
 
   return (
-    // Design's 820 column, centred (Lydia, 16 Nov, SCRUM-347): it sat left
-    // at 600, 336-496px short of the right edge on a desktop.
-    <div className="mx-auto w-full max-w-[600px] px-5 py-2 pb-8 sm:px-8 sm:py-6 md:max-w-[908px] md:p-11 xl:max-w-[924px] xl:p-[52px]">
-      <h1 className="text-2xl font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[30px] md:mt-2 xl:text-[32px]">
-        Profile &amp; Settings
-      </h1>
+    <div className={PROFILE_COLUMN}>
+      <h1 className={PROFILE_HEADING}>Profile &amp; Settings</h1>
 
       {/* VARK retirement (round 3): the product describes what it is DOING for
           a student, never what kind of learner they are. Fixed copy only - no
@@ -352,7 +432,7 @@ export function ProfileSettings() {
       <SignOutSheet
         open={signOutOpen}
         onOpenChange={setSignOutOpen}
-        sso={sso}
+        noPin={sso}
         onSignOut={() => {
           setSignOutOpen(false);
           signOut();
