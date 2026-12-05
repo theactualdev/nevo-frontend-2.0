@@ -98,3 +98,76 @@ export function meOnboardingPath(pathname: string, search = ""): string {
     ? `${ME_ONBOARDING}?${RETURN_PARAM}=${encodeURIComponent(back)}`
     : ME_ONBOARDING;
 }
+
+/** A /me page as a bare path of letters, digits, `-`, `_` and `/`, with at most a plain query. */
+const ME_PAGE = /^\/me\/[A-Za-z0-9_/-]*(\?[A-Za-z0-9_=&%-]*)?$/;
+
+/**
+ * The page a /me learner goes back to once onboarding is finished, or null:
+ * `returnPathOf`'s rule (`lib/auth/onboardingGate`), with /me's pages.
+ *
+ * It arrives in a URL anyone can write, so only a same-site /me page is
+ * taken: a bare path of letters, digits, `-`, `_` and `/`, with at most a
+ * plain query. No host, no `//`, no dots at all. Never onboarding, which
+ * would send a learner who has just finished back into it, and never a door,
+ * which is for nobody signed in.
+ */
+export function meReturnPathOf(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  if (!ME_PAGE.test(value) || value.includes("//")) return null;
+  if (!isMeAppPage(value)) return null;
+  const path = barePath(value);
+  if (path === ME_ONBOARDING || path.startsWith(`${ME_ONBOARDING}/`)) return null;
+  return value;
+}
+
+const UUID = "([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})";
+
+/** The /me player's own address: `/me/lessons/<uuid>`, query or not. */
+const ME_LESSON_PAGE = new RegExp(`^/me/lessons/${UUID}(\\?|$)`, "i");
+
+/**
+ * The lesson a /me way back leads to, or null: `lessonIdOf`, with /me's
+ * player. Only the player's own address yields one, and only a UUID, which is
+ * all readiness takes as `lessonId`.
+ */
+export function meLessonIdOf(path: string | null | undefined): string | null {
+  const back = meReturnPathOf(path);
+  return back ? (ME_LESSON_PAGE.exec(back)?.[1] ?? null) : null;
+}
+
+/** A lesson as the server names it: the school's player, bare. */
+const SERVER_LESSON = new RegExp(`^/student/lessons/${UUID}$`, "i");
+
+/**
+ * The lesson the server names as the way back, in /me's words, or null.
+ *
+ * Readiness's `returnTo` and the probe's `navigatesTo` name a bare
+ * `/student/lessons/<id>` for every account, a /me one included
+ * (`learning_readiness`, e074d67; ME-K6). On /me that lesson is
+ * `/me/lessons/<id>`. Nothing else the server names is a /me page.
+ */
+export function meServerPath(named: unknown): string | null {
+  if (typeof named !== "string") return null;
+  const id = SERVER_LESSON.exec(named)?.[1];
+  return id ? `/me/lessons/${id}` : null;
+}
+
+/**
+ * Where "onboarding is done" goes on /me, or null for Home: `wayBack`, with
+ * /me's pages. The lesson the server names comes first, in /me's words, and
+ * then the page the refusal brought. When both are the same lesson, the
+ * address the learner had is the one taken.
+ */
+export function meWayBack(
+  server: readonly unknown[],
+  refused: string | null | undefined,
+): string | null {
+  const ours = meReturnPathOf(refused);
+  for (const named of server) {
+    const path = meServerPath(named);
+    if (!path) continue;
+    return ours && barePath(ours) === barePath(path) ? ours : path;
+  }
+  return ours;
+}
