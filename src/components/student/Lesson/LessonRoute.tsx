@@ -12,8 +12,7 @@ import { LessonNotOpened } from "./LessonNotOpened";
 import { LessonPlayer } from "./LessonPlayer";
 import { useLessonExit } from "./LessonExit";
 import { useLearnerRoute } from "../learnerRoute";
-
-const LESSONS_HREF = "/student/lessons";
+import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
 
 /**
  * When a not-yet-open lesson opens, said plainly, or nothing at all.
@@ -74,6 +73,7 @@ export function LessonRoute({
   // Leaving goes wherever this lesson was opened from - see `useLessonExit`.
   const exitTo = useLessonExit();
   const learnerRoute = useLearnerRoute();
+  const hrefs = learnerHrefs(learnerRoute);
   const {
     lesson,
     live,
@@ -147,7 +147,7 @@ export function LessonRoute({
         title="This one isn't on your list any more"
         body="Your teacher took it off."
         actionLabel="Back to my lessons"
-        onAction={() => exitTo(LESSONS_HREF)}
+        onAction={() => exitTo(hrefs.lessons)}
       />
     );
   }
@@ -157,7 +157,7 @@ export function LessonRoute({
         title="This one isn't open yet"
         body={opensLine(opensAt)}
         actionLabel="Back to my lessons"
-        onAction={() => exitTo(LESSONS_HREF)}
+        onAction={() => exitTo(hrefs.lessons)}
       />
     );
   }
@@ -180,7 +180,7 @@ export function LessonRoute({
     return (
       <LessonError
         onRetry={() => window.location.reload()}
-        onGoBack={() => exitTo(LESSONS_HREF)}
+        onGoBack={() => exitTo(hrefs.lessons)}
       />
     );
   }
@@ -233,7 +233,7 @@ export function LessonRoute({
     return (
       <LessonError
         onRetry={() => window.location.reload()}
-        onGoBack={() => exitTo(LESSONS_HREF)}
+        onGoBack={() => exitTo(hrefs.lessons)}
       />
     );
   }
@@ -244,7 +244,7 @@ export function LessonRoute({
         title="This lesson isn't ready yet"
         body={SETTING_UP_LINE[learnerRoute]}
         actionLabel="Back to my lessons"
-        onAction={() => exitTo(LESSONS_HREF)}
+        onAction={() => exitTo(hrefs.lessons)}
       />
     );
   }
@@ -258,5 +258,5 @@ export function LessonRoute({
    * written for a developer and whose only button is `router.back()` - off the
    * site entirely on a reload or a QR arrival.
    */
-  return <LessonNotOpened onBack={() => exitTo(LESSONS_HREF)} />;
+  return <LessonNotOpened onBack={() => exitTo(hrefs.lessons)} />;
 }

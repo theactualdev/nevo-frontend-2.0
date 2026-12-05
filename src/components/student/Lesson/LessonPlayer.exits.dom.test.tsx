@@ -337,6 +337,53 @@ describe("finishing", () => {
   });
 });
 
+/*
+ * /me's completion (its frame 18) draws one button, "See how this one went",
+ * on to the summary - where the school's draws "Back to lessons" and "See
+ * summary". Under the same gate: a lesson with no summary has nothing to see.
+ */
+describe("finishing on /me", () => {
+  const SUMMED = { ...LESSON, summary: {} } as unknown as Lesson;
+  const finish = (lesson: Lesson, route?: "me") => {
+    const player = <LessonPlayer lesson={lesson} plan={null} />;
+    render(
+      route ? (
+        <LearnerRouteProvider route={route}>{player}</LearnerRouteProvider>
+      ) : (
+        player
+      ),
+    );
+    next();
+    next();
+    next();
+  };
+  const buttons = () => screen.getAllByRole("button").map((b) => b.textContent);
+
+  it("offers 'See how this one went' alone, and it opens /me's summary", () => {
+    finish(SUMMED, "me");
+
+    expect(buttons()).toEqual(["See how this one went"]);
+    fireEvent.click(screen.getByRole("button", { name: "See how this one went" }));
+    expect(push).toHaveBeenCalledExactlyOnceWith("/me/lessons/frac-3/summary");
+  });
+
+  it("keeps its way back to /me's lessons when there is no summary to see", () => {
+    finish(LESSON, "me");
+
+    expect(buttons()).toEqual(["Back to lessons"]);
+    fireEvent.click(screen.getByRole("button", { name: "Back to lessons" }));
+    expect(push).toHaveBeenCalledExactlyOnceWith("/me/lessons");
+  });
+
+  it("leaves the school's two buttons as they were", () => {
+    finish(SUMMED);
+
+    expect(buttons()).toEqual(["Back to lessons", "See summary"]);
+    fireEvent.click(screen.getByRole("button", { name: "See summary" }));
+    expect(push).toHaveBeenCalledExactlyOnceWith("/student/lessons/frac-3/summary");
+  });
+});
+
 describe("a review opened from Subject Detail", () => {
   /*
    * Olayinka, 14 Oct: back returns to where you came from, and in the student

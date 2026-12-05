@@ -1421,9 +1421,20 @@ export const lessonsApi = {
   /**
    * One lesson with its ordered segments AND its review flags. Deliberately
    * the content route, not the v1 alias - see `LessonModule`.
+   *
+   * EXCEPT ON /me (`route`, from `useLearnerRoute`): the content route is
+   * school-only and answers a /me account 403, so a /me learner's own lesson
+   * is read from `GET /api/v1/lessons/{id}`, which /me shares. Both declare
+   * the same `LessonDetailResponse` in the deployed spec (read 5 Dec), so
+   * nothing downstream changes. That route refuses a lesson that could not be
+   * prepared with 409 `lesson_preparation_failed`, and never with 410.
    */
-  detail: (lessonId: string) =>
-    api.get<LessonDetailResponse>(`/api/content/lessons/${lessonId}`),
+  detail: (lessonId: string, route: "school" | "me" = "school") =>
+    api.get<LessonDetailResponse>(
+      route === "me"
+        ? `/api/v1/lessons/${lessonId}`
+        : `/api/content/lessons/${lessonId}`,
+    ),
 
   /**
    * Ask for a lesson's offline package. POST /api/v1/lessons/{id}/download
