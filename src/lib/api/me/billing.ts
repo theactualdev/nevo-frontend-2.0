@@ -59,4 +59,13 @@ export const meBillingApi = {
    * reflected in `tier`.
    */
   subscription: () => api.get<MeSubscription>("/api/v1/me/subscription"),
+
+  /**
+   * The learner has read that both payments came through: the two-months
+   * notice is not shown again. 204, and idempotent.
+   */
+  doublePaymentSeen: () =>
+    api
+      .post<unknown>("/api/v1/me/subscription/double-payment/seen")
+      .then(() => undefined),
 };
