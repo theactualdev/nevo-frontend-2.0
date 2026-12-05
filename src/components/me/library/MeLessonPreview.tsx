@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/shared";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import { meLessonHref, type MeLesson } from "@/lib/api/me/library";
+import type { MeLesson } from "@/lib/api/me/library";
+import { lessonHref } from "@/lib/lessons/lessonHref";
 
 /**
  * One of the learner's own lessons, before it opens: frame 21 as /me can draw
@@ -30,6 +31,10 @@ export function timeLine(lesson: Pick<MeLesson, "estimatedMinutes" | "segmentCou
  * line or bar, and no finished row - /me's `GET /lessons` carries none. Its
  * button is the frame's "Start"; the player picks a stopped lesson up where
  * it was left (17h).
+ *
+ * Start goes to /me's player, named outright rather than read from
+ * `useLearnerRoute`: a `MeLesson` exists only on /me, so there is no other
+ * route it could open on.
  */
 export function MeLessonPreview({
   lesson,
@@ -86,7 +91,10 @@ export function MeLessonPreview({
           </p>
         )}
 
-        <Button className="mt-7 w-full text-base" onClick={() => router.push(meLessonHref(lesson.id))}>
+        <Button
+          className="mt-7 w-full text-base"
+          onClick={() => router.push(lessonHref(lesson.id, undefined, "me"))}
+        >
           Start
         </Button>
       </SheetContent>

@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: router.push, replace: vi.fn(), back: vi.fn() }),
 }));
 
-import { isOpenableLesson, meLessonHref } from "@/lib/api/me/library";
+import { isOpenableLesson } from "@/lib/api/me/library";
 import { MeLessons } from "./MeLessons";
 import { timeLine } from "./MeLessonPreview";
 
@@ -153,6 +153,16 @@ describe("the preview", () => {
     expect(router.push).toHaveBeenCalledWith("/me/lessons/l-1");
   });
 
+  it("starts on /me's own player, never the school's, with the id as one path segment", async () => {
+    await open([lesson({ id: "a/b?c" })]);
+
+    fireEvent.click(card("Osmosis"));
+    const sheet = await screen.findByRole("dialog");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Start" }));
+
+    expect(router.push).toHaveBeenCalledWith("/me/lessons/a%2Fb%3Fc");
+  });
+
   it("draws no description line when the lesson has none", async () => {
     await open([lesson({ description: "   " })]);
 
@@ -210,13 +220,6 @@ describe("isOpenableLesson", () => {
     expect(isOpenableLesson({ status: "pending" })).toBe(false);
     expect(isOpenableLesson({ status: "processing" })).toBe(false);
     expect(isOpenableLesson({ status: "failed" })).toBe(false);
-  });
-});
-
-describe("meLessonHref", () => {
-  it("is the /me player's address, with the id as one path segment", () => {
-    expect(meLessonHref("l-1")).toBe("/me/lessons/l-1");
-    expect(meLessonHref("a/b?c")).toBe("/me/lessons/a%2Fb%3Fc");
   });
 });
 

@@ -117,12 +117,3 @@ export const meLibraryApi = {
 export function isOpenableLesson(lesson: Pick<MeLesson, "status">): boolean {
   return lesson.status === "completed" || lesson.status === "completed_with_review";
 }
-
-/**
- * The player's address for one of the learner's own lessons. Temporary: it
- * gives way to the Student Console's `lessonHref(id, undefined, "me")` once
- * that is batched (the Hub, 4 Dec).
- */
-export function meLessonHref(lessonId: string): string {
-  return `/me/lessons/${encodeURIComponent(lessonId)}`;
-}
