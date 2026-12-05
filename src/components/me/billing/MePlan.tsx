@@ -10,6 +10,7 @@ import { meBillingApi, type MeSubscription } from "@/lib/api/me/billing";
 import { meLibraryApi, type MeUsage } from "@/lib/api/me/library";
 import { meTiersApi, tierName, type MeTiers } from "@/lib/api/me/tiers";
 import { lagosDate } from "@/lib/dates";
+import { ME_BILLING_HEADING, MeBillingFrame } from "./MeBillingFrame";
 
 const ME_PROFILE = "/me/profile";
 const ME_TIERS = "/me/tiers";
@@ -193,94 +194,69 @@ export function MePlan() {
   const buyHref = running ? `/me/checkout?tier=${encodeURIComponent(sub.tier)}` : ME_TIERS;
 
   return (
-    <div className="flex flex-1 flex-col">
-      <div className="flex flex-none justify-center px-2 pt-1.5 md:px-[34px] md:pt-[34px] xl:px-[42px] xl:pt-[42px]">
-        <div className="flex w-full max-w-[440px]">
-          <Link
-            href={ME_PROFILE}
-            className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-[10px] pr-3 text-[14.5px] font-medium text-nevo-violet-text outline-none focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35"
-          >
-            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M15 5l-7 7 7 7"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>{ME_PLAN_COPY.back}</span>
-          </Link>
-        </div>
-      </div>
-      <div className="flex flex-1 items-center justify-center px-5 pb-10 md:px-11 md:pb-11 xl:px-[52px] xl:pb-[52px]">
-        <div className="flex w-full max-w-[440px] flex-col items-start">
-          <h1 className="text-[23px] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[26px]">
-            {ME_PLAN_COPY.heading}
-          </h1>
-          {rows.length > 0 ? (
-            <dl className="mt-[22px] w-full rounded-xl bg-nevo-cream-elevated px-[22px] py-5">
-              {rows.map((row, i) => (
-                <div
-                  key={row.label}
-                  className={
-                    "flex min-h-6 items-center justify-between gap-4" +
-                    (i > 0 ? " mt-[15px] border-t border-nevo-near-black/12 pt-[15px]" : "")
-                  }
-                >
-                  <dt className="text-[15.5px] text-nevo-near-black/62">{row.label}</dt>
-                  <dd className="text-right text-[15.5px] text-nevo-near-black">{row.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-
-          {pending ? (
-            <div className="mt-[22px] flex w-full flex-col items-start rounded-xl bg-nevo-violet/16 px-[22px] py-5 md:px-6 md:py-[22px]">
-              <span
-                aria-hidden="true"
-                className="block size-3 rounded-full bg-nevo-violet motion-safe:animate-nevo-dot-pulse"
-              />
-              <h2 className="mt-3.5 text-[17px] font-semibold tracking-[-0.008em] text-nevo-near-black md:text-lg">
-                {ME_PLAN_COPY.pendingHeading}
-              </h2>
-              <p className="mt-2.5 text-[15px] leading-[1.68] text-pretty text-nevo-violet-text md:text-[15.5px]">
-                {ME_PLAN_COPY.pending}
-              </p>
+    <MeBillingFrame back={{ href: ME_PROFILE, label: ME_PLAN_COPY.back }}>
+      <h1 className={ME_BILLING_HEADING}>{ME_PLAN_COPY.heading}</h1>
+      {rows.length > 0 ? (
+        <dl className="mt-[22px] w-full rounded-xl bg-nevo-cream-elevated px-[22px] py-5">
+          {rows.map((row, i) => (
+            <div
+              key={row.label}
+              className={
+                "flex min-h-6 items-center justify-between gap-4" +
+                (i > 0 ? " mt-[15px] border-t border-nevo-near-black/12 pt-[15px]" : "")
+              }
+            >
+              <dt className="text-[15.5px] text-nevo-near-black/62">{row.label}</dt>
+              <dd className="text-right text-[15.5px] text-nevo-near-black">{row.value}</dd>
             </div>
-          ) : (
-            <>
-              {line ? (
-                <p className="mt-5 text-base leading-[1.62] text-pretty text-nevo-near-black/72 md:text-[17px] xl:text-lg">
-                  {line}
-                </p>
-              ) : null}
-              {running || lapsed ? (
-                <Button asChild className="mt-6 h-13 w-full text-base">
-                  <Link href={buyHref}>{ME_PLAN_COPY.buy}</Link>
-                </Button>
-              ) : null}
-              <Link
-                href={ME_TIERS}
-                className={
-                  "inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] text-[14.5px] font-medium text-nevo-violet-text outline-none focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35" +
-                  (running || lapsed ? " mt-1.5" : " mt-6")
-                }
-              >
-                {ME_PLAN_COPY.tiers}
-              </Link>
-            </>
-          )}
+          ))}
+        </dl>
+      ) : null}
 
-          {ME_PLAN_TWO_MONTHS && sub.doublePayment && !twoMonthsSeen ? (
-            <MePlanTwoMonths
-              words={ME_PLAN_TWO_MONTHS}
-              onGotIt={() => setTwoMonthsSeen(true)}
-            />
-          ) : null}
+      {pending ? (
+        <div className="mt-[22px] flex w-full flex-col items-start rounded-xl bg-nevo-violet/16 px-[22px] py-5 md:px-6 md:py-[22px]">
+          <span
+            aria-hidden="true"
+            className="block size-3 rounded-full bg-nevo-violet motion-safe:animate-nevo-dot-pulse"
+          />
+          <h2 className="mt-3.5 text-[17px] font-semibold tracking-[-0.008em] text-nevo-near-black md:text-lg">
+            {ME_PLAN_COPY.pendingHeading}
+          </h2>
+          <p className="mt-2.5 text-[15px] leading-[1.68] text-pretty text-nevo-violet-text md:text-[15.5px]">
+            {ME_PLAN_COPY.pending}
+          </p>
         </div>
-      </div>
-    </div>
+      ) : (
+        <>
+          {line ? (
+            <p className="mt-5 text-base leading-[1.62] text-pretty text-nevo-near-black/72 md:text-[17px] xl:text-lg">
+              {line}
+            </p>
+          ) : null}
+          {running || lapsed ? (
+            <Button asChild className="mt-6 h-13 w-full text-base">
+              <Link href={buyHref}>{ME_PLAN_COPY.buy}</Link>
+            </Button>
+          ) : null}
+          <Link
+            href={ME_TIERS}
+            className={
+              "inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] text-[14.5px] font-medium text-nevo-violet-text outline-none focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35" +
+              (running || lapsed ? " mt-1.5" : " mt-6")
+            }
+          >
+            {ME_PLAN_COPY.tiers}
+          </Link>
+        </>
+      )}
+
+      {ME_PLAN_TWO_MONTHS && sub.doublePayment && !twoMonthsSeen ? (
+        <MePlanTwoMonths
+          words={ME_PLAN_TWO_MONTHS}
+          onGotIt={() => setTwoMonthsSeen(true)}
+        />
+      ) : null}
+    </MeBillingFrame>
   );
 }
 
