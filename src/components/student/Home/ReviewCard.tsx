@@ -84,7 +84,7 @@ export function ReviewCard({
           >
             Review
           </h2>
-          <span className="text-[13px] text-nevo-near-black/60">
+          <span className="text-[13px] text-nevo-near-black/68">
             A quick look back
           </span>
         </div>
@@ -148,7 +148,7 @@ export function ReviewsReadyCard({ subject }: { subject: string }) {
         >
           Review
         </h2>
-        <span className="text-[13px] text-nevo-near-black/60">
+        <span className="text-[13px] text-nevo-near-black/68">
           A quick look back
         </span>
       </div>

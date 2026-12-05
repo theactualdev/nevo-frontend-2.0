@@ -109,6 +109,7 @@ const PACKAGE = {
       segmentKey: "s2",
       sequenceOrder: 2,
       contentType: "calculation",
+      mechanism: "co_construction",
       title: "Solving",
       comprehensionCheckpoints: [],
       calculationVariant: {

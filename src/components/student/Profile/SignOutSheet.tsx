@@ -13,7 +13,8 @@ import { Button } from "@/components/shared";
  *
  * A CHILD WHO SIGNS IN THROUGH THEIR SCHOOL HAS NO PIN (D9), so for them the
  * line loses its PIN and keeps the rest. Removing the false half is the whole
- * change; nothing new is said in its place.
+ * change; nothing new is said in its place. Nor has a /me learner, who signs
+ * in with an email and a password: the same line, for the same reason.
  *
  * NO "YOUR PROGRESS IS SAVED." (D136, 8 Oct): "nothing claims a save that has
  * not been confirmed", and signing out confirms nothing about any write.
@@ -26,13 +27,16 @@ export function SignOutSheet({
   open,
   onOpenChange,
   onSignOut,
-  sso = false,
+  noPin = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSignOut: () => void;
-  /** Signed in through their school, so there is no PIN to come back with. */
-  sso?: boolean;
+  /**
+   * No PIN to come back with: a child signed in through their school (D9), or
+   * a /me learner, who signs in with an email and a password.
+   */
+  noPin?: boolean;
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -50,7 +54,7 @@ export function SignOutSheet({
           Sign out?
         </SheetTitle>
         <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
-          {sso
+          {noPin
             ? "You can come back anytime."
             : "You can come back anytime with your PIN."}
         </p>
