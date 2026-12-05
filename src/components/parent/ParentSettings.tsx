@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { authApi } from "@/lib/api/auth";
 import { parentApi, type ChildConsents, type ParentChild } from "@/lib/api/parent";
+import { classesOf } from "./childClasses";
 import { holdsEveryConsent } from "./consentHolder";
 import { usersApi, type CurrentUser } from "@/lib/api/users";
 import { legalHref } from "@/lib/legal/returns";
@@ -200,7 +201,12 @@ function Rows({
           <div key={k.studentId} className={ROW}>
             <div className="min-w-0">
               <p className={ROW_TITLE}>{k.firstName?.trim() || "Your child"}</p>
-              {k.schoolName ? <p className={ROW_SUB}>{k.schoolName}</p> : null}
+              {/* D01g's "JSS 2A · Brightgate Academy" - the class from S12. */}
+              {classesOf(k).length > 0 || k.schoolName ? (
+                <p className={ROW_SUB}>
+                  {[classesOf(k).join(", "), k.schoolName].filter(Boolean).join(" · ")}
+                </p>
+              ) : null}
             </div>
           </div>
         ))}
@@ -213,7 +219,13 @@ function Rows({
           ) : (
             <div className="min-w-0">
               <p className={ROW_TITLE}>{`${openedName ?? "Your child"}’s data`}</p>
-              <p className={ROW_SUB}>{`What Nevo holds about ${openedName ?? "your child"}`}</p>
+              {/* D01g's line in full now the page it opens says how the
+                  account stands (S12); the frame's "her" is the child's name. */}
+              <p className={ROW_SUB}>
+                {openedName
+                  ? `What Nevo holds about ${openedName}, and how ${openedName}’s account stands today`
+                  : "What Nevo holds about your child, and how your child’s account stands today"}
+              </p>
             </div>
           )}
           <span aria-hidden className="text-nevo-navy">
