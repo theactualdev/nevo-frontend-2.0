@@ -117,9 +117,11 @@ export function useStudentLessons(): StudentLessons {
      * it. The filter below is the same for both, so a cancelled one, or one
      * not open yet, stays out whichever read brought it.
      */
-    const onDashboard = new Set(data.assignments.map((a) => a.id));
+    // None on a /me account's dashboard, which leaves the key out (e074d67).
+    const dashboardAssignments = data.assignments ?? [];
+    const onDashboard = new Set(dashboardAssignments.map((a) => a.id));
     const assignments = [
-      ...data.assignments,
+      ...dashboardAssignments,
       ...(everyAssignment ?? []).filter((a) => !onDashboard.has(a.id)),
     ];
 
@@ -188,7 +190,7 @@ export function useStudentLessons(): StudentLessons {
       ? []
       : [...latest.values()]
           .filter((row) => isFinishedRow(row))
-          .filter((row) => !data.assignments.some((a) => a.lesson.id === row.lessonId))
+          .filter((row) => !dashboardAssignments.some((a) => a.lesson.id === row.lessonId))
           .flatMap((row) => {
             const title = row.title?.trim();
             if (!title) return [];

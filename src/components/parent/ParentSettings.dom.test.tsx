@@ -89,16 +89,23 @@ describe("parent settings", () => {
   /*
    * D01g: the withdrawal route is the consenting guardian's alone. Anyone else
    * gets "{child}'s data" in that row - no consent as a permission, and the
-   * word withdraw nowhere - opening the same page. Reduced: the frame's "and
-   * her account status" is left off, as the page it opens shows none.
+   * word withdraw nowhere - opening the same page, which since S12 shows how
+   * the account stands, so the row says so too (the child named, no pronoun).
    */
   it("a second guardian gets D01g's row, with no withdrawing in it", async () => {
     myConsents.mockResolvedValue(consentsFor(false));
     const { container } = render(<ParentSettings />);
     const row = await screen.findByRole("link", { name: /Amara’s data/ });
     expect(row).toHaveAttribute("href", "/parent-portal/data?child=s-1");
-    expect(row).toHaveTextContent("What Nevo holds about Amara");
-    expect(visibleText(container)).not.toMatch(/withdraw|Consent & data|account status/i);
+    expect(row).toHaveTextContent("What Nevo holds about Amara, and how Amara’s account stands today");
+    expect(visibleText(container)).not.toMatch(/withdraw|Consent & data|account status|\b(her|his|their)\b/i);
+  });
+
+  /* D01g's child row: "JSS 2A · Brightgate Academy" - the class from S12. */
+  it("names the child's class before the school, from the children read (S12)", async () => {
+    myChildren.mockResolvedValue([{ ...AMARA, classNames: ["JSS 2A"] }]);
+    const { container } = render(<ParentSettings />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/JSS 2A · Corona Secondary School/));
   });
 
   it("a failed consents read still draws the page, with the row that claims nothing", async () => {

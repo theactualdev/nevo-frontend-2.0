@@ -750,7 +750,8 @@ export const studentsApi = {
   myDashboard: () =>
     api.get<{
       student: StudentIdentity;
-      assignments: import("./assignments").Assignment[];
+      /** Left out for a /me account, which is never assigned anything (e074d67). */
+      assignments?: import("./assignments").Assignment[];
       recentProgress: DashboardProgressRow[];
       /**
        * Whether the server holds all four onboarding modules as in. Outside

@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { NextRequest } from "next/server";
-import { proxy } from "./proxy";
-import { ROLE_COOKIE } from "@/lib/auth/session";
+import { config, proxy } from "./proxy";
+import { ACCOUNT_COOKIE, ROLE_COOKIE } from "@/lib/auth/session";
 import { USER_ROLES } from "@/lib/constants/permissions";
 
 /**
@@ -18,16 +18,21 @@ import { USER_ROLES } from "@/lib/constants/permissions";
  * than only the new line. Every case here is a route somebody can type.
  */
 
-const request = (path: string, role?: string) => {
+const request = (path: string, role?: string, account?: string) => {
   const url = new URL(path, "https://app.nevo.test");
   const req = new NextRequest(url);
   if (role) req.cookies.set(ROLE_COOKIE, role);
+  if (account) req.cookies.set(ACCOUNT_COOKIE, account);
   return req;
 };
 
 /** Where the guard sent this request, or null when it let it through. */
-const destination = (path: string, role?: string): string | null => {
-  const res = proxy(request(path, role));
+const destination = (
+  path: string,
+  role?: string,
+  account?: string,
+): string | null => {
+  const res = proxy(request(path, role, account));
   const location = res.headers.get("location");
   return location ? new URL(location).pathname : null;
 };
@@ -203,5 +208,97 @@ describe("the admin console's guard", () => {
   it("lets both admin roles in", () => {
     expect(destination("/admin/students", USER_ROLES.SENCO_ADMIN)).toBeNull();
     expect(destination("/admin/students", USER_ROLES.OTHER_ADMIN)).toBeNull();
+  });
+});
+
+/**
+ * /me (3 Dec): Nevo for one person. Its learner's role is "student", the same
+ * as a school child's, so the guard reads the account mirror beside the role
+ * (`ACCOUNT_COOKIE`, from `GET /auth/me`). Every case is a route somebody can
+ * type, or a link the backend sends.
+ */
+describe("the /me guard", () => {
+  const INDIVIDUAL = "individual";
+  const learner = (path: string) => destination(path, CHILD, INDIVIDUAL);
+  const DOORS = ["/me", "/me/signup", "/me/verify", "/me/sign-in", "/me/forgot-password"];
+
+  it("leaves its five doors open to anyone signed out", () => {
+    for (const path of DOORS) expect(destination(path)).toBeNull();
+  });
+
+  it("sends a signed-in learner home from them", () => {
+    for (const path of DOORS) expect(learner(path)).toBe("/me/home");
+  });
+
+  it("treats a trailing slash as the same door", () => {
+    expect(destination("/me/sign-in/")).toBeNull();
+    expect(learner("/me/sign-in/")).toBe("/me/home");
+    expect(learner("/me/")).toBe("/me/home");
+  });
+
+  it("leaves its doors open to a school account, whose sign-in there the wrong-door screen answers (D128)", () => {
+    expect(destination("/me/sign-in", CHILD)).toBeNull();
+    expect(destination("/me/sign-in", CHILD, "school")).toBeNull();
+    expect(destination("/me/sign-in", USER_ROLES.TEACHER)).toBeNull();
+  });
+
+  it("lets a signed-in learner into the app", () => {
+    expect(learner("/me/home")).toBeNull();
+    expect(learner("/me/lessons/l-1")).toBeNull();
+    expect(learner("/me/onboarding")).toBeNull();
+    expect(learner("/me/waiting")).toBeNull();
+  });
+
+  it("sends anyone else to the /me door, remembering where they were headed, query and all", () => {
+    // The Paystack return page: the reference lives in the query.
+    const path = "/me/billing/complete?reference=ref-1&trxref=ref-1";
+    const to = new URL(proxy(request(path)).headers.get("location")!);
+
+    expect(to.pathname).toBe("/me/sign-in");
+    expect(to.searchParams.get("next")).toBe(path);
+  });
+
+  it("does not take a school account's cookies as a learner's", () => {
+    expect(destination("/me/home", CHILD)).toBe("/me/sign-in");
+    expect(destination("/me/home", CHILD, "school")).toBe("/me/sign-in");
+    expect(destination("/me/home", USER_ROLES.TEACHER)).toBe("/me/sign-in");
+    expect(destination("/me/home", USER_ROLES.TEACHER, INDIVIDUAL)).toBe("/me/sign-in");
+  });
+
+  it("does not take an account cookie with no role beside it", () => {
+    expect(destination("/me/home", undefined, INDIVIDUAL)).toBe("/me/sign-in");
+  });
+
+  it("opens no door on a prefix of a door's name", () => {
+    expect(destination("/me/signups")).toBe("/me/sign-in");
+    expect(destination("/me/sign-in/extra")).toBe("/me/sign-in");
+  });
+
+  it("does not guard a route that only begins with the same letters", () => {
+    expect(destination("/media/kit")).toBeNull();
+  });
+
+  it("runs on /me", () => {
+    expect(config.matcher).toEqual(expect.arrayContaining(["/me", "/me/:path*"]));
+  });
+});
+
+describe("a /me learner at the school's doors", () => {
+  it("is sent to /me, never into the school app", () => {
+    expect(destination("/student/dashboard", CHILD, "individual")).toBe("/me/home");
+    expect(destination("/student/lesson/l-1", CHILD, "individual")).toBe("/me/home");
+    expect(destination("/student/onboarding", CHILD, "individual")).toBe("/me/home");
+    expect(destination("/student/onboarding/school", CHILD, "individual")).toBe("/me/home");
+  });
+
+  it("is sent to /me from the child's sign-in doors", () => {
+    expect(destination("/auth/login", CHILD, "individual")).toBe("/me/home");
+    expect(destination("/auth/sign-in", CHILD, "individual")).toBe("/me/home");
+  });
+
+  it("leaves a school child where the school sends them", () => {
+    expect(destination("/student/dashboard", CHILD, "school")).toBeNull();
+    expect(destination("/auth/login", CHILD, "school")).toBe("/student/dashboard");
+    expect(destination("/student/onboarding", CHILD, "school")).toBe("/student/dashboard");
   });
 });
