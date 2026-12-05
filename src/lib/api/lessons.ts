@@ -37,6 +37,15 @@ export type LessonContentType =
 
 export type ContentModality = "visual" | "audio" | "text" | "interactive";
 
+/**
+ * How a section teaches, as the engine chose it when the lesson was prepared
+ * (S35; Teslim, 1 Dec): `co_construction` for a worked calculation the child
+ * builds step by step, `interactive` for an activity, `explanation`
+ * otherwise. The same for every child who opens the lesson - it is the
+ * section's, never the child's (rule 1).
+ */
+export type SegmentMechanism = "co_construction" | "interactive" | "explanation";
+
 export interface LessonSummary {
   id: string;
   title: string;
@@ -309,6 +318,12 @@ export interface LessonSegment extends SegmentVariants {
   estimatedMinutes?: number;
   segmentKey: string;
   contentType: LessonContentType;
+  /**
+   * See `SegmentMechanism`. Required on the wire since 1 Dec (S35), and
+   * optional here because a copy saved before then has none - which opens
+   * as no co-construction (rule 5), never as one guessed from the variants.
+   */
+  mechanism?: SegmentMechanism;
   sequenceOrder: number;
   title: string | null;
   body: string;

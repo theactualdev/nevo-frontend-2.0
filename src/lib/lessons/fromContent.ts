@@ -630,21 +630,31 @@ function quickChecksFor(
  * into a locked door, and the text they would otherwise have read is still
  * the whole lesson.
  *
- * A REFUSAL SAYS WHY, for the crash report the player sends when the server
- * offered this segment as interactive (Teslim, 19 Oct) - so a calculation
- * the server checked and this app did not is found and fixed, not silently
- * read as text forever. `undefined` is a segment that is no calculation.
+ * A REFUSAL SAYS WHY, for the crash report the player sends (Teslim, 19 Oct)
+ * - so a calculation the server checked and this app did not is found and
+ * fixed, not silently read as text forever. `undefined` is a segment that is
+ * no calculation.
+ *
+ * THE ENGINE SAYS WHICH SECTIONS ARE CO-CONSTRUCTION, NOT THE PAYLOAD (S35).
+ * `mechanism` is its choice, made when the lesson was prepared; until it was
+ * sent, this read a calculation off the variant being there (and a missing
+ * one off `contentType`), which is the device deciding. Now a section is a
+ * calculation only where the engine says `co_construction`:
+ *  - one it says is co-construction that this app cannot draw is a refusal,
+ *    its text and a report - present but unrenderable is a fault;
+ *  - `interactive` or `explanation` is no calculation, whatever variant came
+ *    with it: the engine chose;
+ *  - NONE SENT is no calculation, and no report (rule 5; the Hub, 3 Dec). Only
+ *    a copy saved before 1 Dec has none, and an old copy is expected, not a
+ *    fault. Its calculation is never guessed back from the variant.
  */
 function calculationFor(
   segment: ContentSegment,
   serverMarks: boolean,
 ): CalculationVerdict | undefined {
+  if (segment.mechanism !== "co_construction") return undefined;
   const variant = segment.calculationVariant;
-  if (!variant) {
-    return segment.contentType === "calculation" && offersInteractive(segment)
-      ? { refused: "no calculation payload" }
-      : undefined;
-  }
+  if (!variant) return { refused: "no calculation payload" };
   /*
    * A PAYLOAD THIS CANNOT EVEN READ IS A REFUSAL, NOT A CRASH. This runs for
    * every segment as the lesson opens, so one malformed calculation thrown
@@ -658,12 +668,6 @@ function calculationFor(
     return { refused: `the payload could not be read (${kind})` };
   }
 }
-
-/** Whether the server offered this segment as interactive. */
-const offersInteractive = (segment: ContentSegment) =>
-  (segment.availableModalities as readonly string[]).includes(
-    MODALITY.INTERACTIVE,
-  );
 
 /** A calculation built, or why it was not - about our checks, never the lesson's words. */
 type CalculationVerdict =
@@ -1427,15 +1431,18 @@ function segmentFor(
     ...(calculation
       ? { calculationVariant: calculation.variant, calculation }
       : {}),
+    // The engine's, as sent, for the report a fallback sends. Absent stays absent.
+    ...(segment.mechanism ? { mechanism: segment.mechanism } : {}),
   };
   /*
-   * OURS TO FALL BACK FROM ONLY WHERE THE SERVER OFFERED IT AS INTERACTIVE.
-   * A calculation the server itself could not build arrives as text, and
-   * audio where it made some, with no Interactive (Teslim, 19 Oct): that is
-   * rendered as it is offered, above. One it checked and offered that our
-   * stricter checks refuse is its source text, and is reported.
+   * OURS TO FALL BACK FROM ONLY WHERE THE ENGINE SAID CO-CONSTRUCTION (S35),
+   * the only place `calculationFor` refuses. A calculation the server itself
+   * could not build arrives with no variant, as text and audio where it made
+   * some, and is no co-construction (Teslim, 19 Oct): that is rendered as it
+   * is offered, above. One it chose that our stricter checks refuse is its
+   * source text, and is reported.
    */
-  return verdict?.refused !== undefined && offersInteractive(segment)
+  return verdict?.refused !== undefined
     ? asSourceText(built, verdict.refused)
     : built;
 }
