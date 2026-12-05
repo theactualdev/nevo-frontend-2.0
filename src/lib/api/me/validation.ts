@@ -7,9 +7,13 @@
  *     {detail: {code: "validation_error", message, errors: [{type, location, message}]}}
  *
  * where `location` is Pydantic's path, `["body", "<field>"]` for a field of
- * the body. `ApiError.detail` holds that whole body. This returns each field's
- * own name - the last string in its location - once, in the server's order,
- * and nothing for any other shape.
+ * the body. `ApiError.detail` holds that whole body. This returns each body
+ * field's own name - the last string in its location - once, in the server's
+ * order, and nothing for any other shape. A query or path refusal is not a
+ * field anybody typed, so it names nothing.
+ *
+ * `lib/api/signals.ts` reads the same shape for its own batch (`refusedEvents`)
+ * and is the school's pipeline, so it keeps its own reader.
  *
  * Names arrive as the server spells them: the camel-cased alias the client
  * sent, or the snake-cased attribute when Pydantic reports it that way. A form
@@ -22,9 +26,9 @@ export function invalidFields(detail: unknown): string[] {
   const names: string[] = [];
   for (const error of errors) {
     const location = (error as { location?: unknown } | null)?.location;
-    if (!Array.isArray(location)) continue;
+    if (!Array.isArray(location) || location[0] !== "body") continue;
     const last = location[location.length - 1];
-    if (typeof last === "string" && last !== "body" && !names.includes(last)) {
+    if (location.length > 1 && typeof last === "string" && !names.includes(last)) {
       names.push(last);
     }
   }
