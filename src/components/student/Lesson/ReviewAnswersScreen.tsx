@@ -12,9 +12,8 @@ import { cn } from "@/lib/utils";
 import { LessonLoadingSkeleton } from "./LessonLoadingSkeleton";
 import { LessonMessage } from "./LessonMessage";
 import { loadReviewAnswers, type ReviewAnswer } from "./reviewStore";
-
-const LESSONS_HREF = "/student/lessons";
-const HOME_HREF = "/student/dashboard";
+import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
+import { useLearnerRoute } from "../learnerRoute";
 
 /**
  * Review Answers (frame 18a · Review Answers) — the after-lesson assessment
@@ -52,6 +51,7 @@ export function ReviewAnswersScreen({
   live?: boolean;
 }) {
   const router = useRouter();
+  const hrefs = learnerHrefs(useLearnerRoute());
   const questions = lesson.assessment?.questions ?? [];
 
   // This tab's picks live in sessionStorage (client-only) — read after mount.
@@ -102,7 +102,7 @@ export function ReviewAnswersScreen({
         body="It hasn't gone anywhere. Give it a moment and try again."
         actionLabel="Try again"
         onAction={() => setTries((n) => n + 1)}
-        onBack={() => router.push(LESSONS_HREF)}
+        onBack={() => router.push(hrefs.lessons)}
       />
     );
   }
@@ -201,7 +201,7 @@ export function ReviewAnswersScreen({
         <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 sm:flex-row sm:gap-3 xl:max-w-[640px]">
           <Button
             className="w-full sm:flex-1"
-            onClick={() => router.push(HOME_HREF)}
+            onClick={() => router.push(hrefs.home)}
           >
             Done
           </Button>
@@ -212,7 +212,7 @@ export function ReviewAnswersScreen({
               variant="ghost"
               className="w-full sm:w-auto sm:px-7"
               onClick={() =>
-                router.push(`${LESSONS_HREF}/${lesson.id}/summary`)
+                router.push(hrefs.ending(lesson.id, "summary"))
               }
             >
               Back to summary
