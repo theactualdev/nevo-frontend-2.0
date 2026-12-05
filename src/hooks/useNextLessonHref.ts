@@ -48,7 +48,8 @@ export function useNextLessonHref(): string {
    * the button at the end of onboarding and after the warm-up, so it is the
    * first lesson many children ever open.
    */
-  const assigned = data?.assignments.find((a) => isOpenToStudent(a));
+  // A /me account's dashboard carries no assignments key (e074d67).
+  const assigned = data?.assignments?.find((a) => isOpenToStudent(a));
   // With the assignment it came from - see `lessonHref`.
   return assigned
     ? lessonHref(assigned.lesson.id, assigned.id)

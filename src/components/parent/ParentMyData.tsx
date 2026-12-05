@@ -11,6 +11,7 @@ import {
   type ParentChild,
   type ParentRightType,
 } from "@/lib/api/parent";
+import { classesOf } from "./childClasses";
 import { ParentDataManagement, type DataSubject } from "./ParentDataManagement";
 import { holdsEveryConsent } from "./consentHolder";
 
@@ -166,6 +167,12 @@ export function ParentMyData() {
       act={act}
       restore={restore}
       notice={notice}
+      // D01g's account facts (S12), the same for every guardian (L130).
+      account={{
+        active: read.child.status === "active",
+        classNames: classesOf(read.child),
+        lessonsOpen: read.child.lessonsOpen === true,
+      }}
     />
   );
 }
