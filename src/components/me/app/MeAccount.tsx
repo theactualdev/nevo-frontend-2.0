@@ -19,3 +19,11 @@ export function useMeAccount(): MeWhoAmI {
   if (!account) throw new Error("useMeAccount is read outside MeGate");
   return account;
 }
+
+/**
+ * The account the gate let in, or null outside it: for a screen drawn on the
+ * school's route as well as /me's, such as Home.
+ */
+export function useMeAccountIfAny(): MeWhoAmI | null {
+  return useContext(MeAccountContext);
+}
