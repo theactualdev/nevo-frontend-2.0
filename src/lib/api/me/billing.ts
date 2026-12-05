@@ -1,9 +1,10 @@
-import { api } from "../client";
+import { ApiError, api, apiErrorCode } from "../client";
 
 /**
  * /ME'S PLAN AND PAYMENTS (plan section B rows 21-23; backend e074d67,
- * `nevo/api/me_billing.py`). This first cut is the read the tiers page needs;
- * checkout, its status and the return page come with wave 2.
+ * `nevo/api/me_billing.py`): the plan, checkout and one payment's status.
+ * Paystack is on a LIVE key: nothing in this app, its tests or its harness
+ * ever completes a payment.
  *
  * Dates are ISO strings as the server sends them. Anything shown to a learner
  * is a Lagos date ("1 March"), never the viewer's own zone: renewal times sit
@@ -52,6 +53,58 @@ export interface MeSubscription {
   doublePayment?: MeDoublePayment;
 }
 
+/** `MeCheckoutResponse` (201): Paystack's page, and the reference to come back with. */
+export interface MeCheckoutStarted {
+  authorizationUrl: string;
+  reference: string;
+}
+
+/**
+ * Where one of the learner's own payments stands (`MeCheckoutStatusResponse`).
+ * pending: the money may have left and Paystack has not confirmed it - never
+ * invite a second payment. abandoned: left on Paystack's page unpaid, still
+ * payable. success: the month is granted. failed: it genuinely did not go
+ * through. None is final: a late payment still lands.
+ */
+export interface MeCheckoutStatus {
+  reference: string;
+  tier: MeTierKey;
+  status: "pending" | "abandoned" | "success" | "failed";
+  /** On success: when the month this payment bought ends. */
+  periodEnd?: string;
+  /** On abandoned, for checkouts begun from 28 Nov: Paystack's page, to finish it. */
+  paymentUrl?: string;
+  /** On success: this payment and another for the same month both went through. */
+  paidTwice?: boolean;
+}
+
+/**
+ * Why `POST /me/checkout` did not start one, read off its 409 / 503 / 502.
+ * `payment_pending` carries the payment being confirmed; `payment_abandoned`
+ * the unfinished one and its page. Null for anything that is not a refusal
+ * with a code.
+ */
+export interface MeCheckoutRefusal {
+  status: number;
+  code: string;
+  reference?: string;
+  paymentUrl?: string;
+}
+
+export function checkoutRefusal(error: unknown): MeCheckoutRefusal | null {
+  if (!(error instanceof ApiError)) return null;
+  const code = apiErrorCode(error.detail);
+  if (!code) return null;
+  const inner = (error.detail as { detail: Record<string, unknown> }).detail;
+  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+  return {
+    status: error.status,
+    code,
+    reference: text(inner.reference),
+    paymentUrl: text(inner.paymentUrl),
+  };
+}
+
 export const meBillingApi = {
   /**
    * The learner's plan as it stands. The server asks Paystack about any
@@ -68,4 +121,18 @@ export const meBillingApi = {
     api
       .post<unknown>("/api/v1/me/subscription/double-payment/seen")
       .then(() => undefined),
+
+  /**
+   * Start a payment for a month of `tier`. Without `payAgain` the server
+   * refuses while one is being confirmed (409 `payment_pending`) or one was
+   * left unfinished on a page that is still payable (409
+   * `payment_abandoned`), so the learner is asked before paying twice.
+   * Nothing is granted here: only Paystack's webhook grants a month.
+   */
+  checkout: (tier: MeTierKey, payAgain = false) =>
+    api.post<MeCheckoutStarted>("/api/v1/me/checkout", { tier, payAgain }),
+
+  /** One of the learner's own payments; 404 for anyone else's reference. */
+  checkoutStatus: (reference: string) =>
+    api.get<MeCheckoutStatus>(`/api/v1/me/checkout/${encodeURIComponent(reference)}`),
 };
