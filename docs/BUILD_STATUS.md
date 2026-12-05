@@ -1672,6 +1672,13 @@ which the E2E's `[data-nevo-sample]` assertion cannot see. No `hydrated` gate on
 that branch either, so a real signed-in admin takes it on SSR and the first client
 frame. **S — one element moved inside the mark, plus the gate.**
 
+**From the /me session: `feat/me-quiet-hooks`, 3 Dec. It touches `src/hooks/useConsentGate.ts` and `src/hooks/useSignals.ts`.**
+
+- Both read `useLearnerRoute()` (`components/student/learnerRoute.tsx`, the Student Console's; the /me (app) layout sets it to "me"). On the school's route neither changes.
+- `useConsentGate` on /me: not read, and answers that nothing is withdrawn. Its route answers a /me account 403 `school_account_required` (e074d67), and a /me consent has no withdrawal: the server gates upload alone on it (ruling A, `consent/guardian.py`).
+- `useSignals` on /me: collects nothing, so nothing is sent, held in the outbox or tried again while the signal routes are closed to /me (ME-K1).
+- Tests: `useConsentGate.me.dom.test.tsx` and `useSignals.me.test.tsx`, plus the school's suites for every reader of either hook (hooks, student Profiling, Onboarding, Lesson, AskNevo and Auth, context, lib/signals, lib/profiling, lib/auth).
+
 **For any session:** `npm run contract` now fails the build when the client and the
 deployed spec disagree. It runs in CI on every push and PR. If it fails on your
 branch, the client is wrong about the API — read the finding before assuming the gate
