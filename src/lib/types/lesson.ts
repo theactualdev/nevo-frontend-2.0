@@ -580,6 +580,13 @@ export interface LessonSegment {
    * words about our checks, for the crash report alone: never rendered.
    */
   calculationRefused?: string;
+  /**
+   * How the engine chose to teach this section (S35) - the wire's
+   * `SegmentMechanism`, kept as sent and absent where none was. The
+   * adapter has already acted on it (`calculationFor`), so nothing here
+   * branches on it: it rides along for the report a fallback sends.
+   */
+  mechanism?: "co_construction" | "interactive" | "explanation";
   /** Optional inline comprehension check shown after this segment. */
   quickCheck?: QuickCheck;
   /**

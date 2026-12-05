@@ -32,7 +32,22 @@ export const DISPLAY_NAME_KEY = "nevo.auth.displayName";
  */
 export const ROLE_COOKIE = "nevo.role";
 
-function writeRoleCookie(role: string, expiresAt: string): void {
+/**
+ * Which kind of account the session is, mirrored beside the role for the same
+ * guard and on the same terms: a routing hint, never an authorization.
+ *
+ * /me needs it because its learner's role is "student", exactly as a school
+ * child's is, so the role alone cannot keep a /me session off the school's
+ * pages or a school session off /me's. Only `GET /auth/me` says which it is,
+ * so the cookie is written only when a door has asked; no cookie reads as a
+ * school account, as every session did before /me.
+ */
+export const ACCOUNT_COOKIE = "nevo.account";
+
+/** `WhoAmI.accountType` from `GET /auth/me`. */
+export type AccountType = "school" | "individual";
+
+function writeMirrorCookie(name: string, value: string, expiresAt: string): void {
   if (typeof document === "undefined") return;
   const expires = new Date(expiresAt);
   const stamp = Number.isNaN(expires.getTime())
@@ -40,12 +55,12 @@ function writeRoleCookie(role: string, expiresAt: string): void {
     : `; Expires=${expires.toUTCString()}`;
   // Secure would drop the cookie on plain-http local dev.
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
-  document.cookie = `${ROLE_COOKIE}=${encodeURIComponent(role)}; Path=/; SameSite=Lax${stamp}${secure}`;
+  document.cookie = `${name}=${encodeURIComponent(value)}; Path=/; SameSite=Lax${stamp}${secure}`;
 }
 
-function deleteRoleCookie(): void {
+function deleteMirrorCookie(name: string): void {
   if (typeof document === "undefined") return;
-  document.cookie = `${ROLE_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+  document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax`;
 }
 
 function hasRoleCookie(): boolean {
@@ -71,6 +86,12 @@ export interface StoredSession {
    * draft. A refresh of the same account keeps it - see `setSession`.
    */
   method?: "sso" | "manual";
+  /**
+   * School or /me, when the door that stored it asked `GET /auth/me`. Only
+   * /me's doors do; the school's never needed to. Kept across a refresh of the
+   * same account, as `method` is.
+   */
+  accountType?: AccountType;
 }
 
 /**
@@ -183,8 +204,10 @@ function hydrate(): void {
    */
   if (!session && hasRoleCookie()) {
     orphanedRoleCookie = true;
-    deleteRoleCookie();
+    deleteMirrorCookie(ROLE_COOKIE);
   }
+  // The account mirror describes the same nothing.
+  if (!session) deleteMirrorCookie(ACCOUNT_COOKIE);
 }
 
 /**
@@ -221,14 +244,25 @@ export function setSession(incoming: StoredSession): void {
    */
   const replaced =
     session && session.userId !== incoming.userId ? session : null;
-  // A token refresh is the same account and does not say how it signed in.
-  const method =
-    incoming.method ??
-    (session?.userId === incoming.userId ? session.method : undefined);
-  const next = method ? { ...incoming, method } : incoming;
+  // A token refresh is the same account and does not say how it signed in,
+  // nor which kind of account it is.
+  const same = session?.userId === incoming.userId;
+  const method = incoming.method ?? (same ? session?.method : undefined);
+  const accountType =
+    incoming.accountType ?? (same ? session?.accountType : undefined);
+  const next: StoredSession = {
+    ...incoming,
+    ...(method ? { method } : {}),
+    ...(accountType ? { accountType } : {}),
+  };
   hydrated = true;
   session = next;
-  writeRoleCookie(next.role, next.expiresAt);
+  writeMirrorCookie(ROLE_COOKIE, next.role, next.expiresAt);
+  if (next.accountType) {
+    writeMirrorCookie(ACCOUNT_COOKIE, next.accountType, next.expiresAt);
+  } else {
+    deleteMirrorCookie(ACCOUNT_COOKIE);
+  }
   try {
     window.localStorage.setItem(SESSION_KEY, JSON.stringify(next));
   } catch {
@@ -251,7 +285,8 @@ export function clearSession(): void {
   const ended = session;
   hydrated = true;
   session = null;
-  deleteRoleCookie();
+  deleteMirrorCookie(ROLE_COOKIE);
+  deleteMirrorCookie(ACCOUNT_COOKIE);
   try {
     window.localStorage.removeItem(SESSION_KEY);
   } catch {

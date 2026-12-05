@@ -249,7 +249,7 @@ export function ActivationView() {
             onActivate={activate}
           />
         ) : (
-          <Active school={school} activated={activated} />
+          <Active school={school} activated={activated} state={state} />
         )}
       </div>
     </div>
@@ -582,19 +582,25 @@ function happenedRows(s: OnboardingState): HappenedRow[] {
 function Active({
   school,
   activated,
+  state,
 }: {
   school: School | null;
   /** What activate returned in this visit, or null on any later one. */
   activated: OnboardingState | null;
+  /** The school's onboarding read as it stands now. */
+  state: OnboardingState;
 }) {
   const happened = activated ? happenedRows(activated) : [];
   /*
-   * L114 + S53: who didn't get theirs, named - in THIS visit only, with the
-   * list. The failures are stored, but Resend doesn't clear one yet (Teslim,
-   * 1 Dec), so on a later visit the line could name someone who has since
-   * been sent theirs.
+   * L114 + S53: who didn't get theirs, named - on EVERY visit now. Since
+   * 7dc7964 (live with e074d67, 3 Dec) a Resend that sends clears its entry
+   * on the server: a teacher's invitation once it reports `sent`, a child's
+   * parent request once any consent request for that child is queued. So the
+   * stored list is true whenever it is read, and this page reads it afresh on
+   * every visit and whenever it comes back into view. In the activation visit
+   * it is what activate answered.
    */
-  const failures = activated?.deliveryFailures ?? [];
+  const failures = (activated ?? state).deliveryFailures ?? [];
   return (
     <>
       <h2 className="mt-1.5 text-[23px] font-semibold tracking-[-0.018em] text-nevo-near-black xl:text-[28px]">
