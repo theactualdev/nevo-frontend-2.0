@@ -65,10 +65,17 @@ const TEXT_SIZES: readonly TextSize[] = ["s", "m", "l", "xl"];
  * The account the preferences are kept on: a signed-in STUDENT's. SCRUM-226
  * puts the child's preferences on their account; the staff consoles keep
  * theirs on the device, as they did.
+ *
+ * So does a /me learner, whose role is "student" too: `settings/me` answers
+ * a /me account 403 `school_account_required` (`account_scope.py`, e074d67).
+ * Only a session that has been told it is /me's is left out. One with no
+ * account type is a school's, as every session was before /me.
  */
 function syncedAccount(): string | null {
   const session = getSession();
-  return session?.token && session.role === USER_ROLES.STUDENT
+  return session?.token &&
+    session.role === USER_ROLES.STUDENT &&
+    session.accountType !== "individual"
     ? session.userId
     : null;
 }
@@ -267,6 +274,10 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
       if (!syncedAccount()) {
         // Signed out: the next sign-in, the same child's included, asks again.
         askedFor.current = null;
+        // Nobody's to keep held. /me's door stores the token before it knows
+        // the account is /me's (`storeMeSession`), so a hold can open in
+        // between, for an answer that will not come.
+        release();
         return;
       }
       if (askedFor.current === key) return;
