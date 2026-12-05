@@ -207,15 +207,30 @@ describe("a send the server refuses", () => {
     expect(page().dataset.guardianState).toBe("unshown:replaced");
   });
 
+  // The body e074d67's validation handler sends (`nevo/main.py`), not
+  // FastAPI's stock `[{loc, msg}]`, which this page used to read.
+  const invalid = (...location: string[]) =>
+    refused(422, {
+      code: "validation_error",
+      message: "Request validation failed.",
+      errors: [{ type: "value_error", location, message: "value is not a valid email address" }],
+    });
+
   it("marks the field a 422 names, and moves to it", async () => {
-    await send(
-      refused(422, [{ loc: ["body", "guardianContact"], msg: "value is not a valid email address" }]),
-    );
+    await send(invalid("body", "guardianContact"));
 
     expect(page().dataset.guardianState).toBe("form");
     expect(screen.getByLabelText("Your email")).toHaveFocus();
     expect(screen.getByLabelText("Your email")).toHaveAttribute("aria-invalid", "true");
     expect(page()).not.toHaveTextContent("valid email");
+  });
+
+  it("marks a field the server names by its snake-cased attribute", async () => {
+    await send(invalid("body", "guardian_name"));
+
+    expect(screen.getByLabelText("Your name")).toHaveFocus();
+    expect(screen.getByLabelText("Your name")).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByLabelText("Your email")).not.toHaveAttribute("aria-invalid");
   });
 
   it("keeps the form, ticks and all, after any other failure", async () => {

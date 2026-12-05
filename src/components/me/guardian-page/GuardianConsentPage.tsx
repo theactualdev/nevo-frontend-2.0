@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/shared/BrandMarks";
 import { ApiError, apiErrorCode } from "@/lib/api/client";
 import { guardianApi, type GuardianLink } from "@/lib/api/me/guardian";
+import { invalidFields } from "@/lib/api/me/validation";
 import { useStillHere } from "@/hooks/useStillHere";
 import { cn } from "@/lib/utils";
 
@@ -69,15 +70,13 @@ const FIELD_OF: Record<string, Field> = {
   cross_border_transfer: "abroad",
 };
 
+/**
+ * In the backend's own 422 shape (`invalidFields`). This read FastAPI's stock
+ * `detail[].loc`, which e074d67 never sends, so no 422 marked anything.
+ */
 function fieldsIn(detail: unknown): Field[] {
-  const list = (detail as { detail?: unknown } | null)?.detail;
-  if (!Array.isArray(list)) return [];
-  return list
-    .map((item) => {
-      const loc = (item as { loc?: unknown }).loc;
-      const last = Array.isArray(loc) ? loc[loc.length - 1] : null;
-      return typeof last === "string" ? FIELD_OF[last] : undefined;
-    })
+  return invalidFields(detail)
+    .map((name) => FIELD_OF[name])
     .filter((f): f is Field => !!f);
 }
 
