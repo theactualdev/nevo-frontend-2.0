@@ -717,7 +717,7 @@ export function HomeDashboard({
                 >
                   Today&apos;s lessons
                 </h2>
-                <span className="text-[13px] text-nevo-near-black/60">
+                <span className="text-[13px] text-nevo-near-black/68">
                   {today.length} ready
                 </span>
               </div>
@@ -784,7 +784,7 @@ function InProgressCard({ item }: { item: PickUp }) {
           {item.title}
         </span>
         {item.subject && (
-          <span className="mt-1 block text-[13px] text-nevo-near-black/55">
+          <span className="mt-1 block text-[13px] text-nevo-near-black/68">
             {item.subject}
           </span>
         )}
@@ -952,7 +952,7 @@ function TodayCard({
         <p className="text-[15px] font-semibold leading-[1.3] text-nevo-near-black">
           {item.lesson.title}
         </p>
-        <p className="mt-1.5 text-[13px] text-nevo-near-black/60">
+        <p className="mt-1.5 text-[13px] text-nevo-near-black/68">
           {item.lesson.timeEstimate}
         </p>
       </div>
