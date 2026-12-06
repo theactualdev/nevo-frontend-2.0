@@ -939,7 +939,7 @@ export function OverviewView() {
                     Diagnostic labels stored
                   </h3>
                   <p className="mt-2 max-w-[52ch] text-sm leading-[1.6] text-nevo-violet-text">
-                    We couldn&rsquo;t pull this in just now. We&rsquo;re on it.
+                    This didn&rsquo;t load just now. Try again.
                   </p>
                   <button
                     type="button"

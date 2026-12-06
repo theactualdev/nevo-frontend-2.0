@@ -410,7 +410,7 @@ export function NewInviteModal({
   if (phase === "failed") {
     return (
       <Modal
-        title="Something went wrong. We&rsquo;re on it."
+        title="That didn&rsquo;t go through."
         onClose={onClose}
         footer={
           <>
@@ -432,8 +432,7 @@ export function NewInviteModal({
         }
       >
         <p className="m-0 text-[14.5px] leading-[1.6] text-nevo-near-black/72">
-          Your progress is saved - nothing you entered is lost. Please give it
-          another try.
+          What you entered is still here. Give it another try.
         </p>
       </Modal>
     );

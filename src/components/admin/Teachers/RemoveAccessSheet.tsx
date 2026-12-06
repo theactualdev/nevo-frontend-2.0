@@ -238,7 +238,7 @@ export function RemoveAccessSheet({
                 ) : (
                   <>
                     That didn&rsquo;t complete, and nothing has changed.
-                    We&rsquo;re on it.
+                    Try again when you&rsquo;re ready.
                   </>
                 )}
               </FailureLine>
@@ -333,7 +333,7 @@ export function RemoveAccessSheet({
               ) : (
                 <>
                   That didn&rsquo;t complete, and nothing has changed.
-                  We&rsquo;re on it.
+                  Try again when you&rsquo;re ready.
                 </>
               )}
             </FailureLine>

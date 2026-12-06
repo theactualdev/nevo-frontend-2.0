@@ -35,8 +35,9 @@ import {
  * SCRUM-98's THREE STATES (backlog 105): idle, a brief working label, then a
  * settled "Downloaded" - "no toast". It went back to "PDF" when the file had
  * arrived, which looked the same as a press that did nothing. A failure is
- * the spec's violet line, in full - "That didn't download. We're on it, and
- * the invoice is unchanged." - with Try again.
+ * the spec's violet line, in full - "That didn't download. The invoice is
+ * unchanged, so try again." (design f77c044, 4 Dec, retired "We're on it")
+ * - with Try again.
  */
 export function InvoicePdfLink({
   invoice,
@@ -110,7 +111,7 @@ export function InvoicePdfLink({
           role="status"
           className="mt-0.5 max-w-[260px] text-right text-[12px] leading-[1.45] text-nevo-violet-text"
         >
-          That didn&rsquo;t download. We&rsquo;re on it, and the invoice is unchanged.
+          That didn&rsquo;t download. The invoice is unchanged, so try again.
         </span>
       )}
     </span>
