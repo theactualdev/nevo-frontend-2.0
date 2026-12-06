@@ -189,7 +189,7 @@ export function ParentDateCheck() {
     body = (
       <>
         {school ? (
-          <span className="block text-[11.5px] font-semibold tracking-[0.14em] text-nevo-violet uppercase">
+          <span className="block text-[11.5px] font-semibold tracking-[0.14em] text-nevo-violet-text uppercase">
             {school}
           </span>
         ) : null}
@@ -216,7 +216,7 @@ export function ParentDateCheck() {
         >
           <div className="grid grid-cols-[1fr_1.6fr_1.2fr] gap-2.5">
             <label className="block">
-              <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60">Day</span>
+              <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68">Day</span>
               <input
                 inputMode="numeric"
                 autoComplete="bday-day"
@@ -226,7 +226,7 @@ export function ParentDateCheck() {
               />
             </label>
             <label className="block">
-              <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60">Month</span>
+              <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68">Month</span>
               <select
                 autoComplete="bday-month"
                 value={month}
@@ -242,7 +242,7 @@ export function ParentDateCheck() {
               </select>
             </label>
             <label className="block">
-              <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60">Year</span>
+              <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68">Year</span>
               <input
                 inputMode="numeric"
                 autoComplete="bday-year"
@@ -252,7 +252,7 @@ export function ParentDateCheck() {
               />
             </label>
           </div>
-          <p className="m-0 mt-4 flex gap-2 text-[14px] leading-[1.55] text-nevo-near-black/66">
+          <p className="m-0 mt-4 flex gap-2 text-[14px] leading-[1.55] text-nevo-near-black/68">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="mt-0.5 flex-none text-nevo-navy">
               <circle cx="12" cy="12" r="9" />
               <path d="M12 11v5" />
@@ -307,7 +307,7 @@ export function ParentDateCheck() {
       </div>
       <div className="mx-auto w-full max-w-[560px] px-5 py-8 md:py-14">
         {body}
-        <p className="m-0 mt-10 text-[12.5px] leading-[1.5] text-nevo-near-black/50">
+        <p className="m-0 mt-10 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
           Your details are never sold or shared beyond the school.
         </p>
       </div>
