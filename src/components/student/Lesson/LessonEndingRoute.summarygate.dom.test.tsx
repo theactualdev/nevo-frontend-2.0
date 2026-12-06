@@ -123,6 +123,42 @@ describe("the summary as 18a draws it", () => {
   });
 });
 
+describe("the space above the page after a lesson, on /me", () => {
+  // Nevo Post-Lesson Frame draws it 8 under the phone's 56 bar, and the /me
+  // shell draws that bar. jsdom lays nothing out, so it is asserted where it
+  // lives: the body the eyebrow opens.
+  const bodyOf = (eyebrow: string) =>
+    screen.getByText(eyebrow).parentElement!.parentElement!;
+
+  it.each([
+    ["summary", "LESSON SUMMARY"],
+    ["review", "REVIEW ANSWERS"],
+  ] as const)("sits 8 under the bar on a phone on the %s, as the frame draws it", (name, eyebrow) => {
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonEndingRoute lessonId="l-1" screen={name} />
+      </LearnerRouteProvider>,
+    );
+
+    const classes = bodyOf(eyebrow).className.split(/\s+/);
+    expect(classes).toContain("pt-2");
+    expect(classes).not.toContain("pt-8");
+    // From the tablet, where the shell draws no bar, it keeps its space.
+    expect(classes).toContain("md:pt-8");
+  });
+
+  it.each([
+    ["summary", "LESSON SUMMARY"],
+    ["review", "REVIEW ANSWERS"],
+  ] as const)("is the school route's own on its %s", (name, eyebrow) => {
+    render(<LessonEndingRoute lessonId="l-1" screen={name} />);
+
+    const classes = bodyOf(eyebrow).className.split(/\s+/);
+    expect(classes).toContain("pt-8");
+    expect(classes).not.toContain("pt-2");
+  });
+});
+
 describe("review is not gated on the summary", () => {
   it("opens for a lesson that has no summary", () => {
     // It reads the child's own answers, which exist regardless of whether

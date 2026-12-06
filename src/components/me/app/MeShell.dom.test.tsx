@@ -19,8 +19,10 @@ import type { MeWhoAmI } from "@/lib/api/me/account";
  * leads to draw the rail alone, with Profile marked. Each frame draws its own
  * top: the wordmark and the disc on Home and on Waiting (under Home, with no
  * nav), a Back control on Profile, the page's own back row on Tiers, Your
- * plan and Checkout, and the wordmark alone everywhere else. No chrome a
- * frame does not draw (the Hub, 5 Dec).
+ * plan, Checkout and the return from Paystack (whose every state Nevo
+ * Checkout Frame draws, 55b folded into it on 27 Nov), and the wordmark alone
+ * everywhere else. No chrome a frame does not draw (the Hub, 5 Dec). Each bar
+ * is the height its frame draws: they disagree, 56 or 60 (the Hub, 6 Dec).
  */
 
 const nav = vi.hoisted(() => ({ pathname: "/me/home" }));
@@ -245,7 +247,7 @@ describe("the top bar, on a phone", () => {
     expect(bar.queryByRole("link")).toBeNull();
   });
 
-  it.each(["/me/tiers", "/me/plan", "/me/checkout"])(
+  it.each(["/me/tiers", "/me/plan", "/me/checkout", "/me/billing/complete"])(
     "is not drawn on %s, which leads with its own back row",
     (path) => {
       renderAt(path);
@@ -259,7 +261,6 @@ describe("the top bar, on a phone", () => {
     "/me/progress",
     "/me/lessons/l-1/summary",
     "/me/lessons/l-1/review",
-    "/me/billing/complete",
   ])("is the wordmark alone on %s", (path) => {
     renderAt(path);
 
@@ -268,6 +269,27 @@ describe("the top bar, on a phone", () => {
     expect(bar.queryByRole("link")).toBeNull();
     expect(bar.queryByRole("button")).toBeNull();
   });
+
+  // jsdom lays nothing out, so a height is asserted where it lives.
+  it.each(["/me/progress", "/me/lessons/l-1/summary", "/me/lessons/l-1/review", "/me/profile"])(
+    "is 56 high on %s, as its frame draws it",
+    (path) => {
+      renderAt(path);
+
+      expect(topBar()!.className).toMatch(/(^|\s)h-14(\s|$)/);
+      expect(topBar()!.className).not.toMatch(/h-\[60px\]/);
+    },
+  );
+
+  it.each(["/me/home", "/me/lessons", "/me/waiting"])(
+    "is 60 high on %s, as its frame draws it",
+    (path) => {
+      renderAt(path);
+
+      expect(topBar()!.className).toMatch(/(^|\s)h-\[60px\](\s|$)/);
+      expect(topBar()!.className).not.toMatch(/(^|\s)h-14(\s|$)/);
+    },
+  );
 });
 
 describe("Profile's Back control", () => {

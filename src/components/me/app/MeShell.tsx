@@ -19,8 +19,12 @@ import {
   meActiveHref,
   meHasBottomNav,
   mePhoneTop,
+  mePhoneTopHeight,
   meProfileBack,
 } from "./meNav";
+
+/** The phone's top bar, at the height its frame draws (`mePhoneTopHeight`). */
+const BAR_HEIGHT = { 56: "h-14", 60: "h-[60px]" } as const;
 
 /**
  * THE /me SHELL: the rail on tablet and desktop, and on a phone what each
@@ -81,6 +85,7 @@ export function MeShell({ children }: { children: React.ReactNode }) {
 
   const activeHref = meActiveHref(pathname);
   const top = mePhoneTop(pathname);
+  const barHeight = BAR_HEIGHT[mePhoneTopHeight(pathname)];
   const name = account.firstName?.trim() ?? "";
 
   return (
@@ -106,8 +111,8 @@ export function MeShell({ children }: { children: React.ReactNode }) {
 
       <div className="relative flex min-w-0 flex-1 flex-col">
         {top === "back" ? (
-          // The frame's 56 bar, the Back control alone in it.
-          <header className="flex h-14 shrink-0 items-center px-3 md:hidden">
+          // The Back control alone in the bar.
+          <header className={`flex ${barHeight} shrink-0 items-center px-3 md:hidden`}>
             <button
               type="button"
               aria-label="Back"
@@ -118,7 +123,9 @@ export function MeShell({ children }: { children: React.ReactNode }) {
             </button>
           </header>
         ) : top !== "none" ? (
-          <header className="flex h-[60px] shrink-0 items-center justify-between px-5 md:hidden">
+          <header
+            className={`flex ${barHeight} shrink-0 items-center justify-between px-5 md:hidden`}
+          >
             <Image
               src="/brand/nevo-wordmark.png"
               alt="Nevo"

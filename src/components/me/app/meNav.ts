@@ -22,15 +22,17 @@ export const ME_NAV: NavItem[] = [
 export const ME_PROFILE_HREF = "/me/profile";
 
 const ME_HOME = "/me/home";
+const ME_PROGRESS = "/me/progress";
 const ME_ONBOARDING = "/me/onboarding";
 const ME_ENQUIRY = "/me/enquiry";
 const ME_WAITING = "/me/waiting";
 
-/** The money screens Profile leads to that open with their own back row. */
-const ME_MONEY = ["/me/tiers", "/me/plan", "/me/checkout"];
-
-/** Where Paystack sends the learner back. */
-const ME_PAYSTACK_RETURN = "/me/billing/complete";
+/**
+ * The money screens Profile leads to, each opening with its own back row:
+ * Tiers, Your plan, Checkout, and the return from Paystack, whose every state
+ * Nevo Checkout Frame draws (55b folded into it, 27 Nov).
+ */
+const ME_MONEY = ["/me/tiers", "/me/plan", "/me/checkout", "/me/billing/complete"];
 
 /** The address itself, or a page under it. */
 function within(pathname: string, href: string): boolean {
@@ -67,13 +69,11 @@ function isMePostLesson(pathname: string): boolean {
 
 /**
  * Profile and every page under it, and the money screens it leads to. The
- * Tiers, Subscription, Checkout and Payment Confirming frames each draw the
- * rail with Profile marked.
+ * Tiers, Subscription and Checkout frames each draw the rail with Profile
+ * marked.
  */
 export function isMeProfilePage(pathname: string): boolean {
-  return [ME_PROFILE_HREF, ...ME_MONEY, ME_PAYSTACK_RETURN].some((href) =>
-    within(pathname, href),
-  );
+  return [ME_PROFILE_HREF, ...ME_MONEY].some((href) => within(pathname, href));
 }
 
 /**
@@ -107,11 +107,12 @@ export function meHasBottomNav(pathname: string): boolean {
  *    Profile, one tap from any tab through Home;
  *  - "back": a Back control alone, on Profile and the pages under it (Nevo
  *    Profile and Change Password Frames);
- *  - "none": nothing, on Tiers, Your plan and Checkout, which open with their
- *    own back row (Nevo Tiers, Subscription and Checkout Frames);
- *  - "wordmark": the wordmark alone, everywhere else: Lessons, Progress, the
- *    pages after a lesson and the return from Paystack (Nevo Lessons,
- *    Progress, Post-Lesson and Payment Confirming Frames).
+ *  - "none": nothing, on Tiers, Your plan, Checkout and the return from
+ *    Paystack, which open with their own back row (Nevo Tiers, Subscription
+ *    and Checkout Frames);
+ *  - "wordmark": the wordmark alone, everywhere else: Lessons, Progress and
+ *    the pages after a lesson (Nevo Lessons, Progress and Post-Lesson
+ *    Frames).
  */
 export type MePhoneTop = "brand" | "back" | "wordmark" | "none";
 
@@ -120,6 +121,19 @@ export function mePhoneTop(pathname: string): MePhoneTop {
   if (ME_MONEY.some((href) => within(pathname, href))) return "none";
   if (within(pathname, ME_HOME) || within(pathname, ME_WAITING)) return "brand";
   return "wordmark";
+}
+
+/**
+ * How tall a phone's top bar is. The frames disagree, and each is matched
+ * (the Hub, 6 Dec): 56 on Progress and the pages under it, the pages after a
+ * lesson and Profile's pages (Nevo Progress, Subject Detail, Post-Lesson and
+ * Profile Frames); 60 on Home, Lessons and Waiting (Nevo Home, Lessons and
+ * Guardian Waiting Frames), and on any page no frame has measured yet.
+ */
+export function mePhoneTopHeight(pathname: string): 56 | 60 {
+  if (mePhoneTop(pathname) === "back") return 56;
+  if (within(pathname, ME_PROGRESS) || isMePostLesson(pathname)) return 56;
+  return 60;
 }
 
 /**
