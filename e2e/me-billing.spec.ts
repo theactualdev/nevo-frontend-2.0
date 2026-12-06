@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Response } from "@playwright/test";
 import { ME_CHECKOUT_COPY } from "../src/components/me/billing/MeCheckout";
 import { ME_CHECKOUT_RETURN_COPY } from "../src/components/me/billing/MeCheckoutReturn";
-import { ME_PLAN_COPY } from "../src/components/me/billing/MePlan";
+import { ME_PLAN_COPY, ME_PLAN_TWO_MONTHS } from "../src/components/me/billing/MePlan";
 import type { MeCheckoutStatus, MeSubscription } from "../src/lib/api/me/billing";
 import type { MeUsage } from "../src/lib/api/me/library";
 import { naira, tierName, type MeTiers } from "../src/lib/api/me/tiers";
@@ -151,8 +151,27 @@ const row = (page: Page, label: string) =>
   page.locator("dl > div").filter({ has: page.locator("dt", { hasText: label }) }).locator("dd");
 
 /**
+ * The two-months notice (Lydia's ruling 12, 6 Dec) where the server says two
+ * payments came through, and nowhere else. There to be read, never pressed:
+ * Got it tells the server it was seen, and the seed's account would lose it.
+ */
+async function twoMonths(page: Page, shown: boolean) {
+  const heading = page.getByRole("heading", { level: 2, name: ME_PLAN_TWO_MONTHS.heading });
+  const gotIt = page.getByRole("button", { name: "Got it" });
+  if (shown) {
+    await expect(heading).toBeVisible();
+    await expect(page.getByText(ME_PLAN_TWO_MONTHS.body)).toBeVisible();
+    await expect(gotIt).toBeEnabled();
+  } else {
+    await expect(heading).toHaveCount(0);
+    await expect(gotIt).toHaveCount(0);
+  }
+}
+
+/**
  * Open Your plan and check it against the subscription, usage and tiers it
- * was sent: the rows, the line, and where Buy another month goes.
+ * was sent: the rows, the line, where Buy another month goes, and the
+ * two-months notice.
  */
 async function openPlan(page: Page, scenario: string) {
   const subscription = gets(page, SUBSCRIPTION);
@@ -214,9 +233,7 @@ async function openPlan(page: Page, scenario: string) {
       "/me/tiers",
     );
   }
-  // The two-months notice is held until its words are settled (ruling 12 vs
-  // frame 56): nothing drawn, and so nothing to press.
-  await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
+  await twoMonths(page, Boolean(sub.doublePayment));
   return { sub, month, tiers };
 }
 
@@ -340,8 +357,7 @@ test.describe("row 7: the payment scenarios, Your plan and the return from Payst
         await expect(
           page.getByRole("link", { name: ME_CHECKOUT_RETURN_COPY.startLearning }),
         ).toHaveAttribute("href", "/me/lessons");
-        // Paid twice or not, the two-months notice is held: nothing to press.
-        await expect(page.getByRole("button", { name: "Got it" })).toHaveCount(0);
+        await twoMonths(page, payment.paidTwice === true);
       }
       // The first state drawn is the one checked: leave before the page asks again.
       await page.goto("about:blank");

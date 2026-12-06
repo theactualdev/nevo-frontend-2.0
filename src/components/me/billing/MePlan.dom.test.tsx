@@ -191,25 +191,47 @@ describe("/me's Your Nevo month (frame 56)", () => {
     expect(rowsOf(card())).toEqual([["Ends on", "18 February"]]);
   });
 
-  it("holds the two-months notice while its words are unsettled (frame 56 and ruling 12 differ)", async () => {
-    const stub = serve({
-      ...RUNNING,
-      doublePayment: { references: ["a", "b"], tier: "monthly_12", periodEnd: RUNNING.periodEnd },
-    });
-    render(<MePlan />);
-    await screen.findByRole("link", { name: "Buy another month" });
-    expect(ME_PLAN_TWO_MONTHS).toBeNull();
-    expect(screen.queryByText(/two months/i)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
-    expect(stub.calls.some((c) => c.startsWith("POST"))).toBe(false);
-  });
-
-  // The panel itself, built for when the words are settled. Test words only:
-  // neither frame 56's nor ruling 12's is chosen here.
-  const WORDS = { heading: "Test heading", body: "Test body." };
   const SEEN = "POST /api/v1/me/subscription/double-payment/seen";
 
-  it("the held two-months panel says what the learner has, offers no payment, and Got it tells the server", async () => {
+  it("paid twice: the two-months notice in Lydia's ruling-12 words, under the plan, until Got it", async () => {
+    const stub = serve(
+      {
+        ...RUNNING,
+        doublePayment: { references: ["a", "b"], tier: "monthly_12", periodEnd: RUNNING.periodEnd },
+      },
+      { [SEEN]: { __status: 204, body: null } },
+    );
+    render(<MePlan />);
+    expect(ME_PLAN_TWO_MONTHS).toEqual({
+      heading: "You've paid for two months.",
+      body: "Two payments came through, so the month after this one is already paid for. You do not need to pay again until it ends.",
+    });
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "You've paid for two months." }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(ME_PLAN_TWO_MONTHS.body)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Buy another month" })).toBeInTheDocument();
+    expect(stub.calls.some((c) => c.startsWith("POST"))).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("heading", { name: ME_PLAN_TWO_MONTHS.heading })).toBeNull();
+    await waitFor(() => expect(stub.calls).toContain(SEEN));
+    expect(stub.calls.filter((c) => c.startsWith("POST"))).toEqual([SEEN]);
+    expect(stub.misses).toEqual([]);
+  });
+
+  it("no notice when nothing was paid twice", async () => {
+    serve(RUNNING);
+    render(<MePlan />);
+    await screen.findByRole("link", { name: "Buy another month" });
+    expect(screen.queryByText(/two months/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
+  });
+
+  // The panel on its own, with test words: what it holds, whoever's words.
+  const WORDS = { heading: "Test heading", body: "Test body." };
+
+  it("the two-months panel says what the learner has, offers no payment, and Got it tells the server", async () => {
     const stub = meFetch({ [SEEN]: { __status: 204, body: null } });
     vi.stubGlobal("fetch", vi.fn(stub.fetch));
     const gotIt = vi.fn();
