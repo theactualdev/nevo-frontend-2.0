@@ -424,6 +424,20 @@ describe("when it goes wrong", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
+  it("draws the line alone, with no blank button, while the way on is unworded", () => {
+    at({ kind: "could-not-prepare" }, { ...ALL, again: null });
+
+    expect(screenOf()).toHaveTextContent("COULD NOT");
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("draws the way on alone, with no empty line, while the line is unworded", () => {
+    at({ kind: "could-not-prepare" }, { ...ALL, couldNotPrepare: null });
+
+    expect(screen.getByRole("button", { name: "AGAIN" })).toBeInTheDocument();
+    expect(document.querySelector("[aria-live] p")).toBeNull();
+  });
+
   it("draws nothing for an ending no screen draws yet", () => {
     at({ kind: "unshown", why: "unknown-refusal" });
 
