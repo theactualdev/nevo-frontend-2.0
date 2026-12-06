@@ -373,6 +373,13 @@ export interface LessonSegment extends SegmentVariants {
   needsReview: boolean;
   reviewReasons: SegmentReviewReason[];
   /**
+   * /me only: this section is from a passage the safety check flagged and
+   * released to the learner (ruling A). Sent only when true. Not in the
+   * OpenAPI (ME-K4); the shape is e074d67's `_with_safety_passages`. How it
+   * is marked is ME-C6 and ME-D7, so nothing reads it yet.
+   */
+  safetyFlagged?: true;
+  /**
    * Whether a teacher has approved this segment for students (17 Sep).
    *
    * C07b: "the teacher reviews each segment's variants and approves them for
@@ -826,6 +833,36 @@ export interface LessonDetailResponse extends LessonSummary {
    * ungrouped, which is what the separate call's failure already meant.
    */
   modules?: LessonModule[];
+  /**
+   * /ME ONLY: WHAT THE SAFETY CHECK DID TO THE LEARNER'S OWN UPLOAD (Lydia,
+   * ruling A, 24 Nov). Each key is sent only when it has a passage in it, and
+   * neither is in the OpenAPI (ME-K4): the shapes are e074d67's
+   * `_with_safety_passages`.
+   *
+   * A flagged passage is released, and its sections play. A hard-refused one
+   * is held: each of its sections arrives as the server's own held line.
+   * A refusal of Nevo's generated text is in neither list, by design.
+   *
+   * Nothing reads these yet. The naming (ME-C6), the words for other
+   * categories (ME-C7) and where any of it sits (ME-D7) are not decided.
+   */
+  flaggedPassages?: SafetyPassage[];
+  refusedPassages?: RefusedPassage[];
+}
+
+/** A passage of a /me upload, by its pages and the check's category. */
+export interface SafetyPassage {
+  pages: number[];
+  /** The checker's own word, e.g. "violence"; "unspecified" if it named none. */
+  category: string | null;
+}
+
+/**
+ * A hard-refused passage. `message` is Lydia's sentence, written by the
+ * server, for self-harm with a known page alone; any other refusal has none.
+ */
+export interface RefusedPassage extends SafetyPassage {
+  message?: string;
 }
 
 /**
