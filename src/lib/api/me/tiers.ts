@@ -13,12 +13,18 @@
  */
 
 import { api } from "../client";
+import type { MeTierKey } from "./billing";
 
-export type MeTierKey = "free" | "monthly_12" | "monthly_25";
+/**
+ * The keys this file has a learner's name for. A key as the server sends it is
+ * billing.ts's `MeTierKey`, a string: the server owns the list, and a key not
+ * named here is drawn as nothing.
+ */
+type NamedTierKey = "free" | "monthly_12" | "monthly_25";
 
 /** One tier in `GET /api/v1/me/tiers` (`MeTierResponse`). */
 export interface MeTier {
-  key: string;
+  key: MeTierKey;
   lessonsPerMonth: number;
   /** Whole naira. Omitted for the tier with no price, the free one. */
   priceNaira?: number | null;
@@ -44,7 +50,7 @@ export function priceOf(tiers: MeTiers | null | undefined, key: string | null | 
   return tiers?.tiers.find((tier) => tier.key === key)?.priceNaira ?? null;
 }
 
-const TIER_NAMES: Record<MeTierKey, string> = {
+const TIER_NAMES: Record<NamedTierKey, string> = {
   free: "Free",
   monthly_12: "Standard",
   monthly_25: "Full",
@@ -52,7 +58,7 @@ const TIER_NAMES: Record<MeTierKey, string> = {
 
 export function tierName(key: string | null | undefined): string | null {
   if (!key || !Object.prototype.hasOwnProperty.call(TIER_NAMES, key)) return null;
-  return TIER_NAMES[key as MeTierKey];
+  return TIER_NAMES[key as NamedTierKey];
 }
 
 /**
