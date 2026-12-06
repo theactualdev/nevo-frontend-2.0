@@ -603,7 +603,7 @@ export function SetPasswordForm({
         <p
           className={cn(
             "mt-[7px] inline-flex items-center gap-1.5 text-[13px] font-medium",
-            matches ? "text-nevo-navy" : "text-[#7c7ea8]",
+            matches ? "text-nevo-navy" : "text-nevo-violet-text",
           )}
         >
           {matches ? (

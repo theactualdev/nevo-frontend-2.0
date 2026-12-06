@@ -360,7 +360,7 @@ export function TeacherSignIn() {
               className="mt-2 h-[52px] w-full rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream-elevated px-4 text-[16px] text-nevo-near-black transition-[border-color,background-color] duration-150 outline-none focus:border-nevo-navy focus:bg-nevo-cream"
             />
             {emailInvalid && (
-              <p className="mt-[7px] text-[13px] text-[#7c7ea8]">
+              <p className="mt-[7px] text-[13px] text-nevo-violet-text">
                 Enter a valid email address to continue.
               </p>
             )}
@@ -415,7 +415,7 @@ export function TeacherSignIn() {
               </button>
             </div>
             {pwInvalid && (
-              <p className="mt-[7px] text-[13px] text-[#7c7ea8]">
+              <p className="mt-[7px] text-[13px] text-nevo-violet-text">
                 Use at least 6 characters.
               </p>
             )}
