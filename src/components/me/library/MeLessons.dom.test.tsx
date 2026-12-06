@@ -11,8 +11,20 @@ const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: router.push, replace: vi.fn(), back: vi.fn() }),
 }));
+/** The upload's real words by default; test words only where a test sets them. */
+const words = vi.hoisted(() => ({ ruled: null as MeUploadWords | null }));
+vi.mock("./uploadWords", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./uploadWords")>();
+  return {
+    ...real,
+    get ME_UPLOAD_WORDS() {
+      return words.ruled ?? real.ME_UPLOAD_WORDS;
+    },
+  };
+});
 
 import { isOpenableLesson } from "@/lib/api/me/library";
+import type { MeUploadWords } from "./uploadWords";
 import { MeLessons } from "./MeLessons";
 import { timeLine } from "./MeLessonPreview";
 
@@ -52,6 +64,60 @@ const card = (title: string) => screen.getByRole("button", { name: new RegExp(ti
 beforeEach(() => {
   lessons.mockReset();
   router.push.mockReset();
+  words.ruled = null;
+});
+
+/**
+ * THE UPLOAD ENTRY (the Hub's 5 Dec hold): nothing on the tab while the
+ * upload's words wait for Lydia, in any state - and the way in, under the
+ * heading, once they are ruled. "Nothing to show" below pins the empty states
+ * to the heading alone as well.
+ */
+describe("the upload entry", () => {
+  const entry = () => document.querySelector('a[href="/me/upload"]');
+
+  it.each([
+    ["a list", [lesson()]],
+    ["no lessons", []],
+    ["a list that cannot be read", new ApiError(503, "HTTP 503")],
+  ])("is not drawn on %s while the words are held", async (_, rows) => {
+    await open(rows);
+
+    expect(entry()).toBeNull();
+  });
+
+  it("is not drawn while the list is still being read", () => {
+    lessons.mockReturnValue(new Promise(() => {}));
+    render(<MeLessons />);
+
+    expect(tab().dataset.meLessons).toBe("reading");
+    expect(tab().textContent).toBe("Lessons");
+  });
+
+  it.each([
+    ["a list", [lesson()]],
+    ["no lessons", []],
+  ])("is the way in on %s once the words are ruled", async (_, rows) => {
+    words.ruled = {
+      entry: "ENTRY",
+      heading: null,
+      choose: "CHOOSE",
+      types: null,
+      subject: null,
+      send: "SEND",
+      preparing: "PREPARING",
+      stages: {},
+      ready: null,
+      open: "OPEN",
+      couldNotPrepare: null,
+      unreachable: null,
+      askAgain: null,
+      again: null,
+    };
+    await open(rows);
+
+    expect(screen.getByRole("link", { name: "ENTRY" })).toBe(entry());
+  });
 });
 
 describe("the list", () => {
