@@ -124,8 +124,10 @@
   --color-nevo-navy: #3b3f6e;
   --color-nevo-cream: #f7f1e6;
   --color-nevo-cream-elevated: #ede8dc;
-  --color-nevo-cream-sidebar: #e8e3d7;
-  --color-nevo-cream-shimmer: #ded7c6;
+  /* Folded into named tones by design on 6 Dec (handover section 3): the
+   * sidebar is Cream Elevated, and the shimmer is Cream Field. */
+  --color-nevo-cream-sidebar: #ede8dc;
+  --color-nevo-cream-shimmer: #d9d2c2;
   /* Card-on-card surface (C16 pulse tiles, observation chips) */
   --color-nevo-cream-inset: #e5dfd3;
   --color-nevo-violet: #9a9ccb;

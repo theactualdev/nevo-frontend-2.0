@@ -80,7 +80,7 @@ describe("a pad sat inside a layout", () => {
     );
 
     expect(container.querySelector(".animate-nevo-kb-up")).toBeNull();
-    expect(container.innerHTML).not.toContain("bg-[#e4ddcc]");
+    expect(container.innerHTML).not.toContain("bg-nevo-cream-inset");
   });
 });
 
@@ -92,7 +92,7 @@ describe("what block does NOT change", () => {
       <NevoKeyboard layout="pad" onKey={noop} onBackspace={noop} />,
     );
 
-    expect(container.innerHTML).toContain("bg-[#e4ddcc]");
+    expect(container.innerHTML).toContain("bg-nevo-cream-inset");
     expect(container.querySelector(".motion-safe\\:animate-nevo-kb-up")).not.toBeNull();
   });
 
@@ -106,7 +106,7 @@ describe("what block does NOT change", () => {
       />,
     );
 
-    expect(container.innerHTML).toContain("bg-[#e4ddcc]");
+    expect(container.innerHTML).toContain("bg-nevo-cream-inset");
   });
 
   it("still stands aside for a real keyboard", () => {

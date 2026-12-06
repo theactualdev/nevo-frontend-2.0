@@ -20,10 +20,10 @@ export const colors = {
   cream: "#f7f1e6",
   /** Cream Elevated — cards and raised surfaces on cream. */
   creamElevated: "#ede8dc",
-  /** Cream Sidebar — the darker cream the sidebar sits on. */
-  creamSidebar: "#e8e3d7",
-  /** Cream Shimmer — skeleton / loading surface. */
-  creamShimmer: "#ded7c6",
+  /** Cream Sidebar — the sidebar's surface: Cream Elevated since 6 Dec. */
+  creamSidebar: "#ede8dc",
+  /** Cream Shimmer — skeleton / loading surface: Cream Field since 6 Dec. */
+  creamShimmer: "#d9d2c2",
   /** Accent / Soft Violet — accents, progress fills, system-triggered states. */
   violet: "#9a9ccb",
   /** Text / Near Black — primary text; also the shadow tint (see elevation). */

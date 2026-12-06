@@ -53,8 +53,9 @@ export function useNevoKeyboardDock() {
  * Presentational only: it emits key presses; the host owns the field state, so
  * the same physical-keyboard path keeps working on desktop (where every layout
  * but `calc` is hidden).
- * Chrome tones (`#e4ddcc` tray, `#d8d0be` modifier keys) are keyboard-specific,
- * not DS surface tokens.
+ * Chrome tones: the tray is Cream Panel (`cream-inset`), the modifier keys Cream
+ * Field (`#d9d2c2`), as design folded them on 6 Dec. Keyboard chrome,
+ * not surfaces of their own.
  */
 /**
  * WHO NEEDS THIS KEYBOARD IS A QUESTION ABOUT THE POINTER, NOT THE WIDTH.
@@ -203,7 +204,7 @@ export function NevoKeyboard({
         block
           ? // No tray band, no padding, no slide-up: the grid IS the assembly.
             "flex shrink-0 flex-col"
-          : "flex shrink-0 flex-col gap-2.5 bg-[#e4ddcc] px-1.5 pt-1.5 pb-3 md:gap-[11px] md:px-3 md:pt-3 md:pb-3.5",
+          : "flex shrink-0 flex-col gap-2.5 bg-nevo-cream-inset px-1.5 pt-1.5 pb-3 md:gap-[11px] md:px-3 md:pt-3 md:pb-3.5",
         // Without a composer the tray is the whole assembly: it carries the
         // top hairline and the slide-up itself.
         !composer &&
@@ -246,7 +247,7 @@ export function NevoKeyboard({
       )}
     >
       {composer && (
-        <div className="w-full border-t border-nevo-near-black/8 bg-[#e4ddcc] px-1.5 pt-1.5 pb-1 md:px-3 md:pt-3 md:pb-2">
+        <div className="w-full border-t border-nevo-near-black/8 bg-nevo-cream-inset px-1.5 pt-1.5 pb-1 md:px-3 md:pt-3 md:pb-2">
           <div
             className={cn(
               "flex w-full flex-wrap rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-3.5 py-3 shadow-[inset_0_1px_2px_rgba(43,43,47,0.05)]",
@@ -305,7 +306,7 @@ function Key({
   );
 }
 
-/** A modifier key (⇧, 123/ABC, space) — `#d8d0be`, smaller label. */
+/** A modifier key (⇧, 123/ABC, space) — Cream Field, smaller label. */
 function ModKey({
   label,
   onClick,
@@ -327,7 +328,7 @@ function ModKey({
       style={grow ? { flexGrow: grow } : undefined}
       className={cn(
         KEY_BASE,
-        "bg-[#d8d0be] text-[13px] font-medium shadow-[0_1px_1px_rgba(43,43,47,0.22)] md:text-[15px]",
+        "bg-[#d9d2c2] text-[13px] font-medium shadow-[0_1px_1px_rgba(43,43,47,0.22)] md:text-[15px]",
       )}
     >
       {children ?? label}
@@ -410,7 +411,7 @@ function PadLayout({
               onClick={onBackspace}
               className={cn(
                 block ? blockKey : KEY_BASE,
-                "bg-[#d8d0be] shadow-[0_1px_1px_rgba(43,43,47,0.22)]",
+                "bg-[#d9d2c2] shadow-[0_1px_1px_rgba(43,43,47,0.22)]",
               )}
             >
               <Delete className="size-5" strokeWidth={2} />
@@ -473,7 +474,7 @@ const CALC_DIGIT = cn(
 );
 const CALC_SIGN = cn(
   CALC_KEY,
-  "bg-[#d8d0be] text-[26px] font-medium shadow-[0_1px_1px_rgba(43,43,47,0.22)] sm:text-[30px] xl:text-[29px]",
+  "bg-[#d9d2c2] text-[26px] font-medium shadow-[0_1px_1px_rgba(43,43,47,0.22)] sm:text-[30px] xl:text-[29px]",
 );
 const CALC_ROW = "flex justify-center gap-2 sm:gap-2.5";
 
@@ -512,7 +513,7 @@ function CalcLayout({
   return (
     <div
       data-step-rows={extra.length > 0 ? stepRows(extra.length) : undefined}
-      className="nevo-calc-pad mx-auto flex w-full flex-col gap-[var(--calc-gap,10px)] border-t border-nevo-near-black/8 bg-[#e4ddcc] px-2 pt-[var(--calc-pad-t,8px)] pb-[var(--calc-pad-b,14px)] sm:mb-2 sm:max-w-[460px] sm:gap-[var(--calc-gap,12px)] sm:rounded-t-[16px] sm:px-3.5 sm:pt-[var(--calc-pad-t,14px)] sm:pb-[var(--calc-pad-b,20px)] xl:max-w-[420px]"
+      className="nevo-calc-pad mx-auto flex w-full flex-col gap-[var(--calc-gap,10px)] border-t border-nevo-near-black/8 bg-nevo-cream-inset px-2 pt-[var(--calc-pad-t,8px)] pb-[var(--calc-pad-b,14px)] sm:mb-2 sm:max-w-[460px] sm:gap-[var(--calc-gap,12px)] sm:rounded-t-[16px] sm:px-3.5 sm:pt-[var(--calc-pad-t,14px)] sm:pb-[var(--calc-pad-b,20px)] xl:max-w-[420px]"
     >
       {extra.length > 0 && (
         <div data-step-keys className={STEP_KEYS}>
@@ -613,7 +614,7 @@ function QwertyLayout({
       style={{ flexGrow: 1.5 }}
       className={cn(
         KEY_BASE,
-        "bg-[#d8d0be] shadow-[0_1px_1px_rgba(43,43,47,0.22)]",
+        "bg-[#d9d2c2] shadow-[0_1px_1px_rgba(43,43,47,0.22)]",
       )}
     >
       <Delete className="size-5" strokeWidth={2} />
