@@ -152,7 +152,7 @@ export function MeUpload() {
           </p>
         )}
         {said(words.types) && (
-          <p className="m-0 text-[14px] leading-[1.5] text-nevo-near-black/60">{words.types}</p>
+          <p className="m-0 text-[14px] leading-[1.5] text-nevo-near-black/68">{words.types}</p>
         )}
       </div>
       {said(words.subject) && (
