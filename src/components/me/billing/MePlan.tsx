@@ -212,7 +212,7 @@ export function MePlan() {
                 (i > 0 ? " mt-[15px] border-t border-nevo-near-black/12 pt-[15px]" : "")
               }
             >
-              <dt className="text-[15.5px] text-nevo-near-black/62">{row.label}</dt>
+              <dt className="text-[15.5px] text-nevo-near-black/68">{row.label}</dt>
               <dd className="text-right text-[15.5px] text-nevo-near-black">{row.value}</dd>
             </div>
           ))}
