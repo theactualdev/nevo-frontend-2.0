@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/shared";
+import { AccountClosedScreen } from "@/components/student/Auth/AccountClosedScreen";
+import { AccountOnPauseScreen } from "@/components/student/Auth/AccountOnPauseScreen";
 import { SIGN_IN_OURS_COPY } from "@/components/student/Auth/signInMoments";
 import { useHydrated } from "@/hooks/useHydrated";
 import { authApi } from "@/lib/api/auth";
@@ -42,7 +44,7 @@ export const ME_SIGN_IN_COPY = {
 } as const;
 
 type Field = "email" | "password";
-type Door = "school" | "unrecognised" | "shut";
+type Door = "school" | "unrecognised" | "paused" | "closed";
 
 /**
  * 00 SIGN-IN ON /ME (`Individual Learner/00 Student Login`, `Nevo Login
@@ -64,10 +66,12 @@ type Door = "school" | "unrecognised" | "shut";
  *    account type. A /me learner goes where `next` asked, or Home. Anyone
  *    else is signed out again and meets D128 here: a school learner is
  *    pointed at the school's door; any other account is told nothing.
- *  - `account_paused` / `account_closed`: 28b and 28d in /me words are the
- *    student lane's (plan, wave 2, item 9). Until they land this door hands
- *    them D128's unrecognised screen, which is true of both - it says only
- *    that we could not sign them in - and never 28b/28d's school words.
+ *  - `account_paused`: the right password for an account that is not open.
+ *    The pause screen in /me's words, whose "Back to sign in" puts the form
+ *    back, empty of the password. No retry: it is the one thing that cannot
+ *    work (item 9).
+ *  - `account_closed`: 28d in /me's words, terminal, its way out a new
+ *    account (D209). No way back to this form.
  */
 export function MeSignIn({ next }: { next?: string }) {
   const router = useRouter();
@@ -173,11 +177,25 @@ export function MeSignIn({ next }: { next?: string }) {
       if (pause.pauseFrom(cause)) return;
       const failure = classifyLearnerLoginFailure(cause);
       if (failure === "credentials") setError("mismatch");
-      else if (failure === "paused" || failure === "closed") setDoor("shut");
+      else if (failure === "paused" || failure === "closed") setDoor(failure);
       else setError("ours");
     }
   };
 
+  if (door === "paused") {
+    return (
+      <AccountOnPauseScreen
+        route="me"
+        back={{
+          onBack: () => {
+            setDoor(null);
+            setPassword("");
+          },
+        }}
+      />
+    );
+  }
+  if (door === "closed") return <AccountClosedScreen route="me" />;
   if (door) {
     return (
       <MeWrongDoor

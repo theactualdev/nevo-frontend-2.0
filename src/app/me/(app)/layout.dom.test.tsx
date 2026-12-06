@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { useLearnerRoute } from "@/components/student/learnerRoute";
+import { pauseHostsMounted } from "@/lib/auth/accountPause";
 import MeAppLayout, { metadata } from "./layout";
 
 /*
@@ -36,5 +37,18 @@ describe("/me's signed-in pages", () => {
     );
 
     expect(screen.getByText("me")).toBeTruthy();
+  });
+
+  it("hold the pause host, so a pause or a closure is shown where the learner is (28b, 28d)", () => {
+    // Without one the client leaves the page for the sign-in door instead.
+    const { unmount } = render(
+      <MeAppLayout>
+        <p>the page</p>
+      </MeAppLayout>,
+    );
+
+    expect(pauseHostsMounted()).toBe(1);
+    unmount();
+    expect(pauseHostsMounted()).toBe(0);
   });
 });

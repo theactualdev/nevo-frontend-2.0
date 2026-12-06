@@ -230,18 +230,42 @@ describe("/me's Sign-in (frame 00)", () => {
     expect(getSession()).toBeNull();
   });
 
-  it("a paused or closed account meets D128's unrecognised screen until 28b/28d have /me words - never the school's", async () => {
-    for (const code of ["account_paused", "account_closed"]) {
-      serve({ "/api/v1/auth/login/password": refuse(401, code) });
-      const { unmount } = render(<MeSignIn />);
-      fill();
-      press();
-      const heading = await screen.findByRole("heading", { name: "We couldn't sign you in" });
-      const main = heading.closest("main")!;
-      expect(within(main).getByText("We couldn't sign you in with those details.")).toBeInTheDocument();
-      expect(main.textContent).not.toMatch(/teacher|school|pause/i);
-      unmount();
-    }
+  it("a paused account: the pause screen in /me's words, and Back to sign in returns to the form", async () => {
+    serve({ "/api/v1/auth/login/password": refuse(401, "account_paused") });
+    render(<MeSignIn />);
+    fill();
+    press();
+
+    const heading = await screen.findByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent("Your Nevo account is on pause.");
+    expect(screen.getByText("If you have questions, get in touch with us.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/teacher|school/i);
+    expect(getSession()).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+    expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
+  });
+
+  it("a closed account: 28d in /me's words, with a new account as the way out and no way back in", async () => {
+    serve({ "/api/v1/auth/login/password": refuse(401, "account_closed") });
+    render(<MeSignIn />);
+    fill();
+    press();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Your account is closed" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("If you want this account back, get in touch and we will look into it."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Create a new account" }).getAttribute("href")).toBe(
+      "/me/signup",
+    );
+    expect(document.body.textContent).not.toMatch(/teacher|school|someone else/i);
+    expect(screen.queryByRole("button", { name: /sign in|continue/i })).toBeNull();
+    expect(getSession()).toBeNull();
   });
 
   it("in, but the account question failed: signed out again, nothing half-stored, the doors' own line", async () => {

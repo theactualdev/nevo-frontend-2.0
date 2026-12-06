@@ -213,3 +213,75 @@ describe("a closed account that lands while a child is reading", () => {
     expect(clearSession).toHaveBeenCalledTimes(1);
   });
 });
+
+/**
+ * /me (plan, wave 2, item 9): the same host, held by /me's signed-in layout,
+ * in /me's words. 28b's card says to get in touch with us, and so does the
+ * screen it settles into, whose way back is /me's sign-in. A closed account
+ * is 28d in /me's words: its way out a new account (D209), by a full page
+ * load because the closure is sticky for the page.
+ */
+describe("on /me", () => {
+  async function onMe() {
+    const host = await fresh();
+    // The same module registry as the host, so the route reaches it.
+    const { LearnerRouteProvider } = await import("../learnerRoute");
+    render(
+      <LearnerRouteProvider route="me">
+        <Lesson />
+        <host.AccountPauseHost />
+      </LearnerRouteProvider>,
+    );
+    return host;
+  }
+
+  it("asks the learner to get in touch with us, not a teacher", async () => {
+    const { pause } = await onMe();
+
+    act(() => pause.announceAccountPause());
+
+    expect(
+      screen.getByRole("dialog", { name: "Your Nevo account is on pause." }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("If you have questions, get in touch with us.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/teacher/i);
+    expect(document.body.textContent).toContain("How a leaf makes food");
+  });
+
+  it("settles on Okay into the pause screen in /me's words, its way back /me's sign-in", async () => {
+    const { pause } = await onMe();
+    act(() => pause.announceAccountPause());
+
+    fireEvent.click(screen.getByRole("button", { name: "Okay" }));
+
+    expect(clearSession).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Your Nevo account is on pause.",
+    );
+    expect(screen.getByText("If you have questions, get in touch with us.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute(
+      "href",
+      "/me/sign-in",
+    );
+    expect(document.body.textContent).not.toMatch(/teacher/i);
+  });
+
+  it("covers the page with 28d in /me's words when the account is closed", async () => {
+    const { pause } = await onMe();
+
+    act(() => pause.announceAccountPause("account_closed"));
+
+    const dialog = screen.getByRole("dialog", { name: "Your account is closed" });
+    expect(
+      within(dialog).getByText(
+        "If you want this account back, get in touch and we will look into it.",
+      ),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: "Create a new account" })).toHaveAttribute(
+      "href",
+      "/me/signup",
+    );
+    expect(document.body.textContent).not.toMatch(/teacher|school|someone else/i);
+    expect(clearSession).toHaveBeenCalled();
+  });
+});
