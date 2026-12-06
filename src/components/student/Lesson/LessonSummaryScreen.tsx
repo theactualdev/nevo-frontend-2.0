@@ -15,6 +15,14 @@ import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
 import { useLearnerRoute } from "../learnerRoute";
 
 /**
+ * The space above the page after a lesson, its summary or its answers. /me
+ * draws it as Nevo Post-Lesson Frame does on a phone, 8 under the shell's 56
+ * bar (the Hub, 6 Dec); from the tablet, where the shell draws no bar, it
+ * keeps the school route's. The school route keeps its own throughout.
+ */
+export const POST_LESSON_TOP = { school: "pt-8", me: "pt-2 md:pt-8" } as const;
+
+/**
  * Lesson Summary (frame 18 · Lesson Summary) — the calm after-lesson recap,
  * reached from the completion screen's "See summary". Unlike the immersive
  * player, this renders **inside the app shell** (sidebar / mobile top bar), so
@@ -44,7 +52,8 @@ export function LessonSummaryScreen({
   progressRow?: DashboardProgressRow | null;
 }) {
   const router = useRouter();
-  const hrefs = learnerHrefs(useLearnerRoute());
+  const learnerRoute = useLearnerRoute();
+  const hrefs = learnerHrefs(learnerRoute);
   const summary = lesson.summary;
   // Kept in sessionStorage (client-only) - read after mount. Undefined until
   // it has been, so the row's copy is never drawn and then swapped for it.
@@ -63,7 +72,7 @@ export function LessonSummaryScreen({
     // Grows to the foot of the shell's region, so on a short page the
     // actions sit at the foot as 18a draws them, not under the last card.
     <div className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black">
-      <div className="flex-1 px-6 pt-8 pb-6 sm:px-8 xl:px-10">
+      <div className={`flex-1 px-6 ${POST_LESSON_TOP[learnerRoute]} pb-6 sm:px-8 xl:px-10`}>
         <div className="mx-auto w-full max-w-[560px] md:max-w-[600px] xl:max-w-[640px]">
           <span className="font-mono text-[11px] tracking-[0.08em] text-nevo-navy">
             LESSON SUMMARY
