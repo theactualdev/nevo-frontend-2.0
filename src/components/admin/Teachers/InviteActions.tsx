@@ -125,7 +125,7 @@ export function InviteActions({
 
   return (
     <div className="mt-5">
-      <p className="m-0 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+      <p className="m-0 text-[13.5px] leading-[1.55] text-nevo-near-black/72">
         This teacher hasn&rsquo;t opened their console yet.
         {read === "failed" || (read === "ready" && !invite && !revoked) ? (
           <> {manage}</>
@@ -148,7 +148,7 @@ export function InviteActions({
               disabled={busy || writesPaused}
               onClick={() => setConfirming((c) => !c)}
               aria-expanded={confirming}
-              className="cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/60 transition-opacity hover:opacity-75 disabled:opacity-45"
+              className="cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/72 transition-opacity hover:opacity-75 disabled:opacity-45"
             >
               Revoke
             </button>
@@ -207,7 +207,7 @@ export function InviteActions({
             <button
               type="button"
               onClick={() => setConfirming(false)}
-              className="cursor-pointer rounded-lg px-4 py-2 text-[13.5px] font-semibold text-nevo-near-black/70 transition-colors hover:bg-nevo-near-black/[0.06]"
+              className="cursor-pointer rounded-lg px-4 py-2 text-[13.5px] font-semibold text-nevo-near-black/72 transition-colors hover:bg-nevo-near-black/[0.06]"
             >
               Keep
             </button>

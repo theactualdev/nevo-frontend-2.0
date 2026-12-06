@@ -52,7 +52,7 @@ export function RecordGone({
           <h2 className="mt-5 text-[21px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:mt-[22px] xl:text-[24px]">
             {`We couldn’t find that ${what}`}
           </h2>
-          <p className="mt-2.5 text-[14.5px] leading-[1.55] text-nevo-near-black/64 xl:mt-[11px] xl:text-[15.5px] xl:leading-[1.6]">
+          <p className="mt-2.5 text-[14.5px] leading-[1.55] text-nevo-near-black/68 xl:mt-[11px] xl:text-[15.5px] xl:leading-[1.6]">
             {`The ${what} you opened isn’t here. Your other records are unaffected.`}
           </p>
           {/* The list itself, as D28 draws it - "all", not wherever the

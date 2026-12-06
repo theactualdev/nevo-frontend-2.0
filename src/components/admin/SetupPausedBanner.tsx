@@ -159,7 +159,7 @@ export function SetupPausedBanner() {
 
       {changing ? (
         <div className="mt-4 flex max-w-[440px] flex-col gap-2.5">
-          <label className="text-[13px] font-medium text-nevo-near-black/62">
+          <label className="text-[13px] font-medium text-nevo-near-black/68">
             The right address
             <input
               type="email"

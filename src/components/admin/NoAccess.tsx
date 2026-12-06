@@ -66,7 +66,7 @@ export function NoAccess({
       <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
         You don&rsquo;t have access to {what}
       </h3>
-      <p className="m-0 mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+      <p className="m-0 mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
         Your account doesn&rsquo;t include this part of the console. Whoever
         manages permissions for your school can change that.
       </p>

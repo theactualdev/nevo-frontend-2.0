@@ -45,7 +45,7 @@ export default function AdminError({
         <h2 className="mt-6 text-[22px] font-semibold tracking-[-0.01em] text-nevo-near-black">
           This part of the console stalled
         </h2>
-        <p className="mt-2.5 text-[15px] leading-[1.55] text-nevo-near-black/66">
+        <p className="mt-2.5 text-[15px] leading-[1.55] text-nevo-near-black/68">
           Nothing you did, and nothing is lost. Try it again, or head back to
           the start of your console.
         </p>

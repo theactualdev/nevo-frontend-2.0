@@ -156,7 +156,7 @@ export function AccountSettings() {
   if (load === "failed" || !me) {
     return (
       <SettingsSection title="We couldn't load your account">
-        <p className="m-0 text-sm leading-[1.55] text-nevo-near-black/62">
+        <p className="m-0 text-sm leading-[1.55] text-nevo-near-black/68">
           Nothing has changed - this is only about showing it to you. Try again
           in a moment.
         </p>
@@ -276,7 +276,7 @@ export function AccountSettings() {
               {me.displayName}
             </div>
             {me.email ? (
-              <div className="truncate text-sm text-nevo-near-black/62">{me.email}</div>
+              <div className="truncate text-sm text-nevo-near-black/68">{me.email}</div>
             ) : null}
           </div>
         </div>
@@ -336,12 +336,12 @@ export function AccountSettings() {
               {savingName ? "Saving…" : "Save changes"}
             </button>
             {nameSaved ? (
-              <span role="status" className="text-[13px] text-nevo-near-black/62">
+              <span role="status" className="text-[13px] text-nevo-near-black/68">
                 Saved just now
               </span>
             ) : null}
             {nameChanged && !savingName && !nameSaved ? (
-              <span role="status" className="text-[13px] text-nevo-near-black/62">
+              <span role="status" className="text-[13px] text-nevo-near-black/68">
                 You&rsquo;ve changed something here that isn&rsquo;t saved yet.
               </span>
             ) : null}
@@ -351,7 +351,7 @@ export function AccountSettings() {
               </span>
             ) : null}
             {!nameSaved && !nameChanged && !nameFailed && !savingName && lastSaved ? (
-              <span className="text-[13px] text-nevo-near-black/55">{`Last saved ${lastSaved}`}</span>
+              <span className="text-[13px] text-nevo-near-black/68">{`Last saved ${lastSaved}`}</span>
             ) : null}
           </div>
           <NotBuiltNote>
@@ -374,7 +374,7 @@ export function AccountSettings() {
             >
               English
             </button>
-            <p className="m-0 mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/55">
+            <p className="m-0 mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
               {languageNote
                 ? "English is the only language available today. When we add more, they'll appear here, and it will change Nevo for you only."
                 : "This changes Nevo for you only. Your teachers and students keep their own setting."}
@@ -390,7 +390,7 @@ export function AccountSettings() {
         note="Your access areas are set by your school's founding admin."
       >
         {scopes.length === 0 ? (
-          <p className="m-0 text-sm text-nevo-near-black/62">No access yet.</p>
+          <p className="m-0 text-sm text-nevo-near-black/68">No access yet.</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {scopes.map((s) => (
@@ -474,7 +474,7 @@ export function AccountSettings() {
             />
             {/* D12.7's requirement, before typing rather than as a failure
                 after; then the frame's own running count. No meter, no colour. */}
-            <p className="mt-2 text-[12.5px] text-nevo-near-black/50">
+            <p className="mt-2 text-[12.5px] text-nevo-near-black/68">
               {next.length === 0
                 ? "At least 10 characters. A phrase you'll remember is stronger than a short jumble."
                 : next.length >= 10
@@ -517,7 +517,7 @@ export function AccountSettings() {
 
         </div>
 
-        <p className="m-0 mt-4 text-[13px] leading-[1.55] text-nevo-near-black/60">
+        <p className="m-0 mt-4 text-[13px] leading-[1.55] text-nevo-near-black/68">
           Changing this signs you out everywhere else. You&rsquo;ll stay signed
           in here.
         </p>
@@ -590,7 +590,7 @@ export function AccountSettings() {
             <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
               You&rsquo;re only signed in on this device.
             </p>
-            <p className="m-0 mt-1 text-[13.5px] leading-[1.55] text-nevo-near-black/60">
+            <p className="m-0 mt-1 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
               Anything else you sign in on will appear here.
             </p>
           </div>
@@ -614,7 +614,7 @@ export function AccountSettings() {
                         </span>
                       ) : null}
                     </div>
-                    <div className="text-[12.5px] text-nevo-near-black/58">
+                    <div className="text-[12.5px] text-nevo-near-black/68">
                       Last active {when(s.lastSeenAt)}
                     </div>
                   </div>
@@ -736,7 +736,7 @@ export function AccountSettings() {
             can't name their device yet (no such field - Teslim's T18), but
             each says when it was last active. */}
         {others.length > 0 ? (
-          <p className="m-0 mt-3 text-[12.5px] leading-[1.5] text-nevo-near-black/50">
+          <p className="m-0 mt-3 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
             Don&rsquo;t recognise one? End it here, then change your password.
           </p>
         ) : null}

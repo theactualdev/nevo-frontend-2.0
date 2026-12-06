@@ -67,11 +67,11 @@ export function NotActiveDashboard({ state }: { state: OnboardingState }) {
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
       <div className="mx-auto max-w-[1000px]">
-        <p className="m-0 text-[13.5px] text-nevo-near-black/55">Setup</p>
+        <p className="m-0 text-[13.5px] text-nevo-near-black/68">Setup</p>
         <h2 className="mt-2 text-[23px] font-semibold tracking-[-0.018em] text-nevo-near-black xl:text-[28px]">
           {school}{" "}isn&rsquo;t active yet
         </h2>
-        <p className="mt-2.5 max-w-[640px] text-[15.5px] leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-2.5 max-w-[640px] text-[15.5px] leading-[1.55] text-nevo-near-black/68">
           {leadFor(state)}
         </p>
 
@@ -91,7 +91,7 @@ export function NotActiveDashboard({ state }: { state: OnboardingState }) {
           )}
         >
           <div className="min-w-0">
-            <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+            <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
               What&rsquo;s left
             </h3>
             <ol className={cn(CARD, "mt-3 list-none overflow-hidden p-0")}>
@@ -114,7 +114,7 @@ export function NotActiveDashboard({ state }: { state: OnboardingState }) {
           )}
         </div>
 
-        <p className="mt-6 max-w-[640px] text-[13.5px] leading-[1.55] text-nevo-near-black/55">
+        <p className="mt-6 max-w-[640px] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
           {moment === "nothing_uploaded"
             ? `You can look around the rest of your console – Classes, Teachers, Reports, Billing. You can't make any changes until ${name ?? "your school"} is active.`
             : moment === "part_uploaded"
@@ -135,7 +135,7 @@ function StepRow({ step, last }: { step: SetupStep; last: boolean }) {
           "flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold",
           step.state === "done" && "bg-nevo-navy text-nevo-cream",
           step.state === "current" && "border-2 border-nevo-navy text-nevo-navy",
-          step.state === "todo" && "border-2 border-nevo-near-black/18 text-nevo-near-black/40",
+          step.state === "todo" && "border-2 border-nevo-near-black/18 text-nevo-near-black/68",
         )}
       >
         {step.state === "done" ? <Tick /> : step.n}
@@ -144,13 +144,13 @@ function StepRow({ step, last }: { step: SetupStep; last: boolean }) {
         <span
           className={cn(
             "text-[15px] font-semibold",
-            step.state === "todo" ? "text-nevo-near-black/50" : "text-nevo-near-black",
+            step.state === "todo" ? "text-nevo-near-black/68" : "text-nevo-near-black",
           )}
         >
           {step.label}
           {step.state === "done" && <span className="sr-only"> (done)</span>}
         </span>
-        <span className="mt-0.5 text-[12.5px] text-nevo-near-black/55">{step.sub}</span>
+        <span className="mt-0.5 text-[12.5px] text-nevo-near-black/68">{step.sub}</span>
       </span>
       {step.action && (
         <span className="shrink-0 text-[13.5px] font-semibold text-nevo-navy">
@@ -193,7 +193,7 @@ function perPeriod(pricing: Pricing): string {
 function SoFar({ state, pricing }: { state: OnboardingState; pricing: Pricing | null }) {
   return (
     <>
-      <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+      <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
         Your school so far
       </h3>
       <div className={cn(CARD, "mt-3 px-[22px] py-[18px]")}>
@@ -222,7 +222,7 @@ function SoFar({ state, pricing }: { state: OnboardingState; pricing: Pricing | 
             }
           />
         </dl>
-        <p className="mt-4 text-[13px] leading-[1.5] text-nevo-near-black/58">
+        <p className="mt-4 text-[13px] leading-[1.5] text-nevo-near-black/68">
           Teacher accounts are free.
           {pricing &&
             ` Your cost is a flat ${formatMoney(pricing.perStudentRate, pricing.currency)} per student, ${perPeriod(pricing)}.`}
@@ -253,11 +253,11 @@ function WhatYoullPay({
   const vat = pricing && amount ? formatVatRate(pricing.vatRate) : null;
   return (
     <>
-      <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+      <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
         What you&rsquo;ll pay
       </h3>
       <div className={cn(CARD, "mt-3 px-[22px] py-[20px]")}>
-        <p className="m-0 text-[13.5px] text-nevo-near-black/62">
+        <p className="m-0 text-[13.5px] text-nevo-near-black/68">
           {pricing
             ? `${students} × ${formatMoney(pricing.perStudentRate, pricing.currency)}${vat ? `, incl. ${vat} VAT` : ""}`
             : students}
@@ -268,7 +268,7 @@ function WhatYoullPay({
           </p>
         )}
         {state.periodLabel && (
-          <p className="mt-0.5 text-[13.5px] text-nevo-near-black/55">
+          <p className="mt-0.5 text-[13.5px] text-nevo-near-black/68">
             for {state.periodLabel}
           </p>
         )}
@@ -286,7 +286,7 @@ function WhatYoullPay({
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div className="xl:flex xl:items-baseline xl:justify-between xl:gap-4">
-      <dt className="text-[12.5px] text-nevo-near-black/55">{label}</dt>
+      <dt className="text-[12.5px] text-nevo-near-black/68">{label}</dt>
       <dd className="m-0 mt-0.5 text-[16px] font-semibold text-nevo-near-black xl:mt-0 xl:text-right">
         {value}
       </dd>

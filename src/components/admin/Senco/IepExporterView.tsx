@@ -108,7 +108,7 @@ type Phase =
   | "shared"
   | "failed";
 
-const LABEL = "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60";
+const LABEL = "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68";
 
 const FIELD =
   "h-[50px] w-full rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-[15px] text-[15px] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy";
@@ -570,7 +570,7 @@ export function IepExporterView({
             <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
               Progress reports aren&rsquo;t available to you
             </h3>
-            <p className="mt-2 max-w-[56ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[56ch] text-sm leading-[1.55] text-nevo-near-black/68">
               {NEEDS_LEARNING_SUPPORT}
             </p>
           </div>
@@ -590,7 +590,7 @@ export function IepExporterView({
             <h2 className="m-0 mt-3 text-[28px] font-semibold tracking-[-0.018em] text-nevo-near-black">
               Create a progress report
             </h2>
-            <p className="mt-2 max-w-[62ch] text-[14.5px] leading-[1.6] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[62ch] text-[14.5px] leading-[1.6] text-nevo-near-black/68">
               Nevo drafts from what it has seen this period. You review and edit
               every word before anything is shared - nothing is sent
               automatically.
@@ -602,7 +602,7 @@ export function IepExporterView({
                 <h3 className="m-0 mt-1 text-[17px] font-semibold text-nevo-near-black">
                   Drafting {firstName}&rsquo;s report
                 </h3>
-                <p className="m-0 max-w-[46ch] text-sm leading-[1.6] text-nevo-near-black/62">
+                <p className="m-0 max-w-[46ch] text-sm leading-[1.6] text-nevo-near-black/68">
                   Reading this period&rsquo;s sessions and putting them into
                   plain language. This takes a few seconds.
                 </p>
@@ -615,7 +615,7 @@ export function IepExporterView({
                       Student
                     </label>
                     {studentsLoading ? (
-                      <p className="mt-1.5 text-[13px] text-nevo-near-black/45">
+                      <p className="mt-1.5 text-[13px] text-nevo-near-black/68">
                         Looking up your students&hellip;
                       </p>
                     ) : studentsFailed && !denied ? (
@@ -662,7 +662,7 @@ export function IepExporterView({
                     </div>
                   </div>
 
-                  <p className="m-0 text-[13px] leading-[1.55] text-nevo-near-black/58">
+                  <p className="m-0 text-[13px] leading-[1.55] text-nevo-near-black/68">
                     The draft covers engagement, pacing and working memory,
                     and areas of growth. It never includes scores.
                   </p>
@@ -679,7 +679,7 @@ export function IepExporterView({
                     /* The button is disabled because there is nobody to pick,
                        and the reason for that is above - not a fault of theirs
                        and not a school with no learners. */
-                    <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/58">
+                    <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/68">
                       There&rsquo;s nobody to choose from until that list loads.
                     </p>
                   ) : null}
@@ -740,7 +740,7 @@ export function IepExporterView({
                 ).map(([k, v]) =>
                   v ? (
                     <div key={k}>
-                      <dt className="text-[11.5px] font-semibold tracking-[0.04em] text-nevo-near-black/45 uppercase">
+                      <dt className="text-[11.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
                         {k}
                       </dt>
                       <dd className="m-0 mt-0.5 text-[14px] text-nevo-near-black">{v}</dd>
@@ -793,7 +793,7 @@ export function IepExporterView({
                 >
                   Add a note (optional)
                 </label>
-                <p className="m-0 mt-1 max-w-[62ch] text-[12.5px] leading-[1.5] text-nevo-near-black/58">
+                <p className="m-0 mt-1 max-w-[62ch] text-[12.5px] leading-[1.5] text-nevo-near-black/68">
                   For your own record of why you signed this off. It is kept
                   with the report and is not part of what a parent reads.
                 </p>
@@ -835,7 +835,7 @@ export function IepExporterView({
                     your draft, and they can finalise it from here.
                   </p>
                 ) : (
-                  <p className="m-0 w-full text-[13px] text-nevo-near-black/55">
+                  <p className="m-0 w-full text-[13px] text-nevo-near-black/68">
                     Finalising locks the wording. You can still share it
                     afterwards.
                   </p>
@@ -872,7 +872,7 @@ export function IepExporterView({
                 * we asked for), and this is the surface where it matters
                 * most.
                 */}
-              <span className="text-[13.5px] text-nevo-near-black/62">
+              <span className="text-[13.5px] text-nevo-near-black/68">
                 {reviewedOn
                   ? reviewedByMe && me?.name
                     ? `Finalised by ${me.name} on ${reviewedOn}`
@@ -885,7 +885,7 @@ export function IepExporterView({
               <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
                 Individual learning summary
               </h3>
-              <p className="m-0 mt-1 text-[13px] text-nevo-near-black/58">
+              <p className="m-0 mt-1 text-[13px] text-nevo-near-black/68">
                 {student?.name} · {draft.periodStart} to {draft.periodEnd}
               </p>
               <p className="m-0 mt-4 whitespace-pre-wrap text-[15px] leading-[1.7] text-nevo-near-black/85">
@@ -900,7 +900,7 @@ export function IepExporterView({
               <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
                 Share with parent / guardian
               </h3>
-              <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+              <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                 Sends a copy to {firstName}&rsquo;s linked guardian.
                 They&rsquo;ll see it in their Nevo account.
               </p>
@@ -913,7 +913,7 @@ export function IepExporterView({
                 * screen.
                 */}
               {sharesFailed ? (
-                <p className="m-0 mt-3.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                <p className="m-0 mt-3.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                   We couldn&rsquo;t check who this has already been shared
                   with. Don&rsquo;t read that as nobody.
                 </p>
@@ -929,7 +929,7 @@ export function IepExporterView({
                   ))}
                 </ul>
               ) : shares ? (
-                <p className="m-0 mt-3.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                <p className="m-0 mt-3.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                   This hasn&rsquo;t been shared with anyone yet.
                 </p>
               ) : null}
@@ -969,7 +969,7 @@ export function IepExporterView({
                   </span>
                 </div>
               ) : guardiansFailed ? (
-                <div className="mt-4 text-sm text-nevo-near-black/62">
+                <div className="mt-4 text-sm text-nevo-near-black/68">
                   <p className="m-0">
                     We couldn&rsquo;t read {firstName}&rsquo;s guardian record
                     just now. Don&rsquo;t take this as nobody to send to
@@ -984,7 +984,7 @@ export function IepExporterView({
                   </button>
                 </div>
               ) : guardians.length === 0 ? (
-                <p className="m-0 mt-4 text-sm text-nevo-near-black/62">
+                <p className="m-0 mt-4 text-sm text-nevo-near-black/68">
                   There&rsquo;s no guardian account on {firstName}&rsquo;s
                   record yet, so there&rsquo;s nobody to send this to.
                 </p>
@@ -1000,7 +1000,7 @@ export function IepExporterView({
                         <div className="truncate text-[15px] font-semibold text-nevo-near-black">
                           {g.parentName}
                         </div>
-                        <div className="truncate text-[13px] text-nevo-near-black/62">
+                        <div className="truncate text-[13px] text-nevo-near-black/68">
                           {/* AO-226's sibling: `accountCreated` doesn't
                               mean active (S36), so no claim either way when
                               it is true; "no account yet" is true when false. */}
@@ -1020,7 +1020,7 @@ export function IepExporterView({
                     </div>
                   ))}
                   {guardians.some((g) => !g.parentId) ? (
-                    <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/55">
+                    <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/68">
                       A guardian without an account can&rsquo;t receive this
                       yet. It becomes available once they confirm consent and
                       their account is created.
@@ -1039,7 +1039,7 @@ export function IepExporterView({
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               Something went wrong. We&rsquo;re on it.
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               {shareFailed
                 ? "Anything you had written is still here. We couldn’t confirm whether the share reached them, so check their account before sending it again."
                 : (serverLine ??

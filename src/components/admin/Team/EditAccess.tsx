@@ -100,7 +100,7 @@ export function ScopeChecklist({
             </span>
             <span className="flex min-w-0 flex-col">
               <span className="text-[14.5px] font-semibold text-nevo-near-black">{s.name}</span>
-              <span className="mt-px text-[13px] text-nevo-near-black/58">{s.desc}</span>
+              <span className="mt-px text-[13px] text-nevo-near-black/68">{s.desc}</span>
               {isLocked && lockedReason ? (
                 <span className="mt-1 text-[12.5px] leading-[1.45] text-nevo-navy">{lockedReason}</span>
               ) : null}
@@ -240,7 +240,7 @@ export function EditAccessPanel({
           {name}&rsquo;s access
         </h2>
         {member.email ? (
-          <p className="mt-1.5 text-[15.5px] leading-[1.55] text-nevo-near-black/60">
+          <p className="mt-1.5 text-[15.5px] leading-[1.55] text-nevo-near-black/68">
             {member.email}
           </p>
         ) : null}
@@ -318,7 +318,7 @@ export function EditAccessPanel({
 
         {none ? (
           // SCRUM-39's plain line - not a modal, not an error colour.
-          <p className="mt-4 text-[13.5px] text-nevo-near-black/62">
+          <p className="mt-4 text-[13.5px] text-nevo-near-black/68">
             An admin needs at least one area.
           </p>
         ) : null}

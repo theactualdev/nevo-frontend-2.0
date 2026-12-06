@@ -66,7 +66,7 @@ import {
  *   sheet does not second-guess the clock to do that first.
  */
 
-const LABEL = "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60";
+const LABEL = "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68";
 const FIELD =
   "h-[50px] w-full rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-[15px] text-[15px] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy";
 
@@ -301,7 +301,7 @@ export function AddStudentSheet({
         ) : phase === "saving" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
-            <span className="text-sm text-nevo-near-black/60">
+            <span className="text-sm text-nevo-near-black/68">
               Adding the student&hellip;
             </span>
           </div>
@@ -401,7 +401,7 @@ export function AddStudentSheet({
           className={FIELD}
         />
         {admissionTaken ? (
-          <p id="student-admission-taken" className="m-0 mt-2 text-[12.5px] text-nevo-near-black/60">
+          <p id="student-admission-taken" className="m-0 mt-2 text-[12.5px] text-nevo-near-black/68">
             {taken.note}
           </p>
         ) : null}
@@ -443,9 +443,9 @@ export function AddStudentSheet({
 
       <div>
         <p className="m-0 text-[14px] font-semibold text-nevo-near-black">
-          Parent or guardian <span className="font-normal text-nevo-near-black/55">(optional)</span>
+          Parent or guardian <span className="font-normal text-nevo-near-black/68">(optional)</span>
         </p>
-        <p className="m-0 mt-1 text-[12.5px] leading-[1.5] text-nevo-near-black/55">
+        <p className="m-0 mt-1 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
           {first || "They"}{" "}can&rsquo;t start until a parent or guardian gives
           permission.{" "}
           {maySend
@@ -456,7 +456,7 @@ export function AddStudentSheet({
           {maySend ? (
             <div>
               <label htmlFor="guardian-name" className={LABEL}>
-                Their name <span className="font-normal text-nevo-near-black/45">(optional)</span>
+                Their name <span className="font-normal text-nevo-near-black/68">(optional)</span>
               </label>
               <input
                 id="guardian-name"
@@ -482,7 +482,7 @@ export function AddStudentSheet({
           </div>
         </div>
         {guardianGiven && !guardianOk ? (
-          <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/60">
+          <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/68">
             Add a working email for them, or leave this empty.
           </p>
         ) : null}
@@ -539,7 +539,7 @@ function CostPanel({
 
   return (
     <div className="rounded-[10px] border border-nevo-near-black/10 px-4 py-3.5">
-      <p className="m-0 text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/50 uppercase">
+      <p className="m-0 text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
         {/*
           * The term, when the school has configured one. Null is a real answer
           * - there is genuinely no term to name - and an invented one on a
@@ -559,7 +559,7 @@ function CostPanel({
             (Lydia, 4 Nov; the hub's check, 6 Nov). */}
         <Line label="Total" value={total ?? money(quote.totalWithVat)} strong />
       </dl>
-      <p className="m-0 mt-3 text-[12.5px] leading-[1.55] text-nevo-near-black/55">
+      <p className="m-0 mt-3 text-[12.5px] leading-[1.55] text-nevo-near-black/68">
         {/*
           * NO "CHARGE" ANYWHERE, INCLUDING NEGATED. "Nothing is charged now" is
           * true and reassuring, but the test that guards this screen bans the
@@ -593,7 +593,7 @@ function Line({
 }) {
   return (
     <div className="flex items-baseline justify-between gap-4">
-      <dt className={cn("text-nevo-near-black/62", strong && "font-semibold text-nevo-near-black")}>
+      <dt className={cn("text-nevo-near-black/68", strong && "font-semibold text-nevo-near-black")}>
         {label}
       </dt>
       <dd className={cn("m-0 text-nevo-near-black", strong && "text-[15.5px] font-semibold")}>
@@ -628,23 +628,23 @@ function OnRoster({
     <div data-on-roster>
       <div className="rounded-[14px] bg-nevo-cream-elevated px-5 py-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
         <div className="text-base font-semibold text-nevo-near-black">{full}</div>
-        {meta ? <div className="mt-0.5 text-[13.5px] text-nevo-near-black/62">{meta}</div> : null}
+        {meta ? <div className="mt-0.5 text-[13.5px] text-nevo-near-black/68">{meta}</div> : null}
       </div>
-      <p className="m-0 mt-6 text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/50 uppercase">
+      <p className="m-0 mt-6 text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
         Before {first}&rsquo;s first lesson
       </p>
       <dl className="m-0 mt-2.5 divide-y divide-nevo-near-black/8 rounded-[14px] bg-nevo-cream-elevated px-5 shadow-[0_2px_8px_rgba(0,0,0,0.06)]">
         {parent ? (
           <div className="py-3.5">
             <dt className="text-[14px] font-semibold text-nevo-near-black">Consent</dt>
-            <dd className="m-0 mt-0.5 text-[13.5px] text-nevo-near-black/62">
+            <dd className="m-0 mt-0.5 text-[13.5px] text-nevo-near-black/68">
               Waiting on {parent}, {first}&rsquo;s parent
             </dd>
           </div>
         ) : null}
         <div className="py-3.5">
           <dt className="text-[14px] font-semibold text-nevo-near-black">{first}&rsquo;s own set-up</dt>
-          <dd className="m-0 mt-0.5 text-[13.5px] text-nevo-near-black/62">
+          <dd className="m-0 mt-0.5 text-[13.5px] text-nevo-near-black/68">
             {student.firstUse
               ? `Begins the first time ${first} signs in`
               : `Finished, on ${first}’s first sign-in`}

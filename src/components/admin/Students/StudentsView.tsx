@@ -67,7 +67,7 @@ import { ConsentFormDownload } from "./ConsentFormDownload";
 type Phase = "loading" | "ready" | "failed" | "denied";
 
 const SEARCH_BAR =
-  "flex h-[42px] w-full max-w-[340px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/50 focus-within:border-nevo-navy";
+  "flex h-[42px] w-full max-w-[340px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus-within:border-nevo-navy";
 
 const FILTER_PILL =
   "flex h-[42px] cursor-pointer items-center gap-[7px] rounded-[10px] border-[1.5px] border-nevo-near-black/16 px-[14px] text-[13.5px] font-medium text-nevo-near-black/72 transition-colors hover:bg-nevo-navy/[0.06]";
@@ -370,7 +370,7 @@ export function StudentsView() {
               Students
             </h2>
             {phase === "ready" ? (
-              <p className="mt-1.5 text-[14.5px] text-nevo-near-black/60">
+              <p className="mt-1.5 text-[14.5px] text-nevo-near-black/68">
                 {/* THE SCHOOL'S FIGURES DO NOT MOVE when "Show deactivated"
                     is pressed to LOOK at leavers - the same defect the Classes
                     header had with archived classes. Both counts are over
@@ -460,7 +460,7 @@ export function StudentsView() {
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load your students
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing has changed - this is only about showing you the roster.
               Try again in a moment.
             </p>
@@ -611,7 +611,7 @@ export function StudentsView() {
                   two are easy to conflate when read side by side. */}
               <div
                 className={cn(
-                  "grid min-w-[980px] gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50",
+                  "grid min-w-[980px] gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/68",
                   maySend
                     ? "grid-cols-[20px_minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_minmax(120px,1fr)_112px_112px_136px]"
                     : "grid-cols-[minmax(180px,1.5fr)_minmax(88px,0.9fr)_minmax(96px,1fr)_minmax(120px,1fr)_112px_112px_136px]",
@@ -654,7 +654,7 @@ export function StudentsView() {
                   {/* D07's words when the search is the only filter (30 Nov
                       audit, AO-054); with a class, consent or other filter
                       on too, "your search" wouldn't be the whole reason. */}
-                  <p className="m-0 text-sm text-nevo-near-black/62">
+                  <p className="m-0 text-sm text-nevo-near-black/68">
                     {search.trim() && !classId && !consent && !includeInactive && !missingEmailOnly
                       ? "No students match your search."
                       : "No students match that."}
@@ -731,7 +731,7 @@ export function StudentsView() {
                               {s.name}
                             </span>
                             {s.loginIdentifier ? (
-                              <span className="block truncate text-[13px] text-nevo-near-black/60">
+                              <span className="block truncate text-[13px] text-nevo-near-black/68">
                                 {s.loginIdentifier}
                               </span>
                             ) : null}
@@ -749,12 +749,12 @@ export function StudentsView() {
                         <span className="min-w-0 truncate text-sm text-nevo-near-black/72 tabular-nums">
                           {s.admissionNumber?.trim() ?? ""}
                         </span>
-                        <span className="min-w-0 truncate text-sm text-nevo-near-black/66">
+                        <span className="min-w-0 truncate text-sm text-nevo-near-black/68">
                           {cls ? (
                             <>
                               {cls.name}
                               {yearGroupLabel(cls.yearGroup) ? (
-                                <span className="text-nevo-near-black/45">
+                                <span className="text-nevo-near-black/68">
                                   {" "}
                                   · {yearGroupLabel(cls.yearGroup)}
                                 </span>
@@ -768,7 +768,7 @@ export function StudentsView() {
                           ) : classReads === "partial" ? (
                             // A read failed: this cell is unknown, not empty.
                             <span
-                              className="text-nevo-near-black/40"
+                              className="text-nevo-near-black/68"
                               title="We couldn't read every class just now"
                             >
                               &mdash;
@@ -777,7 +777,7 @@ export function StudentsView() {
                             // Every read answered and none has this child:
                             // not in any active class (archived classes are
                             // not listed).
-                            <span className="text-nevo-near-black/45">No active class</span>
+                            <span className="text-nevo-near-black/68">No active class</span>
                           )}
                         </span>
                         {/* The child's guardians by name (L48), as the
@@ -788,7 +788,7 @@ export function StudentsView() {
                         <span className="flex flex-col items-start gap-1">
                           <ConsentPill consent={s.consent} />
                           {consentDateLine(s.consent) ? (
-                            <span className="text-[12px] text-nevo-near-black/50">
+                            <span className="text-[12px] text-nevo-near-black/68">
                               {consentDateLine(s.consent)}
                             </span>
                           ) : null}
@@ -802,7 +802,7 @@ export function StudentsView() {
                               className={cn(
                                 "inline-flex flex-none items-center rounded-full px-3 py-1 text-[12.5px] font-semibold text-nevo-navy",
                                 deactivated
-                                  ? "bg-nevo-near-black/[0.07] text-nevo-near-black/60"
+                                  ? "bg-nevo-near-black/[0.07] text-nevo-near-black/68"
                                   : dobNotes.has(s.id) || st === "invited"
                                     ? "bg-nevo-violet/24"
                                     : "bg-nevo-navy/12",
@@ -835,7 +835,7 @@ export function StudentsView() {
                       consentStateFor(s.id).kind !== "sending" ? (
                         <p
                           role="status"
-                          className="col-span-full m-0 px-6 pb-3 text-[13px] leading-[1.5] text-nevo-near-black/62"
+                          className="col-span-full m-0 px-6 pb-3 text-[13px] leading-[1.5] text-nevo-near-black/68"
                         >
                           {consentRequestLine(consentStateFor(s.id), s.name)}
                         </p>
@@ -909,7 +909,7 @@ export function StudentsView() {
               * The count is of what is on screen against what came back, so
               * it stays true under every filter above it.
               */}
-            <p className="m-0 mt-3 text-[12.5px] leading-[1.5] text-nevo-near-black/55">
+            <p className="m-0 mt-3 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
               {`Showing ${visible.length} of ${students.length} · a parent account is created automatically once consent is confirmed.`}
             </p>
           </>
@@ -929,7 +929,7 @@ function Tally({ n, label }: { n: string; label: string }) {
       <div className="text-[20px] leading-tight font-semibold tracking-[-0.01em] text-nevo-navy">
         {n}
       </div>
-      <div className="mt-1 text-[12.5px] text-nevo-near-black/58">{label}</div>
+      <div className="mt-1 text-[12.5px] text-nevo-near-black/68">{label}</div>
     </div>
   );
 }
@@ -960,7 +960,7 @@ function EmptyState({ onEnrol, paused }: { onEnrol: () => void; paused: boolean 
         <h3 className="m-0 text-xl font-semibold text-nevo-near-black">
           No students enrolled yet
         </h3>
-        <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/64">
+        <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/68">
           Add your students here. Consent requests go to families when your
           school is active.
         </p>

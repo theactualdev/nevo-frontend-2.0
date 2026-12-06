@@ -228,7 +228,7 @@ export function ClassDetailView({
           <h3 className="text-[17px] font-semibold text-nevo-near-black">
             We couldn&rsquo;t load this class
           </h3>
-          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
             Nothing has changed - this is only about showing it to you. Try
             again in a moment.
           </p>
@@ -292,7 +292,7 @@ export function ClassDetailView({
             ) : null}
           </div>
           {meta.length > 0 ? (
-            <p className="mt-1.5 text-[14.5px] text-nevo-near-black/62">
+            <p className="mt-1.5 text-[14.5px] text-nevo-near-black/68">
               {meta.join(" · ")}
             </p>
           ) : null}
@@ -353,7 +353,7 @@ export function ClassDetailView({
       {headerPaused ? <PausedNote className="mt-3" /> : null}
 
       {ssoSourced ? (
-        <p className="mt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
           This class comes from your school&rsquo;s connected roster, so its
           membership is managed there.{" "}
           <Link href="/admin/sso" className="font-semibold text-nevo-navy hover:opacity-75">
@@ -408,7 +408,7 @@ export function ClassDetailView({
             ) : (
               <NoTeacherYet />
             )}
-            <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/58">
+            <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/68">
               Nobody teaches this class at the moment. Students keep their
               progress either way.
             </p>
@@ -435,19 +435,19 @@ export function ClassDetailView({
                       {name}
                     </div>
                     {t.email ? (
-                      <div className="truncate text-[13px] text-nevo-near-black/58">
+                      <div className="truncate text-[13px] text-nevo-near-black/68">
                         {t.email}
                       </div>
                     ) : null}
                     {/* What this assignment teaches - on the read since 8 Oct;
                         an older assignment carries none and says nothing. */}
                     {t.subject?.trim() ? (
-                      <div className="truncate text-[13px] text-nevo-near-black/66">
+                      <div className="truncate text-[13px] text-nevo-near-black/68">
                         {`Teaches ${t.subject.trim()}`}
                       </div>
                     ) : null}
                     {longDate(t.assignedAt) ? (
-                      <div className="truncate text-[12.5px] text-nevo-near-black/45">
+                      <div className="truncate text-[12.5px] text-nevo-near-black/68">
                         {`Assigned ${longDate(t.assignedAt)}`}
                       </div>
                     ) : null}
@@ -464,7 +464,7 @@ export function ClassDetailView({
                       // still while a removal is in flight.
                       disabled={writesPaused || removeBusy}
                       aria-label={`Remove ${name} from this class`}
-                      className="flex size-[30px] flex-none cursor-pointer items-center justify-center rounded-lg text-nevo-near-black/40 transition-colors hover:bg-nevo-near-black/[0.06] hover:text-nevo-near-black/70 disabled:cursor-default disabled:opacity-40"
+                      className="flex size-[30px] flex-none cursor-pointer items-center justify-center rounded-lg text-nevo-near-black/68 transition-colors hover:bg-nevo-near-black/[0.06] hover:text-nevo-near-black/70 disabled:cursor-default disabled:opacity-40"
                     >
                       <CloseIcon size={17} />
                     </button>
@@ -563,7 +563,7 @@ export function ClassDetailView({
               <div className="text-[15px] font-semibold text-nevo-near-black/70">
                 No teacher yet
               </div>
-              <div className="text-[13px] leading-[1.45] text-nevo-near-black/58">
+              <div className="text-[13px] leading-[1.45] text-nevo-near-black/68">
                 {untaught.join(", ")}
               </div>
             </div>
@@ -582,7 +582,7 @@ export function ClassDetailView({
       </div>
       {/* Worded identically to the same note on teacher detail: SCRUM-40's
           mirror rule says the second door is a mirror, not a variant. */}
-      <p className="mt-2.5 text-[13px] leading-[1.5] text-nevo-near-black/50">
+      <p className="mt-2.5 text-[13px] leading-[1.5] text-nevo-near-black/68">
         Dates show when each assignment started. We can&rsquo;t show who made
         the change, or assignments that have ended.
       </p>
@@ -614,7 +614,7 @@ export function ClassDetailView({
           />
         ) : students.length === 0 ? (
           <div className="px-[22px] py-6">
-            <p className="m-0 text-sm text-nevo-near-black/62">
+            <p className="m-0 text-sm text-nevo-near-black/68">
               Nobody is enrolled in this class yet.
             </p>
             {/* Was /admin/invitations, which invites teachers only and is
@@ -668,7 +668,7 @@ export function ClassDetailView({
           </button>
           {/* D05's words (backlog 27). "Never deleted" is the narrower claim
               and plainly true; the confirm it promises is `ArchiveConfirm`. */}
-          <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+          <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/68">
             Archiving keeps the records but removes the class from active lists.
             Students and their progress are never deleted - you&rsquo;ll be asked
             to confirm.
@@ -777,7 +777,7 @@ function ArchiveConfirm({
         working ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
-            <span className="text-sm text-nevo-near-black/60">Archiving…</span>
+            <span className="text-sm text-nevo-near-black/68">Archiving…</span>
           </div>
         ) : (
           <>

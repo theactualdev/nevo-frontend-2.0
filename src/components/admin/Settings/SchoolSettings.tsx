@@ -192,7 +192,7 @@ export function SchoolSettings({
   if (load === "failed" || !school) {
     return (
       <SettingsSection title="We couldn't load your settings">
-        <p className="m-0 text-sm leading-[1.55] text-nevo-near-black/62">
+        <p className="m-0 text-sm leading-[1.55] text-nevo-near-black/68">
           Nothing has changed - this is only about showing them to you. Try
           again in a moment.
         </p>
@@ -421,7 +421,7 @@ export function SchoolSettings({
   return (
     <>
       {lastSaved ? (
-        <p data-last-saved className="m-0 mt-2 text-[13px] text-nevo-near-black/55">
+        <p data-last-saved className="m-0 mt-2 text-[13px] text-nevo-near-black/68">
           {`Last saved ${lastSaved}`}
         </p>
       ) : null}
@@ -559,7 +559,7 @@ export function SchoolSettings({
             />
           </div>
         </div>
-        <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/50">
+        <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/68">
           The year label comes from these dates, so it can never disagree with
           them.
         </p>
@@ -688,7 +688,7 @@ export function SchoolSettings({
                     its full name - "Term 2 starts" - for a screen reader. */}
                 <div className="mt-3 flex gap-3">
                   <div className="min-w-0 flex-1">
-                    <span aria-hidden className="mb-1 block text-[12.5px] text-nevo-near-black/55">
+                    <span aria-hidden className="mb-1 block text-[12.5px] text-nevo-near-black/68">
                       Starts
                     </span>
                     <input
@@ -706,7 +706,7 @@ export function SchoolSettings({
                     />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <span aria-hidden className="mb-1 block text-[12.5px] text-nevo-near-black/55">
+                    <span aria-hidden className="mb-1 block text-[12.5px] text-nevo-near-black/68">
                       Ends
                     </span>
                     <input
@@ -735,7 +735,7 @@ export function SchoolSettings({
                   <div className="flex-1">
                     <label
                       htmlFor={`half-start-${t.id}`}
-                      className="mb-1 block text-[12.5px] text-nevo-near-black/55"
+                      className="mb-1 block text-[12.5px] text-nevo-near-black/68"
                     >
                       Half-term break starts (optional)
                     </label>
@@ -758,7 +758,7 @@ export function SchoolSettings({
                   <div className="flex-1">
                     <label
                       htmlFor={`half-end-${t.id}`}
-                      className="mb-1 block text-[12.5px] text-nevo-near-black/55"
+                      className="mb-1 block text-[12.5px] text-nevo-near-black/68"
                     >
                       Half-term break ends (optional)
                     </label>
@@ -829,13 +829,13 @@ export function SchoolSettings({
               Add a term
             </button>
           ) : (
-            <p className="m-0 mt-3 max-w-[54ch] text-[12.5px] leading-[1.55] text-nevo-near-black/55">
+            <p className="m-0 mt-3 max-w-[54ch] text-[12.5px] leading-[1.55] text-nevo-near-black/68">
               Nevo stores three term starts. Each one begins a billing period,
               so a fourth is a pricing change rather than a calendar setting -
               talk to us and we&rsquo;ll sort it out with you.
             </p>
           )}
-          <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/50">
+          <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/68">
             {terms.length === 0
               ? "No terms set yet."
               : `${terms.length} ${terms.length === 1 ? "term" : "terms"} in your year.`}
@@ -879,7 +879,7 @@ export function SchoolSettings({
               <span className="block text-[15px] font-semibold text-nevo-near-black">
                 {p.name}
               </span>
-              <span className="mt-0.5 block text-[13px] text-nevo-near-black/60">
+              <span className="mt-0.5 block text-[13px] text-nevo-near-black/68">
                 {p.examples.join(" · ")}
               </span>
             </button>
@@ -896,7 +896,7 @@ export function SchoolSettings({
               <span className="block text-[15px] font-semibold text-nevo-near-black">
                 Custom
               </span>
-              <span className="mt-0.5 block text-[13px] text-nevo-near-black/60">
+              <span className="mt-0.5 block text-[13px] text-nevo-near-black/68">
                 Your own names, edited below.
               </span>
             </div>
@@ -905,7 +905,7 @@ export function SchoolSettings({
 
         {preset === "custom" ? (
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <p className="m-0 text-[13px] text-nevo-near-black/62">
+            <p className="m-0 text-[13px] text-nevo-near-black/68">
               You&rsquo;ve edited a label, so this is a custom set now.
             </p>
             <button
@@ -947,7 +947,7 @@ export function SchoolSettings({
         <div className="mt-6 flex flex-col gap-2">
           {YEAR_GROUPS.map((yg) => (
             <div key={yg} className="flex items-center gap-3">
-              <span className="w-16 flex-none font-mono text-[12px] uppercase text-nevo-near-black/45">
+              <span className="w-16 flex-none font-mono text-[12px] uppercase text-nevo-near-black/68">
                 {yg}
               </span>
               <input
@@ -971,7 +971,7 @@ export function SchoolSettings({
             labels - the promise was ahead of the build - so it names only
             where they genuinely appear: everywhere in this console, now that
             the shell installs them (`useYearGroupLabels`). */}
-        <p className="m-0 mt-3 text-[12.5px] leading-[1.5] text-nevo-near-black/50">
+        <p className="m-0 mt-3 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
           These labels appear across your admin console &ndash; on classes,
           student records, reports, and the names Nevo composes when you add
           several classes at once.

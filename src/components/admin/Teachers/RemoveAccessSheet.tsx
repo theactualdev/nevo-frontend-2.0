@@ -219,7 +219,7 @@ export function RemoveAccessSheet({
           phase === "working" ? (
             <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
               <Spinner />
-              <span className="text-sm text-nevo-near-black/60">Removing access…</span>
+              <span className="text-sm text-nevo-near-black/68">Removing access…</span>
             </div>
           ) : phase === "done" ? (
             <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
@@ -293,7 +293,7 @@ export function RemoveAccessSheet({
         phase === "working" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
-            <span className="text-sm text-nevo-near-black/60">
+            <span className="text-sm text-nevo-near-black/68">
               Handing over {applied} of {held.length}…
             </span>
           </div>
@@ -364,7 +364,7 @@ export function RemoveAccessSheet({
         ) : (
           <>
             {/* Neutral, not a warning: a count of what is left to decide. */}
-            <p className="m-0 flex-1 text-[13.5px] text-nevo-near-black/60">
+            <p className="m-0 flex-1 text-[13.5px] text-nevo-near-black/68">
               {outstanding} of {held.length}{" "}
               {held.length === 1 ? "class" : "classes"} still{" "}
               {outstanding === 1 ? "needs" : "need"} a teacher.
@@ -390,7 +390,7 @@ export function RemoveAccessSheet({
         * would not enable, with nothing to act on.
         */}
       {read === "loading" ? (
-        <p className="m-0 flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/60">
+        <p className="m-0 flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/68">
           <Spinner />
           Loading your staff list…
         </p>
@@ -442,7 +442,7 @@ export function RemoveAccessSheet({
                           .join(" · ")
                       : null;
                     return meta ? (
-                      <span className="truncate text-[13px] text-nevo-near-black/58">{meta}</span>
+                      <span className="truncate text-[13px] text-nevo-near-black/68">{meta}</span>
                     ) : null;
                   })()}
                 </span>
@@ -453,7 +453,7 @@ export function RemoveAccessSheet({
                     on as Primary; a Co-teacher row asks who else. */}
                 <span
                   id={`ra-label-${h.assignmentId}`}
-                  className="mb-1.5 block text-[13px] font-medium text-nevo-near-black/62"
+                  className="mb-1.5 block text-[13px] font-medium text-nevo-near-black/68"
                 >
                   {h.role === "primary"
                     ? "Who takes this class as Primary?"
@@ -522,7 +522,7 @@ export function RemoveAccessSheet({
         * our own summary that showed once ready (backlog 85). Notes belong to
         * the class, not the teacher (SCRUM-40): authorship is kept.
         */}
-      <p className="m-0 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+      <p className="m-0 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
         {shownName}&rsquo;s notes stay with these classes and students.
         Whoever takes over sees everything {shownName} wrote, kept under{" "}
         {shownName}&rsquo;s name.

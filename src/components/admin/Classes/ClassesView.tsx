@@ -66,7 +66,7 @@ import { SubjectSpellings } from "./SubjectSpellings";
 type Phase = "loading" | "ready" | "failed" | "denied";
 
 const SEARCH_BAR =
-  "flex h-[42px] w-full max-w-[340px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/50 focus-within:border-nevo-navy";
+  "flex h-[42px] w-full max-w-[340px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus-within:border-nevo-navy";
 
 const FILTER_PILL =
   "flex h-[42px] cursor-pointer items-center gap-[7px] rounded-[10px] border-[1.5px] border-nevo-near-black/16 px-[14px] text-[13.5px] font-medium text-nevo-near-black/72 transition-colors hover:bg-nevo-navy/[0.06]";
@@ -259,7 +259,7 @@ export function ClassesView() {
               Classes
             </h2>
             {phase === "ready" ? (
-              <p className="mt-1.5 text-[14.5px] text-nevo-near-black/60">
+              <p className="mt-1.5 text-[14.5px] text-nevo-near-black/68">
                 {activeClasses.length}{" "}
                 {activeClasses.length === 1 ? "class" : "classes"} &middot;{" "}
                 {studentTotal} {studentTotal === 1 ? "student" : "students"}
@@ -336,7 +336,7 @@ export function ClassesView() {
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load your classes
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing has changed - this is only about showing you the list. Try
               again in a moment.
             </p>
@@ -377,7 +377,7 @@ export function ClassesView() {
                * inventing a provider, and a school that has never completed a
                * sync gets no "last synced" clause rather than "never".
                */
-              <p className="mt-[18px] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+              <p className="mt-[18px] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                 {sso
                   ? `These classes come from your school's ${PROVIDER_LABELS[sso.provider]} roster.`
                   : "These classes come from your school's connected roster."}
@@ -432,7 +432,7 @@ export function ClassesView() {
               * when they disagree or none of them says - never computed from
               * the clock. See `sessionLabel`.
               */}
-            <p className="mt-[18px] mb-0 text-[12.5px] text-nevo-near-black/55">
+            <p className="mt-[18px] mb-0 text-[12.5px] text-nevo-near-black/68">
               {sessionLabel(visible)
                 ? `${sessionLabel(visible)} session · grouped by year group`
                 : "Grouped by year group"}
@@ -445,7 +445,7 @@ export function ClassesView() {
                 * repeated on every row, which is what makes thirty classes
                 * scannable. See `groupByYear`.
                 */}
-              <div className="grid grid-cols-[1.6fr_90px_1.2fr] gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase max-xl:grid-cols-[1.4fr_70px_1fr] max-xl:px-[18px]">
+              <div className="grid grid-cols-[1.6fr_90px_1.2fr] gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase max-xl:grid-cols-[1.4fr_70px_1fr] max-xl:px-[18px]">
                 <span>Class</span>
                 <span>Students</span>
                 <span>Teachers</span>
@@ -453,7 +453,7 @@ export function ClassesView() {
 
               {visible.length === 0 ? (
                 <div className="px-6 py-10 text-center">
-                  <p className="m-0 text-sm text-nevo-near-black/62">
+                  <p className="m-0 text-sm text-nevo-near-black/68">
                     {filtering ? "No classes match that." : "No archived classes."}
                   </p>
                   {filtering ? (
@@ -484,7 +484,7 @@ export function ClassesView() {
                   return (
                     <div key={c.id}>
                       {i === 0 ? (
-                        <h3 className="m-0 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.015] px-6 py-2 text-[12px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase max-xl:px-[18px]">
+                        <h3 className="m-0 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.015] px-6 py-2 text-[12px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase max-xl:px-[18px]">
                           {section.label}
                         </h3>
                       ) : null}
@@ -521,7 +521,7 @@ export function ClassesView() {
                           * Absent rather than blank when a class has none.
                           */}
                         {c.section ? (
-                          <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/55">
+                          <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/68">
                             {c.section}
                           </span>
                         ) : null}
@@ -531,7 +531,7 @@ export function ClassesView() {
                           </span>
                         ) : null}
                       </button>
-                      <span className="text-sm text-nevo-near-black/66">{c.studentCount}</span>
+                      <span className="text-sm text-nevo-near-black/68">{c.studentCount}</span>
                       <span className="flex min-w-0 items-center gap-2">
                         {justCreated === c.id ? (
                           <span
@@ -671,7 +671,7 @@ function EmptyState({
           * builds classes now is the roster upload, which reads class names
           * out of the file. So it points there.
           */}
-        <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/64">
+        <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/68">
           Add a class by hand, or upload your roster and Nevo builds your
           classes from it. Either way works &ndash; a class with no students in
           it yet is perfectly normal.

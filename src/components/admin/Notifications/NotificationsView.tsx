@@ -64,7 +64,7 @@ const PAGE = 20;
 const SEARCH_PAUSE_MS = 300;
 
 const SEARCH_BAR =
-  "flex h-[42px] w-full max-w-[320px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/50 focus-within:border-nevo-navy";
+  "flex h-[42px] w-full max-w-[320px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus-within:border-nevo-navy";
 
 const FILTER_PILL =
   "flex h-[42px] cursor-pointer items-center gap-[7px] rounded-[10px] border-[1.5px] border-nevo-near-black/16 px-[14px] text-[13.5px] font-medium text-nevo-near-black/72 transition-colors hover:bg-nevo-navy/[0.06]";
@@ -351,7 +351,7 @@ export function NotificationsView() {
                   className={cn(
                     "ml-auto cursor-pointer text-[13px] font-semibold transition-opacity",
                     allRead
-                      ? "cursor-default text-nevo-near-black/40"
+                      ? "cursor-default text-nevo-near-black/68"
                       : "text-nevo-navy hover:opacity-75",
                   )}
                 >
@@ -361,7 +361,7 @@ export function NotificationsView() {
             </div>
 
             {archived ? (
-              <p className="mt-4 text-[13px] leading-[1.55] text-nevo-near-black/58">
+              <p className="mt-4 text-[13px] leading-[1.55] text-nevo-near-black/68">
                 {/* D13b's count line, from the feed's own total - never the
                     rows loaded so far, which are one page of it. */}
                 {phase === "ready" && typeof total === "number" && total > 0
@@ -387,7 +387,7 @@ export function NotificationsView() {
                 <h3 className="text-[17px] font-semibold text-nevo-near-black">
                   We couldn&rsquo;t load your notifications
                 </h3>
-                <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+                <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
                   Nothing has been missed - this is only about showing them to
                   you. Try again in a moment.
                 </p>
@@ -423,7 +423,7 @@ export function NotificationsView() {
                         : "Nothing matches that"
                       : "Nothing yet"}
                 </h3>
-                <p className="mx-auto mt-2 max-w-[46ch] text-sm leading-[1.6] text-nevo-near-black/62">
+                <p className="mx-auto mt-2 max-w-[46ch] text-sm leading-[1.6] text-nevo-near-black/68">
                   {archived
                     ? "Archive anything you've dealt with and it will wait here. Nothing is ever deleted."
                     : filtering
@@ -463,7 +463,7 @@ export function NotificationsView() {
               <>
                 {grouped.map((group) => (
                   <section key={group.day} className="mt-6">
-                    <h3 className="m-0 mb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/45">
+                    <h3 className="m-0 mb-2.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/68">
                       {group.day}
                     </h3>
                     <div className={CARD}>
@@ -499,13 +499,13 @@ export function NotificationsView() {
                             : "Show older"}
                       </button>
                       {olderFailed && (
-                        <p className="m-0 mt-1.5 text-[13px] text-nevo-near-black/55">
+                        <p className="m-0 mt-1.5 text-[13px] text-nevo-near-black/68">
                           That didn&rsquo;t load - there are still older ones.
                         </p>
                       )}
                     </>
                   ) : (
-                    <p className="m-0 text-[13px] text-nevo-near-black/45">
+                    <p className="m-0 text-[13px] text-nevo-near-black/68">
                       That&rsquo;s everything.
                     </p>
                   )}

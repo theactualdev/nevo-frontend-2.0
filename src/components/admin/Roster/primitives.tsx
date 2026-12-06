@@ -69,7 +69,7 @@ export function PausedNote({ className }: { className?: string }) {
   if (!writesPaused || !note) return null;
   if (pause === "email_unconfirmed") return <ResendLine className={className} email={email} />;
   return (
-    <p className={cn("m-0 text-[13px] leading-[1.5] text-nevo-near-black/55", className)}>
+    <p className={cn("m-0 text-[13px] leading-[1.5] text-nevo-near-black/72", className)}>
       {note}
     </p>
   );
@@ -307,7 +307,7 @@ export function NoTeacherYet() {
 
 export function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="m-0 text-[13px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50">
+    <h3 className="m-0 text-[13px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/72">
       {children}
     </h3>
   );
@@ -430,7 +430,7 @@ export function Sheet({
               {title}
             </span>
             {subtitle ? (
-              <p className="mt-1 text-[13px] text-nevo-near-black/60">{subtitle}</p>
+              <p className="mt-1 text-[13px] text-nevo-near-black/72">{subtitle}</p>
             ) : null}
           </div>
           <button
@@ -521,7 +521,7 @@ export function Modal({
               {title}
             </h3>
             {subtitle ? (
-              <p className="mt-1 text-[13px] text-nevo-near-black/60">{subtitle}</p>
+              <p className="mt-1 text-[13px] text-nevo-near-black/72">{subtitle}</p>
             ) : null}
           </div>
           <button

@@ -13,12 +13,12 @@ import { CheckIcon } from "../Roster/primitives";
  */
 
 export const ASSIGN_LABEL =
-  "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60";
+  "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68";
 
 export const ASSIGN_SELECT =
   "h-[50px] w-full cursor-pointer rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-[15px] text-[15px] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy";
 
-export const ASSIGN_HINT = "mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/55";
+export const ASSIGN_HINT = "mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/68";
 
 const ROLES: {
   value: TeacherAssignmentRole;
@@ -79,7 +79,7 @@ export function RoleField({
                 <span className="block text-[15px] font-semibold text-nevo-near-black">
                   {r.title}
                 </span>
-                <span className="block text-[13px] leading-[1.45] text-nevo-near-black/62">
+                <span className="block text-[13px] leading-[1.45] text-nevo-near-black/68">
                   {r.detail}
                 </span>
               </span>

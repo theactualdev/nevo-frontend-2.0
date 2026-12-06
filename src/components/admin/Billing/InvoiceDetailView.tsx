@@ -100,7 +100,7 @@ export function InvoiceDetailView({
             <h2 className="m-0 text-[19px] font-semibold text-nevo-near-black">
               This invoice isn&rsquo;t in your school&rsquo;s billing
             </h2>
-            <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">
               The link may be out of date. Your invoices are all listed on
               Billing.
             </p>
@@ -113,7 +113,7 @@ export function InvoiceDetailView({
               </h2>
               <StatusPill status={invoice.status} />
             </div>
-            <p className="mt-1.5 text-[14.5px] text-nevo-near-black/60">
+            <p className="mt-1.5 text-[14.5px] text-nevo-near-black/68">
               Issued {longDate(invoice.issuedAt) ?? "—"}
               {schoolName ? ` · ${schoolName}` : ""}
               {invoice.periodLabel ? ` · ${invoice.periodLabel}` : ""}
@@ -121,7 +121,7 @@ export function InvoiceDetailView({
 
             <div className={cn(CARD, "mt-6 px-[26px] py-[22px]")}>
               <InvoiceLines invoice={invoice} />
-              <p className="m-0 mt-4 text-[13px] text-nevo-near-black/55">
+              <p className="m-0 mt-4 text-[13px] text-nevo-near-black/68">
                 {invoice.status === "paid"
                   ? `Paid ${longDate(invoice.paidAt) ?? ""}`.trim()
                   : `Due ${longDate(invoice.dueAt) ?? ""}`.trim()}

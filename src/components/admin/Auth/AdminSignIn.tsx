@@ -344,7 +344,7 @@ export function AdminSignIn() {
         >
           {goingTo && <>Taking you to {goingTo}.</>}
         </p>
-        <span className="mt-[26px] flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/55">
+        <span className="mt-[26px] flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/68">
           <Spinner />
           One moment&hellip;
         </span>
@@ -402,7 +402,7 @@ export function AdminSignIn() {
         }}
         placeholder="you@yourschool.edu.ng"
         className={cn(
-          "mt-2 h-[52px] w-full rounded-[10px] border-[1.5px] bg-nevo-cream-elevated px-4 text-[16px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/35 focus:border-nevo-navy disabled:opacity-60",
+          "mt-2 h-[52px] w-full rounded-[10px] border-[1.5px] bg-nevo-cream-elevated px-4 text-[16px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus:border-nevo-navy disabled:opacity-60",
           "border-nevo-near-black/16",
         )}
       />
@@ -437,13 +437,13 @@ export function AdminSignIn() {
             if (e.key === "Enter") submit();
           }}
           placeholder="Enter your password"
-          className="h-full min-w-0 flex-1 border-none bg-transparent text-[16px] text-nevo-near-black outline-none placeholder:text-nevo-near-black/35"
+          className="h-full min-w-0 flex-1 border-none bg-transparent text-[16px] text-nevo-near-black outline-none placeholder:text-nevo-near-black/68"
         />
         <button
           type="button"
           onClick={() => setShowPw((v) => !v)}
           aria-label={showPw ? "Hide password" : "Show password"}
-          className="flex shrink-0 cursor-pointer pl-2 text-nevo-near-black/50"
+          className="flex shrink-0 cursor-pointer pl-2 text-nevo-near-black/68"
         >
           {showPw ? EYE_OPEN : EYE_OFF}
         </button>

@@ -51,13 +51,13 @@ export function YourArrangement({ pricing, className }: { pricing: Pricing; clas
       <dl className="m-0 mt-3 flex flex-wrap gap-x-12 gap-y-3">
         {currency ? (
           <div className="flex flex-col-reverse">
-            <dt className="mt-0.5 text-[12px] text-nevo-near-black/55">Invoice currency</dt>
+            <dt className="mt-0.5 text-[12px] text-nevo-near-black/68">Invoice currency</dt>
             <dd className="m-0 text-[16px] font-bold text-nevo-navy">{currency}</dd>
           </div>
         ) : null}
         {invoiced ? (
           <div className="flex flex-col-reverse">
-            <dt className="mt-0.5 text-[12px] text-nevo-near-black/55">Invoiced</dt>
+            <dt className="mt-0.5 text-[12px] text-nevo-near-black/68">Invoiced</dt>
             <dd className="m-0 text-[16px] font-bold text-nevo-navy">{invoiced}</dd>
           </div>
         ) : null}

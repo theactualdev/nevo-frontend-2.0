@@ -244,7 +244,7 @@ export function SubjectPicker({
               </li>
             ))}
             {collapsed ? (
-              <li className="whitespace-nowrap px-1 text-[12.5px] font-semibold text-nevo-near-black/55">
+              <li className="whitespace-nowrap px-1 text-[12.5px] font-semibold text-nevo-near-black/68">
                 {`+${value.length - maxPills} more`}
               </li>
             ) : null}
@@ -285,7 +285,7 @@ export function SubjectPicker({
               }
             }}
             className={cn(
-              "min-w-[90px] flex-[1_1_110px] border-none bg-transparent px-1 text-nevo-near-black outline-none placeholder:text-nevo-near-black/50 disabled:cursor-not-allowed",
+              "min-w-[90px] flex-[1_1_110px] border-none bg-transparent px-1 text-nevo-near-black outline-none placeholder:text-nevo-near-black/68 disabled:cursor-not-allowed",
               sm ? "h-7 text-[13.5px]" : "h-[34px] text-[15px]",
             )}
           />
@@ -305,7 +305,7 @@ export function SubjectPicker({
               the subject it means, or add it as written.
             </p>
           ) : null}
-          <div className="px-3.5 pt-2.5 pb-1 text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+          <div className="px-3.5 pt-2.5 pb-1 text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
             {listHead}
           </div>
           <div className={cn("overflow-y-auto pb-1.5", sm ? "max-h-[196px]" : "max-h-[248px]")}>
@@ -361,7 +361,7 @@ export function SubjectPicker({
             ) : null}
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-nevo-near-black/8 py-2.5 pr-3 pl-3.5">
-            <span className="text-[13px] text-nevo-near-black/60">
+            <span className="text-[13px] text-nevo-near-black/68">
               {value.length === 0 ? "None selected yet" : `${value.length} selected`}
             </span>
             <button

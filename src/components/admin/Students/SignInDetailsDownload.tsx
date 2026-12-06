@@ -56,7 +56,7 @@ export function SignInDetailsDownload() {
           That didn&rsquo;t download. Try again in a moment.
         </span>
       ) : phase === "empty" ? (
-        <span role="status" className="text-[12.5px] text-nevo-near-black/60">
+        <span role="status" className="text-[12.5px] text-nevo-near-black/68">
           There are no active students to list yet.
         </span>
       ) : null}

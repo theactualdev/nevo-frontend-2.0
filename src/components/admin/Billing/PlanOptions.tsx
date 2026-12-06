@@ -87,7 +87,7 @@ export function PlanOptions({
       <section aria-labelledby="plans-heading" className="mt-10">
         <h2
           id="plans-heading"
-          className="text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase"
+          className="text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase"
         >
           Your plan
         </h2>
@@ -134,11 +134,11 @@ export function PlanOptions({
     <section aria-labelledby="plans-heading" className="mt-10">
       <h2
         id="plans-heading"
-        className="text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase"
+        className="text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase"
       >
         Your plan
       </h2>
-      <p className="mt-1.5 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+      <p className="mt-1.5 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
         Nevo&rsquo;s published rates. What your school pays is in your cost above.
       </p>
       <div className="mt-3 grid gap-3.5 md:grid-cols-2">
@@ -168,16 +168,16 @@ export function PlanOptions({
               <p className="m-0 mt-3 text-[26px] leading-none font-semibold text-nevo-near-black tabular-nums">
                 {formatMoney(plan.perStudentRate, plan.currency)}
               </p>
-              <p className="m-0 mt-1.5 text-[13px] text-nevo-near-black/58">
+              <p className="m-0 mt-1.5 text-[13px] text-nevo-near-black/68">
                 {`per student / ${plan.billingPeriod}`}
                 {vat ? ` · plus VAT at ${vat}` : " · plus VAT"}
               </p>
-              <p className="m-0 mt-3 text-[13.5px] leading-[1.55] text-nevo-near-black/66">
+              <p className="m-0 mt-3 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                 {WINDOW[plan.accessWindow]}
               </p>
               {!isCurrent ? (
                 <div className="mt-auto pt-4">
-                  <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/58">
+                  <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/68">
                     Switching is arranged with our billing team.
                   </p>
                   {asked === "sent" ? (
@@ -201,7 +201,7 @@ export function PlanOptions({
                         {asked === "sending" ? "Asking…" : `Ask to switch to ${plan.name}`}
                       </button>
                       {asked === "failed" ? (
-                        <p className="m-0 mt-2 text-[13px] text-nevo-near-black/62">
+                        <p className="m-0 mt-2 text-[13px] text-nevo-near-black/68">
                           That didn&rsquo;t send. Nothing has changed - try again in a moment.
                         </p>
                       ) : null}
@@ -214,11 +214,11 @@ export function PlanOptions({
         })}
       </div>
       {takesEffect ? (
-        <p className="m-0 mt-4 text-[13px] text-nevo-near-black/58">{takesEffect}</p>
+        <p className="m-0 mt-4 text-[13px] text-nevo-near-black/68">{takesEffect}</p>
       ) : null}
       {mine && cost ? (
         <div className="mt-6 rounded-xl bg-[#ede8dc] px-[22px] py-[18px]">
-          <div className="text-[11px] font-bold tracking-[0.2em] text-nevo-violet uppercase">
+          <div className="text-[11px] font-bold tracking-[0.2em] text-nevo-violet-text uppercase">
             {`Your cost on this plan · ${mine.name}`}
           </div>
           {/* The frame's sum, every figure the server's: count, rate, total

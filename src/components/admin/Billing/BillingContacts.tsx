@@ -111,7 +111,7 @@ export function BillingContacts({
 
   return (
     <>
-      <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+      <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
         Who gets the invoices
       </h2>
       <div className={cn(CARD, "mt-3 overflow-hidden")}>
@@ -134,7 +134,7 @@ export function BillingContacts({
               No one is set to receive your invoices. Add a billing contact and we&rsquo;ll send
               them there.
             </p>
-            <p className="m-0 mt-1.5 text-[13.5px] leading-[1.5] text-nevo-near-black/58">
+            <p className="m-0 mt-1.5 text-[13.5px] leading-[1.5] text-nevo-near-black/68">
               Until then, your invoices appear here only.
             </p>
             <button
@@ -164,7 +164,7 @@ export function BillingContacts({
                   ) : null}
                 </p>
                 {c.phone ? <p className="m-0">{c.phone}</p> : null}
-                <p className="m-0 mt-0.5 text-[13px] text-nevo-near-black/58">
+                <p className="m-0 mt-0.5 text-[13px] text-nevo-near-black/68">
                   {[c.addressLine1, c.addressLine2, c.city, c.region, c.postalCode, c.country]
                     .filter(Boolean)
                     .join(", ")}
@@ -193,7 +193,7 @@ export function BillingContacts({
                     <button
                       type="button"
                       onClick={() => setConfirming(null)}
-                      className="cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/55 hover:text-nevo-navy"
+                      className="cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/68 hover:text-nevo-navy"
                     >
                       Keep
                     </button>
@@ -216,7 +216,7 @@ export function BillingContacts({
                     setRemoveRefused(null);
                   }}
                   disabled={removing !== null || confirming === c.id}
-                  className="cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/55 hover:text-nevo-navy disabled:cursor-default"
+                  className="cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/68 hover:text-nevo-navy disabled:cursor-default"
                 >
                   {removing === c.id ? "Removing…" : "Remove"}
                 </button>
@@ -234,7 +234,7 @@ export function BillingContacts({
           >
             Add a contact
           </button>
-          <p className="m-0 text-[13px] text-nevo-near-black/55">
+          <p className="m-0 text-[13px] text-nevo-near-black/68">
             Someone needs to receive your invoices.
           </p>
         </div>
