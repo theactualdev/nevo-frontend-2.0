@@ -8,14 +8,15 @@ import { ErrorScreen } from "@/components/shared/SystemScreens";
  * shell and drops the student out of their app.
  *
  * BOARD 28'S WORDS AND ART. This read "This bit got stuck" with "Back home",
- * copy no frame draws; board 28's generic error is "Something went wrong. We're
- * on it. Try again or go back." with its illustration, and "Go back" goes home
- * when there is nothing to go back to. No wordmark here: the shell around this
- * boundary already carries it.
+ * copy no frame draws; board 28's generic error is "Something went wrong" and
+ * "This didn't load. Nothing you did caused it." with its illustration, and
+ * "Go back" goes home when there is nothing to go back to. No wordmark here:
+ * the shell around this boundary already carries it.
  *
  * `unstable_retry` re-fetches the segment; `reset` only re-rendered it.
  *
- * The error goes to the screen so "We're on it" is kept: it is reported (B36).
+ * The error goes to the screen so it is reported (B36). The screen no longer
+ * says "We're on it" (retired by design, 4 Dec); the report stays.
  */
 export default function StudentError({
   error,
