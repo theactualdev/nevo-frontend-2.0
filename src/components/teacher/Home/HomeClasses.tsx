@@ -75,7 +75,7 @@ export function HomeClasses() {
             <span className="text-[15.5px] font-semibold text-nevo-near-black xl:text-[17px]">
               {c.name}
             </span>
-            <div className="mt-[3px] text-[12px] text-nevo-near-black/55 xl:mt-1 xl:text-[13px]">
+            <div className="mt-[3px] text-[12px] text-nevo-near-black/68 xl:mt-1 xl:text-[13px]">
               {c.subjects}
             </div>
             <div className="mt-3 flex items-center gap-2 xl:mt-3.5 xl:gap-[9px]">
@@ -106,7 +106,7 @@ export function HomeClasses() {
             <span className="text-[15.5px] font-semibold text-nevo-near-black xl:text-[17px]">
               {c.className}
             </span>
-            <div className="mt-[3px] text-[12px] text-nevo-near-black/55 xl:mt-1 xl:text-[13px]">
+            <div className="mt-[3px] text-[12px] text-nevo-near-black/68 xl:mt-1 xl:text-[13px]">
               {/* No class code anywhere (design reference, 30 Sep): a child
                   joins with the school code and their own ID, so a class code
                   here names something no one can use. An assignment made
@@ -124,7 +124,7 @@ export function HomeClasses() {
             ) : summaries.loading ? (
               <div className="mt-3 h-3 w-24 animate-pulse rounded bg-nevo-cream-inset xl:mt-3.5" />
             ) : (
-              <div className="mt-3 text-[12.5px] text-nevo-near-black/50 xl:mt-3.5 xl:text-[13.5px]">
+              <div className="mt-3 text-[12.5px] text-nevo-near-black/68 xl:mt-3.5 xl:text-[13.5px]">
                 Synced from your school
               </div>
             )}

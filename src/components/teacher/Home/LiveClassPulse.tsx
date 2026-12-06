@@ -37,7 +37,7 @@ export function LiveClassPulse({ pulse }: { pulse: ClassPulse }) {
       <h3 className="text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase">
         {`${PULSE_LABEL} · ${pulse.className}`}
       </h3>
-      <p className="mt-2 text-[13px] text-nevo-near-black/60">
+      <p className="mt-2 text-[13px] text-nevo-near-black/68">
         {LIVE_PULSE_SUBTITLE}
       </p>
 
@@ -53,7 +53,7 @@ export function LiveClassPulse({ pulse }: { pulse: ClassPulse }) {
             <span className="text-[20px] font-semibold text-nevo-navy xl:mt-2.5">
               {t.label}
             </span>
-            <span className="flex-1 text-[12px] leading-[1.5] text-nevo-near-black/70 xl:mt-1.5 xl:flex-none">
+            <span className="flex-1 text-[12px] leading-[1.5] text-nevo-near-black/72 xl:mt-1.5 xl:flex-none">
               {`Across ${pulse.studentCount} ${pulse.studentCount === 1 ? "student" : "students"}`}
             </span>
           </div>

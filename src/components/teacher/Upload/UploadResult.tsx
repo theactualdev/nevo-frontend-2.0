@@ -176,7 +176,7 @@ export function UploadResult({
           <p className="text-[14.5px] leading-[1.55] text-nevo-near-black/82">
             {rereadSafetyLine}
           </p>
-          <IncidentLine id={regenerate.incident} className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/50" />
+          <IncidentLine id={regenerate.incident} className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/70" />
         </div>
       )}
       {finish ? (
@@ -192,7 +192,7 @@ export function UploadResult({
           <h2 className="text-[23px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:text-[26px]">
             {lesson.title}
           </h2>
-          <p className="mt-[5px] text-[14.5px] text-nevo-near-black/60">
+          <p className="mt-[5px] text-[14.5px] text-nevo-near-black/68">
             {`From ${fileName} · ${splitLine(lesson)}`}
           </p>
         </>

@@ -33,7 +33,7 @@ import { TryAgain } from "@/components/teacher/shared/ReadFailed";
  */
 
 const SECTION_H =
-  "mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-[34px] xl:text-sm";
+  "mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-[34px] xl:text-sm";
 
 /** C09's card chevron - desktop-only in the frame, as on the sample cards. */
 const CHEVRON = (
@@ -164,7 +164,7 @@ export function LiveClassInsights({
                 <path d="M10 20h4" />
               </svg>
             </span>
-            <h3 className="text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm">
+            <h3 className="text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm">
               {`This week in ${className}`}
             </h3>
           </div>
@@ -197,7 +197,7 @@ export function LiveClassInsights({
           <p className="mt-[7px] max-w-[68ch] text-[14.5px] leading-[1.6] text-nevo-near-black/78 xl:text-[15px]">
             {lead.description}
           </p>
-          <p className="mt-2 text-[13px] text-nevo-near-black/55">
+          <p className="mt-2 text-[13px] text-nevo-near-black/70">
             {`${lead.studentCount} ${lead.studentCount === 1 ? "student" : "students"} · ${lead.pattern}`}
           </p>
         </div>
@@ -225,7 +225,7 @@ export function LiveClassInsights({
               <span className="text-[14.5px] font-semibold text-nevo-near-black">
                 {m.conceptName}
               </span>
-              <span className="ml-2 text-[13px] text-nevo-near-black/55">
+              <span className="ml-2 text-[13px] text-nevo-near-black/68">
                 {`${m.studentCount} students · ${m.pattern}`}
               </span>
               <p className="mt-1 text-[13.5px] leading-[1.5] text-nevo-near-black/72">
@@ -286,7 +286,7 @@ export function LiveClassInsights({
                     live one was the only one that did not say so. */}
                 <span
                   data-chevron
-                  className="hidden shrink-0 self-center text-nevo-near-black/40 xl:block"
+                  className="hidden shrink-0 self-center text-nevo-near-black/68 xl:block"
                 >
                   {CHEVRON}
                 </span>
@@ -311,7 +311,7 @@ export function LiveClassInsights({
           {/* C09's intro without its last sentence, "When the two pull apart,
               it's usually the text, not the maths." - a cause, and maths in
               every class (audit tc-090; Hub, 1 Dec). */}
-          <p className="mt-2 hidden max-w-[660px] text-sm leading-[1.55] text-nevo-near-black/60 xl:block">
+          <p className="mt-2 hidden max-w-[660px] text-sm leading-[1.55] text-nevo-near-black/68 xl:block">
             Class average for each concept, on two tracks: understanding, and
             the reading load underneath it.
           </p>

@@ -70,7 +70,7 @@ export function FlagCard({ flag }: { flag: HomeFlag }) {
           <span className="text-[15.5px] font-semibold tracking-[-0.01em] text-nevo-near-black xl:text-[16.5px]">
             {flag.name}
           </span>
-          <span className="text-[12.5px] text-nevo-near-black/50 xl:text-[13px]">
+          <span className="text-[12.5px] text-nevo-near-black/68 xl:text-[13px]">
             {flag.context}
           </span>
         </div>
@@ -81,7 +81,7 @@ export function FlagCard({ flag }: { flag: HomeFlag }) {
         {/* Desktop: the evidence row, under the note. */}
         <div className="mt-3.5 hidden items-end gap-3.5 xl:flex">
           <Bars bars={flag.evidence} small={false} />
-          <span className="pb-0.5 text-[12px] text-nevo-near-black/50">
+          <span className="pb-0.5 text-[12px] text-nevo-near-black/68">
             {flag.evidenceLabel}
           </span>
         </div>
@@ -106,7 +106,7 @@ export function FlagCard({ flag }: { flag: HomeFlag }) {
           </Link>
           <Link
             href={flag.secondaryHref}
-            className="text-sm text-nevo-near-black/55 transition-transform active:scale-[0.985]"
+            className="text-sm text-nevo-near-black/68 transition-transform active:scale-[0.985]"
           >
             {flag.secondaryLabel}
           </Link>

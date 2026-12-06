@@ -17,7 +17,7 @@ import { LessonDetailActions } from "./LessonDetailActions";
  */
 
 const SECTION_H =
-  "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm";
+  "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm";
 
 function statusPill(status: LessonStatus) {
   return (
@@ -25,8 +25,8 @@ function statusPill(status: LessonStatus) {
       className={cn(
         "rounded-full px-2.5 py-[3px] text-[11.5px] font-semibold whitespace-nowrap",
         status === "Assigned" && "bg-nevo-violet/24 text-nevo-navy",
-        status === "Ready" && "bg-nevo-navy/10 text-nevo-near-black/60",
-        status === "Draft" && "bg-nevo-near-black/6 text-nevo-near-black/50",
+        status === "Ready" && "bg-nevo-navy/10 text-nevo-near-black/71",
+        status === "Draft" && "bg-nevo-near-black/6 text-nevo-near-black/70",
       )}
     >
       {status}
@@ -36,7 +36,7 @@ function statusPill(status: LessonStatus) {
 
 function TypeTag({ type }: { type: string }) {
   return (
-    <span className="shrink-0 rounded-full bg-nevo-navy/9 px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-nevo-near-black/55">
+    <span className="shrink-0 rounded-full bg-nevo-navy/9 px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-nevo-near-black/70">
       {type}
     </span>
   );
@@ -55,7 +55,7 @@ export function LessonDetail({
       <div className="mx-auto max-w-[820px]">
         <Link
           href="/teacher/lessons"
-          className="inline-flex cursor-pointer items-center gap-[7px] text-sm text-nevo-near-black/60 transition-transform active:scale-[0.99]"
+          className="inline-flex cursor-pointer items-center gap-[7px] text-sm text-nevo-near-black/68 transition-transform active:scale-[0.99]"
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M15 6l-6 6 6 6" />
@@ -73,7 +73,7 @@ export function LessonDetail({
               </h1>
               {!assigned && statusPill(lesson.status)}
             </div>
-            <span className="mt-[5px] block text-sm text-nevo-near-black/60 xl:mt-1.5 xl:text-[14.5px]">
+            <span className="mt-[5px] block text-sm text-nevo-near-black/68 xl:mt-1.5 xl:text-[14.5px]">
               {detail.metaLine}
             </span>
           </div>
@@ -87,7 +87,7 @@ export function LessonDetail({
             {/* Stat cards - three on desktop, first two on tablet */}
             <div className="mt-[18px] flex gap-2.5 xl:mt-6 xl:gap-3.5">
               <div className="flex-1 rounded-[12px] bg-nevo-cream-elevated px-4 py-3.5 shadow-elevation-1 xl:px-5 xl:py-[18px]">
-                <span className="text-[12px] text-nevo-near-black/55 xl:text-[13px]">
+                <span className="text-[12px] text-nevo-near-black/68 xl:text-[13px]">
                   Assigned to
                 </span>
                 <div className="mt-1 text-[14.5px] font-semibold text-nevo-near-black xl:mt-[5px] xl:text-base">
@@ -96,7 +96,7 @@ export function LessonDetail({
                 </div>
               </div>
               <div className="flex-1 rounded-[12px] bg-nevo-cream-elevated px-4 py-3.5 shadow-elevation-1 xl:px-5 xl:py-[18px]">
-                <span className="text-[12px] text-nevo-near-black/55 xl:text-[13px]">
+                <span className="text-[12px] text-nevo-near-black/68 xl:text-[13px]">
                   <span className="xl:hidden">Finished</span>
                   <span className="hidden xl:inline">Finished so far</span>
                 </span>
@@ -105,7 +105,7 @@ export function LessonDetail({
                 </div>
               </div>
               <div className="hidden flex-1 rounded-[12px] bg-nevo-cream-elevated px-5 py-[18px] shadow-elevation-1 xl:block">
-                <span className="text-[13px] text-nevo-near-black/55">Opened</span>
+                <span className="text-[13px] text-nevo-near-black/68">Opened</span>
                 <div className="mt-1 text-base font-semibold text-nevo-near-black xl:mt-[5px]">
                   {detail.stats.opened}
                 </div>
@@ -116,7 +116,7 @@ export function LessonDetail({
               How the class moved through it
             </h3>
             {detail.dipNote && (
-              <p className="mt-2 hidden text-sm text-nevo-near-black/60 xl:block">
+              <p className="mt-2 hidden text-sm text-nevo-near-black/68 xl:block">
                 {detail.dipNote}
               </p>
             )}
@@ -163,7 +163,7 @@ export function LessonDetail({
                     "border-b border-nevo-near-black/7",
                 )}
               >
-                <span className="w-[22px] shrink-0 text-[12.5px] font-semibold text-nevo-near-black/60 xl:w-[26px] xl:text-[13px]">
+                <span className="w-[22px] shrink-0 text-[12.5px] font-semibold text-nevo-near-black/68 xl:w-[26px] xl:text-[13px]">
                   {i + 1}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -198,11 +198,11 @@ export function LessonDetail({
                           )}
                         />
                       </div>
-                      <span className="w-16 text-right text-[13.5px] text-nevo-near-black/60">
+                      <span className="w-16 text-right text-[13.5px] text-nevo-near-black/68">
                         {section.done}/{section.total}
                       </span>
                     </div>
-                    <span className="shrink-0 text-[13px] text-nevo-near-black/60 xl:hidden">
+                    <span className="shrink-0 text-[13px] text-nevo-near-black/68 xl:hidden">
                       {section.done}/{section.total}
                     </span>
                   </>

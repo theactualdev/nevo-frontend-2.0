@@ -409,7 +409,7 @@ export function TeacherSignIn() {
                 type="button"
                 onClick={() => setShowPw((s) => !s)}
                 aria-label={showPw ? "Hide password" : "Show password"}
-                className="flex shrink-0 cursor-pointer pl-2 text-nevo-near-black/50"
+                className="flex shrink-0 cursor-pointer pl-2 text-nevo-near-black/68"
               >
                 {showPw ? EYE_OFF : EYE_OPEN}
               </button>
@@ -471,7 +471,7 @@ export function TeacherSignIn() {
               )}
             </button>
 
-            <div className="mt-6 flex w-full items-center gap-3.5 text-[12.5px] text-nevo-near-black/40">
+            <div className="mt-6 flex w-full items-center gap-3.5 text-[12.5px] text-nevo-near-black/68">
               <span className="h-px flex-1 bg-nevo-near-black/14" />
               or
               <span className="h-px flex-1 bg-nevo-near-black/14" />
@@ -508,7 +508,7 @@ export function TeacherSignIn() {
             <p className="mt-3 text-[16px] leading-[1.55] text-nevo-near-black/70">
               Taking you to your console.
             </p>
-            <span className="mt-[26px] flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/55">
+            <span className="mt-[26px] flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/68">
               <Spinner size={16} />
               {"One moment…"}
             </span>

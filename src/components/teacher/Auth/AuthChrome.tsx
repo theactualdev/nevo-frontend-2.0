@@ -37,7 +37,7 @@ export function ContactFooter({ className = "mt-[22px]" }: { className?: string 
     <div
       className={`${className} w-full border-t border-nevo-near-black/10 pt-5 text-center`}
     >
-      <span className="text-[13px] text-nevo-near-black/50">
+      <span className="text-[13px] text-nevo-near-black/68">
         Having trouble? Contact your school administrator.
       </span>
     </div>

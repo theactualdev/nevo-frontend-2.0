@@ -70,7 +70,7 @@ export function MediaTile({
       )}
     >
       {dead ? (
-        <span className="px-3 text-center text-[12px] leading-[1.4] text-nevo-near-black/55">
+        <span className="px-3 text-center text-[12px] leading-[1.4] text-nevo-near-black/72">
           This picture won&rsquo;t load just now.
         </span>
       ) : (

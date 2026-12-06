@@ -117,7 +117,7 @@ export function RecommendSheet({
                 type="button"
                 onClick={onClose}
                 aria-label="Close"
-                className="flex size-8 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/50 transition-colors hover:bg-nevo-near-black/5 xl:size-[34px]"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-colors hover:bg-nevo-near-black/5 xl:size-[34px]"
               >
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-5">
                   <path d="M6 6l12 12M18 6L6 18" />
@@ -175,7 +175,7 @@ export function RecommendSheet({
                       <span className="block text-[14.5px] font-semibold text-nevo-near-black xl:text-[15px]">
                         {o.lesson}
                       </span>
-                      <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/58 xl:text-[13px]">
+                      <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/68 xl:text-[13px]">
                         {o.meta}
                       </span>
                     </span>
@@ -192,7 +192,7 @@ export function RecommendSheet({
             {/* Desktop-only note field (the tablet frame omits it). */}
             <label className="mt-[18px] hidden text-[13px] font-semibold text-nevo-near-black/70 xl:block">
               {`Add a note for ${firstName} `}
-              <span className="font-normal text-nevo-near-black/50">
+              <span className="font-normal text-nevo-near-black/68">
                 (optional)
               </span>
               <textarea

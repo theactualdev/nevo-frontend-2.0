@@ -141,7 +141,7 @@ function PasswordField({
           type="button"
           onClick={() => setShown((s) => !s)}
           aria-label={shown ? "Hide password" : "Show password"}
-          className="flex shrink-0 cursor-pointer pl-2 text-nevo-near-black/50"
+          className="flex shrink-0 cursor-pointer pl-2 text-nevo-near-black/68"
         >
           {EYE(shown)}
         </button>
@@ -463,7 +463,7 @@ export function SetPasswordForm({
               ? `Your ${DOOR_LABEL[arrivedAs]} account is active.`
               : `Your ${DOOR_LABEL[arrivedAs]} account is active. Sign in to get started.`}
         </p>
-        <span className="mt-[26px] flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/55">
+        <span className="mt-[26px] flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/68">
           <span
             role="status"
             aria-label="Working"
@@ -729,7 +729,7 @@ export function SetPasswordForm({
       </button>
 
       {activation && (
-        <div className="mt-[22px] flex items-center justify-center gap-2 text-[13px] text-nevo-near-black/55">
+        <div className="mt-[22px] flex items-center justify-center gap-2 text-[13px] text-nevo-near-black/68">
           <span className="flex text-nevo-navy">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M12 3l7 3v5c0 4.4-3 8.3-7 9.5C8 21.3 5 17.4 5 13V6z" />

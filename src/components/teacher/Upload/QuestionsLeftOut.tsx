@@ -269,7 +269,7 @@ export function QuestionsLeftOut({
           className={CARD}
         >
           {part.pages && (
-            <span className="block text-[12.5px] font-semibold text-nevo-near-black/60">{part.pages}</span>
+            <span className="block text-[12.5px] font-semibold text-nevo-near-black/70">{part.pages}</span>
           )}
           <p className={cn(BODY, part.pages && "mt-1")}>
             {TEXT_HELD_BACK_LINE}
@@ -293,7 +293,7 @@ export function QuestionsLeftOut({
             className={CARD}
           >
             {name && (
-              <span className="block text-[12.5px] font-semibold text-nevo-near-black/60">{name}</span>
+              <span className="block text-[12.5px] font-semibold text-nevo-near-black/70">{name}</span>
             )}
             <p className={cn(BODY, name && "mt-1")}>
               {REFUSED_PICTURE_LINE}

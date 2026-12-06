@@ -105,7 +105,7 @@ export function StudentProfile({
         <Link
           href={`/teacher/classes/${student.classId}`}
           className={cn(
-            "cursor-pointer items-center gap-[7px] text-[13.5px] text-nevo-near-black/60 transition-transform active:scale-[0.99] xl:text-sm",
+            "cursor-pointer items-center gap-[7px] text-[13.5px] text-nevo-near-black/68 transition-transform active:scale-[0.99] xl:text-sm",
             early ? "inline-flex" : "hidden xl:inline-flex",
           )}
         >
@@ -138,7 +138,7 @@ export function StudentProfile({
                     Worth a glance, drawn as the live profile draws it. */}
                 {student.chip === "Worth a glance" && <SummaryChip state="glance" />}
               </div>
-              <span className="mt-[3px] block text-sm text-nevo-near-black/60 xl:mt-[5px] xl:text-[14.5px]">
+              <span className="mt-[3px] block text-sm text-nevo-near-black/68 xl:mt-[5px] xl:text-[14.5px]">
                 {student.meta}
               </span>
             </div>
@@ -246,7 +246,7 @@ export function StudentProfile({
             used to carry the modality claims. The section says what Nevo saw. */}
         <h3
           className={cn(
-            "mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm",
+            "mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm",
             early ? "xl:mt-8" : "xl:mt-9",
           )}
         >
@@ -297,10 +297,10 @@ export function StudentProfile({
         {/* Concept mastery */}
         {student.concepts.length > 0 && (
           <>
-            <h3 className="mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-9 xl:text-sm">
+            <h3 className="mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-9 xl:text-sm">
               Concept mastery
             </h3>
-            <p className="mt-2 text-[13.5px] leading-[1.5] text-nevo-near-black/60 xl:mt-[9px] xl:max-w-[660px] xl:text-sm xl:leading-[1.55]">
+            <p className="mt-2 text-[13.5px] leading-[1.5] text-nevo-near-black/68 xl:mt-[9px] xl:max-w-[660px] xl:text-sm xl:leading-[1.55]">
               <span className="xl:hidden">
                 Understanding and reading load, per topic. When they part
                 company, it&apos;s usually the reading.
@@ -326,10 +326,10 @@ export function StudentProfile({
         {/* What Nevo has seen */}
         {student.evidence.length > 0 && (
           <>
-            <h3 className="mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-9 xl:text-sm">
+            <h3 className="mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-9 xl:text-sm">
               What Nevo has seen
             </h3>
-            <p className="mt-2 text-[13.5px] leading-[1.5] text-nevo-near-black/60 xl:mt-[9px] xl:max-w-[660px] xl:text-sm xl:leading-[1.55]">
+            <p className="mt-2 text-[13.5px] leading-[1.5] text-nevo-near-black/68 xl:mt-[9px] xl:max-w-[660px] xl:text-sm xl:leading-[1.55]">
               <span className="xl:hidden">
                 Evidence from her own work, in plain language. No transcripts.
               </span>
@@ -357,7 +357,7 @@ export function StudentProfile({
                     >
                       {e.badge}
                     </span>
-                    <span className="ml-auto text-xs text-nevo-near-black/55 xl:text-[12.5px]">
+                    <span className="ml-auto text-xs text-nevo-near-black/68 xl:text-[12.5px]">
                       {e.when}
                     </span>
                   </div>
@@ -375,7 +375,7 @@ export function StudentProfile({
         {/* Recent sessions - at both widths since design's 8 Oct ruling. */}
         {student.sessions.length > 0 && (
           <div>
-            <h3 className="mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-9 xl:text-sm">
+            <h3 className="mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-9 xl:text-sm">
               Recent sessions
             </h3>
             <div className="mt-3.5 overflow-hidden rounded-[12px] bg-nevo-cream-elevated shadow-[0_2px_8px_rgba(0,0,0,0.06)] xl:mt-4">
@@ -390,7 +390,7 @@ export function StudentProfile({
                       "border-b border-nevo-near-black/7",
                   )}
                 >
-                  <span className="w-[62px] shrink-0 pt-0.5 text-[13px] text-nevo-near-black/55 xl:w-[70px] xl:text-[13.5px]">
+                  <span className="w-[62px] shrink-0 pt-0.5 text-[13px] text-nevo-near-black/68 xl:w-[70px] xl:text-[13.5px]">
                     {s.date}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -401,7 +401,7 @@ export function StudentProfile({
                       {s.note}
                     </span>
                   </span>
-                  <span className="shrink-0 self-center text-nevo-near-black/40">
+                  <span className="shrink-0 self-center text-nevo-near-black/68">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-[18px]">
                       <path d="M9 6l6 6-6 6" />
                     </svg>
@@ -420,7 +420,7 @@ export function StudentProfile({
             <h3 className="mt-6 block text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase xl:mt-7">
               {ADAPTATIONS_LABEL}
             </h3>
-            <p className="mt-2 text-[13px] text-nevo-near-black/60">
+            <p className="mt-2 text-[13px] text-nevo-near-black/68">
               {/* The walkthrough says what the live profile says. The frame's
                   "based on how each student learns" is learning-styles
                   framing (rule 1; SCRUM-253), signed out or not. */}
@@ -432,7 +432,7 @@ export function StudentProfile({
                   key={`${entry.date}-${entry.lesson}`}
                   className="flex items-start gap-3.5 rounded-[12px] bg-nevo-cream-elevated px-[18px] py-4 xl:gap-4"
                 >
-                  <span className="w-[46px] shrink-0 pt-px text-[12px] text-nevo-near-black/55">
+                  <span className="w-[46px] shrink-0 pt-px text-[12px] text-nevo-near-black/68">
                     {entry.date}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -446,7 +446,7 @@ export function StudentProfile({
                 </div>
               ))}
             </div>
-            <p className="mt-4 text-[12px] leading-[1.55] text-nevo-near-black/55 italic">
+            <p className="mt-4 text-[12px] leading-[1.55] text-nevo-near-black/68 italic">
               {ADAPTATIONS_FOOTNOTE_MAIN}
               <span className="hidden xl:inline">
                 {" "}

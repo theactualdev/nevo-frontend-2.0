@@ -93,8 +93,8 @@ export function SummaryCount({
         className={cn(
           "text-[13.5px]",
           state === "cantSignIn"
-            ? "font-medium text-nevo-near-black/60"
-            : "text-nevo-near-black/65",
+            ? "font-medium text-nevo-near-black/68"
+            : "text-nevo-near-black/68",
         )}
       >
         {`${count} ${words}`}

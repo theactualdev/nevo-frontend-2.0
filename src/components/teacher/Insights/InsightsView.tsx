@@ -30,7 +30,7 @@ import { cn } from "@/lib/utils";
  */
 
 const SECTION_H3 =
-  "mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-[34px] xl:text-sm";
+  "mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-[34px] xl:text-sm";
 
 const CHEVRON = (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -157,7 +157,7 @@ export function InsightsView() {
               <h3 className="mt-[22px] text-xl font-semibold tracking-[-0.01em] text-nevo-near-black xl:mt-6 xl:text-[21px]">
                 Your classes will appear here once assigned
               </h3>
-              <p className="mt-2.5 max-w-[360px] text-[15px] leading-[1.55] text-nevo-near-black/62 xl:mt-2 xl:text-[15.5px]">
+              <p className="mt-2.5 max-w-[360px] text-[15px] leading-[1.55] text-nevo-near-black/68 xl:mt-2 xl:text-[15.5px]">
                 This usually happens before your first sign-in. If it&rsquo;s
                 taking a while, your school admin can set it up.
               </p>
@@ -167,7 +167,7 @@ export function InsightsView() {
           <h3 className="mt-[22px] text-xl font-semibold tracking-[-0.01em] text-nevo-near-black xl:mt-6 xl:text-[21px]">
             Select a class to see insights
           </h3>
-          <p className="mt-2.5 max-w-[340px] text-[15px] leading-[1.55] text-nevo-near-black/62 xl:mt-[11px] xl:max-w-[360px] xl:text-[15.5px]">
+          <p className="mt-2.5 max-w-[340px] text-[15px] leading-[1.55] text-nevo-near-black/68 xl:mt-[11px] xl:max-w-[360px] xl:text-[15.5px]">
             <span className="xl:hidden">
               Pick one of your classes above to see how the week is going.
             </span>
@@ -232,7 +232,7 @@ export function InsightsView() {
                     <path d="M10 20h4" />
                   </svg>
                 </span>
-                <h3 className="text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm">
+                <h3 className="text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm">
                   {`This week in ${data.className}`}
                 </h3>
               </div>
@@ -316,7 +316,7 @@ export function InsightsView() {
                         </span>
                       </span>
                       {/* The chevron is desktop-only in the frame. */}
-                      <span className="hidden shrink-0 self-center text-nevo-near-black/40 xl:block">
+                      <span className="hidden shrink-0 self-center text-nevo-near-black/68 xl:block">
                         {CHEVRON}
                       </span>
                     </Link>
@@ -330,7 +330,7 @@ export function InsightsView() {
               <>
                 <h3 className={SECTION_H3}>Where the class stands</h3>
                 {/* Desktop only: C09's tablet artboard draws no description here. */}
-                <p className="mt-2 hidden max-w-[660px] text-sm leading-[1.55] text-nevo-near-black/60 xl:block">
+                <p className="mt-2 hidden max-w-[660px] text-sm leading-[1.55] text-nevo-near-black/68 xl:block">
                   Class average for each concept, on two tracks: understanding,
                   and the reading load underneath it. When the two pull apart,
                   it&apos;s usually the text, not the maths.

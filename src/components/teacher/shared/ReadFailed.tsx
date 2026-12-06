@@ -64,7 +64,7 @@ export function ReadFailed({
       <Heading className="text-[17px] font-semibold text-nevo-near-black">
         {title}
       </Heading>
-      <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">{body}</p>
+      <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">{body}</p>
       <div className="mt-5 flex flex-wrap items-center gap-3">
         <button
           type="button"

@@ -191,7 +191,7 @@ export function TeacherSsoCallback() {
           <h1 className="mt-6 text-[24px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:mt-[26px] xl:text-[26px]">
             {"You're in"}
           </h1>
-          <p className="mt-[11px] max-w-[380px] text-[16px] leading-[1.55] text-nevo-near-black/65 xl:mt-3 xl:max-w-[420px] xl:text-[16.5px]">
+          <p className="mt-[11px] max-w-[380px] text-[16px] leading-[1.55] text-nevo-near-black/68 xl:mt-3 xl:max-w-[420px] xl:text-[16.5px]">
             {"Taking you to your dashboard…"}
           </p>
           <span className="mt-7 xl:mt-[30px]">
@@ -213,7 +213,7 @@ export function TeacherSsoCallback() {
           <h1 className="mt-6 text-[24px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:mt-[26px] xl:text-[26px]">
             {"We couldn't sign you in"}
           </h1>
-          <p className="mt-[11px] max-w-[400px] text-[16px] leading-[1.55] text-nevo-near-black/65 xl:mt-3 xl:max-w-[440px] xl:text-[16.5px]">
+          <p className="mt-[11px] max-w-[400px] text-[16px] leading-[1.55] text-nevo-near-black/68 xl:mt-3 xl:max-w-[440px] xl:text-[16.5px]">
             {"Something went wrong between Nevo and your school's sign-in. Nothing on your end - let's try once more, or your school's IT admin can check the connection."}
           </p>
           <button

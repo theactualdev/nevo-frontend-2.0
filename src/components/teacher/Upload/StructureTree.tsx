@@ -121,7 +121,7 @@ const Caret = ({ open, onClick }: { open: boolean; onClick: () => void }) => (
     onClick={onClick}
     aria-label={open ? "Collapse" : "Expand"}
     className={cn(
-      "flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/55 transition-transform duration-[160ms] ease-out",
+      "flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-transform duration-[160ms] ease-out",
       open && "rotate-90",
     )}
   >
@@ -325,7 +325,7 @@ export function StructureTree() {
             <h2 className="text-[21px] font-semibold tracking-[-0.014em] text-nevo-near-black xl:text-2xl">
               Here&rsquo;s how we&rsquo;ve broken it up
             </h2>
-            <p className="mt-1.5 max-w-[600px] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-1.5 max-w-[600px] text-sm leading-[1.55] text-nevo-near-black/68">
               Adjust anything at any level - drag to reorder, split, merge, or
               rename. Or accept it all and move on.
             </p>
@@ -403,7 +403,7 @@ export function StructureTree() {
               className="mt-0.5 w-full rounded-[10px] border-[1.5px] border-transparent bg-transparent px-2 py-[5px] text-base font-semibold text-nevo-cream outline-none transition-colors hover:bg-nevo-cream/10 focus:border-nevo-violet focus:bg-nevo-navy"
             />
           </div>
-          <span className="shrink-0 text-xs whitespace-nowrap text-nevo-cream/60">
+          <span className="shrink-0 text-xs whitespace-nowrap text-nevo-cream/63">
             {summaryLine}
           </span>
         </div>
@@ -468,7 +468,7 @@ export function StructureTree() {
                         className={dotBtn}
                       />
                     )}
-                    <span className="shrink-0 text-[11.5px] whitespace-nowrap text-nevo-near-black/50">
+                    <span className="shrink-0 text-[11.5px] whitespace-nowrap text-nevo-near-black/68">
                       {`${les.modules.length} sections · ${segTotal} segments`}
                     </span>
                     <div className="flex shrink-0 items-center gap-[5px]">
@@ -539,7 +539,7 @@ export function StructureTree() {
                                   })
                                 }
                               />
-                              <span className="shrink-0 font-mono text-[9.5px] font-bold tracking-[0.09em] text-nevo-navy/70">
+                              <span className="shrink-0 font-mono text-[9.5px] font-bold tracking-[0.09em] text-nevo-navy/79">
                                 SECTION {mi + 1}
                               </span>
                               <input
@@ -564,7 +564,7 @@ export function StructureTree() {
                                   className={dotBtn}
                                 />
                               )}
-                              <span className="shrink-0 text-[11px] whitespace-nowrap text-nevo-near-black/48">
+                              <span className="shrink-0 text-[11px] whitespace-nowrap text-nevo-near-black/68">
                                 {`${mod.segments.length} ${mod.segments.length === 1 ? "segment" : "segments"}`}
                               </span>
                               <div className="flex shrink-0 items-center gap-[5px]">
@@ -631,7 +631,7 @@ export function StructureTree() {
                                         }
                                         className={cn(treeInput, "rounded-[10px] px-[7px] py-1 text-[13px] font-normal")}
                                       />
-                                      <span className="shrink-0 text-[11px] whitespace-nowrap text-nevo-near-black/42">
+                                      <span className="shrink-0 text-[11px] whitespace-nowrap text-nevo-near-black/68">
                                         {sg.mins}
                                       </span>
                                       {si < mod.segments.length - 1 && (
@@ -680,7 +680,7 @@ export function StructureTree() {
             sample: it persisted nothing, and a button that reports "Draft
             saved" over a draft that was never sent is the same fabrication as
             the commit below. It returns with the real staged upload. */}
-        <span className="min-w-0 flex-1 truncate text-[12.5px] text-nevo-near-black/60">
+        <span className="min-w-0 flex-1 truncate text-[12.5px] text-nevo-near-black/68">
           {summaryLine}
         </span>
         <button type="button" onClick={() => setPhase("confirm")} className={ghostBtn}>
@@ -704,7 +704,7 @@ export function StructureTree() {
                   This is a sample structure, so there is nothing to add to
                   your library yet.
                 </p>
-                <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/60">
+                <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/68">
                   {`On your own upload this step would add ${counts.lessons} lessons, ${counts.modules} sections and ${counts.segments} segments.`}
                 </p>
                 <div className="mt-5 flex items-center gap-3">

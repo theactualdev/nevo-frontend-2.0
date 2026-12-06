@@ -47,10 +47,10 @@ function statusPillClass(status: CardStatus): string {
     status === "Assigned" && "bg-nevo-violet/24 text-nevo-navy",
     // Violet is the console's "worth your eye", never alarm.
     status === "Needs review" && "bg-nevo-violet/24 text-nevo-navy",
-    status === "Ready" && "bg-nevo-navy/10 text-nevo-near-black/60",
-    status === "Preparing" && "bg-nevo-navy/10 text-nevo-near-black/60",
-    status === "Draft" && "bg-nevo-near-black/6 text-nevo-near-black/50",
-    status === "Didn’t parse" && "bg-nevo-near-black/6 text-nevo-near-black/50",
+    status === "Ready" && "bg-nevo-navy/10 text-nevo-near-black/71",
+    status === "Preparing" && "bg-nevo-navy/10 text-nevo-near-black/71",
+    status === "Draft" && "bg-nevo-near-black/6 text-nevo-near-black/70",
+    status === "Didn’t parse" && "bg-nevo-near-black/6 text-nevo-near-black/70",
   );
 }
 
@@ -155,7 +155,7 @@ export function LessonLibrary() {
           Lesson Library
         </h1>
         {slow && (
-          <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+          <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/68">
             Still fetching your lessons. The server is taking a moment.
           </p>
         )}
@@ -209,7 +209,7 @@ export function LessonLibrary() {
           <h1 className="mt-6 text-[21px] font-semibold tracking-[-0.01em] text-nevo-near-black xl:mt-[26px] xl:text-[22px]">
             Nothing here yet
           </h1>
-          <p className="mt-[11px] text-[15.5px] leading-[1.6] text-nevo-near-black/66 xl:mt-3 xl:text-base">
+          <p className="mt-[11px] text-[15.5px] leading-[1.6] text-nevo-near-black/68 xl:mt-3 xl:text-base">
             Upload your first lesson and Nevo will get it ready for your
             students. A PDF, Word doc or slides all work.
           </p>
@@ -227,7 +227,7 @@ export function LessonLibrary() {
       {/* The read came back full: there may be lessons it could not return,
           and a library that drops them without saying so is the bug. */}
       {capped && (
-        <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+        <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/68">
           {`Showing the first ${LIBRARY_CEILING.toLocaleString("en-GB")} of your lessons. Search only looks through these.`}
         </p>
       )}
@@ -254,7 +254,7 @@ export function LessonLibrary() {
               <span className="text-[28px] leading-none font-semibold tracking-[-0.02em] text-nevo-navy xl:text-[34px]">
                 {s.n.toLocaleString("en-GB")}
               </span>
-              <span className="text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/50 uppercase">
+              <span className="text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
                 {s.label}
               </span>
             </div>
@@ -268,7 +268,7 @@ export function LessonLibrary() {
           <span
             className={cn(
               "absolute top-1/2 left-4 -translate-y-1/2",
-              hasQuery ? "text-nevo-navy" : "text-nevo-near-black/45",
+              hasQuery ? "text-nevo-navy" : "text-nevo-near-black/68",
             )}
           >
             {SEARCH_ICON}
@@ -279,7 +279,7 @@ export function LessonLibrary() {
             placeholder="Search lessons"
             aria-label="Search lessons"
             className={cn(
-              "h-12 w-full rounded-[10px] border-[1.5px] bg-nevo-cream-elevated pr-10 pl-[42px] text-[15px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/45 focus:border-nevo-navy xl:h-[50px] xl:pr-[42px] xl:pl-11 xl:text-[15.5px]",
+              "h-12 w-full rounded-[10px] border-[1.5px] bg-nevo-cream-elevated pr-10 pl-[42px] text-[15px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus:border-nevo-navy xl:h-[50px] xl:pr-[42px] xl:pl-11 xl:text-[15.5px]",
               hasQuery ? "border-nevo-navy" : "border-nevo-near-black/14",
             )}
           />
@@ -288,7 +288,7 @@ export function LessonLibrary() {
               type="button"
               aria-label="Clear search"
               onClick={() => setQuery("")}
-              className="absolute top-1/2 right-3.5 -translate-y-1/2 cursor-pointer text-nevo-near-black/40 xl:right-[15px]"
+              className="absolute top-1/2 right-3.5 -translate-y-1/2 cursor-pointer text-nevo-near-black/68 xl:right-[15px]"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-[17px]">
                 <path d="M6 6l12 12M18 6L6 18" />
@@ -339,7 +339,7 @@ export function LessonLibrary() {
       {/* Not over the signed-in fallback: a count of sample lessons would be
           a claim about this teacher's library. */}
       {resultLine && !sample && (
-        <p className="mt-3.5 text-[13.5px] text-nevo-near-black/60 xl:mt-[18px] xl:text-sm">{resultLine}</p>
+        <p className="mt-3.5 text-[13.5px] text-nevo-near-black/68 xl:mt-[18px] xl:text-sm">{resultLine}</p>
       )}
 
       {shown.length > 0 ? (
@@ -374,7 +374,7 @@ export function LessonLibrary() {
                   {/* Each width's own sentence (tl-c06-05): C06's tablet
                       card says it short, its desktop card says the teacher
                       can keep working. */}
-                  <p className="mt-[11px] text-[13px] leading-[1.5] text-nevo-near-black/62 xl:mt-[13px] xl:text-[13.5px]">
+                  <p className="mt-[11px] text-[13px] leading-[1.5] text-nevo-near-black/68 xl:mt-[13px] xl:text-[13.5px]">
                     <span className="xl:hidden">
                       Nevo is getting this ready. It will appear here when
                       it&rsquo;s done.
@@ -385,7 +385,7 @@ export function LessonLibrary() {
                     </span>
                   </p>
                   <div className="flex-1" />
-                  <div className="mt-3 border-t border-nevo-near-black/8 pt-2.5 text-[12.5px] text-nevo-near-black/45 xl:mt-3.5 xl:pt-3 xl:text-[13px]">
+                  <div className="mt-3 border-t border-nevo-near-black/8 pt-2.5 text-[12.5px] text-nevo-near-black/68 xl:mt-3.5 xl:pt-3 xl:text-[13px]">
                     {lesson.footer}
                   </div>
                 </div>
@@ -417,13 +417,13 @@ export function LessonLibrary() {
                           happened. Ours still stands where there is none - an
                           older deployment, or a failure with no recognised
                           cause. */}
-                      <p className="mt-1 text-[13px] leading-[1.5] text-nevo-near-black/62 xl:text-[13.5px]">
+                      <p className="mt-1 text-[13px] leading-[1.5] text-nevo-near-black/68 xl:text-[13.5px]">
                         {lesson.failureReason ?? "Nothing you did is lost."}
                       </p>
                       {/* "Reference {code}" and nothing around it (Lydia,
                           11 Nov; Hub: the same form in all five places). */}
                       {lesson.incidentId && (
-                        <p className="mt-[5px] text-[12px] leading-[1.45] text-nevo-near-black/50">
+                        <p className="mt-[5px] text-[12px] leading-[1.45] text-nevo-near-black/68">
                           Reference{" "}
                           <span className="font-mono text-nevo-near-black/70">
                             {lesson.incidentId}
@@ -471,11 +471,11 @@ export function LessonLibrary() {
                     </span>
                   )}
                 </div>
-                <span className="mt-[7px] text-[13px] text-nevo-near-black/60 xl:mt-2 xl:text-[13.5px]">
+                <span className="mt-[7px] text-[13px] text-nevo-near-black/68 xl:mt-2 xl:text-[13.5px]">
                   {lesson.meta}
                 </span>
                 <div className="flex-1" />
-                <div className="mt-3 border-t border-nevo-near-black/8 pt-2.5 text-[12.5px] text-nevo-near-black/55 xl:mt-3.5 xl:pt-3 xl:text-[13px]">
+                <div className="mt-3 border-t border-nevo-near-black/8 pt-2.5 text-[12.5px] text-nevo-near-black/68 xl:mt-3.5 xl:pt-3 xl:text-[13px]">
                   {lesson.footer}
                 </div>
               </Link>

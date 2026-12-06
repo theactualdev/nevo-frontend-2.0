@@ -451,7 +451,7 @@ export function TeacherSidebar() {
         aria-label={expanded ? "Collapse sidebar" : "Expand sidebar"}
         className={cn(rowClass(expanded), "hover:bg-nevo-navy/6")}
       >
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-nevo-near-black/55">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-[10px] text-nevo-near-black/68">
           <svg {...STROKE} strokeWidth={2} aria-hidden>
             {!collapsed && <path className={auto ? "hidden xl:inline" : undefined} d="M15 6l-6 6 6 6" />}
             {expanded !== true && <path className={auto ? "xl:hidden" : undefined} d="M9 6l6 6-6 6" />}
@@ -545,7 +545,7 @@ export function TeacherSidebar() {
                   className={
                     signedIn && !identity?.name
                       ? "text-sm font-semibold whitespace-nowrap text-nevo-near-black"
-                      : "text-xs whitespace-nowrap text-nevo-near-black/55"
+                      : "text-xs whitespace-nowrap text-nevo-near-black/69"
                   }
                 >
                   {signedIn ? roleLabel(identity?.role) : MOCK_TEACHER.role}
@@ -608,7 +608,7 @@ export function TeacherSidebar() {
                       {menuSchool && (
                         <p
                           className={cn(
-                            "mt-px truncate text-nevo-near-black/55",
+                            "mt-px truncate text-nevo-near-black/68",
                             expanded ? "text-xs" : "text-[11.5px]",
                           )}
                         >
