@@ -6,6 +6,18 @@ export const ME_SIGN_UP = "/me/signup";
 export const ME_SIGN_IN = "/me/sign-in";
 
 /**
+ * Whether anything links to sign-up. Not yet (Hub, 6 Dec): sign-up ships
+ * together with the code screen (/me/verify, ME-C2), and until both are in,
+ * a sign-up can't finish. With registration off, the server's 404 answers
+ * after everything has been typed. With it on, the 202 lands on a missing
+ * page. Either is an untrue state. So Welcome's "Create an account" and
+ * Sign-in's are not drawn, and nothing stands in for them. Where they lead
+ * while registration is off - nowhere, or the waitlist - is Lydia's (ME-R7).
+ * This switches on in the same change that ships sign-up.
+ */
+export const ME_SIGN_UP_OPEN = false;
+
+/**
  * 01 WELCOME, /ME'S FIRST OPEN (`Individual Learner/01 Welcome Screen`): two
  * doors, and what Nevo is. Every word is the frame's.
  *
@@ -51,9 +63,11 @@ export function MeWelcome() {
           </p>
 
           <div className="mt-8 flex w-full max-w-[420px] flex-col gap-2 [@media(max-height:460px)]:mt-3">
-            <Button asChild className="w-full text-base">
-              <Link href={ME_SIGN_UP}>Create an account</Link>
-            </Button>
+            {ME_SIGN_UP_OPEN ? (
+              <Button asChild className="w-full text-base">
+                <Link href={ME_SIGN_UP}>Create an account</Link>
+              </Button>
+            ) : null}
             <Button
               asChild
               variant="ghost"
