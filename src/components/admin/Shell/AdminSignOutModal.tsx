@@ -84,7 +84,7 @@ export function AdminSignOutModal({ onStay }: { onStay: () => void }) {
         <h2 className="mt-[18px] text-xl font-semibold text-nevo-near-black">
           Sign out of Nevo?
         </h2>
-        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">
           {/* The admin frame's words (Nevo Admin Settings): "with your
               school email" is the teacher variant's line (backlog 91). */}
           You can sign back in anytime with your admin account.

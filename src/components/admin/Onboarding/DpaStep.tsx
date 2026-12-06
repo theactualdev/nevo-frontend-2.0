@@ -163,11 +163,11 @@ export function DpaStep({
               </p>
             </section>
           ))}
-          <p className="m-0 mt-8 text-center text-[12.5px] text-nevo-near-black/45">
+          <p className="m-0 mt-8 text-center text-[12.5px] text-nevo-near-black/68">
             &mdash; End of agreement &mdash;
           </p>
           {agreement.state === "ready" ? (
-            <p className="m-0 mt-2 text-center text-[12px] text-nevo-near-black/40">
+            <p className="m-0 mt-2 text-center text-[12px] text-nevo-near-black/68">
               {dpaVersionLine(agreement.value.version)}
             </p>
           ) : null}
@@ -211,7 +211,7 @@ export function DpaStep({
             "text-sm leading-[1.55]",
             readToEnd
               ? "cursor-pointer text-nevo-near-black/80"
-              : "text-nevo-near-black/40",
+              : "text-nevo-near-black/68",
           )}
         >
           {/* D01's checkbox line; without a school name, its own short
@@ -223,7 +223,7 @@ export function DpaStep({
       </div>
 
       {!readToEnd ? (
-        <p className="mt-2 pl-8 text-[12.5px] text-nevo-near-black/50">
+        <p className="mt-2 pl-8 text-[12.5px] text-nevo-near-black/68">
           Scroll to the end of the agreement to continue.
         </p>
       ) : notAccepted ? (

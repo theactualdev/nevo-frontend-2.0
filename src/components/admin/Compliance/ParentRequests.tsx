@@ -109,7 +109,7 @@ export function ParentRequests() {
           two section labels on one page agree (Hub, 2 Dec). */}
       <h3
         id="parent-requests"
-        className="mt-[30px] text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase"
+        className="mt-[30px] text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text uppercase"
       >
         Requests from parents
       </h3>
@@ -128,7 +128,7 @@ export function ParentRequests() {
       ) : rows.length === 0 ? (
         /* D22b's empty line (backlog 102). Under L51 a finding IS a request
            from a parent, so the Overview's "findings" and this say the same. */
-        <p className="mt-3 text-[17px] font-medium text-nevo-near-black/50">
+        <p className="mt-3 text-[17px] font-medium text-nevo-near-black/68">
           No compliance findings.
         </p>
       ) : (
@@ -139,7 +139,7 @@ export function ParentRequests() {
               <span className="text-[30px] leading-none font-semibold tracking-[-0.01em] text-nevo-near-black">
                 {total}
               </span>
-              <span className="text-[14px] text-nevo-near-black/60">
+              <span className="text-[14px] text-nevo-near-black/68">
                 {total === 1 ? "finding" : "findings"}
               </span>
             </div>
@@ -150,7 +150,7 @@ export function ParentRequests() {
                   <span className="text-[30px] leading-none font-semibold tracking-[-0.01em] text-nevo-navy">
                     {unresolved}
                   </span>
-                  <span className="text-[14px] text-nevo-near-black/60">unresolved</span>
+                  <span className="text-[14px] text-nevo-near-black/68">unresolved</span>
                 </div>
               </>
             ) : null}
@@ -173,7 +173,7 @@ export function ParentRequests() {
                     <span className="text-[16px] font-semibold tracking-[-0.005em] text-nevo-near-black">
                       {requestCategory(r.requestType)}
                     </span>
-                    <div className="mt-[5px] text-[13px] text-nevo-near-black/55">
+                    <div className="mt-[5px] text-[13px] text-nevo-near-black/68">
                       {longDate(r.createdAt)}
                     </div>
                     {/*

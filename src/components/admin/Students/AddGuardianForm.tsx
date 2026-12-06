@@ -76,9 +76,9 @@ export function AddGuardianForm({
 
   return (
     <div className="flex max-w-[440px] flex-col gap-3">
-      <label className="text-[13px] font-medium text-nevo-near-black/62">
+      <label className="text-[13px] font-medium text-nevo-near-black/68">
         Parent or guardian&rsquo;s name{" "}
-        <span className="font-normal text-nevo-near-black/45">(optional)</span>
+        <span className="font-normal text-nevo-near-black/68">(optional)</span>
         <input
           value={name}
           onChange={(e) => {
@@ -89,7 +89,7 @@ export function AddGuardianForm({
           className={input}
         />
       </label>
-      <label className="text-[13px] font-medium text-nevo-near-black/62">
+      <label className="text-[13px] font-medium text-nevo-near-black/68">
         Their email
         <input
           type="email"
@@ -104,7 +104,7 @@ export function AddGuardianForm({
         />
       </label>
       {email.trim() && !emailOk ? (
-        <p className="m-0 text-[13px] text-nevo-near-black/60">
+        <p className="m-0 text-[13px] text-nevo-near-black/68">
           That doesn&rsquo;t look like an email address yet.
         </p>
       ) : null}
@@ -114,7 +114,7 @@ export function AddGuardianForm({
         </p>
       ) : null}
       {writesPaused && note ? (
-        <p className="m-0 text-[13px] text-nevo-near-black/55">{note}</p>
+        <p className="m-0 text-[13px] text-nevo-near-black/68">{note}</p>
       ) : null}
       <div className="flex flex-wrap items-center gap-3">
         <button type="button" onClick={submit} disabled={!ready} className={cn(PRIMARY_BTN)}>
@@ -124,13 +124,13 @@ export function AddGuardianForm({
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer text-sm font-semibold text-nevo-near-black/60 transition-opacity hover:opacity-75"
+            className="cursor-pointer text-sm font-semibold text-nevo-near-black/68 transition-opacity hover:opacity-75"
           >
             Cancel
           </button>
         ) : null}
       </div>
-      <p className="m-0 text-[12.5px] leading-[1.5] text-nevo-near-black/50">
+      <p className="m-0 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
         {studentFirstName}&rsquo;s learning begins as soon as they give
         permission.
       </p>

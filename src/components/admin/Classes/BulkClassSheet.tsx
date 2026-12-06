@@ -65,7 +65,7 @@ import {
  * classes will not notice a count of failures."* This screen never shows one.
  */
 
-const LABEL = "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60";
+const LABEL = "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68";
 const FIELD =
   "h-[44px] w-full cursor-pointer rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-[13px] text-[14.5px] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy";
 
@@ -368,7 +368,7 @@ export function BulkClassSheet({
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/55">
+            <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/68">
               The rest were created. You can add these individually once
               they&rsquo;re sorted.
             </p>
@@ -389,7 +389,7 @@ export function BulkClassSheet({
         phase === "saving" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
-            <span className="text-sm text-nevo-near-black/60">
+            <span className="text-sm text-nevo-near-black/68">
               Creating {toSend.length}&hellip;
             </span>
           </div>
@@ -443,7 +443,7 @@ export function BulkClassSheet({
         />
       ) : !rows || !existing ? (
         /* Nothing is known yet, so nothing is offered. */
-        <p className="m-0 text-[13px] text-nevo-near-black/45">
+        <p className="m-0 text-[13px] text-nevo-near-black/68">
           Looking up your classes&hellip;
         </p>
       ) : (
@@ -578,14 +578,14 @@ export function BulkClassSheet({
                         className={cn(
                           "text-[14px] font-semibold",
                           c.collision
-                            ? "text-nevo-near-black/45 line-through"
+                            ? "text-nevo-near-black/68 line-through"
                             : "text-nevo-near-black",
                         )}
                       >
                         {c.name}
                       </span>
                       {c.collision ? (
-                        <span className="col-span-2 text-[13px] leading-[1.45] text-nevo-near-black/60">
+                        <span className="col-span-2 text-[13px] leading-[1.45] text-nevo-near-black/68">
                           {c.collision}
                         </span>
                       ) : (
@@ -634,7 +634,7 @@ export function BulkClassSheet({
                 )}
               </p>
               {alreadyThere > 0 ? (
-                <p className="mt-1 text-[13px] leading-[1.5] text-nevo-near-black/55">
+                <p className="mt-1 text-[13px] leading-[1.5] text-nevo-near-black/68">
                   {alreadyThere === 1
                     ? "One is already there and won’t be created again."
                     : `${alreadyThere} are already there and won’t be created again.`}
@@ -685,7 +685,7 @@ function ClassTemplateDownload() {
         {state === "loading" ? "Fetching…" : "Download the class template"}
       </button>
       {state === "failed" ? (
-        <span className="text-[12.5px] text-nevo-near-black/55">
+        <span className="text-[12.5px] text-nevo-near-black/68">
           That didn&rsquo;t download. Try again in a moment.
         </span>
       ) : null}

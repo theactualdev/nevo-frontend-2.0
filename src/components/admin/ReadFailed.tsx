@@ -49,7 +49,7 @@ export function ReadFailed({
    */
   const messageId = useId();
   return (
-    <div className={cn("text-sm text-nevo-near-black/62", className)}>
+    <div className={cn("text-sm text-nevo-near-black/68", className)}>
       <p id={messageId} className="m-0">
         {line ?? (
           <>

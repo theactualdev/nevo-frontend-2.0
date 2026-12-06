@@ -74,7 +74,7 @@ export function AnotherGuardianForm({
 
   const field =
     "mt-[7px] h-12 w-full rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-[#ede8dc] px-4 text-[15px] text-nevo-near-black outline-none focus:border-nevo-navy";
-  const label = "block text-[12.5px] font-semibold text-nevo-near-black/60";
+  const label = "block text-[12.5px] font-semibold text-nevo-near-black/68";
 
   return (
     <section aria-label={`Add a guardian for ${child}`} className="rounded-xl bg-nevo-cream-elevated px-6 py-[22px]">
@@ -99,8 +99,8 @@ export function AnotherGuardianForm({
           className={field}
         />
       </label>
-      {note ? <p className="m-0 mt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/62">{note}</p> : null}
-      {writesPaused && pausedNote ? <p className="m-0 mt-3 text-[13px] text-nevo-near-black/62">{pausedNote}</p> : null}
+      {note ? <p className="m-0 mt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/68">{note}</p> : null}
+      {writesPaused && pausedNote ? <p className="m-0 mt-3 text-[13px] text-nevo-near-black/68">{pausedNote}</p> : null}
       {error ? (
         <p role="alert" className="m-0 mt-3 text-[13px] font-medium text-nevo-navy">
           {error}

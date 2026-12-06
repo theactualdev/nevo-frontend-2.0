@@ -85,7 +85,7 @@ export function NextCharge({
         {copy.when}
       </p>
       {copy.covers ? (
-        <p className="m-0 mt-2 text-[13.5px] text-nevo-near-black/62">{copy.covers}</p>
+        <p className="m-0 mt-2 text-[13.5px] text-nevo-near-black/68">{copy.covers}</p>
       ) : null}
       {copy.overdue ? (
         <p className="m-0 mt-3 text-[14px] leading-[1.5] text-nevo-near-black/78">

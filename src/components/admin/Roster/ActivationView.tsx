@@ -227,7 +227,7 @@ export function ActivationView() {
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
       <div className="mx-auto max-w-[860px]">
-        <p className="m-0 text-[13px] text-nevo-near-black/55">
+        <p className="m-0 text-[13px] text-nevo-near-black/68">
           Getting to active
         </p>
 
@@ -305,7 +305,7 @@ function Cost({
         */}
       <div className="mt-6 flex flex-col xl:grid xl:grid-cols-[1fr_1.1fr] xl:items-start xl:gap-5">
       <div className={cn(CARD, "min-w-0 px-[26px] py-[22px]")} data-column="roster">
-        <h3 className="m-0 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+        <h3 className="m-0 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
           Roster
         </h3>
         <dl className="mt-3 flex flex-wrap gap-x-10 gap-y-3 xl:flex-col xl:flex-nowrap xl:gap-y-2.5">
@@ -342,7 +342,7 @@ function Cost({
           <CostSheet pricing={sub.pricing} />
         </div>
       ) : (
-        <p className="mt-4 max-w-[56ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62 xl:mt-0">
+        <p className="mt-4 max-w-[56ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68 xl:mt-0">
           We couldn&rsquo;t load your cost breakdown just now. Nothing has
           changed and nothing has been charged &ndash; try again in a moment.
         </p>
@@ -613,7 +613,7 @@ function Active({
 
       {happened.length > 0 ? (
         <>
-          <h3 className="m-0 mt-7 mb-3 text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+          <h3 className="m-0 mt-7 mb-3 text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
             What just happened
           </h3>
           <ul className={cn(CARD, "m-0 list-none overflow-hidden p-0")}>
@@ -636,7 +636,7 @@ function Active({
                     {row.label}
                   </span>
                   {row.sub ? (
-                    <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/55">
+                    <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/68">
                       {row.sub}
                     </span>
                   ) : null}
@@ -664,13 +664,13 @@ function Active({
         */}
       {school?.code ? (
         <div className={cn(CARD, "mt-6 px-[26px] py-[22px]")}>
-          <h3 className="m-0 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+          <h3 className="m-0 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
             Your school code
           </h3>
           <p className="m-0 mt-2 text-[28px] font-semibold tracking-[0.04em] text-nevo-near-black">
             {school.code}
           </p>
-          <p className="m-0 mt-2 max-w-[56ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+          <p className="m-0 mt-2 max-w-[56ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
             Now on your dashboard overview &ndash; share it so staff and
             students can join.
           </p>
@@ -684,7 +684,7 @@ function Active({
         * console is complete (12 Oct), so the form ships with its legal
         * sections still marked as placeholder by the backend that renders it.
         */}
-      <p className="m-0 mt-6 max-w-[64ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+      <p className="m-0 mt-6 max-w-[64ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
         Some parents won&rsquo;t reply to the emailed request. You can download
         the paper consent form and collect it in person &ndash; the written
         route.
@@ -706,7 +706,7 @@ function Fact({ label, value }: { label: string; value: string }) {
     // From 1280 the roster sits in its own column: one row each, label left
     // and value right, as D24 OB-03's roster panel.
     <div className="xl:flex xl:items-baseline xl:justify-between xl:gap-4">
-      <dt className="text-[12.5px] text-nevo-near-black/55">{label}</dt>
+      <dt className="text-[12.5px] text-nevo-near-black/68">{label}</dt>
       <dd className="m-0 mt-0.5 text-[19px] font-semibold text-nevo-near-black xl:mt-0">
         {value}
       </dd>

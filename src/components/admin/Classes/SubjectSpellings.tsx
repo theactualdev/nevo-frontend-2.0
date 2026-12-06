@@ -134,7 +134,7 @@ export function SubjectSpellings({ paused }: { paused: boolean }) {
               {a && typeof a === "object" ? (
                 <Settled same={a.same} q={q} />
               ) : a === "gone" ? (
-                <span className="text-[13.5px] text-nevo-near-black/62">Already answered.</span>
+                <span className="text-[13.5px] text-nevo-near-black/68">Already answered.</span>
               ) : (
                 <div className="flex flex-none flex-col items-end gap-1.5 max-xl:items-start">
                   <div className="flex gap-2">
@@ -156,7 +156,7 @@ export function SubjectSpellings({ paused }: { paused: boolean }) {
                     </button>
                   </div>
                   {a === "failed" ? (
-                    <span role="status" className="text-[12.5px] text-nevo-near-black/62">
+                    <span role="status" className="text-[12.5px] text-nevo-near-black/68">
                       That didn&rsquo;t save, and nothing changed. Try again.
                     </span>
                   ) : null}
@@ -168,7 +168,7 @@ export function SubjectSpellings({ paused }: { paused: boolean }) {
       </ul>
     </section>
     {/* D05's footnote, under the card. */}
-    <p className="mx-0.5 mt-3.5 mb-0 text-[13px] leading-[1.55] text-nevo-near-black/55">
+    <p className="mx-0.5 mt-3.5 mb-0 text-[13px] leading-[1.55] text-nevo-near-black/68">
       The name that stays is the one Nevo shows on screen when you choose Same. Subject names
       can&rsquo;t be edited in this version.
     </p>

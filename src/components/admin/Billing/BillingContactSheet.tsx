@@ -107,7 +107,7 @@ export function BillingContactSheet({
           * it is due and on the day (billing/email_worker.py, the daily
           * `billing.invoice_reminders` job).
           */}
-        <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+        <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
           Where invoices and payment reminders go.
         </p>
 

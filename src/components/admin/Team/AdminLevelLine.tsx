@@ -130,7 +130,7 @@ export function AdminLevelLine({
         <div className="min-w-0 flex-1">
           <span className="text-[15px] font-semibold text-nevo-near-black">Administrator level</span>
           {sub ? (
-            <div className="mt-[3px] text-[13px] leading-[1.45] text-nevo-near-black/60">{sub}</div>
+            <div className="mt-[3px] text-[13px] leading-[1.45] text-nevo-near-black/68">{sub}</div>
           ) : null}
         </div>
         <div className="flex flex-none flex-col items-end gap-1.5">
@@ -139,7 +139,7 @@ export function AdminLevelLine({
               Senior
             </span>
           ) : (
-            <span className="whitespace-nowrap text-[13px] font-semibold text-nevo-near-black/55">
+            <span className="whitespace-nowrap text-[13px] font-semibold text-nevo-near-black/68">
               Standard
             </span>
           )}

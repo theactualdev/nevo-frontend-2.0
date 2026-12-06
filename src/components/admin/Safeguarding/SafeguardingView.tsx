@@ -146,7 +146,7 @@ export function SafeguardingView() {
           <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
             We couldn&rsquo;t load the safeguarding list
           </h3>
-          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
             Nothing has changed. Try again in a moment.
           </p>
           <button
@@ -167,7 +167,7 @@ export function SafeguardingView() {
           <h3 className="m-0 mt-5 text-[20px] font-semibold tracking-[-0.01em] text-nevo-near-black">
             Nothing has been flagged
           </h3>
-          <p className="m-0 mt-2.5 max-w-[56ch] text-[15px] leading-[1.6] text-nevo-near-black/64">
+          <p className="m-0 mt-2.5 max-w-[56ch] text-[15px] leading-[1.6] text-nevo-near-black/68">
             When a child asks Nevo something that raises a safeguarding concern, Nevo tells them it
             can&rsquo;t help and to speak to a trusted adult or their teacher. Each time that happens,
             it appears here for you to see.
@@ -175,7 +175,7 @@ export function SafeguardingView() {
         </div>
       ) : (
         <>
-          <p className="mt-2 max-w-[68ch] text-[15px] leading-[1.6] text-nevo-near-black/64">
+          <p className="mt-2 max-w-[68ch] text-[15px] leading-[1.6] text-nevo-near-black/68">
             When a child asks Nevo something that raises a safeguarding concern, Nevo tells them it
             can&rsquo;t help and to speak to a trusted adult or their teacher. Each time that happens,
             it is listed here.
@@ -239,7 +239,7 @@ export function SafeguardingView() {
                           <span
                             className={cn(
                               "text-[13.5px]",
-                              seen ? "text-nevo-near-black/55" : "text-nevo-cream/60",
+                              seen ? "text-nevo-near-black/68" : "text-nevo-cream/63",
                             )}
                           >
                             {e.className.trim()}
@@ -249,7 +249,7 @@ export function SafeguardingView() {
                       <span
                         className={cn(
                           "mt-1.5 block text-[13.5px]",
-                          seen ? "text-nevo-near-black/60" : "text-nevo-cream/72",
+                          seen ? "text-nevo-near-black/68" : "text-nevo-cream/72",
                         )}
                       >
                         Flagged {whenFlagged(e.createdAt)}

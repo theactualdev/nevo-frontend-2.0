@@ -65,7 +65,7 @@ export function UnconfirmedDashboard() {
 
         <div className="mt-7">
           {school ? (
-            <span className="text-[13px] text-nevo-near-black/55 xl:text-[13.5px]">Overview</span>
+            <span className="text-[13px] text-nevo-near-black/68 xl:text-[13.5px]">Overview</span>
           ) : null}
           <h2 className="mt-1 text-[23px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:text-[26px]">
             {school ?? "Overview"}
@@ -109,8 +109,8 @@ export function UnconfirmedDashboard() {
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {["Create a class", "Invite teachers"].map((title) => (
             <div key={title} className={cn(CARD, "px-[22px] py-[18px]")}>
-              <span className="block text-[15px] font-semibold text-nevo-near-black/60">{title}</span>
-              <span className="mt-1 block text-[13px] text-nevo-near-black/50">{paused}</span>
+              <span className="block text-[15px] font-semibold text-nevo-near-black/68">{title}</span>
+              <span className="mt-1 block text-[13px] text-nevo-near-black/68">{paused}</span>
             </div>
           ))}
         </div>

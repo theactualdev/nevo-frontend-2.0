@@ -54,7 +54,7 @@ import { ChildAvatar, useChildLook } from "../Roster/ChildAvatar";
 const RELATIONSHIPS = ["Mother", "Father", "Guardian"] as const;
 const OTHER = "Someone else";
 
-const LABEL = "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60";
+const LABEL = "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68";
 const FIELD =
   "h-12 w-full rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream-elevated px-4 text-[15px] text-nevo-near-black outline-none focus:border-nevo-navy disabled:opacity-60";
 
@@ -242,7 +242,7 @@ export function WrittenConsentView({
             </h3>
             <p
               id={studentFailedId}
-              className="m-0 mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62"
+              className="m-0 mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68"
             >
               Nothing has been recorded. Try again in a moment.
             </p>
@@ -298,13 +298,13 @@ export function WrittenConsentView({
         ) : (
           <div className="grid items-start gap-6 xl:grid-cols-2">
             <div>
-              <span className="mb-2 inline-block text-[13.5px] text-nevo-near-black/55">
+              <span className="mb-2 inline-block text-[13.5px] text-nevo-near-black/68">
                 Students &middot; Consent
               </span>
               <h2 className="m-0 text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black">
                 Record written consent
               </h2>
-              <p className="m-0 mt-2 max-w-[560px] text-[14.5px] leading-[1.55] text-nevo-near-black/62">
+              <p className="m-0 mt-2 max-w-[560px] text-[14.5px] leading-[1.55] text-nevo-near-black/68">
                 For a signed paper form. Enter what the form says &ndash; the
                 name is the parent&rsquo;s, never yours.
               </p>
@@ -314,7 +314,7 @@ export function WrittenConsentView({
                 <div className="min-w-0">
                   <div className="truncate text-[14.5px] font-semibold text-nevo-near-black">{name}</div>
                   {classLine ? (
-                    <div className="truncate text-[12.5px] text-nevo-near-black/60">{classLine}</div>
+                    <div className="truncate text-[12.5px] text-nevo-near-black/68">{classLine}</div>
                   ) : null}
                 </div>
               </div>
@@ -323,7 +323,7 @@ export function WrittenConsentView({
                 <div>
                   <label htmlFor="wc-parent" className={LABEL}>
                     Parent&rsquo;s full name{" "}
-                    <span className="font-normal text-nevo-near-black/45">as written on the form</span>
+                    <span className="font-normal text-nevo-near-black/68">as written on the form</span>
                   </label>
                   <input
                     id="wc-parent"
@@ -384,7 +384,7 @@ export function WrittenConsentView({
                 ) : null}
                 <fieldset className="m-0 min-w-0 border-0 p-0">
                   <legend className={cn(LABEL, "p-0")}>Who gave this consent</legend>
-                  <p className="m-0 mb-2.5 text-[12.5px] leading-[1.5] text-nevo-near-black/58">
+                  <p className="m-0 mb-2.5 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
                     The adult on {firstName}&rsquo;s record who signed the form. Only they will be
                     able to withdraw it.
                   </p>
@@ -440,7 +440,7 @@ export function WrittenConsentView({
                                 {who}
                               </span>
                               {l.parentName.trim() && l.parentContact ? (
-                                <span className="block truncate text-[12.5px] text-nevo-near-black/60">
+                                <span className="block truncate text-[12.5px] text-nevo-near-black/68">
                                   {l.parentContact}
                                 </span>
                               ) : null}
@@ -455,7 +455,7 @@ export function WrittenConsentView({
             </div>
 
             <div>
-              <span className="mb-3 block text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+              <span className="mb-3 block text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                 The signed form
               </span>
               {file ? (
@@ -463,7 +463,7 @@ export function WrittenConsentView({
                   <div className="h-14 w-11 flex-none rounded-md border border-nevo-near-black/14 bg-nevo-cream" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[14px] font-semibold text-nevo-near-black">{file.name}</div>
-                    <div className="text-[12.5px] text-nevo-near-black/60">{sizeLine(file)}</div>
+                    <div className="text-[12.5px] text-nevo-near-black/68">{sizeLine(file)}</div>
                   </div>
                   <button
                     type="button"
@@ -495,7 +495,7 @@ export function WrittenConsentView({
                   }}
                 />
               </label>
-              <p className="mx-0.5 mt-3 mb-0 text-[12.5px] leading-[1.55] text-nevo-near-black/58">
+              <p className="mx-0.5 mt-3 mb-0 text-[12.5px] leading-[1.55] text-nevo-near-black/68">
                 The photo is kept as the evidence for this consent. A school
                 office usually photographs rather than scans &ndash; either is
                 fine.

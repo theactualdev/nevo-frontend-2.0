@@ -377,7 +377,7 @@ export function RosterImportView() {
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
       <div className="mx-auto max-w-[860px]">
-        <p className="m-0 text-[13px] text-nevo-near-black/55">
+        <p className="m-0 text-[13px] text-nevo-near-black/68">
           {showFound ? "Getting to active · Add your roster" : "Getting to active"}
         </p>
 
@@ -432,7 +432,7 @@ export function RosterImportView() {
               ))}
             </div>
 
-            <p className="mt-5 max-w-[62ch] text-[13px] leading-[1.55] text-nevo-near-black/55">
+            <p className="mt-5 max-w-[62ch] text-[13px] leading-[1.55] text-nevo-near-black/68">
               {/* Only true while a list is on screen to point at. */}
               {KINDS.some((k) => templates[k.kind]?.columns)
                 ? "The format is strict, which is why the columns are shown here. "
@@ -478,7 +478,7 @@ function RosterConfirmed({
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
       <div className="mx-auto max-w-[860px]">
-        <p className="m-0 text-[13px] text-nevo-near-black/55">Getting to active</p>
+        <p className="m-0 text-[13px] text-nevo-near-black/68">Getting to active</p>
         <h2 className="mt-1.5 text-[23px] font-semibold tracking-[-0.018em] text-nevo-near-black xl:text-[28px]">
           Your roster is confirmed
         </h2>
@@ -502,7 +502,7 @@ function RosterConfirmed({
           */}
         {state.classes.length > 0 ? (
           <>
-            <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+            <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
               Classes Nevo derived
             </h3>
             <div className={cn(CARD, "mt-3 divide-y divide-nevo-near-black/7")}>
@@ -604,13 +604,13 @@ function DropPanel({
       <h3 className="m-0 text-[16px] font-semibold text-nevo-near-black">
         {title}
       </h3>
-      <p className="mt-1 text-[13px] leading-[1.5] text-nevo-near-black/58">
+      <p className="mt-1 text-[13px] leading-[1.5] text-nevo-near-black/68">
         {sub}
       </p>
 
       {columns ? (
         <div className="mt-4 rounded-[10px] border border-nevo-near-black/10 bg-nevo-cream px-3.5 py-3">
-          <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/50">
+          <p className="m-0 text-[11px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/68">
             Expected columns
           </p>
           <ul
@@ -647,7 +647,7 @@ function DropPanel({
         )}
       >
         {busy ? (
-          <span className="text-[13.5px] text-nevo-near-black/62">
+          <span className="text-[13.5px] text-nevo-near-black/68">
             Reading your file&hellip;
           </span>
         ) : attached ? (
@@ -668,7 +668,7 @@ function DropPanel({
           </span>
         ) : (
           <>
-            <span className="text-[13.5px] text-nevo-near-black/62">
+            <span className="text-[13.5px] text-nevo-near-black/68">
               Drop a file here or
             </span>
             <button
@@ -718,7 +718,7 @@ function DropPanel({
         {download === "loading" ? "Fetching…" : `Download the ${tmpl} template`}
       </button>
       {download === "failed" ? (
-        <p className="m-0 mt-1 text-[12.5px] text-nevo-near-black/55">
+        <p className="m-0 mt-1 text-[12.5px] text-nevo-near-black/68">
           That didn&rsquo;t download. Try again in a moment.
         </p>
       ) : null}
@@ -783,10 +783,10 @@ function WhatNevoFound({
 
       {merges.length > 0 || answered.length > 0 ? (
         <section aria-label="Classes that may be one class">
-          <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+          <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
             Classes that may be one class
           </h3>
-          <p className="mt-2 max-w-[64ch] text-[14px] leading-[1.55] text-nevo-near-black/66">
+          <p className="mt-2 max-w-[64ch] text-[14px] leading-[1.55] text-nevo-near-black/68">
             Nevo found these names close enough to be the same class written
             two ways. Answer each once; your headcount, and so your invoice,
             depends on it.
@@ -856,7 +856,7 @@ function WhatNevoFound({
 
       {state.classes.length > 0 ? (
         <>
-          <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+          <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
             Classes Nevo derived
           </h3>
           <div className={cn(CARD, "mt-3 divide-y divide-nevo-near-black/7")}>
@@ -878,7 +878,7 @@ function WhatNevoFound({
           none, never an empty panel. */}
       {found.length > 0 ? (
         <>
-          <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+          <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
             Teachers found
           </h3>
           <ul className={cn(CARD, "m-0 mt-3 list-none divide-y divide-nevo-near-black/7 p-0")}>
@@ -898,7 +898,7 @@ function WhatNevoFound({
 
       {mergesLeft ? (
         /* Why Confirm is closed, said where the button is. */
-        <p className="mt-6 max-w-[56ch] text-[13.5px] leading-[1.5] text-nevo-near-black/66">
+        <p className="mt-6 max-w-[56ch] text-[13.5px] leading-[1.5] text-nevo-near-black/68">
           {mergesLeft}
         </p>
       ) : null}
@@ -1005,9 +1005,9 @@ function DerivedClassRow({
             {c.name}
           </span>
           <span className="flex shrink-0 items-center gap-4">
-            <span className="text-[13.5px] text-nevo-near-black/62">{students}</span>
+            <span className="text-[13.5px] text-nevo-near-black/68">{students}</span>
             {c.committed ? null : saving ? (
-              <span className="text-[13.5px] text-nevo-near-black/55">Saving&hellip;</span>
+              <span className="text-[13.5px] text-nevo-near-black/68">Saving&hellip;</span>
             ) : mode === "idle" ? (
               <>
                 <button
@@ -1073,7 +1073,7 @@ function Tile({ n, label }: { n: number; label: string }) {
       <p className="m-0 text-[26px] font-semibold tracking-[-0.02em] text-nevo-near-black">
         {n}
       </p>
-      <p className="m-0 mt-0.5 text-[13px] text-nevo-near-black/58">{label}</p>
+      <p className="m-0 mt-0.5 text-[13px] text-nevo-near-black/68">{label}</p>
     </div>
   );
 }
@@ -1104,7 +1104,7 @@ function RejectedList({ rows }: { rows: RejectedRow[] }) {
   return (
     <>
       <div className="mt-9 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="m-0 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+        <h3 className="m-0 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
           Rows to fix before these students can join
         </h3>
         <button
@@ -1122,20 +1122,20 @@ function RejectedList({ rows }: { rows: RejectedRow[] }) {
             key={`${r.rowNumber}-${r.field}`}
             className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-[22px] py-3.5"
           >
-            <span className="text-[13px] font-semibold text-nevo-near-black/55">
+            <span className="text-[13px] font-semibold text-nevo-near-black/68">
               Row {r.rowNumber}
             </span>
             <span className="text-[15px] font-semibold break-all text-nevo-near-black">
               {r.value}
             </span>
-            <span className="w-full text-[13.5px] leading-[1.5] text-nevo-near-black/62">
+            <span className="w-full text-[13.5px] leading-[1.5] text-nevo-near-black/68">
               {r.reason}
             </span>
           </div>
         ))}
       </div>
 
-      <p className="mt-3 max-w-[62ch] text-[13px] leading-[1.55] text-nevo-near-black/55">
+      <p className="mt-3 max-w-[62ch] text-[13px] leading-[1.55] text-nevo-near-black/68">
         These can be fixed now or left for later &ndash; they simply won&rsquo;t
         join until they&rsquo;re sorted.
       </p>

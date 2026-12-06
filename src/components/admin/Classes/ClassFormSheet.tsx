@@ -40,7 +40,7 @@ const OPEN_EXISTING = "open the existing class";
  */
 
 const LABEL =
-  "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60";
+  "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68";
 
 const FIELD =
   "h-[50px] w-full cursor-pointer rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-[15px] text-[15px] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy";
@@ -214,7 +214,7 @@ export function ClassFormSheet({
         phase === "saving" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
-            <span className="text-sm text-nevo-near-black/60">
+            <span className="text-sm text-nevo-near-black/68">
               {editing ? "Saving the class…" : "Creating the class…"}
             </span>
           </div>
@@ -307,7 +307,7 @@ export function ClassFormSheet({
             })()}
           </p>
         ) : (
-          <p className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/55">
+          <p className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
             Name it however your school does.
           </p>
         )}
@@ -328,7 +328,7 @@ export function ClassFormSheet({
           {subjectsFailed ? (
             <ReadFailed className="mt-2" what="your school's subject list" onRetry={loadSubjects} />
           ) : (
-            <p className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/55">
+            <p className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
               {subjects.length > 0
                 ? `${subjects.length} ${subjects.length === 1 ? "subject" : "subjects"}. You can change these later from the class.`
                 : // D27's picker 1a, "Nothing selected yet" (AO-110).

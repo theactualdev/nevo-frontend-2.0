@@ -180,7 +180,7 @@ export function ItHomeView() {
   return (
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
       <div className="mx-auto max-w-[860px]">
-        <p className="m-0 text-[13px] text-nevo-near-black/55">{todayLine()}</p>
+        <p className="m-0 text-[13px] text-nevo-near-black/68">{todayLine()}</p>
         <h2 className="mt-1.5 text-[23px] font-semibold tracking-[-0.018em] text-nevo-near-black xl:text-[28px]">
           Systems overview
         </h2>
@@ -194,7 +194,7 @@ export function ItHomeView() {
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load your sign-in setup
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing has changed for your school. Try again in a moment.
             </p>
             <button
@@ -236,7 +236,7 @@ export function ItHomeView() {
               </div>
             </div>
 
-            <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+            <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
               At a glance
             </h3>
             <div className="mt-3 flex flex-wrap gap-3.5">
@@ -285,7 +285,7 @@ export function ItHomeView() {
 
             {rows.length > 0 && (
               <>
-                <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+                <h3 className="mt-9 text-[13px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                   Worth a glance
                 </h3>
                 <div className={cn(CARD, "mt-3 overflow-hidden")}>
@@ -303,7 +303,7 @@ export function ItHomeView() {
                         <span className="text-[15px] font-semibold text-nevo-near-black">
                           {r.title}
                         </span>
-                        <span className="mt-0.5 text-[13px] text-nevo-near-black/58">
+                        <span className="mt-0.5 text-[13px] text-nevo-near-black/68">
                           {r.sub}
                         </span>
                       </span>
@@ -333,13 +333,13 @@ function GlanceTile({
 }) {
   return (
     <div className={cn(CARD, "min-w-[196px] flex-1 px-6 py-[22px]")}>
-      <span className="text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase">
+      <span className="text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text uppercase">
         {label}
       </span>
       <div className="mt-2 text-[21px] font-semibold text-nevo-near-black">
         {value}
       </div>
-      <div className="mt-1 text-[13px] text-nevo-near-black/58">{sub}</div>
+      <div className="mt-1 text-[13px] text-nevo-near-black/68">{sub}</div>
     </div>
   );
 }

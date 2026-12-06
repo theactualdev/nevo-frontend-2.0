@@ -63,7 +63,7 @@ export function ConsentPill({
     return (
       <span
         className={cn(
-          "shrink-0 rounded-full border border-dashed border-nevo-near-black/20 px-3 py-1 text-[12.5px] font-medium text-nevo-near-black/45",
+          "shrink-0 rounded-full border border-dashed border-nevo-near-black/20 px-3 py-1 text-[12.5px] font-medium text-nevo-near-black/68",
           className,
         )}
         title="This read didn't carry a consent state"

@@ -176,7 +176,7 @@ export function JoinLanding({ token }: { token: string }) {
         {phase === "loading" ? (
           <div className="flex flex-col items-center gap-3 py-16">
             <Spinner />
-            <p className="m-0 text-sm text-nevo-near-black/60">
+            <p className="m-0 text-sm text-nevo-near-black/68">
               Checking your invitation…
             </p>
           </div>
@@ -184,7 +184,7 @@ export function JoinLanding({ token }: { token: string }) {
 
         {valid ? (
           <>
-            <p className="m-0 text-[15px] leading-[1.6] text-nevo-near-black/62">
+            <p className="m-0 text-[15px] leading-[1.6] text-nevo-near-black/68">
               {lookup?.schoolName
                 ? `${lookup.schoolName} has invited you to Nevo`
                 : "You have been invited to Nevo"}
@@ -192,7 +192,7 @@ export function JoinLanding({ token }: { token: string }) {
             <h1 className="m-0 mt-3 text-[30px] font-semibold tracking-[-0.02em] text-nevo-near-black">
               {lookup?.firstName?.trim() ? `Welcome, ${lookup.firstName.trim()}` : "Welcome"}
             </h1>
-            <p className="m-0 mt-2.5 text-[15px] text-nevo-near-black/62">
+            <p className="m-0 mt-2.5 text-[15px] text-nevo-near-black/68">
               You are joining as a teacher
             </p>
             <Link href={onward} className={cn(PRIMARY_BTN, "mt-8 w-full justify-center")}>
@@ -206,7 +206,7 @@ export function JoinLanding({ token }: { token: string }) {
             <h1 className="m-0 text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black">
               This invite is no longer valid
             </h1>
-            <p className="m-0 mt-3 text-[15px] leading-[1.6] text-nevo-near-black/62">
+            <p className="m-0 mt-3 text-[15px] leading-[1.6] text-nevo-near-black/68">
               Contact your school administrator for help.
             </p>
           </>
@@ -217,7 +217,7 @@ export function JoinLanding({ token }: { token: string }) {
             <h1 className="m-0 text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black">
               This invite has expired
             </h1>
-            <p className="m-0 mt-3 text-[15px] leading-[1.6] text-nevo-near-black/62">
+            <p className="m-0 mt-3 text-[15px] leading-[1.6] text-nevo-near-black/68">
               Contact your school administrator to request a new invite.
             </p>
           </>
@@ -239,7 +239,7 @@ export function JoinLanding({ token }: { token: string }) {
             <h1 className="m-0 text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black">
               {INVITE_CONFLICT_COPY.title}
             </h1>
-            <p className="m-0 mt-3 text-[15px] leading-[1.6] text-nevo-near-black/62">
+            <p className="m-0 mt-3 text-[15px] leading-[1.6] text-nevo-near-black/68">
               {INVITE_CONFLICT_COPY.body}
             </p>
           </>
@@ -250,7 +250,7 @@ export function JoinLanding({ token }: { token: string }) {
             <h1 className="m-0 text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black">
               We couldn&rsquo;t check your invite just now
             </h1>
-            <p className="m-0 mt-3 text-[15px] leading-[1.6] text-nevo-near-black/62">
+            <p className="m-0 mt-3 text-[15px] leading-[1.6] text-nevo-near-black/68">
               Your link may be fine &ndash; we just couldn&rsquo;t reach Nevo.
               Try again in a moment.
             </p>

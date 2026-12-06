@@ -86,7 +86,7 @@ export function SchoolTransformationView() {
         <h2 className="m-0 mt-6 text-[27px] font-semibold tracking-[-0.018em] text-nevo-near-black">
           School transformation
         </h2>
-        <p className="mt-2 max-w-[640px] text-[15px] leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-2 max-w-[640px] text-[15px] leading-[1.55] text-nevo-near-black/68">
           How your school is changing, four weeks at a time. Every figure here
           is school-wide &ndash; across all your students, never a score about
           one child.
@@ -127,7 +127,7 @@ function Figures({ data }: { data: CohortTransformation }) {
         <h3 className="m-0 text-[16px] font-semibold text-nevo-near-black">
           Still gathering your school&rsquo;s picture
         </h3>
-        <p className="m-0 mt-2 max-w-[62ch] text-[14px] leading-[1.6] text-nevo-near-black/66">
+        <p className="m-0 mt-2 max-w-[62ch] text-[14px] leading-[1.6] text-nevo-near-black/68">
           There aren&rsquo;t enough lessons in the last four weeks yet. It fills
           in on its own as your students keep learning &ndash; nothing to set up.
         </p>
@@ -158,7 +158,7 @@ function Figures({ data }: { data: CohortTransformation }) {
           <FlexibilityTile flexibility={data.flexibility} />
         ) : null}
       </div>
-      <p className="m-0 mt-5 max-w-[66ch] text-[13px] leading-[1.6] text-nevo-near-black/55">
+      <p className="m-0 mt-5 max-w-[66ch] text-[13px] leading-[1.6] text-nevo-near-black/68">
         Each comparison is with the four weeks before. With fewer than{" "}
         {figure(data.reportingFloor)} students, Nevo shows no school-wide
         figures at all.
@@ -187,11 +187,11 @@ export function FlexibilityTile({ flexibility }: { flexibility: CohortFlexibilit
           ))}
         </ul>
       ))}
-      <p className="m-0 mt-3.5 text-[14px] leading-[1.55] text-nevo-near-black/66">
+      <p className="m-0 mt-3.5 text-[14px] leading-[1.55] text-nevo-near-black/68">
         Times in the last four weeks a student changed how a lesson was
         shown, or kept it as it was.
       </p>
-      <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/50">
+      <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/68">
         {acrossLine(flexibility.learnerCount)}
       </p>
     </div>
@@ -222,8 +222,8 @@ export function IndicatorTile({
       {compared ? (
         <p className="m-0 mt-2 text-[13.5px] font-semibold text-nevo-navy">{compared}</p>
       ) : null}
-      <p className="m-0 mt-3.5 text-[14px] leading-[1.55] text-nevo-near-black/66">{body}</p>
-      <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/50">
+      <p className="m-0 mt-3.5 text-[14px] leading-[1.55] text-nevo-near-black/68">{body}</p>
+      <p className="m-0 mt-2 text-[12.5px] text-nevo-near-black/68">
         {acrossLine(indicator.learnerCount)}
       </p>
     </div>

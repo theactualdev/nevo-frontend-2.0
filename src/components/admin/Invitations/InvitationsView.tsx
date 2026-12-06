@@ -78,7 +78,7 @@ const STATUS_FILTERS = [
 ];
 
 const SEARCH_BAR =
-  "flex h-[42px] w-full max-w-[320px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/50 focus-within:border-nevo-navy";
+  "flex h-[42px] w-full max-w-[320px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/72 focus-within:border-nevo-navy";
 
 const FILTER_PILL =
   "flex h-[42px] cursor-pointer items-center gap-[7px] rounded-[10px] border-[1.5px] border-nevo-near-black/16 px-[14px] text-[13.5px] font-medium text-nevo-near-black/72 transition-colors hover:bg-nevo-navy/[0.06]";
@@ -383,7 +383,7 @@ export function InvitationsView() {
             <h2 className="m-0 text-[28px] font-semibold tracking-[-0.018em] text-nevo-near-black">
               Invite your school
             </h2>
-            <p className="mt-1.5 text-[14.5px] text-nevo-near-black/60">
+            <p className="mt-1.5 text-[14.5px] text-nevo-near-black/72">
               Add teachers to start using Nevo
             </p>
           </div>
@@ -419,7 +419,7 @@ export function InvitationsView() {
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load your invitations
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/72">
               Nothing has changed, and no invite has been affected. Try again in
               a moment.
             </p>
@@ -438,7 +438,7 @@ export function InvitationsView() {
 
         {/* The one signpost for an admin who came here to add a child. */}
         {phase === "ready" ? (
-          <p className="mt-4 max-w-[64ch] text-[14px] leading-[1.6] text-nevo-near-black/66">
+          <p className="mt-4 max-w-[64ch] text-[14px] leading-[1.6] text-nevo-near-black/72">
             Children aren&rsquo;t sent invitations. They sign in with your school
             code and their Student ID, so there&rsquo;s no link to send. Add them
             from{" "}
@@ -457,7 +457,7 @@ export function InvitationsView() {
             <h3 className="m-0 text-xl font-semibold text-nevo-near-black">
               No invites yet
             </h3>
-            <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/64">
+            <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/72">
               Invite your teachers to get started.
             </p>
             <button
@@ -579,7 +579,7 @@ export function InvitationsView() {
             ) : null}
 
             <div className={cn(CARD, "mt-4 max-xl:overflow-visible max-xl:rounded-none max-xl:bg-transparent max-xl:shadow-none")}>
-              <div className="grid grid-cols-[20px_1.2fr_1.3fr_96px_72px_104px_150px] gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50 max-xl:hidden">
+              <div className="grid grid-cols-[20px_1.2fr_1.3fr_96px_72px_104px_150px] gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/72 max-xl:hidden">
                 <span className="flex items-center">
                   {/* D07's select-all: this page's rows that can be resent. */}
                   <input
@@ -609,7 +609,7 @@ export function InvitationsView() {
                   <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
                     No invites match
                   </p>
-                  <p className="mt-1.5 text-sm text-nevo-near-black/62">
+                  <p className="mt-1.5 text-sm text-nevo-near-black/72">
                     Try a different name or filter.
                   </p>
                   <button
@@ -674,17 +674,17 @@ export function InvitationsView() {
                           {/* On a card the email sits under the name, whole -
                               the table gives it a column of its own. */}
                           {invite.name && invite.email ? (
-                            <span className="block break-all text-[13px] text-nevo-near-black/66 xl:hidden">
+                            <span className="block break-all text-[13px] text-nevo-near-black/72 xl:hidden">
                               {invite.email}
                             </span>
                           ) : null}
-                          <span className="block text-[12.5px] text-nevo-near-black/55">
+                          <span className="block text-[12.5px] text-nevo-near-black/72">
                             Expires {formatDate(invite.expiresAt)}
                           </span>
                           {/* On a card, D19's tablet line carries the class
                               and "Invited 9 Jul"; the table has columns. */}
                           {className || invite.createdAt ? (
-                            <span className="block text-[12.5px] text-nevo-near-black/55 xl:hidden">
+                            <span className="block text-[12.5px] text-nevo-near-black/72 xl:hidden">
                               {[
                                 className,
                                 invite.createdAt ? `Invited ${formatDate(invite.createdAt)}` : null,
@@ -694,13 +694,13 @@ export function InvitationsView() {
                             </span>
                           ) : null}
                         </span>
-                        <span className="min-w-0 truncate text-sm text-nevo-near-black/66 max-xl:hidden">
+                        <span className="min-w-0 truncate text-sm text-nevo-near-black/72 max-xl:hidden">
                           {invite.email ?? "—"}
                         </span>
-                        <span className="min-w-0 truncate text-sm text-nevo-near-black/66 max-xl:hidden">
+                        <span className="min-w-0 truncate text-sm text-nevo-near-black/72 max-xl:hidden">
                           {className ?? "—"}
                         </span>
-                        <span className="text-sm text-nevo-near-black/66 tabular-nums max-xl:hidden">
+                        <span className="text-sm text-nevo-near-black/72 tabular-nums max-xl:hidden">
                           {invite.createdAt ? formatDate(invite.createdAt) : "—"}
                         </span>
                         <span className="flex max-xl:col-start-3 max-xl:row-start-1 max-xl:justify-end">
@@ -727,7 +727,7 @@ export function InvitationsView() {
                             * link to copy and hand to someone.
                             */}
                           {joined ? (
-                            <span className="text-[13px] text-nevo-near-black/45">
+                            <span className="text-[13px] text-nevo-near-black/72">
                               Nothing to do
                             </span>
                           ) : s === "revoked" ? (
@@ -787,9 +787,9 @@ export function InvitationsView() {
                                   disabled={working || writesPaused}
                                   onClick={() => setConfirmRevoke(confirming ? null : invite.id)}
                                   className={cn(
-                                    "cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/60 transition-opacity hover:opacity-75 disabled:opacity-45",
+                                    "cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/72 transition-opacity hover:opacity-75 disabled:opacity-45",
                                     ICON_ACTION,
-                                    "xl:text-nevo-near-black/40 xl:hover:bg-nevo-near-black/[0.06] xl:hover:text-nevo-near-black/80",
+                                    "xl:text-nevo-near-black/72 xl:hover:bg-nevo-near-black/[0.06] xl:hover:text-nevo-near-black/80",
                                   )}
                                 >
                                   <RevokeGlyph />
@@ -850,7 +850,7 @@ export function InvitationsView() {
                             <button
                               type="button"
                               onClick={() => setConfirmRevoke(null)}
-                              className="cursor-pointer rounded-lg px-4 py-2 text-[13.5px] font-semibold text-nevo-near-black/70 transition-colors hover:bg-nevo-near-black/[0.06]"
+                              className="cursor-pointer rounded-lg px-4 py-2 text-[13.5px] font-semibold text-nevo-near-black/72 transition-colors hover:bg-nevo-near-black/[0.06]"
                             >
                               Keep
                             </button>
@@ -865,7 +865,7 @@ export function InvitationsView() {
 
             {pager.label ? (
               <div className="mt-4 flex items-center justify-between gap-4">
-                <span className="text-[13px] text-nevo-near-black/58">
+                <span className="text-[13px] text-nevo-near-black/72">
                   {pager.label}
                 </span>
                 {pager.pageCount > 1 ? (
@@ -879,7 +879,7 @@ export function InvitationsView() {
                     >
                       &lsaquo;
                     </button>
-                    <span className="text-[13px] font-medium text-nevo-near-black/70">
+                    <span className="text-[13px] font-medium text-nevo-near-black/72">
                       {`Page ${pager.page} of ${pager.pageCount}`}
                     </span>
                     <button

@@ -265,10 +265,11 @@ describe("the early-life variant", () => {
       (s) => s.textContent === "0",
     );
     const muted = numerals.filter((s) =>
-      s.className.includes("text-nevo-near-black/32"),
+      s.className.includes("text-nevo-near-black/68"),
     );
     const navy = numerals.filter((s) => s.className.includes("text-nevo-navy"));
-    // The snapshot's zeros are greyed; the compliance one stays navy.
+    // The snapshot's zeros are greyed - at the ink floor, 0.68 (6 Dec) - and
+    // the compliance one stays navy.
     expect(muted.length).toBeGreaterThan(0);
     expect(navy.length).toBe(1);
     // D04's sizes: 40 from 1280, 32 below (SCRUM-347).

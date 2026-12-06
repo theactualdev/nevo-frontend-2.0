@@ -198,7 +198,7 @@ export function TrendLine({
       </span>
 
       {/* First and last only - a tick per point is unreadable at this width. */}
-      <div className="mt-1 flex justify-between text-[11.5px] text-nevo-near-black/50">
+      <div className="mt-1 flex justify-between text-[11.5px] text-nevo-near-black/68">
         <span>{points[0].label}</span>
         {points.length > 1 ? <span>{last.label}</span> : null}
       </div>
@@ -285,7 +285,7 @@ export function DualTrackBars({ rows }: { rows: DualTrackRow[] }) {
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-left text-sm">
             <thead>
-              <tr className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50">
+              <tr className="text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/68">
                 <th className="py-2 pr-4">Concept</th>
                 <th className="py-2 pr-4">Learners</th>
                 <th className="py-2 pr-4">Understands the idea</th>
@@ -324,7 +324,7 @@ export function DualTrackBars({ rows }: { rows: DualTrackRow[] }) {
                     {r.label}
                   </span>
                   {hover === r.key && r.meta ? (
-                    <span className="flex-none text-[12.5px] text-nevo-near-black/60">
+                    <span className="flex-none text-[12.5px] text-nevo-near-black/68">
                       {r.meta}
                     </span>
                   ) : null}

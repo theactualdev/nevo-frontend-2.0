@@ -93,7 +93,7 @@ export function CopyDown({
             : copied
               ? "bg-nevo-violet/24 text-nevo-navy"
               : quiet
-                ? "text-nevo-near-black/35 hover:bg-nevo-navy/10"
+                ? "text-nevo-near-black/68 hover:bg-nevo-navy/10"
                 : "text-nevo-navy hover:bg-nevo-navy/10",
         )}
       >
@@ -117,7 +117,7 @@ export function CopyDown({
           aria-label={`Copy ${from}'s subjects to`}
           className="absolute top-[42px] right-0 z-30 w-[290px] overflow-hidden rounded-xl bg-nevo-cream shadow-[0_8px_32px_rgba(0,0,0,0.16)]"
         >
-          <p className="m-0 px-4 pt-[13px] pb-[7px] text-[13px] leading-[1.45] text-nevo-near-black/66">
+          <p className="m-0 px-4 pt-[13px] pb-[7px] text-[13px] leading-[1.45] text-nevo-near-black/68">
             {`Copy ${from}’s `}
             <strong className="font-semibold text-nevo-near-black">
               {`${count} ${count === 1 ? "subject" : "subjects"}`}
@@ -131,7 +131,7 @@ export function CopyDown({
             className="flex w-full cursor-pointer justify-between gap-2.5 bg-nevo-navy/8 px-4 py-2.5 text-left text-[14px] font-semibold text-nevo-near-black"
           >
             <span>Every row below</span>
-            <span className="text-[12px] font-medium text-nevo-near-black/55">{rows(below)}</span>
+            <span className="text-[12px] font-medium text-nevo-near-black/68">{rows(below)}</span>
           </button>
           <button
             type="button"
@@ -141,9 +141,9 @@ export function CopyDown({
             className="flex w-full cursor-pointer justify-between gap-2.5 px-4 py-2.5 text-left text-[14px] font-medium text-nevo-near-black hover:bg-nevo-navy/6 disabled:cursor-default disabled:opacity-45 disabled:hover:bg-transparent"
           >
             <span>Rows in the same year only</span>
-            <span className="text-[12px] text-nevo-near-black/55">{rows(sameYear)}</span>
+            <span className="text-[12px] text-nevo-near-black/68">{rows(sameYear)}</span>
           </button>
-          <p className="m-0 border-t border-nevo-near-black/8 px-4 pt-2.5 pb-[13px] text-[12.5px] leading-[1.45] text-nevo-near-black/58">
+          <p className="m-0 border-t border-nevo-near-black/8 px-4 pt-2.5 pb-[13px] text-[12.5px] leading-[1.45] text-nevo-near-black/68">
             Adds to anything already on those rows. Nothing is removed.
           </p>
         </div>
