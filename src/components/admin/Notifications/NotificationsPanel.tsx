@@ -242,7 +242,7 @@ export function NotificationsPanel({
              reader to close the panel they were reading and open it again. */
           <div className="px-5 py-10 text-center">
             <p className="m-0 text-[13.5px] leading-[1.55] text-nevo-violet-text">
-              We couldn&rsquo;t pull these in just now. We&rsquo;re on it.
+              These didn&rsquo;t load just now. Try again.
             </p>
             <button
               type="button"

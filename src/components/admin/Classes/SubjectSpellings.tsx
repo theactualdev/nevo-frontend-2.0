@@ -65,7 +65,7 @@ export function SubjectSpellings({ paused }: { paused: boolean }) {
       <section aria-label="Subject spellings" className={cn(CARD, "mt-[22px] px-5 py-[18px]")}>
         <h3 className="m-0 text-[15.5px] font-semibold text-nevo-near-black">Subject spellings</h3>
         <p id={failedLineId} className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-violet-text">
-          We couldn&rsquo;t pull this in just now. We&rsquo;re on it.
+          This didn&rsquo;t load just now. Try again.
         </p>
         <button
           type="button"

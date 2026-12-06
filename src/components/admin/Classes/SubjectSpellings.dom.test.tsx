@@ -137,7 +137,7 @@ describe("a read of the questions that fails", () => {
     questions.mockRejectedValueOnce(new ApiError(500, "boom", {}));
     render(<SubjectSpellings paused={false} />);
 
-    const line = await screen.findByText("We couldn’t pull this in just now. We’re on it.");
+    const line = await screen.findByText("This didn’t load just now. Try again.");
     const again = screen.getByRole("button", { name: "Try again" });
     expect(again).toHaveAttribute("aria-describedby", line.id);
     expect(screen.getByRole("heading", { name: "Subject spellings" })).toBeInTheDocument();

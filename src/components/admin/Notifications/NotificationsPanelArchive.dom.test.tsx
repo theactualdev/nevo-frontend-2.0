@@ -168,7 +168,7 @@ describe("the panel's failure state", () => {
     const { container } = render(
       <NotificationsPanel onClose={() => {}} onReadStateChanged={() => {}} />,
     );
-    await waitFor(() => expect(visibleText(container)).toMatch(/We're on it/));
+    await waitFor(() => expect(visibleText(container)).toMatch(/These didn't load just now/));
 
     const again = Array.from(container.querySelectorAll("button")).find(
       (b) => b.textContent === "Try again",
@@ -178,6 +178,6 @@ describe("the panel's failure state", () => {
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/Notification 1/),
     );
-    expect(visibleText(container)).not.toMatch(/We're on it/);
+    expect(visibleText(container)).not.toMatch(/These didn't load just now/);
   });
 });

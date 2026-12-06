@@ -374,7 +374,7 @@ export function BulkImportModal({
   if (phase === "failed") {
     return (
       <Modal
-        title="The upload didn&rsquo;t finish. We&rsquo;re on it."
+        title="The upload didn&rsquo;t finish. Try again."
         onClose={onClose}
         footer={
           <>

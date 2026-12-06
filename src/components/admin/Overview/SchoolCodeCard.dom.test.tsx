@@ -76,14 +76,14 @@ describe("SchoolCodeCard", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("says it couldn't pull the code in when the read failed - never that there's none (backlog 33)", async () => {
+  it("says the code didn't load when the read failed - never that there's none (backlog 33)", async () => {
     // A school that cannot be read has not lost its code - and a card that
     // vanishes says nothing either. SCRUM-39's per-card line, with Try again.
     get.mockRejectedValueOnce(new Error("500"));
     const { container } = render(<SchoolCodeCard />);
 
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/We couldn't pull this in just now\. We're on it\./),
+      expect(visibleText(container)).toMatch(/This didn't load just now\. Try again\./),
     );
     expect(visibleText(container)).toMatch(/School code/);
     expect(visibleText(container)).not.toMatch(/no code/i);

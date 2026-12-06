@@ -266,8 +266,7 @@ export function NotificationPreferences({ scopes }: { scopes: PermissionScope[] 
 
               {failed === c.key ? (
                 <p className="m-0 mt-3 rounded-[10px] bg-nevo-violet/[0.18] px-4 py-3 text-[13.5px] leading-[1.5] text-nevo-navy">
-                  That didn&rsquo;t save, so nothing has changed. We&rsquo;re on
-                  it.
+                  That didn&rsquo;t save, so nothing has changed. Try again.
                 </p>
               ) : null}
             </div>

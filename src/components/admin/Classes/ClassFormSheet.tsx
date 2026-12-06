@@ -221,8 +221,8 @@ export function ClassFormSheet({
         ) : phase === "failed" ? (
           <>
             <FailureLine id={failureId}>
-              That didn&rsquo;t save. We&rsquo;re on it, and what you typed is
-              still here.
+              That didn&rsquo;t save. What you typed is still here, so try
+              again.
             </FailureLine>
             <button
               type="button"
