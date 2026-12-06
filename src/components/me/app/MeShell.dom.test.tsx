@@ -332,3 +332,43 @@ describe("Profile's Back control", () => {
     expect(router.push).toHaveBeenCalledWith("/me/profile");
   });
 });
+
+/**
+ * 58, CALIBRATION (Nevo Calibration Frame), which a lesson leads to. Its
+ * address is under the lesson's, but the frame draws it as a Progress page:
+ * the rail marks Progress, and a phone draws the wordmark and the learner's
+ * disc, 60 high, with no bottom nav. It is not one of the pages after a
+ * lesson, which draw the wordmark alone (Nevo Post-Lesson Frame).
+ */
+describe("58, the calibration a lesson leads to", () => {
+  const CALIBRATION = "/me/lessons/l-1/calibration";
+
+  it("marks Progress on the rail, as its frame does", () => {
+    renderAt(CALIBRATION);
+
+    expect(railMarks()).toEqual(["/me/progress"]);
+  });
+
+  it("draws no bottom nav on a phone", () => {
+    renderAt(CALIBRATION);
+
+    expect(screen.getByText("the page")).toBeTruthy();
+    expect(bottomNav()).toHaveLength(0);
+  });
+
+  it("is the wordmark and the learner's disc on a phone, 60 high", () => {
+    renderAt(CALIBRATION);
+
+    const bar = within(topBar()!);
+    expect(bar.getByAltText("Nevo")).toBeTruthy();
+    expect(bar.getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("/me/profile");
+    expect(topBar()!.className).toMatch(/(^|\s)h-\[60px\](\s|$)/);
+  });
+
+  it("leaves the pages after a lesson as they are", () => {
+    renderAt("/me/lessons/l-1/summary");
+
+    expect(railMarks()).toEqual(["/me/lessons"]);
+    expect(within(topBar()!).queryByRole("link")).toBeNull();
+  });
+});
