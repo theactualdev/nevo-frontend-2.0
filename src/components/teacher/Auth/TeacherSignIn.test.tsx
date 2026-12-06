@@ -325,3 +325,27 @@ describe("somebody whose account belongs at another door", () => {
     expect(logout).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * The two field lines in Violet-Ink, as C02 draws them (#5b5e8f). #7c7ea8 read
+ * 3.45:1 on cream and was folded into Violet-Ink (Lydia, 6 Dec).
+ */
+describe("the field lines", () => {
+  it("says a malformed address in Violet-Ink", () => {
+    render(<TeacherSignIn />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ada@" } });
+
+    const line = screen.getByText("Enter a valid email address to continue.");
+    expect(line.className).toMatch(/\btext-nevo-violet-text\b/);
+    expect(line.className).not.toMatch(/#7c7ea8/);
+  });
+
+  it("says a short password in Violet-Ink", () => {
+    render(<TeacherSignIn />);
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "abc" } });
+
+    const line = screen.getByText("Use at least 6 characters.");
+    expect(line.className).toMatch(/\btext-nevo-violet-text\b/);
+    expect(line.className).not.toMatch(/#7c7ea8/);
+  });
+});
