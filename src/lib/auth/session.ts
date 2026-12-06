@@ -15,7 +15,8 @@ import { deviceClockSkewMs } from "@/lib/api/serverClock";
 import { rememberChild, rememberedChildren } from "./deviceRoster";
 import { announceSessionEnd } from "./sessionEnd";
 
-const SESSION_KEY = "nevo.auth.session";
+/** Where the session is kept in localStorage. Exported for the e2e sign-in, which plants it. */
+export const SESSION_KEY = "nevo.auth.session";
 /** Prefix for the name a child chose, stored per account (`.<userId>`). */
 export const DISPLAY_NAME_KEY = "nevo.auth.displayName";
 

@@ -37,6 +37,15 @@ export type LessonContentType =
 
 export type ContentModality = "visual" | "audio" | "text" | "interactive";
 
+/**
+ * How a section teaches, as the engine chose it when the lesson was prepared
+ * (S35; Teslim, 1 Dec): `co_construction` for a worked calculation the child
+ * builds step by step, `interactive` for an activity, `explanation`
+ * otherwise. The same for every child who opens the lesson - it is the
+ * section's, never the child's (rule 1).
+ */
+export type SegmentMechanism = "co_construction" | "interactive" | "explanation";
+
 export interface LessonSummary {
   id: string;
   title: string;
@@ -309,6 +318,12 @@ export interface LessonSegment extends SegmentVariants {
   estimatedMinutes?: number;
   segmentKey: string;
   contentType: LessonContentType;
+  /**
+   * See `SegmentMechanism`. Required on the wire since 1 Dec (S35), and
+   * optional here because a copy saved before then has none - which opens
+   * as no co-construction (rule 5), never as one guessed from the variants.
+   */
+  mechanism?: SegmentMechanism;
   sequenceOrder: number;
   title: string | null;
   body: string;
@@ -357,6 +372,13 @@ export interface LessonSegment extends SegmentVariants {
   comprehensionCheckpoints: ComprehensionCheckpoint[];
   needsReview: boolean;
   reviewReasons: SegmentReviewReason[];
+  /**
+   * /me only: this section is from a passage the safety check flagged and
+   * released to the learner (ruling A). Sent only when true. Not in the
+   * OpenAPI (ME-K4); the shape is e074d67's `_with_safety_passages`. How it
+   * is marked is ME-C6 and ME-D7, so nothing reads it yet.
+   */
+  safetyFlagged?: true;
   /**
    * Whether a teacher has approved this segment for students (17 Sep).
    *
@@ -811,6 +833,36 @@ export interface LessonDetailResponse extends LessonSummary {
    * ungrouped, which is what the separate call's failure already meant.
    */
   modules?: LessonModule[];
+  /**
+   * /ME ONLY: WHAT THE SAFETY CHECK DID TO THE LEARNER'S OWN UPLOAD (Lydia,
+   * ruling A, 24 Nov). Each key is sent only when it has a passage in it, and
+   * neither is in the OpenAPI (ME-K4): the shapes are e074d67's
+   * `_with_safety_passages`.
+   *
+   * A flagged passage is released, and its sections play. A hard-refused one
+   * is held: each of its sections arrives as the server's own held line.
+   * A refusal of Nevo's generated text is in neither list, by design.
+   *
+   * Nothing reads these yet. The naming (ME-C6), the words for other
+   * categories (ME-C7) and where any of it sits (ME-D7) are not decided.
+   */
+  flaggedPassages?: SafetyPassage[];
+  refusedPassages?: RefusedPassage[];
+}
+
+/** A passage of a /me upload, by its pages and the check's category. */
+export interface SafetyPassage {
+  pages: number[];
+  /** The checker's own word, e.g. "violence"; "unspecified" if it named none. */
+  category: string | null;
+}
+
+/**
+ * A hard-refused passage. `message` is Lydia's sentence, written by the
+ * server, for self-harm with a known page alone; any other refusal has none.
+ */
+export interface RefusedPassage extends SafetyPassage {
+  message?: string;
 }
 
 /**
@@ -1406,9 +1458,20 @@ export const lessonsApi = {
   /**
    * One lesson with its ordered segments AND its review flags. Deliberately
    * the content route, not the v1 alias - see `LessonModule`.
+   *
+   * EXCEPT ON /me (`route`, from `useLearnerRoute`): the content route is
+   * school-only and answers a /me account 403, so a /me learner's own lesson
+   * is read from `GET /api/v1/lessons/{id}`, which /me shares. Both declare
+   * the same `LessonDetailResponse` in the deployed spec (read 5 Dec), so
+   * nothing downstream changes. That route refuses a lesson that could not be
+   * prepared with 409 `lesson_preparation_failed`, and never with 410.
    */
-  detail: (lessonId: string) =>
-    api.get<LessonDetailResponse>(`/api/content/lessons/${lessonId}`),
+  detail: (lessonId: string, route: "school" | "me" = "school") =>
+    api.get<LessonDetailResponse>(
+      route === "me"
+        ? `/api/v1/lessons/${lessonId}`
+        : `/api/content/lessons/${lessonId}`,
+    ),
 
   /**
    * Ask for a lesson's offline package. POST /api/v1/lessons/{id}/download

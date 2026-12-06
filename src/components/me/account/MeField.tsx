@@ -11,23 +11,30 @@ import { cn } from "@/lib/utils";
  * red - and says nothing: no line is written for any field error yet (ME-C1).
  *
  * `inset`: the guardian field, which sits on cream inside its violet group.
+ *
+ * `end`: a control inside the box, after the value - sign-in's "Forget this
+ * email" where the box is wide enough (frame 00). It sits beside the label,
+ * not in it, so pressing it never lands in the field.
  */
 export function MeField({
   label,
   invalid = false,
   inset = false,
+  end,
   className,
   ...input
 }: Omit<React.ComponentProps<"input">, "className"> & {
   label: string;
   invalid?: boolean;
   inset?: boolean;
+  end?: React.ReactNode;
   className?: string;
 }) {
   return (
-    <label
+    <div
       className={cn(
-        "flex min-h-14 w-full max-w-[420px] cursor-text flex-col justify-center gap-0.5 rounded-[10px] border-[1.5px] px-[18px] py-2 text-left transition-[border-color,box-shadow]",
+        "flex min-h-14 w-full max-w-[420px] items-center gap-2.5 rounded-[10px] border-[1.5px] py-2 pl-[18px] text-left transition-[border-color,box-shadow]",
+        end ? "pr-2.5" : "pr-[18px]",
         inset ? "bg-nevo-cream" : "bg-nevo-cream-elevated",
         invalid
           ? "border-nevo-violet ring-[3px] ring-nevo-violet/[0.28]"
@@ -35,14 +42,17 @@ export function MeField({
         className,
       )}
     >
-      <span className="text-xs font-medium tracking-[0.02em] text-nevo-violet-text">
-        {label}
-      </span>
-      <Input
-        {...input}
-        aria-invalid={invalid || undefined}
-        className="h-auto min-h-5 rounded-none border-0 bg-transparent p-0 text-base shadow-none ring-0 focus:ring-0 md:text-[17px] xl:text-lg"
-      />
-    </label>
+      <label className="flex min-w-0 flex-1 cursor-text flex-col justify-center gap-0.5">
+        <span className="text-xs font-medium tracking-[0.02em] text-nevo-violet-text">
+          {label}
+        </span>
+        <Input
+          {...input}
+          aria-invalid={invalid || undefined}
+          className="h-auto min-h-5 truncate rounded-none border-0 bg-transparent p-0 text-base shadow-none ring-0 focus:ring-0 md:text-[17px] xl:text-lg"
+        />
+      </label>
+      {end}
+    </div>
   );
 }

@@ -53,6 +53,9 @@ export type MeConsentStateName =
   | "granted"
   | "dormant";
 
+/** `GET /auth/me`: who is signed in, and which kind of account it is. */
+const WHO_AM_I = "/api/v1/auth/me";
+
 /**
  * `WhoAmI` (`GET /auth/me`). A /me account omits the school's keys rather than
  * sending them empty, so `schoolId` is ABSENT on /me, never null.
@@ -116,8 +119,17 @@ export const meAccountApi = {
       .post<unknown>("/api/v1/auth/verify-email/resend", { email })
       .then(() => undefined),
 
-  /** Which kind of account this session is, and whether the address is proven. */
-  whoAmI: () => api.get<MeWhoAmI>("/api/v1/auth/me"),
+  /**
+   * Which kind of account this session is, and whether the address is proven.
+   * Given a token, asked as that token rather than the stored session's: a
+   * door asks before it stores (`storeMeSession`).
+   */
+  whoAmI: (token?: string) =>
+    token
+      ? api.get<MeWhoAmI>(WHO_AM_I, {
+          headers: { Authorization: `Bearer ${token}` },
+        })
+      : api.get<MeWhoAmI>(WHO_AM_I),
 
   /** Where the guardian's consent stands, and what the learner can do about it. */
   consent: () => api.get<MeConsent>("/api/v1/me/consent"),
@@ -143,9 +155,14 @@ export function resendGuardianInvite(): Promise<MeConsent> {
 /**
  * STORING A /ME SESSION (plan, shared piece 2; the guard is the /me seam's).
  * A /me learner's role is "student", exactly as a school child's is, so the
- * door that gets a token - the code screen, or sign-in - stores it, asks
- * `GET /auth/me` which kind of account it is, and stores that with it. Only
- * then can the guard keep the session on /me.
+ * door that gets a token - the code screen, or sign-in - asks `GET /auth/me`
+ * which kind of account it is, as that token, and then stores the session
+ * once, with its account type. Only then can the guard keep it on /me.
+ *
+ * ASKED BEFORE IT IS STORED (Hub, 5 Dec). Stored first, the session was a
+ * school student's until the answer came, and the root providers read that
+ * one's settings and notifications, routes that answer a /me account 403
+ * (`AccessibilityContext`, `NotificationContext`).
  *
  * Returns who signed in, so the door can branch on `consent` (and turn a
  * school account away). If the question fails the token is still stored, with
@@ -159,8 +176,12 @@ export async function storeMeSession(login: LoginResponse): Promise<MeWhoAmI> {
     userId: login.userId,
     role: login.role,
   };
-  setSession(session);
-  const who = await meAccountApi.whoAmI();
+  const who = await meAccountApi
+    .whoAmI(session.token)
+    .catch((cause: unknown) => {
+      setSession(session);
+      throw cause;
+    });
   setSession({ ...session, accountType: who.accountType });
   return who;
 }

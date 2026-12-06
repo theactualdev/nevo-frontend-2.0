@@ -20,7 +20,12 @@ import { useLiveQuery } from "./useLiveQuery";
 
 export interface StudentDashboard {
   student: StudentIdentity;
-  assignments: Assignment[];
+  /**
+   * ABSENT ON /ME, not empty. A /me learner is never assigned anything, so the
+   * server leaves the key out for an individual account (`student_dashboard`,
+   * e074d67). Read it as possibly missing on either route.
+   */
+  assignments?: Assignment[];
   recentProgress: DashboardProgressRow[];
   /**
    * The engine's next work, a due review before new work; null until

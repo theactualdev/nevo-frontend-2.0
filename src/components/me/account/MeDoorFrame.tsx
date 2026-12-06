@@ -41,15 +41,29 @@ export function MeDoorFrame({
   );
 }
 
-/** The frames' working state: a navy ring and a present-tense line. */
-export function MeDoorWorking({ line }: { line: string }) {
+/**
+ * The frames' working state: a navy ring and a present-tense line, 20 below
+ * it - 22, with a 1.55 line, on sign-in's frame (`signIn`).
+ */
+export function MeDoorWorking({
+  line,
+  signIn = false,
+}: {
+  line: string;
+  signIn?: boolean;
+}) {
   return (
     <div role="status" className="flex flex-col items-center">
       <span
         aria-hidden="true"
         className="block size-10 rounded-full border-[3px] border-nevo-navy/18 border-t-nevo-navy motion-safe:animate-spin motion-safe:[animation-duration:900ms]"
       />
-      <p className="mt-5 text-base text-nevo-near-black/70 md:text-[17px] xl:text-lg">
+      <p
+        className={cn(
+          "text-base text-nevo-near-black/70 md:text-[17px] xl:text-lg",
+          signIn ? "mt-[22px] leading-[1.55]" : "mt-5",
+        )}
+      >
         {line}
       </p>
     </div>
