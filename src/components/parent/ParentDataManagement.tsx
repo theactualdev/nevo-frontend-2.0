@@ -481,7 +481,7 @@ export function ParentDataManagement({
                           <p className="m-0 text-[13.5px] font-semibold text-nevo-near-black/80">
                             {s.heading}
                           </p>
-                          <p className="m-0 mt-0.5 text-[13.5px] leading-[1.5] text-nevo-near-black/65">
+                          <p className="m-0 mt-0.5 text-[13.5px] leading-[1.5] text-nevo-near-black/68">
                             {s.body(child)}
                           </p>
                         </div>
@@ -551,7 +551,7 @@ export function ParentDataManagement({
             used to write its own two sentences and an undrawn "This link was
             sent to {parent}." */}
         {invitation.schoolName?.trim() ? (
-          <p className="mt-1 text-[14px] text-nevo-violet">
+          <p className="mt-1 text-[14px] text-nevo-violet-text">
             Enrolled by {invitation.schoolName}
           </p>
         ) : null}
@@ -655,7 +655,7 @@ export function ParentDataManagement({
               className="mt-3.5 block text-[14px] font-medium text-nevo-near-black/80"
             >
               Describe your concern{" "}
-              <span className="font-normal text-nevo-near-black/50">
+              <span className="font-normal text-nevo-near-black/68">
                 (optional)
               </span>
             </label>
@@ -962,7 +962,7 @@ export function Footer({ school }: { school: DataSubject | null }) {
   const phone = school?.schoolPhone;
   const email = school?.schoolEmail;
   return (
-    <div className="mt-7 pb-4 text-center text-[13px] leading-[1.6] text-nevo-near-black/55">
+    <div className="mt-7 pb-4 text-center text-[13px] leading-[1.6] text-nevo-near-black/68">
       {(phone || email) && (
         <p className="m-0 mb-1.5">
           {school?.schoolName}:{" "}
@@ -1046,7 +1046,7 @@ function AccountCard({ child, facts }: { child: string; facts: AccountFacts }) {
       aria-label={`${child}’s account`}
       className="mt-3.5 rounded-xl bg-nevo-cream-elevated px-[18px] py-4"
     >
-      <h3 className="m-0 text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+      <h3 className="m-0 text-[11.5px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
         {`${child}’s account`}
       </h3>
       <dl className="m-0 mt-1.5">
@@ -1058,7 +1058,7 @@ function AccountCard({ child, facts }: { child: string; facts: AccountFacts }) {
               i < rows.length - 1 && "border-b border-nevo-near-black/8",
             )}
           >
-            <dt className="text-[14px] text-nevo-near-black/60">{r.label}</dt>
+            <dt className="text-[14px] text-nevo-near-black/68">{r.label}</dt>
             <dd className="m-0 text-[14px] font-semibold text-nevo-near-black">{r.value}</dd>
           </div>
         ))}

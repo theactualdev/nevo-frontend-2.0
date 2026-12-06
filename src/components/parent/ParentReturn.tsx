@@ -134,7 +134,7 @@ export function ParentReturnOffer({
               </button>
             ) : null}
           </div>
-          <p className="m-0 mt-3.5 text-center text-[12px] leading-[1.5] text-nevo-near-black/50">
+          <p className="m-0 mt-3.5 text-center text-[12px] leading-[1.5] text-nevo-near-black/68">
             Any question is welcome &ndash; {child}&rsquo;s school can help.
           </p>
         </>

@@ -98,13 +98,13 @@ export function ChildWeek({
   return (
     <>
       <div className="px-1">
-        <span className="text-[12.5px] font-medium text-nevo-near-black/55">
+        <span className="text-[12.5px] font-medium text-nevo-near-black/68">
           {[schoolName, classNames.join(", ")].filter(Boolean).join(" · ")}
         </span>
         <h1 className="m-0 mt-1.5 text-[24px] leading-[1.25] font-semibold tracking-[-0.015em] text-nevo-near-black md:text-[28px] lg:text-[30px]">
           {copy.heading}
         </h1>
-        <p className="m-0 mt-1.5 text-[14.5px] leading-normal text-pretty text-nevo-near-black/66">
+        <p className="m-0 mt-1.5 text-[14.5px] leading-normal text-pretty text-nevo-near-black/68">
           {copy.sub}
         </p>
       </div>
@@ -136,7 +136,7 @@ export function ChildWeek({
         </ul>
       )}
 
-      <p className="m-0 mx-1 mt-[18px] text-[12.5px] leading-normal text-nevo-near-black/50">
+      <p className="m-0 mx-1 mt-[18px] text-[12.5px] leading-normal text-nevo-near-black/68">
         Shared with you by {schoolName}.
       </p>
     </>
@@ -151,13 +151,13 @@ function SubjectCard({ card, when }: { card: CardCopy; when: string }) {
         <h2 className="m-0 min-w-0 text-[15px] font-semibold tracking-[-0.005em] text-nevo-near-black">
           {card.name}
         </h2>
-        <span className="shrink-0 text-[12px] font-medium text-nevo-near-black/55">
+        <span className="shrink-0 text-[12px] font-medium text-nevo-near-black/68">
           {when}
         </span>
       </div>
       {card.covered && (
         <p className="m-0 flex gap-2 text-[13.5px] leading-[1.45]">
-          <span className="w-[68px] shrink-0 font-semibold text-nevo-near-black/55">
+          <span className="w-[68px] shrink-0 font-semibold text-nevo-near-black/68">
             Covered
           </span>
           <span className="min-w-0 flex-1 text-nevo-near-black">{card.covered}</span>
@@ -172,13 +172,13 @@ function SubjectCard({ card, when }: { card: CardCopy; when: string }) {
         </p>
       )}
       {card.note && (
-        <p className="m-0 text-[13.5px] leading-[1.45] text-nevo-near-black/62">
+        <p className="m-0 text-[13.5px] leading-[1.45] text-nevo-near-black/68">
           {card.note}
         </p>
       )}
       {/* D02a's foot: the running total, or when the last lesson was. */}
       {card.foot && (
-        <p className="m-0 mt-auto border-t border-nevo-near-black/8 pt-2 text-[12.5px] leading-[1.4] text-nevo-near-black/58">
+        <p className="m-0 mt-auto border-t border-nevo-near-black/8 pt-2 text-[12.5px] leading-[1.4] text-nevo-near-black/68">
           {card.foot}
         </p>
       )}

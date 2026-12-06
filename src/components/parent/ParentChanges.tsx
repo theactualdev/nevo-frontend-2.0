@@ -159,14 +159,14 @@ function Body({ read, retry }: { read: Read; retry: () => void }) {
     : read.evidence.strengthenedConcepts;
   return (
     <>
-      <p className="mt-5 mb-0 text-[12.5px] font-medium text-nevo-near-black/55">
+      <p className="mt-5 mb-0 text-[12.5px] font-medium text-nevo-near-black/68">
         {read.child.schoolName}
       </p>
       <h1 className="m-0 mt-1 text-[24px] font-semibold tracking-[-0.01em]">
         What {name}&rsquo;s strengthened
       </h1>
       {rows.length > 0 && looked && onDay(lastLooked as string) ? (
-        <p className="m-0 mt-1.5 text-[14.5px] leading-[1.5] text-nevo-near-black/66">
+        <p className="m-0 mt-1.5 text-[14.5px] leading-[1.5] text-nevo-near-black/68">
           {`Since you last looked, ${onDay(lastLooked as string)}.`}
         </p>
       ) : null}
@@ -183,12 +183,12 @@ function Body({ read, retry }: { read: Read; retry: () => void }) {
                 <span className="block text-[15.5px] font-semibold text-nevo-near-black">
                   {r.conceptName}
                 </span>
-                <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-nevo-near-black/62">
+                <span className="mt-0.5 block text-[13.5px] leading-[1.45] text-nevo-near-black/68">
                   {name} crossed the mark on this idea.
                 </span>
               </span>
               {onDay(r.recordedAt) ? (
-                <span className="shrink-0 text-[13px] text-nevo-near-black/55">{onDay(r.recordedAt)}</span>
+                <span className="shrink-0 text-[13px] text-nevo-near-black/68">{onDay(r.recordedAt)}</span>
               ) : null}
             </li>
           ))}
@@ -207,7 +207,7 @@ function Body({ read, retry }: { read: Read; retry: () => void }) {
           <h2 className="m-0 mt-4 text-[18px] font-semibold text-nevo-near-black">
             Nothing new since you last looked
           </h2>
-          <p className="m-0 mt-2 max-w-[320px] text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/66">
+          <p className="m-0 mt-2 max-w-[320px] text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/68">
             {`You are up to date. When ${name} strengthens something new, it will show here.`}
           </p>
         </div>
