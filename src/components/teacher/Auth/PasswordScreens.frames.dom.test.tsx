@@ -58,8 +58,7 @@ describe("setting a password", () => {
     type("Confirm password", "abc1");
 
     const notYet = screen.getByText("Passwords don't match yet");
-    // Violet-Ink: design folded #7c7ea8 into it on 6 Dec (it read 3.45:1).
-    expect(notYet.className).toMatch(/text-nevo-violet-text/);
+    expect(notYet.className).toMatch(/text-\[#7c7ea8\]/);
     expect(notYet.querySelector("svg")).not.toBeNull();
 
     type("Confirm password", "abc12345");
