@@ -300,7 +300,7 @@ export function SchoolSection() {
             margin: "clamp(30px,5vh,44px) 0 0",
             fontSize: 16,
             lineHeight: 1.7,
-            color: "rgba(43,43,47,0.6)",
+            color: "rgba(43,43,47,0.68)",
             maxWidth: 620,
             borderTop: "1px solid #ded7c8",
             paddingTop: 28,
@@ -363,7 +363,7 @@ export function JoinSection() {
               fontWeight: 600,
               letterSpacing: "2.5px",
               textTransform: "uppercase",
-              color: "#9a9ccb",
+              color: "#5b5e8f",
             }}
           >
             <span>Founding Partner</span>
@@ -375,7 +375,7 @@ export function JoinSection() {
                 background: "rgba(154,156,203,0.5)",
               }}
             />
-            <span style={{ color: "rgba(43,43,47,0.5)" }}>2026</span>
+            <span style={{ color: "rgba(43,43,47,0.68)" }}>2026</span>
           </div>
           <h2
             data-reveal="scroll"
@@ -445,7 +445,7 @@ export function JoinSection() {
               fontWeight: 600,
               letterSpacing: "2px",
               textTransform: "uppercase",
-              color: "rgba(43,43,47,0.5)",
+              color: "rgba(43,43,47,0.68)",
             }}
           >
             What Founding Partners receive
@@ -473,7 +473,7 @@ export function JoinSection() {
                     flex: "0 0 auto",
                     fontSize: 15,
                     fontWeight: 600,
-                    color: "rgba(43,43,47,0.4)",
+                    color: "rgba(43,43,47,0.68)",
                     fontVariantNumeric: "tabular-nums",
                   }}
                 >

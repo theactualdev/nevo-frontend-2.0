@@ -308,7 +308,7 @@ function FlowNode({ label }: { label: string }) {
         alignItems: "center",
         gap: 6,
         fontSize: "12.5px",
-        color: "rgba(43,43,47,0.55)",
+        color: "rgba(43,43,47,0.68)",
       }}
     >
       <span
@@ -354,9 +354,9 @@ function AmaraPanel() {
         }}
       >
         <FlowNode label="Sunlight in" />
-        <span style={{ color: "rgba(43,43,47,0.3)" }}>&rarr;</span>
+        <span style={{ color: "rgba(43,43,47,0.68)" }}>&rarr;</span>
         <FlowNode label="Leaf works" />
-        <span style={{ color: "rgba(43,43,47,0.3)" }}>&rarr;</span>
+        <span style={{ color: "rgba(43,43,47,0.68)" }}>&rarr;</span>
         <FlowNode label="Sugar out" />
       </div>
       <div
@@ -375,7 +375,7 @@ function AmaraPanel() {
             fontWeight: 600,
             letterSpacing: "1.5px",
             textTransform: "uppercase",
-            color: "#9a9ccb",
+            color: "#5b5e8f",
           }}
         >
           New challenge
@@ -433,7 +433,7 @@ function TundePanel() {
           style={{
             marginLeft: 6,
             fontSize: 12,
-            color: "rgba(43,43,47,0.5)",
+            color: "rgba(43,43,47,0.68)",
           }}
         >
           Working through it, step 2 of 3
@@ -554,7 +554,7 @@ function TundePanel() {
               borderRadius: 999,
               background: "transparent",
               border: "1.5px solid rgba(59,63,110,0.35)",
-              color: "rgba(59,63,110,0.6)",
+              color: "rgba(59,63,110,0.79)",
               fontSize: 13,
               fontWeight: 600,
               flex: "0 0 auto",
@@ -728,7 +728,7 @@ function ZainabPanel() {
             </span>
           ))}
           <span style={letter}>r</span>
-          <span style={{ marginLeft: 8, fontSize: 12, color: "#9a9ccb" }}>
+          <span style={{ marginLeft: 8, fontSize: 12, color: "#5b5e8f" }}>
             she fills in the rest
           </span>
         </div>
@@ -862,7 +862,7 @@ export function AdaptSection() {
                     display: "block",
                     fontWeight: i === 0 ? 600 : 500,
                     fontSize: 15,
-                    color: i === 0 ? "#2b2b2f" : "rgba(43,43,47,0.4)",
+                    color: i === 0 ? "#2b2b2f" : "rgba(43,43,47,0.68)",
                     transition: "color 300ms ease",
                   }}
                 >
@@ -875,8 +875,7 @@ export function AdaptSection() {
                     marginTop: 2,
                     fontSize: "12.5px",
                     lineHeight: 1.4,
-                    color:
-                      i === 0 ? "rgba(43,43,47,0.55)" : "rgba(43,43,47,0.4)",
+                    color: "rgba(43,43,47,0.68)",
                   }}
                 >
                   {r.note}

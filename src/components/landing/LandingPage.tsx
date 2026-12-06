@@ -137,7 +137,7 @@ function ChapterSpine() {
               fontSize: 11,
               fontWeight: 600,
               letterSpacing: "1.5px",
-              color: "rgba(43,43,47,0.32)",
+              color: "rgba(43,43,47,0.68)",
               transition: "color 300ms ease",
               fontVariantNumeric: "tabular-nums",
             }}
@@ -158,7 +158,7 @@ function ChapterSpine() {
             style={{
               fontSize: 12,
               fontWeight: 500,
-              color: "rgba(43,43,47,0.32)",
+              color: "rgba(43,43,47,0.68)",
               whiteSpace: "nowrap",
               opacity: 0,
               transition: "opacity 300ms ease, color 300ms ease",
@@ -242,7 +242,7 @@ function Footer() {
                   fontWeight: 600,
                   letterSpacing: "2px",
                   textTransform: "uppercase",
-                  color: "#9a9ccb",
+                  color: "#5b5e8f",
                 }}
               >
                 Explore
@@ -279,7 +279,7 @@ function Footer() {
                   fontWeight: 600,
                   letterSpacing: "2px",
                   textTransform: "uppercase",
-                  color: "#9a9ccb",
+                  color: "#5b5e8f",
                 }}
               >
                 Your school
@@ -318,7 +318,7 @@ function Footer() {
                   fontWeight: 600,
                   letterSpacing: "2px",
                   textTransform: "uppercase",
-                  color: "#9a9ccb",
+                  color: "#5b5e8f",
                 }}
               >
                 Get in touch
@@ -360,10 +360,10 @@ function Footer() {
             gap: 12,
           }}
         >
-          <span style={{ fontSize: 13, color: "rgba(43,43,47,0.5)" }}>
+          <span style={{ fontSize: 13, color: "rgba(43,43,47,0.68)" }}>
             &copy; 2026 Nevo. Made in Lagos.
           </span>
-          <span style={{ fontSize: 13, color: "rgba(43,43,47,0.5)" }}>
+          <span style={{ fontSize: 13, color: "rgba(43,43,47,0.68)" }}>
             Privacy-first by design. No child is ever labelled.
           </span>
         </div>
