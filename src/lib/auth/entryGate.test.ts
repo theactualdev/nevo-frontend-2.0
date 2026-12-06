@@ -135,7 +135,7 @@ describe("when the read does not answer", () => {
     expect(to).not.toBe(WITHDRAWN_ROUTE);
   });
 
-  it("reports the failure, so the hold's We're on it is true (B36)", async () => {
+  it("reports the failure (B36)", async () => {
     const cause = new Error("503");
     myConsentGate.mockRejectedValue(cause);
 

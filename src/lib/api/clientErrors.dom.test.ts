@@ -7,8 +7,9 @@ import {
 } from "./clientErrors";
 
 /**
- * Crash reports (B36). The screens say "We're on it", and this is what makes
- * that true - but the endpoint is a log line backend will read, so what is
+ * Crash reports (B36). The screens once said "We're on it", and this made that
+ * true; the words are retired (4 Dec), the report stays. The endpoint is a log
+ * line backend will read, so what is
  * pinned here is mostly what must NOT reach it: anything a child typed, any
  * lesson text, any token.
  *

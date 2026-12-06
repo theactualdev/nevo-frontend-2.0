@@ -100,7 +100,7 @@ describe("the child's error screen", () => {
       screen.getByRole("heading", { name: "Something went wrong" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("We're on it. Try again or go back."),
+      screen.getByText("This didn't load. Nothing you did caused it."),
     ).toBeInTheDocument();
     expect(screen.queryByText(/got stuck/)).toBeNull();
     expect(screen.queryByText("Back home")).toBeNull();
@@ -118,8 +118,9 @@ describe("the child's error screen", () => {
 });
 
 /**
- * B36. The screen tells a child "We're on it", which was untrue until the
- * error went anywhere. It is reported from the screen, once.
+ * B36. The screen once told a child "We're on it", which was untrue until the
+ * error went anywhere. The words are retired (design, 4 Dec); the report
+ * stays, from the screen, once.
  */
 describe("what the error screen does with the error", () => {
   it("reports the child's error as the student console's, once", () => {
