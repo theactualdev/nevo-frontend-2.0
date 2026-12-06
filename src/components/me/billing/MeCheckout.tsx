@@ -252,7 +252,7 @@ export function MeCheckout({ tier }: { tier: string | null }) {
           <Button className="mt-[26px] h-13 w-full text-base" onClick={() => pay(false)}>
             {ME_CHECKOUT_COPY.pay(offer.price)}
           </Button>
-          <p className="mt-4 text-sm leading-[1.6] text-pretty text-nevo-near-black/66">
+          <p className="mt-4 text-sm leading-[1.6] text-pretty text-nevo-near-black/68">
             {ME_CHECKOUT_COPY.foot}
           </p>
         </>

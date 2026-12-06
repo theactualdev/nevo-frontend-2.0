@@ -20,7 +20,7 @@ export const SCHOOL_SIGN_IN_HREF = "/auth/login";
 const PRIMARY =
   "inline-flex h-[52px] w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter] hover:brightness-108 sm:h-[54px]";
 const SECONDARY =
-  "h-[46px] w-full cursor-pointer bg-transparent text-[15px] font-medium text-nevo-near-black/60 transition-colors hover:text-nevo-navy";
+  "h-[46px] w-full cursor-pointer bg-transparent text-[15px] font-medium text-nevo-near-black/68 transition-colors hover:text-nevo-navy";
 
 /**
  * D128 IN PLACE ON /ME's SIGN-IN, after a sign-in the server accepted and

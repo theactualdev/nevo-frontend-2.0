@@ -223,7 +223,7 @@ export function MeEnquiry() {
             <Button type="submit" className="mt-[26px] w-full max-w-[420px] text-base">
               Send
             </Button>
-            <p className="mt-4 max-w-[420px] text-sm leading-[1.6] text-nevo-near-black/66">
+            <p className="mt-4 max-w-[420px] text-sm leading-[1.6] text-nevo-near-black/68">
               We read every one of these and we reply ourselves.
             </p>
           </form>

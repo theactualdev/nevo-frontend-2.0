@@ -207,7 +207,7 @@ export function MeTiers() {
               </div>
             )}
 
-            <p className="mt-6 text-sm leading-[1.6] text-nevo-near-black/66">
+            <p className="mt-6 text-sm leading-[1.6] text-nevo-near-black/68">
               Lessons are counted per month and do not roll over.
             </p>
           </div>
@@ -243,7 +243,7 @@ function TierCardView({ card }: { card: TierCard }) {
         >
           {card.price}
         </span>
-        {card.per && <span className="text-sm text-nevo-near-black/60">{card.per}</span>}
+        {card.per && <span className="text-sm text-nevo-near-black/68">{card.per}</span>}
       </div>
       <div className="mt-[18px] h-px w-full bg-nevo-near-black/12" />
       <div className="mt-[18px] flex items-baseline gap-[7px]">
