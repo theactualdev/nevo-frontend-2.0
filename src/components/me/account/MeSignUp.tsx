@@ -2,32 +2,62 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Button } from "@/components/shared";
-import { SIGN_IN_OURS_COPY } from "@/components/student/Auth/signInMoments";
 import { ApiError } from "@/lib/api/client";
 import { meAccountApi } from "@/lib/api/me/account";
-import { cn } from "@/lib/utils";
 import { holdSignUp } from "./heldSignUp";
-import { MeDoorFrame, MeDoorWorking } from "./MeDoorFrame";
+import { MeDoorWorking } from "./MeDoorFrame";
 import { MeField } from "./MeField";
+import { MeLockupDoor } from "./MeLockupDoor";
 import { ME_SIGN_IN } from "./MeWelcome";
 
 /** 51, the code screen. */
 export const ME_VERIFY = "/me/verify";
 
 /**
- * THE TERMS TICK - HELD (ME-C1, ME-D6). The API refuses a sign-up without
- * `acceptTerms: true`, and for an adult that tick records their agreement to
- * how Nevo prepares lessons, processing outside Nigeria included. No frame
- * draws it and nobody has worded it, so there is no tick yet - and with no
- * tick, nothing is sent: an agreement nobody was shown is never recorded on
- * their behalf. Lydia's line and its link go here.
+ * Frame 50's words, and Lydia's ruling 16 (6 Dec) for the tick and the error
+ * lines - verbatim. Two of her nine lines are not here:
+ *  - "An account already exists with this email. Sign in instead." - HELD
+ *    (rule 10): `POST /auth/register` answers the same 202 whether or not the
+ *    address is taken, so nothing here can know. With Lydia and Teslim.
+ *  - "The two passwords do not match." - HELD: frame 50 draws one password
+ *    field, and the API takes one. With the Hub.
  */
-export interface SignUpTerms {
-  line: React.ReactNode;
-}
-export const SIGN_UP_TERMS: SignUpTerms | null = null;
+export const ME_SIGN_UP_COPY = {
+  heading: "Create your account",
+  firstName: "First name",
+  email: "Email",
+  password: "Password",
+  dateOfBirth: "Date of birth",
+  guardian: "Your parent or guardian's email",
+  guardianNote:
+    "Because you are under 18, a parent or guardian needs to agree before you can upload your own material. Enter their email and we will send them a short page to read. You can start using Nevo straight away while you wait.",
+  create: "Create account",
+  haveAccount: "Already have an account?",
+  signIn: "Sign in",
+  working: "Setting up your account",
+  /** One sentence, ticked or not; both titles are links. */
+  terms: {
+    before: "I have read and agree to Nevo's ",
+    terms: "Terms of Service",
+    and: " and ",
+    privacy: "Privacy Policy",
+    after: ".",
+  },
+  nameEmpty: "Enter your name to continue.",
+  emailEmpty: "Enter your email address.",
+  emailMalformed: "That email address does not look complete. Check it and try again.",
+  passwordEmpty: "Choose a password.",
+  passwordShort: "Use at least 8 characters.",
+  termsUnticked: "Tick the box to continue.",
+  ours: "Something went wrong on our end. Try again.",
+} as const;
+
+/** The API's floor (`RegisterRequest`, min_length=8) and Lydia's: length, nothing else. */
+export const ME_PASSWORD_MIN = 8;
+/** Something before an @, something after it with a dot in it, and no spaces. */
+const LOOKS_COMPLETE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * UNDER 18 BY THE DECLARED DATE OF BIRTH - the one sanctioned client
@@ -40,55 +70,93 @@ export function isUnder18(dateOfBirth: string, today: Date): boolean | null {
   if (!m) return null;
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
   const month = today.getMonth() + 1;
-  const beforeBirthday =
-    month < mo || (month === mo && today.getDate() < d);
+  const beforeBirthday = month < mo || (month === mo && today.getDate() < d);
   return today.getFullYear() - y - (beforeBirthday ? 1 : 0) < 18;
 }
 
 type Field = "firstName" | "email" | "password" | "dateOfBirth";
+type Checked = Field | "acceptTerms";
 const FIELDS: Field[] = ["firstName", "email", "password", "dateOfBirth"];
+const ORDER: Checked[] = [...FIELDS, "acceptTerms"];
+
+/**
+ * What is wrong with each field: a line, or null for a field marked with no
+ * line - the date of birth, whose error words are not among ruling 16's nine
+ * (HELD, with the Hub), and anything the server refuses that no line covers.
+ */
+type Problems = Map<Checked, string | null>;
+
+function problemsIn(values: Record<Field, string>, ticked: boolean): Problems {
+  const found: Problems = new Map();
+  if (!values.firstName.trim()) found.set("firstName", ME_SIGN_UP_COPY.nameEmpty);
+  const email = values.email.trim();
+  if (!email) found.set("email", ME_SIGN_UP_COPY.emailEmpty);
+  else if (!LOOKS_COMPLETE.test(email)) found.set("email", ME_SIGN_UP_COPY.emailMalformed);
+  if (!values.password) found.set("password", ME_SIGN_UP_COPY.passwordEmpty);
+  else if (values.password.length < ME_PASSWORD_MIN) {
+    found.set("password", ME_SIGN_UP_COPY.passwordShort);
+  }
+  if (isUnder18(values.dateOfBirth, new Date()) === null) found.set("dateOfBirth", null);
+  if (!ticked) found.set("acceptTerms", ME_SIGN_UP_COPY.termsUnticked);
+  return found;
+}
 
 /** The fields a 422's list names, by the last part of each `location`. */
-function fieldsNamedIn(detail: unknown): Set<Field | "acceptTerms"> {
-  const named = new Set<Field | "acceptTerms">();
-  const inner =
-    detail && typeof detail === "object"
-      ? (detail as { detail?: unknown }).detail
-      : null;
-  const errors =
-    inner && typeof inner === "object"
-      ? (inner as { errors?: unknown }).errors
-      : null;
+function fieldsNamedIn(detail: unknown): Set<Checked> {
+  const named = new Set<Checked>();
+  const inner = detail && typeof detail === "object" ? (detail as { detail?: unknown }).detail : null;
+  const errors = inner && typeof inner === "object" ? (inner as { errors?: unknown }).errors : null;
   if (!Array.isArray(errors)) return named;
   for (const e of errors) {
     const loc = (e as { location?: unknown })?.location;
     const last = Array.isArray(loc) ? loc[loc.length - 1] : null;
-    if (last === "acceptTerms" || FIELDS.includes(last as Field)) {
-      named.add(last as Field | "acceptTerms");
-    }
+    if (ORDER.includes(last as Checked)) named.add(last as Checked);
   }
   return named;
 }
 
+/** A field the server refused, in the line that is true of it, if one is. */
+function serverLine(field: Checked, values: Record<Field, string>): string | null {
+  if (field === "email") return ME_SIGN_UP_COPY.emailMalformed;
+  if (field === "acceptTerms") return ME_SIGN_UP_COPY.termsUnticked;
+  if (field === "password" && values.password.length < ME_PASSWORD_MIN) {
+    return ME_SIGN_UP_COPY.passwordShort;
+  }
+  if (field === "firstName" && !values.firstName.trim()) return ME_SIGN_UP_COPY.nameEmpty;
+  return null;
+}
+
 /**
  * 50 REGISTRATION (`Individual Learner/50 Registration`, `Nevo Registration
- * Frame`): one form, one Create account. Every word is the frame's; its seven
- * strings and the guardian copy are approved.
+ * Frame`, redrawn on the splash's lockup 4 Dec): one form, one Create
+ * account. The frame's words, and ruling 16's tick and lines.
  *
  *  - The guardian field appears inline, with its note, as one violet group,
  *    the moment the declared date of birth is under 18. It never blocks:
  *    Create account stays pressable with it empty, because consent gates
- *    uploading and nothing else (52 picks it up).
+ *    uploading and nothing else.
  *  - The guardian's address is held by the app and NEVER sent with
- *    `register` (`heldSignUp`); it goes once the code is in.
+ *    `register`, which takes none (`heldSignUp`): `POST /me/guardian-invite`
+ *    needs the session the code makes.
+ *  - THE TICK - built, not drawn: the API refuses a sign-up without
+ *    `acceptTerms: true`, and ruling 16 words it, but frame 50 has no place
+ *    for it. It sits above the failure line and Create account. Unticked,
+ *    nothing is sent. Its links open the documents in a new tab, so nothing
+ *    typed here is lost.
+ *  - A field in error is marked as the house marks one - violet, never red -
+ *    with its ruled line beneath (frame 50 draws no error state; the lines
+ *    sit as sign-in's do). Nothing is sent, and the first one is focused.
  *  - `register` answers 202 for every address, so the screen always goes on
  *    to the code and never says whether an address already has an account.
- *  - Field errors: a blank field, or a field a 422 names, is marked (violet,
- *    never red) and nothing is said - no line is written for any (ME-C1).
  *  - Working: the navy ring and "Setting up your account".
+ *  - Anything else the server answers - down, unreachable, sign-up switched
+ *    off (404) - is ruling 16's line; what was typed stays and Create account
+ *    stays pressable.
  */
-export function MeSignUp({ terms = SIGN_UP_TERMS }: { terms?: SignUpTerms | null }) {
+export function MeSignUp() {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const ids = useId();
   const [values, setValues] = useState<Record<Field, string>>({
     firstName: "",
     email: "",
@@ -98,31 +166,40 @@ export function MeSignUp({ terms = SIGN_UP_TERMS }: { terms?: SignUpTerms | null
   const [under, setUnder] = useState<boolean | null>(null);
   const [guardian, setGuardian] = useState("");
   const [ticked, setTicked] = useState(false);
-  const [invalid, setInvalid] = useState<Set<Field | "acceptTerms">>(new Set());
+  const [problems, setProblems] = useState<Problems>(new Map());
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const set = (field: Field, value: string) => {
-    setValues((v) => ({ ...v, [field]: value }));
-    setInvalid((s) => {
-      if (!s.has(field)) return s;
-      const next = new Set(s);
+  const clear = (field: Checked) =>
+    setProblems((p) => {
+      if (!p.has(field)) return p;
+      const next = new Map(p);
       next.delete(field);
       return next;
     });
+
+  const set = (field: Field, value: string) => {
+    setValues((v) => ({ ...v, [field]: value }));
+    clear(field);
     if (field === "dateOfBirth") setUnder(isUnder18(value, new Date()));
+  };
+
+  const show = (found: Problems) => {
+    setProblems(found);
+    const first = ORDER.find((f) => found.has(f));
+    if (first) {
+      requestAnimationFrame(() =>
+        formRef.current?.querySelector<HTMLInputElement>(`[name="${first}"]`)?.focus(),
+      );
+    }
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFailed(false);
-    const missing = new Set<Field | "acceptTerms">(
-      FIELDS.filter((f) => !values[f].trim()),
-    );
-    if (terms && !ticked) missing.add("acceptTerms");
-    // No tick to give (`terms` null): nothing is agreed, so nothing is sent.
-    if (missing.size || !terms || !ticked) {
-      setInvalid(missing);
+    const found = problemsIn(values, ticked);
+    if (found.size) {
+      show(found);
       return;
     }
     setWorking(true);
@@ -140,8 +217,9 @@ export function MeSignUp({ terms = SIGN_UP_TERMS }: { terms?: SignUpTerms | null
       router.push(ME_VERIFY);
     } catch (cause) {
       setWorking(false);
-      if (cause instanceof ApiError && cause.status === 422) {
-        setInvalid(fieldsNamedIn(cause.detail));
+      const named = cause instanceof ApiError && cause.status === 422 ? fieldsNamedIn(cause.detail) : null;
+      if (named?.size) {
+        show(new Map([...named].map((f) => [f, serverLine(f, values)])));
         return;
       }
       setFailed(true);
@@ -150,64 +228,58 @@ export function MeSignUp({ terms = SIGN_UP_TERMS }: { terms?: SignUpTerms | null
 
   if (working) {
     return (
-      <MeDoorFrame>
-        <MeDoorWorking line="Setting up your account" />
-      </MeDoorFrame>
+      <MeLockupDoor>
+        <MeDoorWorking line={ME_SIGN_UP_COPY.working} />
+      </MeLockupDoor>
     );
   }
 
+  const lineId = (field: Checked) => `${ids}-${field}`;
+  const tickId = `${ids}-tick`;
+  const described = (field: Checked) => (problems.get(field) ? lineId(field) : undefined);
+  const line = (field: Checked) => {
+    const words = problems.get(field);
+    return words ? (
+      <p
+        id={lineId(field)}
+        className="mt-1.5 w-full max-w-[420px] text-left text-[13.5px] leading-[1.5] text-nevo-violet-text"
+      >
+        {words}
+      </p>
+    ) : null;
+  };
+  const field = (name: Field, input: Omit<React.ComponentProps<typeof MeField>, "label" | "name">) => (
+    <>
+      <MeField
+        {...input}
+        label={ME_SIGN_UP_COPY[name]}
+        name={name}
+        value={values[name]}
+        invalid={problems.has(name)}
+        aria-describedby={described(name)}
+        onChange={(e) => set(name, e.target.value)}
+        className="mt-3.5"
+      />
+      {line(name)}
+    </>
+  );
+
   return (
-    <MeDoorFrame top={under === true}>
-      <form noValidate onSubmit={submit} className="flex w-full flex-col items-center">
-        <h1 className="mb-2.5 text-[23px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
-          Create your account
+    <MeLockupDoor>
+      <form ref={formRef} noValidate onSubmit={submit} className="flex w-full flex-col items-center">
+        <h1 className="mb-2.5 text-[23px] leading-[1.2] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
+          {ME_SIGN_UP_COPY.heading}
         </h1>
-        <MeField
-          label="First name"
-          name="firstName"
-          autoComplete="given-name"
-          value={values.firstName}
-          invalid={invalid.has("firstName")}
-          onChange={(e) => set("firstName", e.target.value)}
-          className="mt-3.5"
-        />
-        <MeField
-          label="Email"
-          name="email"
-          type="email"
-          autoComplete="email"
-          inputMode="email"
-          value={values.email}
-          invalid={invalid.has("email")}
-          onChange={(e) => set("email", e.target.value)}
-          className="mt-3.5"
-        />
-        <MeField
-          label="Password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          value={values.password}
-          invalid={invalid.has("password")}
-          onChange={(e) => set("password", e.target.value)}
-          className="mt-3.5"
-        />
-        <MeField
-          label="Date of birth"
-          name="dateOfBirth"
-          type="date"
-          autoComplete="bday"
-          value={values.dateOfBirth}
-          invalid={invalid.has("dateOfBirth")}
-          onChange={(e) => set("dateOfBirth", e.target.value)}
-          className="mt-3.5"
-        />
+        {field("firstName", { autoComplete: "given-name" })}
+        {field("email", { type: "email", autoComplete: "email", inputMode: "email" })}
+        {field("password", { type: "password", autoComplete: "new-password" })}
+        {field("dateOfBirth", { type: "date", autoComplete: "bday" })}
 
         {under ? (
           <div className="mt-[18px] flex w-full max-w-[420px] flex-col rounded-[10px] bg-nevo-violet/14 p-3.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-[260ms]">
             <MeField
               inset
-              label="Your parent or guardian's email"
+              label={ME_SIGN_UP_COPY.guardian}
               name="guardianContact"
               type="email"
               autoComplete="off"
@@ -216,58 +288,91 @@ export function MeSignUp({ terms = SIGN_UP_TERMS }: { terms?: SignUpTerms | null
               onChange={(e) => setGuardian(e.target.value)}
             />
             <p className="mx-0.5 mt-3 mb-0.5 text-left text-[13.5px] leading-[1.6] text-nevo-violet-text">
-              Because you are under 18, a parent or guardian needs to agree
-              before you can upload your own material. Enter their email and
-              we will send them a short page to read. You can start using Nevo
-              straight away while you wait.
+              {ME_SIGN_UP_COPY.guardianNote}
             </p>
           </div>
         ) : null}
 
-        {terms ? (
-          <label
-            className={cn(
-              "mt-[18px] flex w-full max-w-[420px] cursor-pointer items-start gap-3 rounded-[10px] text-left text-[14.5px] leading-[1.5] text-nevo-near-black/82",
-              invalid.has("acceptTerms") && "ring-[3px] ring-nevo-violet/[0.28]",
-            )}
-          >
+        <div className="mt-[18px] flex w-full max-w-[420px] items-start gap-[11px] text-left">
+          <span className="relative mt-px flex size-[22px] flex-none">
             <input
+              id={tickId}
               type="checkbox"
               name="acceptTerms"
               checked={ticked}
-              aria-invalid={invalid.has("acceptTerms") || undefined}
+              aria-invalid={problems.has("acceptTerms") || undefined}
+              aria-describedby={described("acceptTerms")}
               onChange={(e) => {
                 setTicked(e.target.checked);
-                setInvalid((s) => {
-                  const next = new Set(s);
-                  next.delete("acceptTerms");
-                  return next;
-                });
+                clear("acceptTerms");
               }}
-              className="mt-0.5 size-5 flex-none cursor-pointer accent-nevo-navy"
+              className="peer size-[22px] cursor-pointer appearance-none rounded-[4px] border-[1.5px] border-nevo-navy/30 bg-nevo-cream-elevated checked:border-nevo-navy checked:bg-nevo-navy focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35 focus-visible:outline-none aria-invalid:border-nevo-violet aria-invalid:ring-[3px] aria-invalid:ring-nevo-violet/[0.28]"
             />
-            <span>{terms.line}</span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              className="pointer-events-none absolute inset-0 m-auto hidden size-[13px] peer-checked:block"
+            >
+              <path
+                d="M5 12.5l4.2 4.2L19 7"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-nevo-cream"
+              />
+            </svg>
+          </span>
+          <label
+            htmlFor={tickId}
+            className="cursor-pointer text-[14.5px] leading-[1.5] text-nevo-near-black/82"
+          >
+            {ME_SIGN_UP_COPY.terms.before}
+            <Link
+              href="/legal/terms"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-nevo-navy underline underline-offset-2"
+            >
+              {ME_SIGN_UP_COPY.terms.terms}
+            </Link>
+            {ME_SIGN_UP_COPY.terms.and}
+            <Link
+              href="/legal/privacy"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-nevo-navy underline underline-offset-2"
+            >
+              {ME_SIGN_UP_COPY.terms.privacy}
+            </Link>
+            {ME_SIGN_UP_COPY.terms.after}
           </label>
-        ) : null}
+        </div>
+        {line("acceptTerms")}
 
         {failed ? (
           <p
             role="alert"
-            className="mt-3.5 w-full max-w-[420px] rounded-[10px] bg-nevo-violet/14 px-4 py-3.5 text-left text-[14.5px] leading-[1.5] text-nevo-violet-text"
+            className="mt-[18px] w-full max-w-[420px] rounded-[10px] bg-nevo-violet/14 px-4 py-3.5 text-left text-[14.5px] leading-[1.5] text-nevo-violet-text"
           >
-            {SIGN_IN_OURS_COPY}
+            {ME_SIGN_UP_COPY.ours}
           </p>
         ) : null}
 
-        <Button type="submit" className="mt-[26px] w-full max-w-[420px] text-base">
-          Create account
+        <Button type="submit" className="mt-[26px] h-13 w-full max-w-[420px] text-base">
+          {ME_SIGN_UP_COPY.create}
         </Button>
         <div className="mt-4 flex justify-center">
-          <Button asChild variant="ghost" className="h-11 text-[15px] font-medium">
-            <Link href={ME_SIGN_IN}>I already have an account</Link>
-          </Button>
+          <Link
+            href={ME_SIGN_IN}
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-[15px] font-medium text-nevo-navy outline-none focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35"
+          >
+            {ME_SIGN_UP_COPY.haveAccount}{" "}
+            <span className="ml-1.5 font-semibold">{ME_SIGN_UP_COPY.signIn}</span>
+          </Link>
         </div>
       </form>
-    </MeDoorFrame>
+    </MeLockupDoor>
   );
 }
