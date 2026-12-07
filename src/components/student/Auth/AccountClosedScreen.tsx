@@ -20,11 +20,20 @@ export const ACCOUNT_CLOSED_COPY = {
  * There is no teacher or school, so the question routes to us; the device is
  * the learner's own, so the way out is a new account, which D209 makes a real
  * control so the screen is not a dead end.
+ *
+ * BOTH HELD, so 28d on /me is its heading and first line, and nothing is
+ * drawn for either:
+ *  - the question, "If you want this account back, get in touch and we will
+ *    look into it.", until Lydia names where it goes (her item 31). "We will
+ *    look into it" says someone will act, which has to be confirmed first;
+ *  - the way out, "Create a new account", until sign-up rides a check. It
+ *    leads to /me/signup, which none carries yet.
+ * Each is a null slot, so one edit turns it on.
  */
-export const ME_ACCOUNT_CLOSED_COPY = {
-  ask: "If you want this account back, get in touch and we will look into it.",
-  newAccount: "Create a new account",
-} as const;
+export const ME_ACCOUNT_CLOSED_COPY: { ask: string | null; newAccount: string | null } = {
+  ask: null,
+  newAccount: null,
+};
 
 /** 28d's text column on /me: 300, then 480, then 560. */
 const ME_COLUMN = "max-w-[300px] sm:max-w-[480px] lg:max-w-[560px]";
@@ -47,8 +56,8 @@ const ME_NEW_ACCOUNT =
  * picker back. Required there, because every surface that shows 28d is on a
  * device the next child may need.
  *
- * On /me the device is the learner's own, and the way out is always a new
- * account.
+ * On /me the device is the learner's own, and its way out is a new account,
+ * held for now (`ME_ACCOUNT_CLOSED_COPY`).
  */
 type ClosedWayOut = { route?: "school"; toPicker: PauseWayBack } | { route: "me" };
 
@@ -160,17 +169,21 @@ function MeAccountClosedView({ className }: { className?: string }) {
         <p className={cn("mt-4 text-base leading-[1.6] text-nevo-near-black/70 sm:text-lg", ME_COLUMN)}>
           {ACCOUNT_CLOSED_COPY.line}
         </p>
-        <p
-          className={cn(
-            "mt-3.5 text-[15px] leading-[1.6] text-nevo-near-black/70 sm:text-[17px]",
-            ME_COLUMN,
-          )}
-        >
-          {ME_ACCOUNT_CLOSED_COPY.ask}
-        </p>
-        <a href={ME_SIGN_UP} className={ME_NEW_ACCOUNT}>
-          {ME_ACCOUNT_CLOSED_COPY.newAccount}
-        </a>
+        {ME_ACCOUNT_CLOSED_COPY.ask && (
+          <p
+            className={cn(
+              "mt-3.5 text-[15px] leading-[1.6] text-nevo-near-black/70 sm:text-[17px]",
+              ME_COLUMN,
+            )}
+          >
+            {ME_ACCOUNT_CLOSED_COPY.ask}
+          </p>
+        )}
+        {ME_ACCOUNT_CLOSED_COPY.newAccount && (
+          <a href={ME_SIGN_UP} className={ME_NEW_ACCOUNT}>
+            {ME_ACCOUNT_CLOSED_COPY.newAccount}
+          </a>
+        )}
       </div>
     </div>
   );

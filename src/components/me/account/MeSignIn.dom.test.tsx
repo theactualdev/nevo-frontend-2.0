@@ -238,7 +238,8 @@ describe("/me's Sign-in (frame 00)", () => {
 
     const heading = await screen.findByRole("heading", { level: 1 });
     expect(heading).toHaveTextContent("Your Nevo account is on pause.");
-    expect(screen.getByText("If you have questions, get in touch with us.")).toBeInTheDocument();
+    // Its "get in touch" line is held (Lydia's item 31): nothing is drawn for it.
+    expect(document.body.textContent).not.toMatch(/get in touch/i);
     expect(document.body.textContent).not.toMatch(/teacher|school/i);
     expect(getSession()).toBeNull();
 
@@ -248,7 +249,7 @@ describe("/me's Sign-in (frame 00)", () => {
     expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
   });
 
-  it("a closed account: 28d in /me's words, with a new account as the way out and no way back in", async () => {
+  it("a closed account: 28d's heading and first line, and no way back in", async () => {
     serve({ "/api/v1/auth/login/password": refuse(401, "account_closed") });
     render(<MeSignIn />);
     fill();
@@ -258,11 +259,12 @@ describe("/me's Sign-in (frame 00)", () => {
       await screen.findByRole("heading", { level: 1, name: "Your account is closed" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("If you want this account back, get in touch and we will look into it."),
+      screen.getByText("This account is closed, so there's nothing more to do here."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Create a new account" }).getAttribute("href")).toBe(
-      "/me/signup",
-    );
+    // Its question and its way out are held (Lydia's item 31, and sign-up in
+    // no check yet): nothing is drawn for either.
+    expect(document.body.textContent).not.toMatch(/get in touch|look into it/i);
+    expect(screen.queryByRole("link", { name: "Create a new account" })).toBeNull();
     expect(document.body.textContent).not.toMatch(/teacher|school|someone else/i);
     expect(screen.queryByRole("button", { name: /sign in|continue/i })).toBeNull();
     expect(getSession()).toBeNull();
