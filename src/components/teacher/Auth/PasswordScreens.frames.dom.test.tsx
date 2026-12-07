@@ -58,7 +58,9 @@ describe("setting a password", () => {
     type("Confirm password", "abc1");
 
     const notYet = screen.getByText("Passwords don't match yet");
-    expect(notYet.className).toMatch(/text-\[#7c7ea8\]/);
+    // Violet-Ink, as the frame draws it: #7c7ea8 read 3.45:1 (Lydia, 6 Dec).
+    expect(notYet.className).toMatch(/\btext-nevo-violet-text\b/);
+    expect(notYet.className).not.toMatch(/#7c7ea8/);
     expect(notYet.querySelector("svg")).not.toBeNull();
 
     type("Confirm password", "abc12345");

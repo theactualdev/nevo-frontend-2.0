@@ -11,6 +11,7 @@ import type { AssessmentQuestion, Lesson } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { LessonLoadingSkeleton } from "./LessonLoadingSkeleton";
 import { LessonMessage } from "./LessonMessage";
+import { POST_LESSON_TOP } from "./LessonSummaryScreen";
 import { loadReviewAnswers, type ReviewAnswer } from "./reviewStore";
 import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
 import { useLearnerRoute } from "../learnerRoute";
@@ -51,7 +52,8 @@ export function ReviewAnswersScreen({
   live?: boolean;
 }) {
   const router = useRouter();
-  const hrefs = learnerHrefs(useLearnerRoute());
+  const learnerRoute = useLearnerRoute();
+  const hrefs = learnerHrefs(learnerRoute);
   const questions = lesson.assessment?.questions ?? [];
 
   // This tab's picks live in sessionStorage (client-only) — read after mount.
@@ -116,7 +118,7 @@ export function ReviewAnswersScreen({
   return (
     // Its actions at the foot, as 18a draws them - see the summary screen.
     <div className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black">
-      <div className="flex-1 px-6 pt-8 pb-6 sm:px-8 xl:px-10">
+      <div className={`flex-1 px-6 ${POST_LESSON_TOP[learnerRoute]} pb-6 sm:px-8 xl:px-10`}>
         <div className="mx-auto w-full max-w-[560px] xl:max-w-[640px]">
           <span className="font-mono text-[11px] tracking-[0.08em] text-nevo-navy">
             REVIEW ANSWERS
