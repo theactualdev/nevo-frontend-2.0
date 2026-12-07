@@ -30,22 +30,40 @@ export function MeLockup() {
 }
 
 /**
- * A /ME DOOR ON THE LOCKUP (`Nevo Registration Frame`, redrawn 4 Dec on the
- * splash's lockup): the lockup at the same fraction of the screen as the
- * splash and Sign in draw it - 34% down on a phone, 35.5% from 768, 30% from
- * 1280 - so the screens hand off without the logo moving. Then the body,
- * 18 / 44 / 34 below it, one column capped at 820 on cream. No letterbox.
+ * How far below the lockup each door's body starts, phone / 768 / 1280 /
+ * 1600 (`lockGap` in each frame): sign-up's 18 / 44 / 34 / 40
+ * (`Nevo Registration Frame`) and Sign in's 30 / 44 / 34 / 40
+ * (`Nevo Login Frame`). The wide step sits at Tailwind's 1536.
+ */
+const LOCK_GAP = {
+  "sign-up": "pt-[18px] md:pt-11 xl:pt-[34px] 2xl:pt-10",
+  "sign-in": "pt-[30px] md:pt-11 xl:pt-[34px] 2xl:pt-10",
+} as const;
+
+/**
+ * A /ME DOOR ON THE LOCKUP (`Nevo Registration Frame` and `Nevo Login Frame`,
+ * redrawn 4 Dec on the splash's lockup): the lockup at the same fraction of
+ * the screen as the splash draws it - 34% down on a phone, 35.5% from 768,
+ * 30% from 1280 - so the screens hand off without the logo moving. Then the
+ * body, `LOCK_GAP` below it, one column capped at 820 on cream. No letterbox.
  *
  * The space above the lockup gives way first when the body is taller than
- * the screen - an under-18's guardian group, a phone - and only then does the
- * page scroll, as the frame's fixed-height composition does.
+ * the screen - an under-18's guardian group, a failure, the keyboard on a
+ * phone - and only then does the page scroll, as the frame's fixed-height
+ * composition does.
  */
-export function MeLockupDoor({ children }: { children: React.ReactNode }) {
+export function MeLockupDoor({
+  children,
+  door = "sign-up",
+}: {
+  children: React.ReactNode;
+  door?: keyof typeof LOCK_GAP;
+}) {
   return (
     <div className="flex h-[100dvh] flex-col items-center overflow-y-auto">
       <div aria-hidden="true" className="h-[34dvh] min-h-0 w-full shrink md:h-[35.5dvh] xl:h-[30dvh]" />
       <MeLockup />
-      <main className="flex w-full flex-none justify-center px-8 pt-[18px] pb-5 md:px-16 md:pt-11 xl:px-20 xl:pt-[34px]">
+      <main className={`flex w-full flex-none justify-center px-8 pb-5 md:px-16 xl:px-20 ${LOCK_GAP[door]}`}>
         <div className="mx-auto flex w-full max-w-[820px] flex-col items-center text-center">
           {children}
         </div>
