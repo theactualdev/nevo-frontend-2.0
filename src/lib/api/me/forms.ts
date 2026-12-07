@@ -1,9 +1,10 @@
 import { api } from "../client";
 
 /**
- * /ME'S FORMS THAT TALK TO A PERSON: the enquiry (plan row 23; backend
- * e074d67, `nevo/api/me_calibration.py`). It makes no account, touches no
- * tier, and needs no session - the server records it and emails the team.
+ * /ME'S FORMS THAT TALK TO A PERSON: the enquiry (plan row 23) and the
+ * waitlist (row 24; backend e074d67, `nevo/api/me_calibration.py`). Neither
+ * makes an account, touches a tier, or needs a session - the server records
+ * it and emails the team.
  *
  * Every send is answered 202 `{status: "accepted"}`, a repeat from the same
  * address included: the server drops repeats inside its window rather than
@@ -34,8 +35,35 @@ export interface MeEnquiry {
 export const ME_ENQUIRY_NAME_MAX = 255;
 export const ME_ENQUIRY_NOTE_MAX = 2000;
 
+/**
+ * `WaitlistRequest`: the address (`EmailStr`, a 422 when it is not one) and,
+ * when there is one, what they are studying - at most 2,000. Leave the note
+ * out when it is blank.
+ */
+export interface MeWaitlistEntry {
+  email: string;
+  note?: string;
+}
+
+/** The longest note the server takes, for the field's `maxLength`. */
+export const ME_WAITLIST_NOTE_MAX = 2000;
+
+/**
+ * THE WAITLIST'S OFF SWITCH (plan row 24). Frame 59: once /me opens to
+ * individual learners, the waitlist "must stop being reachable from
+ * anywhere" - its own words tell a reader Nevo is not open to them yet. Set
+ * this false at launch and /waitlist is a 404; nothing links to it.
+ *
+ * Here, not beside the form: the page is a server component, and an export of
+ * a "use client" module reaches it as a reference, never as the value.
+ */
+export const ME_WAITLIST_REACHABLE = true;
+
 export const meFormsApi = {
   /** Send it to the team: 202 whatever the server does with it. */
   enquire: (enquiry: MeEnquiry) =>
     api.post<{ status: "accepted" }>("/api/v1/me/enquiry", enquiry),
+  /** Put an address on the list: 202 whatever the server does with it. */
+  joinWaitlist: (entry: MeWaitlistEntry) =>
+    api.post<{ status: "accepted" }>("/api/v1/me/waitlist", entry),
 };
