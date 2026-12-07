@@ -5,7 +5,9 @@ import { cn } from "@/lib/utils";
  * THE /ME DOOR FIELD, as the door frames draw it: one box, the label small
  * above the value inside it - min 56 tall, radius 10, cream-elevated with a
  * 1.5px navy/30 edge; label 12/500 in the frames' muted violet; the value
- * 16 / 17 / 18. The shared `Input` is the control, stripped of its own box.
+ * 16 / 17 / 18. Both lines as tight as the frames set them (the label's
+ * "normal" line, the value's body + 4), so the box is the frames' 56 - it was
+ * 60-64 on the inherited 1.5 lines. The shared `Input` is the control, stripped of its own box.
  *
  * `invalid` marks the box as the house marks a field in error - violet, never
  * red - and says nothing: no line is written for any field error yet (ME-C1).
@@ -43,13 +45,13 @@ export function MeField({
       )}
     >
       <label className="flex min-w-0 flex-1 cursor-text flex-col justify-center gap-0.5">
-        <span className="text-xs font-medium tracking-[0.02em] text-nevo-violet-text">
+        <span className="text-xs leading-[1.2] font-medium tracking-[0.02em] text-nevo-violet-text">
           {label}
         </span>
         <Input
           {...input}
           aria-invalid={invalid || undefined}
-          className="h-auto min-h-5 truncate rounded-none border-0 bg-transparent p-0 text-base shadow-none ring-0 focus:ring-0 md:text-[17px] xl:text-lg"
+          className="h-auto min-h-5 truncate rounded-none border-0 bg-transparent p-0 text-base leading-5 shadow-none ring-0 focus:ring-0 md:text-[17px] md:leading-[21px] xl:text-lg xl:leading-[22px]"
         />
       </label>
       {end}
