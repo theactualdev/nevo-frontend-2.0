@@ -11,7 +11,11 @@ import type { AssessmentQuestion, Lesson } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { LessonLoadingSkeleton } from "./LessonLoadingSkeleton";
 import { LessonMessage } from "./LessonMessage";
-import { POST_LESSON_TOP } from "./LessonSummaryScreen";
+import {
+  POST_LESSON_COLUMN,
+  POST_LESSON_SIDES,
+  POST_LESSON_TOP,
+} from "./LessonSummaryScreen";
 import { loadReviewAnswers, type ReviewAnswer } from "./reviewStore";
 import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
 import { useLearnerRoute } from "../learnerRoute";
@@ -118,8 +122,8 @@ export function ReviewAnswersScreen({
   return (
     // Its actions at the foot, as 18a draws them - see the summary screen.
     <div className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black">
-      <div className={`flex-1 px-6 ${POST_LESSON_TOP[learnerRoute]} pb-6 sm:px-8 xl:px-10`}>
-        <div className="mx-auto w-full max-w-[560px] xl:max-w-[640px]">
+      <div className={`flex-1 ${POST_LESSON_SIDES} ${POST_LESSON_TOP[learnerRoute]} pb-6`}>
+        <div className={POST_LESSON_COLUMN}>
           <span className="font-mono text-[11px] tracking-[0.08em] text-nevo-navy">
             REVIEW ANSWERS
           </span>
@@ -134,7 +138,7 @@ export function ReviewAnswersScreen({
             Nothing to fix here - this is just to look back over.
           </p>
 
-          <div className="mt-6 flex flex-col gap-3">
+          <div className="mt-6 flex flex-col gap-3 md:mt-5">
             {questions.map((q, i) => {
               const pick = answers.find((a) => a.questionIndex === i);
               const picked = pick?.selectedId;
@@ -161,9 +165,9 @@ export function ReviewAnswersScreen({
               return (
                 <div
                   key={i}
-                  className="rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 sm:p-5"
+                  className="rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 sm:p-5 xl:p-[22px]"
                 >
-                  <span className="font-mono text-[10.5px] tracking-[0.06em] text-nevo-near-black/50">
+                  <span className="font-mono text-[10.5px] tracking-[0.06em] text-nevo-near-black/72">
                     QUESTION {i + 1}
                   </span>
                   <p className="mt-2 text-[15px] font-semibold leading-[1.35] text-nevo-near-black sm:text-base">
@@ -199,8 +203,8 @@ export function ReviewAnswersScreen({
       </div>
 
       {/* Pinned at the foot, as the summary's are - see there. */}
-      <div className="sticky bottom-0 shrink-0 bg-nevo-cream px-6 pt-2 pb-8 shadow-[0_68px_0_0_var(--color-nevo-cream)] sm:px-8 md:shadow-[0_76px_0_0_var(--color-nevo-cream)] xl:px-10">
-        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 sm:flex-row sm:gap-3 xl:max-w-[640px]">
+      <div className={`sticky bottom-0 shrink-0 bg-nevo-cream ${POST_LESSON_SIDES} pt-2 pb-8 shadow-[0_68px_0_0_var(--color-nevo-cream)] md:shadow-[0_76px_0_0_var(--color-nevo-cream)] xl:pb-9`}>
+        <div className={`${POST_LESSON_COLUMN} flex flex-col gap-2 sm:flex-row sm:gap-3`}>
           <Button
             className="w-full sm:flex-1"
             onClick={() => router.push(hrefs.home)}
@@ -251,13 +255,13 @@ function AnswerRow({
         )}
       </span>
       <span className="flex min-w-0 flex-col gap-px">
-        <span className="font-mono text-[10px] tracking-[0.04em] text-nevo-near-black/50">
+        <span className="font-mono text-[10px] tracking-[0.04em] text-nevo-near-black/72">
           {label}
         </span>
         <span
           className={cn(
             "text-[15px] font-medium leading-[1.4] sm:text-base",
-            tone === "dot" ? "text-nevo-near-black/60" : "text-nevo-near-black",
+            tone === "dot" ? "text-nevo-near-black/68" : "text-nevo-near-black",
           )}
         >
           {text}
