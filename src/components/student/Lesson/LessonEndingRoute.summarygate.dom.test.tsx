@@ -143,8 +143,8 @@ describe("the space above the page after a lesson, on /me", () => {
     const classes = bodyOf(eyebrow).className.split(/\s+/);
     expect(classes).toContain("pt-2");
     expect(classes).not.toContain("pt-8");
-    // From the tablet, where the shell draws no bar, it keeps its space.
-    expect(classes).toContain("md:pt-8");
+    // From the tablet, where the shell draws no bar, it takes the frame's 56.
+    expect(classes).toContain("md:pt-14");
   });
 
   it.each([

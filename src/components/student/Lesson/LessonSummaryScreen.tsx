@@ -17,10 +17,25 @@ import { useLearnerRoute } from "../learnerRoute";
 /**
  * The space above the page after a lesson, its summary or its answers. /me
  * draws it as Nevo Post-Lesson Frame does on a phone, 8 under the shell's 56
- * bar (the Hub, 6 Dec); from the tablet, where the shell draws no bar, it
- * keeps the school route's. The school route keeps its own throughout.
+ * bar (the Hub, 6 Dec); the school route keeps its own 32 on a phone. From the
+ * tablet, where neither shell draws a bar, both take the frame's 56.
  */
-export const POST_LESSON_TOP = { school: "pt-8", me: "pt-2 md:pt-8" } as const;
+export const POST_LESSON_TOP = {
+  school: "pt-8 md:pt-14",
+  me: "pt-2 md:pt-14",
+} as const;
+
+/**
+ * The page's sides from the tablet, as Nevo Post-Lesson Frame draws them: 44
+ * on a tablet and 52 on a desktop (the Hub, 6 Dec). A phone keeps 24, and 32
+ * from `sm`. The pinned actions take the same sides, so they line up with the
+ * column above them.
+ */
+export const POST_LESSON_SIDES = "px-6 sm:px-8 md:px-11 xl:px-13";
+
+/** The frame's column: 600 on a tablet and 640 on a desktop. */
+export const POST_LESSON_COLUMN =
+  "mx-auto w-full max-w-[560px] md:max-w-[600px] xl:max-w-[640px]";
 
 /**
  * Lesson Summary (frame 18 · Lesson Summary) — the calm after-lesson recap,
@@ -72,8 +87,8 @@ export function LessonSummaryScreen({
     // Grows to the foot of the shell's region, so on a short page the
     // actions sit at the foot as 18a draws them, not under the last card.
     <div className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black">
-      <div className={`flex-1 px-6 ${POST_LESSON_TOP[learnerRoute]} pb-6 sm:px-8 xl:px-10`}>
-        <div className="mx-auto w-full max-w-[560px] md:max-w-[600px] xl:max-w-[640px]">
+      <div className={`flex-1 ${POST_LESSON_SIDES} ${POST_LESSON_TOP[learnerRoute]} pb-6`}>
+        <div className={POST_LESSON_COLUMN}>
           <span className="font-mono text-[11px] tracking-[0.08em] text-nevo-navy">
             LESSON SUMMARY
           </span>
@@ -82,7 +97,7 @@ export function LessonSummaryScreen({
           </h1>
 
           {summary?.recap && (
-            <p className="mt-5 text-base leading-[1.7] text-nevo-near-black/72 sm:mt-6 sm:text-[17px] xl:text-lg">
+            <p className="mt-5 text-base leading-[1.7] text-nevo-near-black/72 sm:mt-6 sm:text-[17px] md:mt-4 xl:text-lg">
               {summary.recap}
             </p>
           )}
@@ -98,8 +113,8 @@ export function LessonSummaryScreen({
             screen the frame makes most prominent.
           */}
           {summary?.covered && (
-            <div className="mt-7 rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 sm:p-[22px] xl:p-6">
-              <span className="font-mono text-[11px] tracking-[0.06em] text-nevo-near-black/55">
+            <div className="mt-7 rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 md:mt-6 md:p-5 xl:p-[22px]">
+              <span className="font-mono text-[11px] tracking-[0.06em] text-nevo-near-black/72">
                 WHAT YOU COVERED
               </span>
               <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black sm:text-base">
@@ -110,7 +125,7 @@ export function LessonSummaryScreen({
 
           {(mastered.length > 0 || revisit.length > 0) && (
             <>
-              <span className="mt-7 block font-mono text-[11px] tracking-[0.06em] text-nevo-near-black/55">
+              <span className="mt-7 block font-mono text-[11px] tracking-[0.06em] text-nevo-near-black/72">
                 FROM THE CHECK-IN
               </span>
               <div className="mt-3 flex flex-col gap-2.5">
@@ -125,7 +140,7 @@ export function LessonSummaryScreen({
                         strokeWidth={2.8}
                       />
                     </span>
-                    <span className="text-[15px] font-medium text-nevo-near-black">
+                    <span className="text-[15px] font-medium text-nevo-near-black md:text-base">
                       {item}
                     </span>
                   </div>
@@ -138,7 +153,7 @@ export function LessonSummaryScreen({
                     <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-nevo-violet/35">
                       <span className="size-2 rounded-full bg-nevo-violet" />
                     </span>
-                    <span className="text-[15px] font-medium text-nevo-near-black">
+                    <span className="text-[15px] font-medium text-nevo-near-black md:text-base">
                       {item}
                     </span>
                   </div>
@@ -159,8 +174,8 @@ export function LessonSummaryScreen({
         too. The cream shadow, that clearance tall, covers what scrolls in
         the gap below them; it must follow `<main>`'s padding.
       */}
-      <div className="sticky bottom-0 shrink-0 bg-nevo-cream px-6 pb-8 shadow-[0_68px_0_0_var(--color-nevo-cream)] sm:px-8 md:shadow-[0_76px_0_0_var(--color-nevo-cream)] xl:px-10">
-        <div className="mx-auto flex w-full max-w-[560px] flex-col gap-2 sm:flex-row sm:gap-3 xl:max-w-[640px]">
+      <div className={`sticky bottom-0 shrink-0 bg-nevo-cream ${POST_LESSON_SIDES} pb-8 shadow-[0_68px_0_0_var(--color-nevo-cream)] md:shadow-[0_76px_0_0_var(--color-nevo-cream)] xl:pb-9`}>
+        <div className={`${POST_LESSON_COLUMN} flex flex-col gap-2 sm:flex-row sm:gap-3`}>
           <Button
             className="w-full sm:flex-1"
             onClick={() => router.push(hrefs.lessons)}
