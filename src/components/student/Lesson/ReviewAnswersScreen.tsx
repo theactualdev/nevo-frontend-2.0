@@ -122,7 +122,12 @@ export function ReviewAnswersScreen({
   return (
     // Its actions at the foot, as 18a draws them - see the summary screen.
     <div className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black">
-      <div className={`flex-1 ${POST_LESSON_SIDES} ${POST_LESSON_TOP[learnerRoute]} pb-6`}>
+      {/* PINNED, as the frame draws the answers: its eyebrow, title and line
+          sit above the scroll and only the questions move. The shell's
+          <main> is what scrolls, so the heading holds at its top on cream
+          and the questions pass beneath it. The summary's heading scrolls
+          with it, as that frame's does. */}
+      <div className={`sticky top-0 z-10 shrink-0 bg-nevo-cream ${POST_LESSON_SIDES} ${POST_LESSON_TOP[learnerRoute]}`}>
         <div className={POST_LESSON_COLUMN}>
           <span className="font-mono text-[11px] tracking-[0.08em] text-nevo-navy">
             REVIEW ANSWERS
@@ -137,7 +142,11 @@ export function ReviewAnswersScreen({
           <p className="mt-2.5 text-base leading-[1.6] text-nevo-near-black/72 sm:text-[17px]">
             Nothing to fix here - this is just to look back over.
           </p>
+        </div>
+      </div>
 
+      <div className={`flex-1 ${POST_LESSON_SIDES} pb-6`}>
+        <div className={POST_LESSON_COLUMN}>
           <div className="mt-6 flex flex-col gap-3 md:mt-5">
             {questions.map((q, i) => {
               const pick = answers.find((a) => a.questionIndex === i);

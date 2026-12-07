@@ -100,6 +100,31 @@ describe.each(["school", "me"] as const)("on the %s route", (route) => {
     expect(bar).toHaveClass(...SIDES, "pb-8", "xl:pb-9");
     expect(row).toHaveClass(...COLUMN);
   });
+
+  it("pins the answers' heading while the questions scroll under it, as the frame draws it", () => {
+    saveReviewAnswers("frac-3", [{ questionIndex: 0, selectedId: "a" }]);
+    on(route, <ReviewAnswersScreen lesson={lesson} />);
+
+    // The frame's eyebrow, title and line sit above the scroll; only the
+    // questions move. The shell's <main> is what scrolls, so the heading
+    // stays at its top on cream, over the questions passing beneath.
+    const { block } = page("A look back at the check-in");
+    expect(block).toHaveClass("sticky", "top-0", "z-10", "bg-nevo-cream");
+    const question = screen.getByText("QUESTION 1");
+    expect(block).not.toContainElement(question);
+
+    // The questions keep the page's sides and column below it.
+    const list = question.parentElement!.parentElement!;
+    const column = list.parentElement!;
+    expect(column).toHaveClass(...COLUMN);
+    expect(column.parentElement!).toHaveClass(...SIDES);
+  });
+
+  it("leaves the summary's heading to scroll with it, as the frame does", () => {
+    on(route, <LessonSummaryScreen lesson={lesson} />);
+
+    expect(page("Fractions Lesson 3").block).not.toHaveClass("sticky");
+  });
 });
 
 describe("the small labels, at the frame's ink", () => {
