@@ -15,14 +15,18 @@ import { isOnboardingRequired, RETURN_PARAM } from "@/lib/auth/onboardingGate";
  * is still there to read after the session has been cleared. So these doors
  * are chosen by the page, not the role.
  *
- * Wave 1 has no /me "session ended" screen: 28a, 28b and 28d in /me words are
- * wave 2 (plan, section A). Until then the ending lands on /me's sign-in,
- * with the backend's reason carried for those screens and the page the
- * learner was on carried back.
+ * An ending lands on /me's sign-in, with the backend's reason and the page
+ * the learner was on. The sign-in draws board 28's screen for the reason in
+ * /me's words (28a, 28d, the pause screen), and its way on is the form, with
+ * the page carried back. A pause or a closure on a signed-in /me page is
+ * shown where the learner is instead (28b, `AccountPauseHost`).
  */
 
 const ME_ROOT = "/me";
-const ME_SIGN_IN = "/me/sign-in";
+/** /me's sign-in: the door an ending lands on, and every way back in. */
+export const ME_SIGN_IN = "/me/sign-in";
+/** /me's sign-up: 28d's way out on /me, a new account (D209). */
+export const ME_SIGN_UP = "/me/signup";
 const ME_ONBOARDING = "/me/onboarding";
 
 /**
@@ -30,7 +34,7 @@ const ME_ONBOARDING = "/me/onboarding";
  * route guard's in `proxy.ts`; nobody is sent back to one of these after
  * signing in, since the guard would only turn them round to Home.
  */
-const ME_DOORS = [ME_ROOT, "/me/signup", "/me/verify", ME_SIGN_IN, "/me/forgot-password"];
+const ME_DOORS = [ME_ROOT, ME_SIGN_UP, "/me/verify", ME_SIGN_IN, "/me/forgot-password"];
 
 /** The bare path of a page address: no query, no fragment, no trailing slash. */
 function barePath(page: string): string {

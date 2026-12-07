@@ -1,4 +1,6 @@
+import { ME_SIGN_UP_OPEN } from "@/components/me/account/MeWelcome";
 import { Wordmark } from "@/components/shared/BrandMarks";
+import { ME_SIGN_UP } from "@/lib/api/me/doors";
 import { cn } from "@/lib/utils";
 import { type PauseWayBack, WAY_BACK } from "./AccountOnPauseScreen";
 
@@ -12,6 +14,58 @@ export const ACCOUNT_CLOSED_COPY = {
   ask: "If you're not sure why, ask your teacher or someone at your school.",
   someoneElse: "Someone else using this device?",
 } as const;
+
+/**
+ * 28d on /me (`Individual Learner/28d Account Closed`): the heading and the
+ * first line are the school's, and its two other lines were ruled on 25 Nov.
+ * There is no teacher or school, so the question routes to us; the device is
+ * the learner's own, so the way out is a new account, which D209 makes a real
+ * control so the screen is not a dead end.
+ *
+ * BOTH HELD, so for now 28d on /me is its heading and first line, and
+ * nothing is drawn for either:
+ *  - the question, "If you want this account back, get in touch and we will
+ *    look into it.", until Lydia names where it goes (her item 31). "We will
+ *    look into it" says someone will act, which has to be confirmed first. It
+ *    is a null slot, so one edit turns it on;
+ *  - the way out, until a sign-up can finish. It leads to /me/signup, so it
+ *    is drawn by Admin's `ME_SIGN_UP_OPEN`, the switch for Welcome's and
+ *    Sign-in's "Create an account": all three come on together, in the change
+ *    that ships sign-up and the code screen (Hub, 7 Dec). The /me sign-in
+ *    door draws 28d on the server, so MeWelcome must not become a
+ *    "use client" module, or the switch would read as on there
+ *    (AccountClosedScreen.signUpOpen checks).
+ */
+export const ME_ACCOUNT_CLOSED_COPY: { ask: string | null; newAccount: string } = {
+  ask: null,
+  newAccount: "Create a new account",
+};
+
+/** 28d's text column on /me: 300, then 480, then 560. */
+const ME_COLUMN = "max-w-[300px] sm:max-w-[480px] lg:max-w-[560px]";
+
+/**
+ * 28d's way out on /me: a navy button, 48 high on a phone and 52 above, its
+ * label a pixel under the body. A plain anchor, a full page load: the closure
+ * is sticky for the page it landed on (`accountPause.ts`).
+ */
+const ME_NEW_ACCOUNT =
+  "mt-[26px] inline-flex h-12 shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-6 text-[15px] font-medium text-nevo-cream transition-[filter] hover:brightness-108 sm:h-[52px] sm:text-[17px]";
+
+/**
+ * Where 28d leads.
+ *
+ * On the school's route, `toPicker` is where "Someone else using this
+ * device?" goes: the picker, in the pause screen's two shapes. A full page
+ * load where the closure landed mid-session (it is sticky for the page,
+ * `accountPause.ts`); `onBack` at the PIN unlock, which only has to put its
+ * picker back. Required there, because every surface that shows 28d is on a
+ * device the next child may need.
+ *
+ * On /me the device is the learner's own, and its way out is a new account,
+ * drawn once sign-up is open (`ME_SIGN_UP_OPEN`).
+ */
+type ClosedWayOut = { route?: "school"; toPicker: PauseWayBack } | { route: "me" };
 
 /**
  * 28d Account Closed (D116), the child's version.
@@ -39,22 +93,12 @@ export const ACCOUNT_CLOSED_COPY = {
  *    deleted or terminated."
  *
  * The wordmark sits top left at the frame's three sizes; the content fades up
- * as the frame's does.
+ * as the frame's does. On /me it is the Individual Learner 28d, below.
  */
-export function AccountClosedView({
-  className,
-  toPicker,
-}: {
-  className?: string;
-  /**
-   * Where "Someone else using this device?" goes: the picker, in the pause
-   * screen's two shapes. A full page load where the closure landed mid-session
-   * (it is sticky for the page, `accountPause.ts`); `onBack` at the PIN
-   * unlock, which only has to put its picker back. Required, because every
-   * surface that shows 28d is on a device the next child may need.
-   */
-  toPicker: PauseWayBack;
-}) {
+export function AccountClosedView(props: { className?: string } & ClosedWayOut) {
+  const { className } = props;
+  if (props.route === "me") return <MeAccountClosedView className={className} />;
+  const { toPicker } = props;
   return (
     <div
       className={cn(
@@ -98,10 +142,63 @@ export function AccountClosedView({
   );
 }
 
-export function AccountClosedScreen({ toPicker }: { toPicker: PauseWayBack }) {
+/**
+ * 28d on /me, at the frame's three sizes: 32 to the sides on a phone, and
+ * its column 300, 480 and 560. The ring, the wordmark and the heading are
+ * the school's own.
+ */
+function MeAccountClosedView({ className }: { className?: string }) {
+  return (
+    <div
+      className={cn(
+        "relative flex min-h-[100dvh] w-full flex-col items-center justify-center bg-nevo-cream px-8 text-center text-nevo-near-black sm:px-16 lg:px-20",
+        className,
+      )}
+    >
+      <Wordmark
+        size="corner"
+        className="absolute top-[34px] left-7 sm:top-10 sm:left-10 lg:top-11 lg:left-12"
+      />
+      <div className="flex flex-col items-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-[6px] motion-safe:duration-500">
+        <span
+          aria-hidden="true"
+          className="mb-[30px] block size-[60px] shrink-0 rounded-full border-2 border-nevo-violet/50 sm:mb-[34px] sm:size-[72px] lg:size-[76px]"
+        />
+        <h1
+          className={cn(
+            "text-[23px] leading-[1.2] font-semibold tracking-[-0.015em] sm:text-[28px] lg:text-[30px]",
+            ME_COLUMN,
+          )}
+        >
+          {ACCOUNT_CLOSED_COPY.heading}
+        </h1>
+        <p className={cn("mt-4 text-base leading-[1.6] text-nevo-near-black/70 sm:text-lg", ME_COLUMN)}>
+          {ACCOUNT_CLOSED_COPY.line}
+        </p>
+        {ME_ACCOUNT_CLOSED_COPY.ask && (
+          <p
+            className={cn(
+              "mt-3.5 text-[15px] leading-[1.6] text-nevo-near-black/70 sm:text-[17px]",
+              ME_COLUMN,
+            )}
+          >
+            {ME_ACCOUNT_CLOSED_COPY.ask}
+          </p>
+        )}
+        {ME_SIGN_UP_OPEN ? (
+          <a href={ME_SIGN_UP} className={ME_NEW_ACCOUNT}>
+            {ME_ACCOUNT_CLOSED_COPY.newAccount}
+          </a>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function AccountClosedScreen(props: ClosedWayOut) {
   return (
     <main className="w-full">
-      <AccountClosedView toPicker={toPicker} />
+      <AccountClosedView {...props} />
     </main>
   );
 }

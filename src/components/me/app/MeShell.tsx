@@ -38,7 +38,7 @@ const BAR_HEIGHT = { 56: "h-14", 60: "h-[60px]" } as const;
  * What the school's shell carries and this does not, each because /me has no
  * route for it today: the notification bell, Ask Nevo, Downloads and the
  * offline shelf (closed to /me, e074d67), and the consent holds, which are a
- * school child's. The pause host comes with 28b in /me words (wave 2).
+ * school child's. The pause host is the layout's, beside the gate (28b, 28d).
  *
  * The learner's own disc is the default shape: the look they would choose is
  * set on Profile, whose edits are closed to /me today.

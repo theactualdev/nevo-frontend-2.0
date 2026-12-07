@@ -2,9 +2,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/shared";
 import { CombinedMark, Wordmark } from "@/components/shared/BrandMarks";
+import { ME_SIGN_IN } from "@/lib/api/me/doors";
 import { withNext } from "@/lib/auth/nextPath";
 import type { SessionEndReason } from "@/lib/auth/sessionEndReason";
 import { cn } from "@/lib/utils";
+import type { LearnerRoute } from "../learnerRoute";
 
 /**
  * Session-end states (board 28), for a child.
@@ -38,6 +40,13 @@ import { cn } from "@/lib/utils";
  * rather than session ones and the child has their own frames for them, so the
  * door renders `AccountOnPauseScreen` or 28d's `AccountClosedScreen` instead -
  * which is the same call #422 made for staff, one level up.
+ *
+ * ON /me (plan, wave 2, item 9) the screens are the same and so are their
+ * words, but for one: the Individual Learner board 28 tells a learner signed
+ * in elsewhere to get in touch with us, since /me has no teacher. That line is
+ * HELD until Lydia names where it goes (her item 31), and nothing is drawn in
+ * its place. Every way in is /me's sign-in. A prop rather than
+ * `useLearnerRoute`, because the doors draw these on the server.
  */
 
 type Shown = Exclude<SessionEndReason, "paused" | "closed">;
@@ -66,6 +75,20 @@ const COPY: Record<Shown, { heading: string; body: string; action: string }> =
     },
   };
 
+/**
+ * The Individual Learner board 28's words, where they differ from the school's.
+ * A null body is a line held, and nothing is drawn in its place.
+ */
+const ME_COPY: Record<Shown, { heading: string; body: string | null; action: string }> = {
+  ...COPY,
+  // HELD (Lydia's item 31): "If that wasn't you, get in touch with us." waits
+  // until she names where it goes. No "tell us" line without a route.
+  replaced: { ...COPY.replaced, body: null },
+};
+
+/** Each learner route's own sign-in. */
+const SIGN_IN: Record<LearnerRoute, string> = { school: "/auth/login", me: ME_SIGN_IN };
+
 const ART: Record<Exclude<Shown, "revoked">, { src: string; w: number; h: number }> = {
   expired: { src: "/illustrations/session-expired.png", w: 1024, h: 1536 },
   replaced: { src: "/illustrations/concurrent-session.png", w: 1254, h: 1254 },
@@ -74,6 +97,7 @@ const ART: Record<Exclude<Shown, "revoked">, { src: string; w: number; h: number
 export function SessionEndScreen({
   variant,
   next,
+  route = "school",
 }: {
   variant: Shown;
   /**
@@ -81,9 +105,11 @@ export function SessionEndScreen({
    * in carries it, so the PIN they type next lands them back in their lesson.
    */
   next?: string;
+  /** Whose screen this is: its words and its door. */
+  route?: LearnerRoute;
 }) {
-  const { heading, body, action } = COPY[variant];
-  const signIn = withNext("/auth/login", next);
+  const { heading, body, action } = (route === "me" ? ME_COPY : COPY)[variant];
+  const signIn = withNext(SIGN_IN[route], next);
 
   if (variant === "revoked") {
     return (
@@ -92,9 +118,11 @@ export function SessionEndScreen({
         <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.015em]">
           {heading}
         </h1>
-        <p className="mt-3.5 text-base leading-[1.55] text-nevo-near-black/68">
-          {body}
-        </p>
+        {body && (
+          <p className="mt-3.5 text-base leading-[1.55] text-nevo-near-black/68">
+            {body}
+          </p>
+        )}
         <Button asChild className="mt-[30px] h-14 w-full max-w-[290px] text-base font-semibold">
           <Link href={signIn}>{action}</Link>
         </Button>
@@ -127,9 +155,11 @@ export function SessionEndScreen({
       >
         {heading}
       </h1>
-      <p className="mt-2 text-[15px] text-nevo-near-black/60 sm:mt-2.5 sm:text-base">
-        {body}
-      </p>
+      {body && (
+        <p className="mt-2 text-[15px] text-nevo-near-black/60 sm:mt-2.5 sm:text-base">
+          {body}
+        </p>
+      )}
       <Button asChild className="mt-8 w-full max-w-[290px] text-base sm:mt-9 sm:max-w-[340px]">
         <Link href={signIn}>{action}</Link>
       </Button>

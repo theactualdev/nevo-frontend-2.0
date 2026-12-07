@@ -7,10 +7,13 @@ import {
   onAccountPause,
   registerPauseHost,
 } from "@/lib/auth/accountPause";
+import { ME_SIGN_IN } from "@/lib/api/me/doors";
 import { clearSession } from "@/lib/auth/session";
+import { useLearnerRoute } from "../learnerRoute";
 import { ACCOUNT_CLOSED_COPY, AccountClosedView } from "./AccountClosedScreen";
 import {
   ACCOUNT_PAUSED_HEADING,
+  ACCOUNT_PAUSED_LINE,
   AccountOnPauseView,
   PauseBars,
 } from "./AccountOnPauseScreen";
@@ -56,14 +59,22 @@ import {
  * tech, and its one line - "Someone else using this device?", to the picker by
  * the same full page load - must not find a role cookie the proxy would send
  * back to the student app.
+ *
+ * ON /me TOO (plan, wave 2, item 9): /me's signed-in layout holds one, so a
+ * pause or a closure is shown on any /me page where the learner is. Its words
+ * are the Individual Learner frames': 28b's card and the screen it settles
+ * into route the question to us, its way back is /me's sign-in, and a closed
+ * account is 28d in /me's words, whose way out is a new account.
  */
 /**
- * The picker, by a full page load (D52): the pause is sticky for this page, and
- * the next child to pick up the tablet must start on a fresh one.
+ * Where "Back to sign in" goes, by a full page load (D52): the pause is sticky
+ * for this page, and the next sign-in must start on a fresh one. On the
+ * school's route that is the picker, for the next child to pick up the tablet.
  */
-const SIGN_IN_DOOR = "/auth/login";
+const SIGN_IN_DOOR = { school: "/auth/login", me: ME_SIGN_IN } as const;
 
 export function AccountPauseHost() {
+  const route = useLearnerRoute();
   useEffect(() => registerPauseHost(), []);
   const hold = useSyncExternalStore(onAccountPause, accountHold, () => null);
   const [settled, setSettled] = useState(false);
@@ -90,9 +101,13 @@ export function AccountPauseHost() {
               {closed ? ACCOUNT_CLOSED_COPY.heading : ACCOUNT_PAUSED_HEADING}
             </DialogPrimitive.Title>
             {closed ? (
-              <AccountClosedView toPicker={{ href: SIGN_IN_DOOR }} />
+              route === "me" ? (
+                <AccountClosedView route="me" />
+              ) : (
+                <AccountClosedView toPicker={{ href: SIGN_IN_DOOR.school }} />
+              )
             ) : (
-              <AccountOnPauseView back={{ href: SIGN_IN_DOOR }} />
+              <AccountOnPauseView route={route} back={{ href: SIGN_IN_DOOR[route] }} />
             )}
           </DialogPrimitive.Content>
         ) : (
@@ -108,6 +123,9 @@ export function AccountPauseHost() {
             <DialogPrimitive.Overlay className="fixed inset-0 z-50 bg-nevo-near-black/40 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-300" />
             <DialogPrimitive.Content
               data-nevo-console="student"
+              // With its line held (on /me) the card has nothing to be
+              // described by, and says so rather than point at nothing.
+              {...(ACCOUNT_PAUSED_LINE[route] ? {} : { "aria-describedby": undefined })}
               onEscapeKeyDown={(e) => e.preventDefault()}
               onInteractOutside={(e) => e.preventDefault()}
               className="fixed top-1/2 left-1/2 z-50 flex w-[295px] max-w-[calc(100%-48px)] -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-2xl bg-nevo-cream-elevated px-[30px] py-9 text-center text-nevo-near-black shadow-[0_8px_32px_rgba(0,0,0,0.16)] outline-none motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-98 motion-safe:slide-in-from-bottom-[10px] motion-safe:duration-[380ms] sm:w-[388px] sm:px-10 sm:py-11"
@@ -118,9 +136,11 @@ export function AccountPauseHost() {
               <DialogPrimitive.Title className="text-xl leading-[1.3] font-semibold tracking-[-0.01em] sm:text-[23px]">
                 {ACCOUNT_PAUSED_HEADING}
               </DialogPrimitive.Title>
-              <DialogPrimitive.Description className="mt-3 text-[15px] leading-[1.55] text-nevo-near-black/68 sm:mt-3.5 sm:text-base">
-                If you have questions, talk to your teacher.
-              </DialogPrimitive.Description>
+              {ACCOUNT_PAUSED_LINE[route] && (
+                <DialogPrimitive.Description className="mt-3 text-[15px] leading-[1.55] text-nevo-near-black/68 sm:mt-3.5 sm:text-base">
+                  {ACCOUNT_PAUSED_LINE[route]}
+                </DialogPrimitive.Description>
+              )}
               <button
                 type="button"
                 onClick={() => {

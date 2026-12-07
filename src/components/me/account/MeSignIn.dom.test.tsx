@@ -234,18 +234,44 @@ describe("/me's Sign-in (frame 00)", () => {
     expect(getSession()).toBeNull();
   });
 
-  it("a paused or closed account meets D128's unrecognised screen until 28b/28d have /me words - never the school's", async () => {
-    for (const code of ["account_paused", "account_closed"]) {
-      serve({ "/api/v1/auth/login/password": refuse(401, code) });
-      const { unmount } = render(<MeSignIn />);
-      fill();
-      press();
-      const heading = await screen.findByRole("heading", { name: "We couldn't sign you in" });
-      const main = heading.closest("main")!;
-      expect(within(main).getByText("We couldn't sign you in with those details.")).toBeInTheDocument();
-      expect(main.textContent).not.toMatch(/teacher|school|pause/i);
-      unmount();
-    }
+  it("a paused account: the pause screen in /me's words, and Back to sign in returns to the form", async () => {
+    serve({ "/api/v1/auth/login/password": refuse(401, "account_paused") });
+    render(<MeSignIn />);
+    fill();
+    press();
+
+    const heading = await screen.findByRole("heading", { level: 1 });
+    expect(heading).toHaveTextContent("Your Nevo account is on pause.");
+    // Its "get in touch" line is held (Lydia's item 31): nothing is drawn for it.
+    expect(document.body.textContent).not.toMatch(/get in touch/i);
+    expect(document.body.textContent).not.toMatch(/teacher|school/i);
+    expect(getSession()).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+
+    expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
+    expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
+  });
+
+  it("a closed account: 28d's heading and first line, and no way back in", async () => {
+    serve({ "/api/v1/auth/login/password": refuse(401, "account_closed") });
+    render(<MeSignIn />);
+    fill();
+    press();
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Your account is closed" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("This account is closed, so there's nothing more to do here."),
+    ).toBeInTheDocument();
+    // Its question and its way out are held (Lydia's item 31, and sign-up in
+    // no check yet): nothing is drawn for either.
+    expect(document.body.textContent).not.toMatch(/get in touch|look into it/i);
+    expect(screen.queryByRole("link", { name: "Create a new account" })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/teacher|school|someone else/i);
+    expect(screen.queryByRole("button", { name: /sign in|continue/i })).toBeNull();
+    expect(getSession()).toBeNull();
   });
 
   it("in, but the account question failed: signed out again, nothing half-stored, the doors' own line", async () => {
