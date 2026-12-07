@@ -11,7 +11,7 @@ import { api } from "../client";
  * refusing them, so the form never learns whether this one was new.
  */
 
-/** Who is asking. Frame 60 draws no choice; see `MeEnquiry` (ME-K11). */
+/** Who is asking. Frame 60 draws no choice; see `enquiryBody` in `FormSlot` (ME-K11). */
 export type MeEnquiryWho =
   | "learner"
   | "lesson_teacher"
@@ -49,10 +49,11 @@ export interface MeWaitlistEntry {
 export const ME_WAITLIST_NOTE_MAX = 2000;
 
 /**
- * THE WAITLIST'S OFF SWITCH (plan row 24). Frame 59: once /me opens to
- * individual learners, the waitlist "must stop being reachable from
- * anywhere" - its own words tell a reader Nevo is not open to them yet. Set
- * this false at launch and /waitlist is a 404; nothing links to it.
+ * THE WAITLIST'S OFF SWITCH (plan row 24). Once /me opens to individual
+ * learners the waitlist stops being reachable - its own words tell a reader
+ * Nevo is not open to them yet. Set this false at launch and /waitlist
+ * redirects to /me (design waitlist/README.md, "It comes down at launch");
+ * nothing links to it.
  *
  * Here, not beside the form: the page is a server component, and an export of
  * a "use client" module reaches it as a reference, never as the value.
