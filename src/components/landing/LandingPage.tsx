@@ -24,7 +24,7 @@ const CSS = `
 @keyframes nvFloat { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(0,-22px,0); } }
 @keyframes nvFloat2 { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(16px,-14px,0) scale(1.09); } }
 @keyframes nvFadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.nv-landing ::placeholder { color: rgba(154,156,203,0.7); }
+.nv-landing ::placeholder { color: #5b5e8f; }
 .nv-landing select { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
 .nv-dark:hover { color: #2b2b2f !important; }
 .nv-raise:hover { filter: brightness(1.12) !important; transform: translateY(-1px) !important; }
@@ -282,7 +282,7 @@ function Footer() {
                   color: "#5b5e8f",
                 }}
               >
-                Your school
+                For schools
               </div>
               <div
                 style={{

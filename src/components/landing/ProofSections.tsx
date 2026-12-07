@@ -44,7 +44,7 @@ function BrowserFrame({ src, alt }: { src: string; alt: string }) {
           gap: 7,
           padding: "0 14px",
           background: "#ede8dc",
-          borderBottom: "1px solid #ded7c8",
+          borderBottom: "1px solid #e5dfd3",
         }}
       >
         {[0.22, 0.16, 0.1].map((a) => (
@@ -302,7 +302,7 @@ export function SchoolSection() {
             lineHeight: 1.7,
             color: "rgba(43,43,47,0.68)",
             maxWidth: 620,
-            borderTop: "1px solid #ded7c8",
+            borderTop: "1px solid #e5dfd3",
             paddingTop: 28,
           }}
         >
@@ -498,7 +498,7 @@ export function JoinSection() {
               marginTop: 22,
               fontSize: 14,
               lineHeight: 1.65,
-              color: "rgba(43,43,47,0.62)",
+              color: "rgba(43,43,47,0.68)",
             }}
           >
             <span style={{ color: "#2b2b2f", fontWeight: 600 }}>

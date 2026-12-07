@@ -401,7 +401,7 @@ function AmaraPanel() {
                 fontSize: "13.5px",
                 color: "#2b2b2f",
                 background: "#f7f1e6",
-                border: "1px solid #ded7c8",
+                border: "1px solid #e5dfd3",
                 borderRadius: 8,
                 padding: "9px 14px",
                 cursor: "pointer",
@@ -589,7 +589,7 @@ function ZainabPanel() {
     fontSize: 15,
     fontWeight: 600,
     background: "#f7f1e6",
-    border: "1px solid #ded7c8",
+    border: "1px solid #e5dfd3",
     color: "#2b2b2f",
   };
   return (
@@ -815,7 +815,7 @@ export function AdaptSection() {
             style={{
               position: "relative",
               height: 1,
-              background: "#ded7c8",
+              background: "#e5dfd3",
               margin: "0 8px",
             }}
           >
