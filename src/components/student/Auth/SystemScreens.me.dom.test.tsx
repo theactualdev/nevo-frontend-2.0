@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { ME_SIGN_UP_OPEN } from "@/components/me/account/MeWelcome";
+import { ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
 import { SessionEndScreen } from "./SessionEndScreen";
 import { AccountOnPauseScreen } from "./AccountOnPauseScreen";
 import { AccountClosedScreen } from "./AccountClosedScreen";

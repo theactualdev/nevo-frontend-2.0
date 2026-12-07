@@ -1,21 +1,17 @@
 import Link from "next/link";
 import { Button, NevoLockup, SettlingCharacter } from "@/components/shared";
+import { ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
 
 /** /me's sign-up and sign-in doors, as proxy.ts lists them. */
 export const ME_SIGN_UP = "/me/signup";
 export const ME_SIGN_IN = "/me/sign-in";
 
 /**
- * Whether anything links to sign-up. Not yet (Hub, 6 Dec): sign-up ships
- * together with the code screen (/me/verify, ME-C2), and until both are in,
- * a sign-up can't finish. With registration off, the server's 404 answers
- * after everything has been typed. With it on, the 202 lands on a missing
- * page. Either is an untrue state. So Welcome's "Create an account" and
- * Sign-in's are not drawn, and nothing stands in for them. Where they lead
- * while registration is off - nowhere, or the waitlist - is Lydia's (ME-R7).
- * This switches on in the same change that ships sign-up.
+ * Whether anything links to sign-up. It lives beside the sign-up door in
+ * `lib/api/me/doors`, with why it is off (Hub, 7 Dec). Sign-in and this
+ * screen's test read it from here.
  */
-export const ME_SIGN_UP_OPEN = false;
+export { ME_SIGN_UP_OPEN };
 
 /**
  * 01 WELCOME, /ME'S FIRST OPEN (`Individual Learner/01 Welcome Screen`): two
