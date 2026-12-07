@@ -233,7 +233,7 @@ export function ConfirmEmailStep({
           */}
         {changing ? (
           <div className="mt-1 flex flex-col gap-2">
-            <label className="text-[13px] font-medium text-nevo-near-black/62">
+            <label className="text-[13px] font-medium text-nevo-near-black/68">
               The right address
               <input
                 type="email"

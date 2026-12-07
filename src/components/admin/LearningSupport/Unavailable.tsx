@@ -43,7 +43,7 @@ export function UnavailableAction({
       <button type="button" disabled aria-describedby={why} className={PRIMARY_BTN}>
         {label}
       </button>
-      <p id={why} className="m-0 max-w-[44ch] text-[12.5px] leading-[1.5] text-nevo-near-black/58">
+      <p id={why} className="m-0 max-w-[44ch] text-[12.5px] leading-[1.5] text-nevo-near-black/68">
         {`${what} need Learning Support. ${GET_LEARNING_SUPPORT}`}
       </p>
     </div>

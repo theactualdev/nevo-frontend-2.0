@@ -91,7 +91,7 @@ export function MasteryDualTrack({
       )}
       {/* Neither measured: one sentence, not two rails' worth of the same. */}
       {u === null && r === null ? (
-        <p className="text-[13px] leading-[1.5] text-nevo-near-black/60">
+        <p className="text-[13px] leading-[1.5] text-nevo-near-black/68">
           {NOT_ENOUGH_YET}
         </p>
       ) : (
@@ -101,7 +101,7 @@ export function MasteryDualTrack({
             Understanding
           </span>
           {u === null ? (
-            <span className="flex-1 text-xs text-nevo-near-black/60">
+            <span className="flex-1 text-xs text-nevo-near-black/68">
               {NOT_ENOUGH_YET}
             </span>
           ) : (
@@ -125,7 +125,7 @@ export function MasteryDualTrack({
             Reading level
           </span>
           {r === null ? (
-            <span className="flex-1 text-xs text-nevo-near-black/60">
+            <span className="flex-1 text-xs text-nevo-near-black/68">
               {NOT_ENOUGH_YET}
             </span>
           ) : (

@@ -96,7 +96,7 @@ describe("/me checkout (frame 55), before Paystack's page", () => {
     expect(stub.misses).toEqual([]);
   });
 
-  it("draws no payment-method list: the server takes no method and Paystack's page offers them all (reduced, raised 5 Dec)", async () => {
+  it("draws no payment-method list: the server takes no method and Paystack's page offers them all (out for good, Lydia 6 Dec)", async () => {
     serve();
     render(<MeCheckout tier="monthly_25" />);
     await screen.findByRole("heading", { name: "Buy a month of Full" });

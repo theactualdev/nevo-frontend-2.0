@@ -217,7 +217,7 @@ export function TeacherDetailView({
           <h3 className="text-[17px] font-semibold text-nevo-near-black">
             We couldn&rsquo;t load this teacher
           </h3>
-          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
             Nothing has changed - this is only about showing them to you. Try
             again in a moment.
           </p>
@@ -307,7 +307,7 @@ export function TeacherDetailView({
           <h2 className="m-0 text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black">
             {teacher.name}
           </h2>
-          <div className="mt-[3px] truncate text-sm text-nevo-near-black/62">
+          <div className="mt-[3px] truncate text-sm text-nevo-near-black/68">
             {/* D06's header line, now last-active is on the read (8 Oct). */}
             {[teacher.email, "Teacher", activeLine(teacher.lastActiveAt, now)].filter(Boolean).join(" · ")}
           </div>
@@ -352,7 +352,7 @@ export function TeacherDetailView({
         {lastSeen ? <StatCard value={lastSeen.value} label="Last active" sub={lastSeen.sub} /> : null}
       </div>
 
-      <p className="mt-4 flex items-start gap-2 text-[13px] leading-[1.55] text-nevo-near-black/60">
+      <p className="mt-4 flex items-start gap-2 text-[13px] leading-[1.55] text-nevo-near-black/68">
         <LockGlyph />
         <span>
           <span className="font-semibold">What you can see here:</span> how much{" "}
@@ -410,7 +410,7 @@ export function TeacherDetailView({
       </div>
       {canAssign ? <PausedNote className="mt-2" /> : null}
       {held.length > 0 ? (
-        <p className="m-0 mt-1.5 text-[13.5px] text-nevo-near-black/58">
+        <p className="m-0 mt-1.5 text-[13.5px] text-nevo-near-black/68">
           {subjectGroups.filter((g) => g.subject).length > 0
             ? `${plural(subjectGroups.filter((g) => g.subject).length, "subject")} · `
             : ""}
@@ -421,7 +421,7 @@ export function TeacherDetailView({
       <div className={cn(CARD, "mt-3.5")}>
         {held.length === 0 ? (
           <div className="px-[22px] py-6">
-            <p className="m-0 text-sm text-nevo-near-black/62">
+            <p className="m-0 text-sm text-nevo-near-black/68">
               {teacher.name}{" "}doesn&rsquo;t hold any classes yet.
               {invited ? " Classes you assign take effect when they join." : null}
             </p>
@@ -438,7 +438,7 @@ export function TeacherDetailView({
                     )}
                   >
                     <span className="text-[13.5px] font-semibold text-nevo-near-black">{g.subject}</span>
-                    <span className="text-[12.5px] text-nevo-near-black/55">
+                    <span className="text-[12.5px] text-nevo-near-black/68">
                       {plural(g.rows.length, "class", "classes")}
                     </span>
                   </div>,
@@ -478,7 +478,7 @@ export function TeacherDetailView({
                   {h.className}
                 </span>
                 {meta ? (
-                  <span className="text-[13.5px] text-nevo-near-black/60">{meta}</span>
+                  <span className="text-[13.5px] text-nevo-near-black/68">{meta}</span>
                 ) : null}
                 <RolePill role={h.role} />
               </Link>
@@ -496,7 +496,7 @@ export function TeacherDetailView({
           collapsed second list of the SAME rows differing only by a date would
           be a duplicate under the one heading we cannot honestly use, so the
           date sits on the row and this states the limit instead. */}
-      <p className="mt-2.5 text-[13px] leading-[1.5] text-nevo-near-black/50">
+      <p className="mt-2.5 text-[13px] leading-[1.5] text-nevo-near-black/68">
         Dates show when each assignment started. We can&rsquo;t show who made
         the change, or assignments that have ended.
       </p>
@@ -528,7 +528,7 @@ export function TeacherDetailView({
           /* A deactivated teacher's page used to offer "Remove admin-side
              access" again - an action that had already happened. */
           <>
-            <p className="m-0 max-w-[520px] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+            <p className="m-0 max-w-[520px] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
               {shownName}&rsquo;s console access has been removed. Their classes
               and notes stay with the school.
             </p>
@@ -544,7 +544,7 @@ export function TeacherDetailView({
               {restoring ? "Restoring…" : "Restore access"}
             </button>
             {restoreFailed ? (
-              <p role="status" className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/62">
+              <p role="status" className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/68">
                 {restoreFailed}
               </p>
             ) : null}
@@ -562,13 +562,13 @@ export function TeacherDetailView({
               Remove admin-side access
             </button>
             {onlyHolder ? (
-              <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/62">
+              <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/68">
                 {lastHolderAccessLine(teacher.name)}
               </p>
             ) : null}
             {/* D06b's promise is back: `POST /teachers/{id}/restore` landed
                 on 8 Oct, so the undo exists. */}
-            <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+            <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/68">
               {shownName} will no longer be able to open their Nevo console.
               Their classes and notes stay with the school, and you can restore
               their access whenever you need to.
@@ -630,7 +630,7 @@ function StatCard({
         {value}
       </div>
       <div className="mt-2.5 text-sm font-semibold text-nevo-near-black">{label}</div>
-      <div className="mt-0.5 text-[12.5px] text-nevo-near-black/58">{sub}</div>
+      <div className="mt-0.5 text-[12.5px] text-nevo-near-black/68">{sub}</div>
     </div>
   );
 }

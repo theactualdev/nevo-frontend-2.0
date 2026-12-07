@@ -30,9 +30,9 @@ const PICTURES_SHOWN = 12;
 const RECORDINGS_SHOWN = 6;
 
 const SECTION_LABEL =
-  "font-mono text-[11px] font-bold tracking-[0.08em] text-nevo-near-black/50 uppercase";
-const NOTE = "text-[12.5px] text-nevo-near-black/55";
-const GUIDE = "mt-[7px] text-[13px] leading-[1.5] text-nevo-near-black/60";
+  "font-mono text-[11px] font-bold tracking-[0.08em] text-nevo-near-black/68 uppercase";
+const NOTE = "text-[12.5px] text-nevo-near-black/68";
+const GUIDE = "mt-[7px] text-[13px] leading-[1.5] text-nevo-near-black/68";
 
 function FlagIcon() {
   return (
@@ -113,7 +113,7 @@ export function StepMedia({
           <p className="text-[13.5px] font-semibold text-nevo-near-black xl:text-[14.5px]">
             This lesson is text only
           </p>
-          <p className="mt-1 text-[13.5px] leading-[1.5] text-pretty text-nevo-near-black/62">
+          <p className="mt-1 text-[13.5px] leading-[1.5] text-pretty text-nevo-near-black/68">
             Nevo made no pictures or narration for this one. It&rsquo;s complete
             as it is - children will read it.
           </p>
@@ -199,7 +199,7 @@ export function StepMedia({
                       )
                     )}
                   </MediaTile>
-                  <span className="mt-[7px] block text-[12px] leading-[1.3] text-nevo-near-black/60">
+                  <span className="mt-[7px] block text-[12px] leading-[1.3] text-nevo-near-black/68">
                     {row.label}
                   </span>
                 </div>
@@ -214,7 +214,7 @@ export function StepMedia({
         </div>
       ) : (
         media.making.images === 0 && (
-          <p className="mt-[22px] text-[13px] text-nevo-near-black/50">
+          <p className="mt-[22px] text-[13px] text-nevo-near-black/68">
             No pictures were made for this lesson.
           </p>
         )
@@ -266,12 +266,12 @@ export function StepMedia({
                       </div>
                     )}
                     {unplayable && (
-                      <span className="mt-0.5 block text-[12px] text-nevo-near-black/55">
+                      <span className="mt-0.5 block text-[12px] text-nevo-near-black/68">
                         This one won&rsquo;t play just now.
                       </span>
                     )}
                   </div>
-                  <span className="shrink-0 text-[12.5px] text-nevo-near-black/50 tabular-nums">
+                  <span className="shrink-0 text-[12.5px] text-nevo-near-black/68 tabular-nums">
                     {duration(audio.durationMs)}
                   </span>
                   {canFlag(row) && (
@@ -302,7 +302,7 @@ export function StepMedia({
         </div>
       ) : (
         media.making.audio === 0 && (
-          <p className="mt-[18px] text-[13px] text-nevo-near-black/50">
+          <p className="mt-[18px] text-[13px] text-nevo-near-black/68">
             No narration was made for this lesson.
           </p>
         )
@@ -312,7 +312,7 @@ export function StepMedia({
           is finished, so some can still be on its way. It is not part of this
           approval and waits for its own when it arrives. */}
       {making > 0 && (
-        <p role="status" className="mt-[18px] text-[13px] leading-[1.5] text-nevo-near-black/60">
+        <p role="status" className="mt-[18px] text-[13px] leading-[1.5] text-nevo-near-black/68">
           {`Nevo is still making ${[
             media.making.images > 0 ? plural(media.making.images, "picture", "pictures") : "",
             media.making.audio > 0 ? plural(media.making.audio, "recording", "recordings") : "",
@@ -323,7 +323,7 @@ export function StepMedia({
       {/* NOT DRAWN either: ones Nevo could not make. Each has its action. */}
       {media.failed.length > 0 && (
         <div className="mt-[18px]">
-          <p className="text-[13px] leading-[1.5] text-nevo-near-black/60">
+          <p className="text-[13px] leading-[1.5] text-nevo-near-black/68">
             {media.failed.length === 1
               ? "Nevo couldn’t make one of these."
               : `Nevo couldn’t make ${media.failed.length} of these.`}
@@ -453,13 +453,13 @@ function Captions({ items, failed, held, onHold, onSave, saving, locked, refusal
                     )}
                   </MediaTile>
                 ) : (
-                  <div className="flex aspect-[4/3] items-center justify-center rounded-[10px] bg-nevo-cream-inset px-3 text-center text-[12px] leading-[1.4] text-nevo-near-black/55">
+                  <div className="flex aspect-[4/3] items-center justify-center rounded-[10px] bg-nevo-cream-inset px-3 text-center text-[12px] leading-[1.4] text-nevo-near-black/72">
                     No preview of this picture.
                   </div>
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <span className="block text-[12px] text-nevo-near-black/60">{label}</span>
+                <span className="block text-[12px] text-nevo-near-black/68">{label}</span>
                 {isEditing ? (
                   <>
                     <label htmlFor={`caption-${item.segmentId}`} className="sr-only">
@@ -495,7 +495,7 @@ function Captions({ items, failed, held, onHold, onSave, saving, locked, refusal
                         type="button"
                         disabled={isSaving}
                         onClick={() => setEditing(null)}
-                        className="cursor-pointer border-none bg-transparent p-0 text-[13px] font-semibold text-nevo-near-black/60 hover:text-nevo-navy disabled:cursor-default"
+                        className="cursor-pointer border-none bg-transparent p-0 text-[13px] font-semibold text-nevo-near-black/68 hover:text-nevo-navy disabled:cursor-default"
                       >
                         Cancel
                       </button>

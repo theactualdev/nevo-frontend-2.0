@@ -67,7 +67,7 @@ function LinkRow({ invite }: { invite: Invitation }) {
         <span className="truncate text-[13.5px] font-semibold text-nevo-near-black">
           {inviteeName(invite)}
         </span>
-        <span className="truncate font-mono text-[12px] text-nevo-near-black/55">
+        <span className="truncate font-mono text-[12px] text-nevo-near-black/68">
           {link}
         </span>
       </span>

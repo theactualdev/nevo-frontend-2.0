@@ -175,7 +175,7 @@ function CheckCard({
           {title}
         </span>
         {sub && (
-          <span className="mt-[3px] block text-[12.5px] text-nevo-near-black/60 xl:text-[13px]">
+          <span className="mt-[3px] block text-[12.5px] text-nevo-near-black/68 xl:text-[13px]">
             {sub}
           </span>
         )}
@@ -198,7 +198,7 @@ function Toggle({
   const seg = (on: boolean) =>
     cn(
       "flex-1 cursor-pointer rounded-[10px] p-3 text-center text-[15px] font-medium transition-colors",
-      on ? "bg-nevo-navy text-nevo-cream" : "text-nevo-near-black/60",
+      on ? "bg-nevo-navy text-nevo-cream" : "text-nevo-near-black/70",
     );
   return (
     <div className="mt-[22px] flex rounded-[12px] bg-nevo-navy/8 p-1">
@@ -932,7 +932,7 @@ export function AssignWizard({
           type="button"
           onClick={close}
           aria-label="Close"
-          className="flex size-10 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/60 transition-colors hover:bg-nevo-near-black/5"
+          className="flex size-10 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-colors hover:bg-nevo-near-black/5"
         >
           <svg
             width="22"
@@ -951,7 +951,7 @@ export function AssignWizard({
         <span className="text-[14.5px] font-medium text-nevo-near-black/70 xl:text-[15px]">
           Assign lessons
         </span>
-        <span className="w-10 text-right text-[13px] text-nevo-near-black/50 xl:text-[13.5px]">
+        <span className="w-10 text-right text-[13px] text-nevo-near-black/68 xl:text-[13.5px]">
           {step}/4
         </span>
       </div>
@@ -1031,7 +1031,7 @@ export function AssignWizard({
             {/* C07i (design 82c213b): one lesson or several, set once for the
                 batch in the steps after. */}
             {step === 1 && (
-              <p className="mt-[7px] text-[13.5px] text-nevo-near-black/62 xl:mt-2 xl:text-[14.5px]">
+              <p className="mt-[7px] text-[13.5px] text-nevo-near-black/68 xl:mt-2 xl:text-[14.5px]">
                 Pick one or several. They&rsquo;ll go to the same class and time in the next steps.
               </p>
             )}
@@ -1089,7 +1089,7 @@ export function AssignWizard({
                 ))}
                 </MaybeSample>
                 {heldBack > 0 && (
-                  <p className="text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                  <p className="text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                     {UNREVIEWED_LEFT_OFF}
                   </p>
                 )}
@@ -1197,12 +1197,12 @@ export function AssignWizard({
                      * sharing a name would also have shared a key.
                      */}
                     {directoryLoading && (
-                      <p className="text-[13.5px] text-nevo-near-black/60">
+                      <p className="text-[13.5px] text-nevo-near-black/68">
                         Finding your students…
                       </p>
                     )}
                     {!directoryLoading && directory.length === 0 && (
-                      <p className="text-[13.5px] leading-[1.5] text-nevo-near-black/60">
+                      <p className="text-[13.5px] leading-[1.5] text-nevo-near-black/68">
                         {directoryFailed
                           ? "We couldn’t reach your classes just now, so we can’t list your students. Nothing will be sent until we can."
                           : "There are no students in your classes yet. Once your school adds them they will appear here."}
@@ -1231,7 +1231,7 @@ export function AssignWizard({
                     {directoryFailed && directory.length > 0 && (
                       /* A partial directory is still worth offering, but a
                          teacher must know a class is missing from it. */
-                      <p className="text-[13px] leading-[1.5] text-nevo-near-black/60 italic">
+                      <p className="text-[13px] leading-[1.5] text-nevo-near-black/68 italic">
                         One of your classes didn’t load, so some students may be
                         missing from this list.
                       </p>
@@ -1381,7 +1381,7 @@ export function AssignWizard({
       {/* Footer */}
       <div className="flex shrink-0 items-center justify-between border-t border-nevo-near-black/8 px-7 py-4 xl:px-8 xl:py-5">
         {step === 1 ? (
-          <span className="flex h-[46px] cursor-default items-center rounded-[10px] px-5 text-[14.5px] font-medium text-nevo-near-black/40 xl:h-12 xl:px-[22px] xl:text-[15px]">
+          <span className="flex h-[46px] cursor-default items-center rounded-[10px] px-5 text-[14.5px] font-medium text-nevo-near-black/68 xl:h-12 xl:px-[22px] xl:text-[15px]">
             Back
           </span>
         ) : (
@@ -1398,7 +1398,7 @@ export function AssignWizard({
             aria-live="polite"
             className={cn(
               "flex-1 px-3 text-center text-[13.5px]",
-              picked.length > 0 ? "text-nevo-near-black/60" : "font-medium text-nevo-violet-text",
+              picked.length > 0 ? "text-nevo-near-black/68" : "font-medium text-nevo-violet-text",
             )}
           >
             {picked.length > 0
@@ -1421,7 +1421,7 @@ export function AssignWizard({
             "flex h-[46px] items-center rounded-[10px] px-[26px] text-[15px] font-semibold xl:h-12 xl:px-[30px] xl:text-[15.5px]",
             canContinue || step === 1
               ? "cursor-pointer bg-nevo-navy text-nevo-cream transition-[filter] hover:brightness-93"
-              : "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/40",
+              : "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/72",
           )}
         >
           {step === 4

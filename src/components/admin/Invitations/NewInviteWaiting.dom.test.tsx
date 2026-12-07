@@ -51,7 +51,7 @@ const send = async () => {
 };
 
 describe("a teacher who already has an invitation waiting", () => {
-  it("says so, and to resend it, rather than that something went wrong", async () => {
+  it("says so, and to resend it, rather than that it didn't go through", async () => {
     create.mockRejectedValueOnce(
       new ApiError(409, "conflict", {
         detail: { code: "invitation_already_pending", invitationId: "inv-1" },
@@ -60,14 +60,14 @@ describe("a teacher who already has an invitation waiting", () => {
     await send();
     expect(await screen.findByText("This person already has an invitation waiting.")).toBeInTheDocument();
     expect(screen.getByText("Resend it instead.")).toBeInTheDocument();
-    expect(screen.queryByText(/Something went wrong/)).toBeNull();
+    expect(screen.queryByText(/That didn.t go through\./)).toBeNull();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
-  it("still says something went wrong when it did", async () => {
+  it("still says it didn't go through when it didn't", async () => {
     create.mockRejectedValueOnce(new ApiError(500, "down"));
     await send();
-    expect(await screen.findByText(/Something went wrong/)).toBeInTheDocument();
+    expect(await screen.findByText(/That didn.t go through\./)).toBeInTheDocument();
   });
 });
 
@@ -118,7 +118,7 @@ describe("a teacher whose invitation was revoked (Lydia, 2 Nov)", () => {
       new ApiError(409, "conflict", { detail: { code: "invitation_reissue_available" } }),
     );
     await send();
-    expect(await screen.findByText(/Something went wrong/)).toBeInTheDocument();
+    expect(await screen.findByText(/That didn.t go through\./)).toBeInTheDocument();
   });
 
 });

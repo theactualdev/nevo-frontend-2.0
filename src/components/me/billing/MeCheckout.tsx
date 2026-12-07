@@ -83,11 +83,11 @@ type Phase =
  *    has a payment being confirmed, and replaces it on a 409
  *    `payment_pending`. One action, and no way past it: paying again while
  *    the first is in flight is the double charge it exists to prevent.
- *  - CHOOSE: what you get, what it costs, Pay. REDUCED: the frame's "Pay
- *    with" card / bank transfer / USSD list is not drawn. `POST /me/checkout`
- *    takes no method, and every method is offered on Paystack's own page, so
- *    a choice here would choose nothing (raised with the Hub, 5 Dec, rule
- *    10).
+ *  - CHOOSE: what you get, what it costs, Pay. The frame's "Pay with" card /
+ *    bank transfer / USSD list is not drawn, for good (Lydia, 6 Dec):
+ *    `POST /me/checkout` takes no method and none is coming, and every method
+ *    is offered on Paystack's own page, so a choice here would choose
+ *    nothing.
  *  - WORKING while the payment starts, then a full page load to Paystack.
  *  - UNFINISHED on a 409 `payment_abandoned`: Finish that payment reopens
  *    the old page; Start a new payment sends `payAgain`, because the learner
@@ -252,7 +252,7 @@ export function MeCheckout({ tier }: { tier: string | null }) {
           <Button className="mt-[26px] h-13 w-full text-base" onClick={() => pay(false)}>
             {ME_CHECKOUT_COPY.pay(offer.price)}
           </Button>
-          <p className="mt-4 text-sm leading-[1.6] text-pretty text-nevo-near-black/66">
+          <p className="mt-4 text-sm leading-[1.6] text-pretty text-nevo-near-black/68">
             {ME_CHECKOUT_COPY.foot}
           </p>
         </>

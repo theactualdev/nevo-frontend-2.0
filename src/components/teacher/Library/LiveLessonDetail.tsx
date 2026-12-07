@@ -65,12 +65,12 @@ import {
  */
 
 const SECTION_H =
-  "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm";
+  "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm";
 
 /** C06b's stat cards: 14/16 padding and 12px labels on a tablet, 18/20 and 13px at desktop. */
 const STAT_CARD =
   "min-w-0 rounded-[12px] bg-nevo-cream-elevated px-4 py-3.5 shadow-elevation-1 xl:px-5 xl:py-[18px]";
-const STAT_LABEL = "text-[12px] text-nevo-near-black/55 xl:text-[13px]";
+const STAT_LABEL = "text-[12px] text-nevo-near-black/68 xl:text-[13px]";
 const STAT_VALUE = "mt-1 text-[14.5px] font-semibold text-nevo-near-black xl:mt-[5px] xl:text-[16px]";
 
 /** The spec's content types, in the frame's own vocabulary. */
@@ -93,7 +93,7 @@ function TypeTag({ children, className }: { children: React.ReactNode; className
   return (
     <span
       className={cn(
-        "shrink-0 rounded-full bg-nevo-navy/9 px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-nevo-near-black/55",
+        "shrink-0 rounded-full bg-nevo-navy/9 px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-nevo-near-black/70",
         className,
       )}
     >
@@ -174,7 +174,7 @@ function SegmentRow({
         outstanding && "border-l-[3px] border-nevo-violet",
       )}
     >
-      <span className="w-[22px] shrink-0 text-[12.5px] font-semibold text-nevo-near-black/60 tabular-nums xl:w-[26px] xl:text-[13px]">
+      <span className="w-[22px] shrink-0 text-[12.5px] font-semibold text-nevo-near-black/68 tabular-nums xl:w-[26px] xl:text-[13px]">
         {index + 1}
       </span>
       <div className="min-w-0 flex-1">
@@ -193,7 +193,7 @@ function SegmentRow({
           </Link>
         </div>
         {segment.body && (
-          <p className="mt-1.5 line-clamp-2 max-w-[62ch] text-[13.5px] leading-[1.5] text-nevo-near-black/62">
+          <p className="mt-1.5 line-clamp-2 max-w-[62ch] text-[13.5px] leading-[1.5] text-nevo-near-black/68">
             {segment.body}
           </p>
         )}
@@ -201,7 +201,7 @@ function SegmentRow({
             activity is reachable again. Otherwise a teacher plans a class
             around an activity no child can open. */}
         {activityWithheld(segment) && (
-          <p className="mt-1.5 max-w-[62ch] text-[13px] leading-[1.5] text-nevo-near-black/60">
+          <p className="mt-1.5 max-w-[62ch] text-[13px] leading-[1.5] text-nevo-near-black/68">
             {WITHHELD_ROW}
           </p>
         )}
@@ -261,7 +261,7 @@ function SegmentRow({
         </div>
       ) : (
         segment.availableModalities.length > 0 && (
-          <span className="shrink-0 text-[12.5px] text-nevo-near-black/45">
+          <span className="shrink-0 text-[12.5px] text-nevo-near-black/68">
             {segment.availableModalities.join(" · ")}
           </span>
         )
@@ -475,7 +475,7 @@ export function LiveLessonDetail({
         <PublishAskNevoRecord kind="lesson" id={lesson.id} name={lesson.title} />
         <Link
           href="/teacher/lessons"
-          className="inline-flex cursor-pointer items-center gap-[7px] text-sm text-nevo-near-black/60 transition-transform active:scale-[0.99]"
+          className="inline-flex cursor-pointer items-center gap-[7px] text-sm text-nevo-near-black/68 transition-transform active:scale-[0.99]"
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M15 6l-6 6 6 6" />
@@ -525,7 +525,7 @@ export function LiveLessonDetail({
                 !toReview &&
                 assignments.length === 0 &&
                 !assignmentsFailed && (
-                  <span className="inline-flex shrink-0 items-center rounded-full bg-nevo-navy/10 px-2.5 py-[3px] text-[11.5px] font-semibold whitespace-nowrap text-nevo-near-black/60">
+                  <span className="inline-flex shrink-0 items-center rounded-full bg-nevo-navy/10 px-2.5 py-[3px] text-[11.5px] font-semibold whitespace-nowrap text-nevo-near-black/71">
                     Ready
                   </span>
                 )}
@@ -544,11 +544,11 @@ export function LiveLessonDetail({
                 that actually carry an estimate are listed - a 0 is the
                 schema's default, not a measurement. */}
             {durationLine && (
-              <p className="mt-1.5 text-sm text-nevo-near-black/55 xl:text-[14.5px]">
+              <p className="mt-1.5 text-sm text-nevo-near-black/68 xl:text-[14.5px]">
                 {durationLine}
               </p>
             )}
-            <span className="mt-[5px] block text-[14px] text-nevo-near-black/60 xl:mt-1.5 xl:text-[14.5px]">
+            <span className="mt-[5px] block text-[14px] text-nevo-near-black/68 xl:mt-1.5 xl:text-[14.5px]">
               {/* C06b counts KEY POINTS while a review is open and segments
                   otherwise - the meta line describes the thing the screen is
                   currently about. C06b draws "sections", but the number is
@@ -816,7 +816,7 @@ export function LiveLessonDetail({
              * describe one class however many appear above - and "progress
              * shown for one class" left a teacher to guess which.
              */
-            <span className="ml-2 font-normal tracking-normal text-nevo-near-black/45 normal-case">
+            <span className="ml-2 font-normal tracking-normal text-nevo-near-black/68 normal-case">
               {classes.find((c) => c.id === progress.classId)
                 ? `progress for ${classes.find((c) => c.id === progress.classId)!.name}`
                 : "progress shown for one class"}
@@ -831,7 +831,7 @@ export function LiveLessonDetail({
                   {g.module?.title ?? "Also in this lesson"}
                 </h4>
                 {g.module?.preview && (
-                  <p className="mt-1 max-w-[64ch] text-[13.5px] leading-[1.5] text-nevo-near-black/62">
+                  <p className="mt-1 max-w-[64ch] text-[13.5px] leading-[1.5] text-nevo-near-black/68">
                     {g.module.preview}
                   </p>
                 )}
@@ -849,7 +849,7 @@ export function LiveLessonDetail({
                   ))}
                 </div>
                 {g.module?.recap && (
-                  <p className="mt-2 max-w-[64ch] text-[13px] leading-[1.5] text-nevo-near-black/55 italic">
+                  <p className="mt-2 max-w-[64ch] text-[13px] leading-[1.5] text-nevo-near-black/68 italic">
                     {g.module.recap}
                   </p>
                 )}

@@ -798,7 +798,7 @@ describe("C06b's treatments", () => {
     show();
     const row = screen.getByText("What a leaf does").closest("[class*='py-[13px]']")!;
 
-    expect(row.firstElementChild).toHaveClass("font-semibold", "text-nevo-near-black/60");
+    expect(row.firstElementChild).toHaveClass("font-semibold", "text-nevo-near-black/68");
   });
 });
 

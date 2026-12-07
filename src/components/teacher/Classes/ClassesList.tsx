@@ -110,7 +110,7 @@ export function ClassesList() {
           <h1 className="mt-6 text-[21px] font-semibold tracking-[-0.01em] text-nevo-near-black xl:mt-[26px] xl:text-[22px]">
             Your classes will appear here once assigned
           </h1>
-          <p className="mt-[11px] text-[15.5px] leading-[1.6] text-nevo-near-black/66 xl:mt-3 xl:text-base">
+          <p className="mt-[11px] text-[15.5px] leading-[1.6] text-nevo-near-black/68 xl:mt-3 xl:text-base">
             This usually happens before your first sign-in. If it&rsquo;s
             taking a while, your school admin can set it up.
           </p>
@@ -135,7 +135,7 @@ export function ClassesList() {
             `useTeacherClasses.loading` was added for, and this was the one
             consumer still reading `live` alone. */}
         {(identity?.school ?? (!live && !loading && !sample && SCHOOL_LINE)) && (
-          <p className="mt-[7px] text-sm text-nevo-near-black/60 xl:mt-2 xl:text-[15px]">
+          <p className="mt-[7px] text-sm text-nevo-near-black/68 xl:mt-2 xl:text-[15px]">
             {identity?.school
               ? term
                 ? `${identity.school} · ${term}`
@@ -181,10 +181,10 @@ export function ClassesList() {
                   <span className="text-[19px] font-semibold tracking-[-0.01em] text-nevo-near-black">
                     {c.name}
                   </span>
-                  <span className="mt-[5px] text-[13.5px] text-nevo-near-black/60">
+                  <span className="mt-[5px] text-[13.5px] text-nevo-near-black/68">
                     {c.subjects}
                   </span>
-                  <span className="mt-0.5 text-[13.5px] text-nevo-near-black/50">
+                  <span className="mt-0.5 text-[13.5px] text-nevo-near-black/68">
                     {c.count} students
                   </span>
                   <div className="mt-[18px] flex items-center gap-[9px] border-t border-nevo-near-black/8 pt-4">
@@ -210,15 +210,15 @@ export function ClassesList() {
                   {c.className}
                 </span>
                 {c.subjects.length > 0 && (
-                  <span className="mt-[5px] text-[13.5px] text-nevo-near-black/60">
+                  <span className="mt-[5px] text-[13.5px] text-nevo-near-black/68">
                     {c.subjects.join(" · ")}
                   </span>
                 )}
                 <span
                   className={
                     c.subjects.length > 0
-                      ? "mt-0.5 text-[13.5px] text-nevo-near-black/50"
-                      : "mt-[5px] text-[13.5px] text-nevo-near-black/60"
+                      ? "mt-0.5 text-[13.5px] text-nevo-near-black/68"
+                      : "mt-[5px] text-[13.5px] text-nevo-near-black/68"
                   }
                 >
                   {headcount !== undefined
@@ -258,7 +258,7 @@ export function ClassesList() {
                     <span className="text-[17px] font-semibold text-nevo-near-black">
                       {c.name}
                     </span>
-                    <div className="mt-1 text-[13px] text-nevo-near-black/60">
+                    <div className="mt-1 text-[13px] text-nevo-near-black/68">
                       {c.subjects} · {c.count} students
                     </div>
                   </div>
@@ -286,7 +286,7 @@ export function ClassesList() {
                     {c.className}
                   </span>
                   {/* C05 tablet: subjects and count share the line under the name. */}
-                  <div className="mt-1 text-[13px] text-nevo-near-black/60">
+                  <div className="mt-1 text-[13px] text-nevo-near-black/68">
                     {meta.length > 0 ? meta.join(" · ") : "Synced from your school"}
                   </div>
                 </div>

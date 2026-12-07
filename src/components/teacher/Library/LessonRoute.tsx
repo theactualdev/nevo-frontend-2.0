@@ -90,7 +90,7 @@ export function LessonRoute({
           <h1 className="text-[17px] font-semibold text-nevo-near-black">
             We couldn&rsquo;t load this lesson
           </h1>
-          <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">
             It hasn&rsquo;t gone anywhere. Try again in a moment.
           </p>
           <button

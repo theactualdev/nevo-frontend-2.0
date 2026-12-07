@@ -131,7 +131,7 @@ function completedLessons(
 }
 
 const SEARCH_BAR =
-  "flex h-[42px] w-full max-w-[320px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/50 focus-within:border-nevo-navy";
+  "flex h-[42px] w-full max-w-[320px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus-within:border-nevo-navy";
 
 const FILTER_PILL =
   "flex h-[42px] cursor-pointer items-center gap-[7px] rounded-[10px] border-[1.5px] border-nevo-near-black/16 px-[14px] text-[13.5px] font-medium text-nevo-near-black/72 transition-colors hover:bg-nevo-navy/[0.06]";
@@ -559,7 +559,7 @@ export function SencoView() {
             <h2 className="m-0 text-[28px] font-semibold tracking-[-0.018em] text-nevo-near-black">
               {view === "attention" ? "Learning Support" : "Learner profiles"}
             </h2>
-            <p className="mt-1.5 text-[14.5px] leading-[1.6] text-nevo-near-black/62">
+            <p className="mt-1.5 text-[14.5px] leading-[1.6] text-nevo-near-black/68">
               {view === "attention"
                 ? "Students a teacher has escalated, and patterns Nevo has flagged. You decide what happens next - nothing here has been shared with anyone."
                 : `${students.length} ${students.length === 1 ? "profile" : "profiles"}, in plain language.`}
@@ -605,7 +605,7 @@ export function SencoView() {
                 "-mb-px cursor-pointer border-b-2 px-4 pb-3 pt-2 text-[14.5px] font-semibold transition-colors",
                 view === key
                   ? "border-nevo-navy text-nevo-navy"
-                  : "border-transparent text-nevo-near-black/55 hover:text-nevo-near-black/80",
+                  : "border-transparent text-nevo-near-black/68 hover:text-nevo-near-black/80",
               )}
             >
               {label}
@@ -624,7 +624,7 @@ export function SencoView() {
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load Learning Support
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing has been missed - this is only about showing it to you.
               Try again in a moment.
             </p>
@@ -651,7 +651,7 @@ export function SencoView() {
           {lacksRole ? (
             <p
               id="ack-needs-learning-support"
-              className="mt-6 max-w-[62ch] text-[13px] leading-[1.55] text-nevo-near-black/62"
+              className="mt-6 max-w-[62ch] text-[13px] leading-[1.55] text-nevo-near-black/68"
             >
               {`Marking a concern or a flag as seen, and starting a progress report, need Learning Support. ${GET_LEARNING_SUPPORT}`}
             </p>
@@ -679,7 +679,7 @@ export function SencoView() {
               <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
                 We couldn&rsquo;t read every flag just now
               </h3>
-              <p className="mt-2 max-w-[56ch] text-sm leading-[1.55] text-nevo-near-black/62">
+              <p className="mt-2 max-w-[56ch] text-sm leading-[1.55] text-nevo-near-black/68">
                 So we can&rsquo;t tell you nothing needs a look. Try again in a
                 moment.
               </p>
@@ -704,7 +704,7 @@ export function SencoView() {
               <h3 className="m-0 text-xl font-semibold text-nevo-near-black">
                 Nothing needs your attention right now
               </h3>
-              <p className="mx-auto mt-2.5 max-w-[48ch] text-[15px] leading-[1.6] text-nevo-near-black/64">
+              <p className="mx-auto mt-2.5 max-w-[48ch] text-[15px] leading-[1.6] text-nevo-near-black/68">
                 When a teacher escalates a student, or Nevo notices a pattern
                 worth a look, it&rsquo;ll appear here. You can still create a
                 progress report for any student at any time.
@@ -728,7 +728,7 @@ export function SencoView() {
             <>
               <div className="mt-7 flex items-center justify-between gap-4">
                 <SectionHeading>Flagged by Nevo</SectionHeading>
-                <span className="text-[13px] text-nevo-near-black/50">
+                <span className="text-[13px] text-nevo-near-black/68">
                   {/* A floor is never shown as a total - and a narrowed
                       list is a floor (`flagsAreTheSchools`). */}
                   {flagsComplete && flagsAreTheSchools
@@ -757,7 +757,7 @@ export function SencoView() {
                             {name}
                           </span>
                           {cls ? (
-                            <span className="text-[13px] text-nevo-near-black/58">
+                            <span className="text-[13px] text-nevo-near-black/68">
                               {cls}
                             </span>
                           ) : null}
@@ -766,7 +766,7 @@ export function SencoView() {
                         <p className="m-0 mt-1.5 text-sm leading-[1.55] text-nevo-near-black/78">
                           {f.description}
                         </p>
-                        <p className="m-0 mt-1.5 text-xs text-nevo-near-black/50">
+                        <p className="m-0 mt-1.5 text-xs text-nevo-near-black/68">
                           Noticed {relativeDay(f.generatedAt, now)}
                         </p>
                       </div>
@@ -782,7 +782,7 @@ export function SencoView() {
                           onClick={() => acknowledge(f.id)}
                           disabled={acking !== null || lacksRole}
                           aria-describedby={lacksRole ? "ack-needs-learning-support" : undefined}
-                          className="cursor-pointer text-[13px] font-semibold text-nevo-near-black/55 transition-opacity hover:text-nevo-near-black/80 disabled:cursor-wait disabled:opacity-50"
+                          className="cursor-pointer text-[13px] font-semibold text-nevo-near-black/68 transition-opacity hover:text-nevo-near-black/80 disabled:cursor-wait disabled:opacity-50"
                         >
                           {acking === f.id ? "Marking…" : "Mark as seen"}
                         </button>
@@ -884,18 +884,18 @@ export function SencoView() {
                   {/* With the rosters refused no class filter applies, so
                       only the search can have emptied the list. */}
                   {classId && !rosterRefused && classRead[classId] === "failed" ? (
-                    <p className="m-0 text-sm text-nevo-near-black/62">
+                    <p className="m-0 text-sm text-nevo-near-black/68">
                       We couldn&rsquo;t read that class&rsquo;s roster just now,
                       so there&rsquo;s nothing to show here yet &ndash; this is
                       not a record that the class has no profiles.
                     </p>
                   ) : classId && !rosterRefused && classRead[classId] !== "ok" ? (
                     /* Still in the air. Not an answer, so not a claim. */
-                    <p className="m-0 text-sm text-nevo-near-black/62">
+                    <p className="m-0 text-sm text-nevo-near-black/68">
                       Still reading that class&rsquo;s roster&hellip;
                     </p>
                   ) : (
-                    <p className="m-0 text-sm text-nevo-near-black/62">
+                    <p className="m-0 text-sm text-nevo-near-black/68">
                       No profiles match. Try a different name or filter.
                     </p>
                   )}
@@ -946,7 +946,7 @@ export function SencoView() {
                         ) : null}
                       </div>
                       {describeClass(s.id) ? (
-                        <div className="truncate text-[13px] text-nevo-near-black/58">
+                        <div className="truncate text-[13px] text-nevo-near-black/68">
                           {describeClass(s.id)}
                         </div>
                       ) : null}
@@ -955,7 +955,7 @@ export function SencoView() {
                           read that answered; an enum value this console
                           hasn't been taught is skipped, never shown raw. */}
                       {supportRead === "ok" && support && (support[s.id] ?? []).some((a) => accommodationCopy(a)) ? (
-                        <ul data-active-support className="m-0 mt-1 list-none p-0 text-[13px] leading-[1.5] text-nevo-near-black/66">
+                        <ul data-active-support className="m-0 mt-1 list-none p-0 text-[13px] leading-[1.5] text-nevo-near-black/68">
                           {(support[s.id] ?? []).map((a) =>
                             accommodationCopy(a) ? <li key={a}>{accommodationCopy(a)}</li> : null,
                           )}
@@ -972,7 +972,7 @@ export function SencoView() {
                         total. Said with the window the roster row declares,
                         and left out where it declares none. */}
                     {lessonsDone[s.id] && inTheLast(lessonsDone[s.id].windowDays) ? (
-                      <span className="flex-none text-[13px] text-nevo-near-black/55">
+                      <span className="flex-none text-[13px] text-nevo-near-black/68">
                         {`${lessonsDone[s.id].count} ${lessonsDone[s.id].count === 1 ? "lesson" : "lessons"} finished ${inTheLast(lessonsDone[s.id].windowDays)}`}
                       </span>
                     ) : null}
@@ -984,7 +984,7 @@ export function SencoView() {
                         learner's adaptation history is the role's. Unknown
                         role, no figure. */}
                     {adaptationsWeek && ls?.viewerHoldsIt === true ? (
-                      <span className="flex-none text-[13px] text-nevo-near-black/55">
+                      <span className="flex-none text-[13px] text-nevo-near-black/68">
                         {`${adaptationsWeek[s.id] ?? 0} this week`}
                       </span>
                     ) : null}

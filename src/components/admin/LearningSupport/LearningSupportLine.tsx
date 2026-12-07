@@ -150,11 +150,11 @@ export function LearningSupportLine({
         <div className="min-w-0 flex-1">
           <span className="text-[15px] font-semibold text-nevo-near-black">Learning Support</span>
           {sub ? (
-            <div className="mt-[3px] text-[13px] leading-[1.45] text-nevo-near-black/60">{sub}</div>
+            <div className="mt-[3px] text-[13px] leading-[1.45] text-nevo-near-black/68">{sub}</div>
           ) : null}
         </div>
         {you ? (
-          <span className="flex-none whitespace-nowrap text-[13px] font-semibold text-nevo-near-black/55">
+          <span className="flex-none whitespace-nowrap text-[13px] font-semibold text-nevo-near-black/68">
             {held ? "Held" : "Not held"}
           </span>
         ) : (

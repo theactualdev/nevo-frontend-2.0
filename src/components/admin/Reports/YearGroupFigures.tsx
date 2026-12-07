@@ -118,7 +118,7 @@ export function YearGroupFigures() {
             />
             {/* D20's subtitle, with the window these figures actually cover. */}
             {label ? (
-              <p className="m-0 text-[14px] text-nevo-near-black/58">
+              <p className="m-0 text-[14px] text-nevo-near-black/68">
                 {`${label} · the last four weeks · across every teacher’s classes`}
               </p>
             ) : null}
@@ -156,12 +156,12 @@ function Row({ data }: { data: CohortTransformation }) {
               <span className="text-[12px] font-semibold tracking-[0.05em] text-nevo-violet-text uppercase">
                 {name}
               </span>
-              <p className="m-0 mt-3 text-[17px] font-semibold text-nevo-near-black/62">{withheld}</p>
+              <p className="m-0 mt-3 text-[17px] font-semibold text-nevo-near-black/68">{withheld}</p>
             </div>
           ))}
         </div>
         {data.message?.trim() ? (
-          <p className="m-0 mt-3 max-w-[66ch] text-[13px] leading-[1.6] text-nevo-near-black/55">
+          <p className="m-0 mt-3 max-w-[66ch] text-[13px] leading-[1.6] text-nevo-near-black/68">
             {data.message}
           </p>
         ) : null}

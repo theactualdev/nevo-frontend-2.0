@@ -287,7 +287,7 @@ export function ConfirmEmail({ token }: { token: string }) {
       </div>
       <div className="flex flex-1 flex-col items-center justify-center px-10 text-center">
         {phase === "verifying" ? (
-          <p className="text-[17px] text-nevo-near-black/62">
+          <p className="text-[17px] text-nevo-near-black/68">
             Checking your link&hellip;
           </p>
         ) : phase === "unreachable" ? (
@@ -345,7 +345,7 @@ export function ConfirmEmail({ token }: { token: string }) {
               * identifies nobody - so this is absent rather than blank.
               */}
             {state.email && state.status !== "invalid" && !bodyFor(state.status, state.email) ? (
-              <p className="mt-2.5 text-[14.5px] text-nevo-near-black/55">
+              <p className="mt-2.5 text-[14.5px] text-nevo-near-black/68">
                 {state.email}
               </p>
             ) : null}
@@ -459,7 +459,7 @@ export function ConfirmEmail({ token }: { token: string }) {
                   * NOT ON AN EXPIRED LINK: Lydia dropped it there (L70, 25 Nov).
                   */}
                 {(state.status === "invalid" && own) || state.status === "expired" ? null : (
-                  <p className="m-0 max-w-[340px] text-[13.5px] leading-[1.55] text-nevo-near-black/55">
+                  <p className="m-0 max-w-[340px] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                     Wrong address? Sign in and you can change it there.
                   </p>
                 )}

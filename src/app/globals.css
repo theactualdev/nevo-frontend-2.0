@@ -1061,7 +1061,9 @@ html[data-contrast="high"] {
 /* /42, /48, /62 and /66 were missing, and they carry real sentences: the
  * sign-out sheet's reassurance, the module boundary's lines, the session-ended
  * screen. /40 stays out - the flanker activities draw their side arrows in it,
- * and contrast must not change a calibrated stimulus. */
+ * and contrast must not change a calibrated stimulus. /69, /71 and /74 are the
+ * 6 Dec contrast floor's measured values on tinted grounds; without them, words
+ * the floor raised from a listed /45-/66 would drop out of High Contrast. */
 html[data-contrast="high"] .text-nevo-near-black\/42,
 html[data-contrast="high"] .text-nevo-near-black\/45,
 html[data-contrast="high"] .text-nevo-near-black\/48,
@@ -1072,8 +1074,11 @@ html[data-contrast="high"] .text-nevo-near-black\/62,
 html[data-contrast="high"] .text-nevo-near-black\/65,
 html[data-contrast="high"] .text-nevo-near-black\/66,
 html[data-contrast="high"] .text-nevo-near-black\/68,
+html[data-contrast="high"] .text-nevo-near-black\/69,
 html[data-contrast="high"] .text-nevo-near-black\/70,
-html[data-contrast="high"] .text-nevo-near-black\/72 {
+html[data-contrast="high"] .text-nevo-near-black\/71,
+html[data-contrast="high"] .text-nevo-near-black\/72,
+html[data-contrast="high"] .text-nevo-near-black\/74 {
   color: rgba(43, 43, 47, 0.92) !important;
 }
 /* Violet text was outside this list entirely, so a child who turned High

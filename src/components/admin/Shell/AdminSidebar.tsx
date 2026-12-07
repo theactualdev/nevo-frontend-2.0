@@ -373,7 +373,7 @@ export function AdminSidebar() {
             <div key={item.label} className="contents">
               {startsGroup &&
                 (expanded ? (
-                  <span className="shrink-0 px-3 pt-3.5 pb-[5px] text-[10.5px] font-semibold tracking-[0.08em] text-nevo-near-black/40 uppercase">
+                  <span className="shrink-0 px-3 pt-3.5 pb-[5px] text-[10.5px] font-semibold tracking-[0.08em] text-nevo-near-black/68 uppercase">
                     {item.group}
                   </span>
                 ) : (
@@ -488,7 +488,7 @@ export function AdminSidebar() {
           </svg>
         </span>
         {expanded && (
-          <span className="text-[14.5px] font-medium text-nevo-near-black/66">
+          <span className="text-[14.5px] font-medium text-nevo-near-black/68">
             Collapse
           </span>
         )}
@@ -537,7 +537,7 @@ export function AdminSidebar() {
                 <span className="truncate text-sm font-semibold text-nevo-near-black">
                   Mrs. Adebayo
                 </span>
-                <span className="truncate text-xs text-nevo-near-black/55">
+                <span className="truncate text-xs text-nevo-near-black/68">
                   Proprietor &middot; General oversight
                 </span>
               </span>
@@ -583,7 +583,7 @@ export function AdminSidebar() {
                   className={cn(
                     "truncate",
                     identity?.name
-                      ? "text-xs text-nevo-near-black/55"
+                      ? "text-xs text-nevo-near-black/68"
                       : "text-sm font-semibold text-nevo-near-black",
                   )}
                 >

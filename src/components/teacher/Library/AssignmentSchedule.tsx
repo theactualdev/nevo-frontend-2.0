@@ -288,12 +288,12 @@ export function AssignmentSchedule({
                       {nameFor(g.classId)}
                     </span>
                     {g.cancelled && (
-                      <span className="rounded-full bg-nevo-near-black/8 px-2.5 py-0.5 text-[11.5px] font-semibold text-nevo-near-black/60">
+                      <span className="rounded-full bg-nevo-near-black/8 px-2.5 py-0.5 text-[11.5px] font-semibold text-nevo-near-black/71">
                         Cancelled
                       </span>
                     )}
                   </div>
-                  <p className="mt-1 text-[13.5px] text-nevo-near-black/62">
+                  <p className="mt-1 text-[13.5px] text-nevo-near-black/68">
                     {g.students} {g.students === 1 ? "student" : "students"}
                     {" · "}
                     {describeWindow(g.availableFrom, g.dueAt)}
@@ -381,7 +381,7 @@ export function AssignmentSchedule({
                     <div className="mt-2.5 flex flex-col gap-3">
                       {REASONS.map((group) => (
                         <div key={group.heading}>
-                          <p className="text-[12px] font-semibold tracking-[0.03em] text-nevo-near-black/55 uppercase">
+                          <p className="text-[12px] font-semibold tracking-[0.03em] text-nevo-near-black/70 uppercase">
                             {group.heading}
                           </p>
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -406,7 +406,7 @@ export function AssignmentSchedule({
                               </button>
                             ))}
                           </div>
-                          <p className="mt-1.5 text-[12.5px] leading-[1.45] text-nevo-near-black/60">
+                          <p className="mt-1.5 text-[12.5px] leading-[1.45] text-nevo-near-black/70">
                             {group.outcome}
                           </p>
                         </div>

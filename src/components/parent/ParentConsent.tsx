@@ -455,7 +455,7 @@ export function ParentConsent({
           )}
 
           {receipt && (
-            <p className="mt-6 text-center text-[12px] leading-[1.5] text-nevo-near-black/50">
+            <p className="mt-6 text-center text-[12px] leading-[1.5] text-nevo-near-black/68">
               A copy of your consent has been sent to you.
             </p>
           )}
@@ -495,7 +495,7 @@ export function ParentConsent({
             />
           ) : null}
           {receipt && (
-            <p className="mt-6 text-[12px] leading-[1.5] text-nevo-near-black/50">
+            <p className="mt-6 text-[12px] leading-[1.5] text-nevo-near-black/68">
               A copy of your consent has been sent to you.
             </p>
           )}
@@ -584,7 +584,7 @@ export function ParentConsent({
           )}
         </div>
 
-        <p className="mt-4 text-center text-[13px] leading-[1.6] text-nevo-near-black/55">
+        <p className="mt-4 text-center text-[13px] leading-[1.6] text-nevo-near-black/68">
           You can also reach Nevo at{" "}
           <a
             href="mailto:support@nevolearning.com"
@@ -615,7 +615,7 @@ export function ParentConsent({
       </div>
 
       <div className="mt-7">
-        <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-nevo-violet">
+        <div className="text-[11.5px] font-semibold uppercase tracking-[0.14em] text-nevo-violet-text">
           {invitation.schoolName}
         </div>
         <h1 className="mt-3 text-[24px] font-semibold leading-[1.25] tracking-[-0.01em] text-nevo-near-black">
@@ -647,7 +647,7 @@ export function ParentConsent({
               <div className="text-[14.5px] font-semibold text-nevo-near-black">
                 {p.title(child)}
               </div>
-              <div className="mt-1 text-[13.5px] leading-[1.5] text-nevo-near-black/64">
+              <div className="mt-1 text-[13.5px] leading-[1.5] text-nevo-near-black/68">
                 {p.body(child)}
               </div>
             </div>
@@ -724,7 +724,7 @@ export function ParentConsent({
           role={dobNote ? "alert" : undefined}
           className={cn(
             "mt-2 mb-0 text-[13px] leading-[1.5]",
-            dobNote ? "text-nevo-navy" : "text-nevo-near-black/58",
+            dobNote ? "text-nevo-navy" : "text-nevo-near-black/68",
           )}
         >
           {dobNote === "year"
@@ -777,7 +777,7 @@ export function ParentConsent({
         </p>
       )}
 
-      <p className="mt-4 text-center text-[12px] leading-[1.5] text-nevo-near-black/50">
+      <p className="mt-4 text-center text-[12px] leading-[1.5] text-nevo-near-black/68">
         Sent to you by {invitation.schoolName}.
         <br />
         Your details are never sold or shared beyond the school.
@@ -937,7 +937,7 @@ export function AccountSetup({
         <p className="mt-1.5 rounded-[10px] border border-nevo-navy/20 bg-nevo-cream px-3.5 py-3.5 text-[16px] break-all text-nevo-near-black">
           {contact}
         </p>
-        <p className="mt-1.5 text-[12.5px] leading-[1.45] text-nevo-near-black/50">
+        <p className="mt-1.5 text-[12.5px] leading-[1.45] text-nevo-near-black/68">
           From your school&rsquo;s records. To use a different one, ask your
           school to update it.
         </p>

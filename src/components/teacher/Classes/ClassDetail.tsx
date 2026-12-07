@@ -84,7 +84,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
       <div className="mx-auto max-w-[880px]">
         <Link
           href="/teacher/classes"
-          className="inline-flex cursor-pointer items-center gap-[7px] text-sm text-nevo-near-black/60 transition-transform active:scale-[0.99]"
+          className="inline-flex cursor-pointer items-center gap-[7px] text-sm text-nevo-near-black/68 transition-transform active:scale-[0.99]"
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M15 6l-6 6 6 6" />
@@ -97,7 +97,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
             <h1 className="text-[23px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:text-[26px]">
               {klass.name}
             </h1>
-            <span className="mt-[5px] block text-[14.5px] text-nevo-near-black/60">
+            <span className="mt-[5px] block text-[14.5px] text-nevo-near-black/68">
               {`${klass.subjects} · ${klass.count} students`}
             </span>
           </div>
@@ -106,7 +106,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
               {glanceCount > 0 && (
                 <div className="flex items-center gap-[7px]">
                   <span className={statusDotClass("glance", true)} />
-                  <span className="text-[13.5px] text-nevo-near-black/65">
+                  <span className="text-[13.5px] text-nevo-near-black/68">
                     {glanceCount} worth a glance
                   </span>
                 </div>
@@ -114,7 +114,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
               {flagCount > 0 && (
                 <div className="flex items-center gap-[7px]">
                   <span className={statusDotClass("flag", true)} />
-                  <span className="text-[13.5px] text-nevo-near-black/65">
+                  <span className="text-[13.5px] text-nevo-near-black/68">
                     {flagCount} flagged
                   </span>
                 </div>
@@ -146,7 +146,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
             <h3 className="mt-[22px] block text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase xl:mt-[26px]">
               {OBSERVATIONS_LABEL}
             </h3>
-            <p className="mt-2 text-[13px] text-nevo-near-black/60">
+            <p className="mt-2 text-[13px] text-nevo-near-black/68">
               {OBSERVATIONS_SUBTITLE}
             </p>
             <div className="mt-3.5 flex flex-col gap-2 xl:mt-4">
@@ -178,7 +178,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
                           {student.name}
                         </span>
                         {obs && (
-                          <span className="shrink-0 text-[12px] text-nevo-near-black/55 xl:mt-0.5">
+                          <span className="shrink-0 text-[12px] text-nevo-near-black/68 xl:mt-0.5">
                             <span className="xl:hidden">{"· "}</span>
                             {`Seat ${obs.seat}`}
                           </span>
@@ -207,7 +207,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
                 );
               })}
             </div>
-            <div className="mt-4 flex gap-5 text-[12px] text-nevo-near-black/55">
+            <div className="mt-4 flex gap-5 text-[12px] text-nevo-near-black/68">
               <span className="flex items-center gap-[7px]">
                 <span className="size-2 shrink-0 rounded-full border-[1.5px] border-nevo-violet" />
                 Worth a glance
@@ -241,11 +241,11 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
                   <span className="text-[15.5px] font-semibold text-nevo-near-black">
                     {lesson.title}
                   </span>
-                  <span className="mt-[3px] text-[13px] text-nevo-near-black/55">
+                  <span className="mt-[3px] text-[13px] text-nevo-near-black/68">
                     {lesson.meta}
                   </span>
                 </div>
-                <span className="shrink-0 text-[13.5px] text-nevo-near-black/60">
+                <span className="shrink-0 text-[13.5px] text-nevo-near-black/68">
                   {lesson.status}
                 </span>
               </Link>

@@ -56,13 +56,13 @@ export const CONFIRMING_READ_MS = 10_000;
  *  - pending: CONFIRMING. Asked again about every ten seconds, and on every
  *    return to the tab, and it resolves in place. No "taking longer" state:
  *    the wait has no clock on it (design, 7f3a472).
- *  - success: PAID. The two-months panel when `paidTwice` - HELD with 56's,
- *    the same words (ruling 12 vs frame 56, with Lydia).
+ *  - success: PAID. The two-months panel when `paidTwice`, in Your plan's
+ *    words (Lydia's ruling 12, 6 Dec).
  *  - failed: FAILED. Try again goes to the choosing step for the same tier:
  *    one place in the app starts a payment, and the learner sees the price
- *    again before paying. REDUCED: "Use a different method" is not drawn -
- *    the method is chosen on Paystack's page, so it would do what Try again
- *    does (raised with the Hub, 5 Dec, rule 10).
+ *    again before paying. "Use a different method" is not drawn, for good
+ *    (Lydia, 6 Dec): the method is chosen on Paystack's page, so it would do
+ *    what Try again does.
  *  - abandoned: with `paymentUrl`, Finish this payment reopens it and Start
  *    again goes to the choosing step; without, Start again only. Never a
  *    failure: nothing was taken. None of these is final - a late payment
@@ -187,7 +187,7 @@ export function MeCheckoutReturn({ reference }: { reference: string | null }) {
           <p className={cn(ME_BILLING_LINE, "mt-3.5 leading-[1.62]")}>
             {ME_CHECKOUT_RETURN_COPY.paid}
           </p>
-          {ME_PLAN_TWO_MONTHS && payment.paidTwice && !twoMonthsSeen ? (
+          {payment.paidTwice && !twoMonthsSeen ? (
             <MePlanTwoMonths
               className="mt-6"
               words={ME_PLAN_TWO_MONTHS}

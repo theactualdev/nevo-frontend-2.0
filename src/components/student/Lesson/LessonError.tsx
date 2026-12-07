@@ -5,9 +5,10 @@ import { Button } from "@/components/shared";
 
 /**
  * Lesson error state (Lesson Player frame) — a failed load, handled in the house
- * style: never red, never an alarm icon. The system owns the failure ("We're on
- * it"), explicitly absolves the learner ("Nothing you did caused it"), and
- * always offers a forward path.
+ * style: never red, never an alarm icon. It says what happened ("This lesson
+ * didn't load."), absolves the learner ("Nothing you did caused it"), and
+ * always offers a forward path. Nothing about us: "We're on it" was retired
+ * by design on 4 Dec, and the frame's lines replaced it.
  *
  * NO "AND YOUR PROGRESS IS SAVED" (design D89, 6 Oct): "Only where it is
  * actually saved. If the player cannot confirm the save, the line comes out."
@@ -27,10 +28,10 @@ export function LessonError({
       </span>
 
       <h2 className="mt-6 text-[22px] font-semibold tracking-[-0.01em] sm:text-[26px] xl:text-[28px]">
-        Something went wrong. We&apos;re on it.
+        This lesson didn&apos;t load.
       </h2>
       <p className="mt-3 max-w-[320px] text-base leading-[1.6] text-nevo-near-black/72 sm:text-[18px] xl:text-[19px]">
-        This one didn&apos;t load. Nothing you did caused it.
+        Nothing you did caused it. Try again in a moment.
       </p>
 
       <Button className="mt-7 w-full max-w-[300px]" onClick={onRetry}>

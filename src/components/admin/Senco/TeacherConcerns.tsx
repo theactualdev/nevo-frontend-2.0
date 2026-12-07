@@ -58,7 +58,7 @@ export function TeacherConcerns({
         <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
           We couldn&rsquo;t read teachers&rsquo; concerns just now
         </h3>
-        <p className="mt-2 max-w-[56ch] text-sm leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-2 max-w-[56ch] text-sm leading-[1.55] text-nevo-near-black/68">
           So we can&rsquo;t tell you none are waiting. Try again in a moment.
         </p>
         <button type="button" onClick={onRetry} className={cn(PRIMARY_BTN, "mt-5")}>
@@ -102,8 +102,8 @@ export function TeacherConcerns({
                   <span className="text-[16.5px] font-semibold tracking-[-0.01em] text-nevo-near-black">
                     {name}
                   </span>
-                  {cls ? <span className="text-[13px] text-nevo-near-black/50">{cls}</span> : null}
-                  <span className="text-[12.5px] text-nevo-near-black/55">· {meta}</span>
+                  {cls ? <span className="text-[13px] text-nevo-near-black/68">{cls}</span> : null}
+                  <span className="text-[12.5px] text-nevo-near-black/68">· {meta}</span>
                 </div>
                 <p className="m-0 mt-[9px] max-w-[600px] text-[15px] leading-[1.6] text-nevo-near-black/82">
                   &ldquo;{e.note}&rdquo;
@@ -114,7 +114,7 @@ export function TeacherConcerns({
                       type="button"
                       disabled
                       aria-describedby="ack-needs-learning-support"
-                      className="cursor-not-allowed text-sm font-semibold text-nevo-near-black/45"
+                      className="cursor-not-allowed text-sm font-semibold text-nevo-near-black/68"
                     >
                       Start a progress report
                     </button>
@@ -129,7 +129,7 @@ export function TeacherConcerns({
                   )}
                   <Link
                     href={withBack(`/admin/senco/${e.studentId}`, BACK)}
-                    className="text-sm text-nevo-near-black/55 hover:text-nevo-near-black/80"
+                    className="text-sm text-nevo-near-black/68 hover:text-nevo-near-black/80"
                   >
                     Open profile
                   </Link>

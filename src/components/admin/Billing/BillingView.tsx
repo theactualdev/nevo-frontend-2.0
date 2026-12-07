@@ -227,7 +227,7 @@ export function BillingView() {
 
   return (
     <div className="mx-auto w-full max-w-[980px] px-8 py-9">
-      <p className="m-0 text-[13px] font-semibold tracking-[0.12em] text-nevo-near-black/45 uppercase">
+      <p className="m-0 text-[13px] font-semibold tracking-[0.12em] text-nevo-near-black/68 uppercase">
         {subscription?.schoolName ?? "Billing"}
       </p>
       <h1 className="m-0 mt-1.5 text-[26px] font-semibold tracking-[-0.01em] text-nevo-near-black">
@@ -247,7 +247,7 @@ export function BillingView() {
           <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
             We couldn&rsquo;t load your billing
           </p>
-          <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+          <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
             Nothing has changed for your school. Try again in a moment.
           </p>
           <button
@@ -286,7 +286,7 @@ export function BillingView() {
 
           {/* L1 (Lydia, 14 Oct): an overdue charge says so in its own
               heading - a fact about a date, nothing red, no warning icon. */}
-          <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+          <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
             {!upcomingFailed && upcoming?.amount && upcoming.status === "overdue"
               ? "Overdue"
               : "Next charge"}
@@ -307,7 +307,7 @@ export function BillingView() {
                 ) : null}
               </div>
             ) : (
-              <p className="m-0 text-[14.5px] text-nevo-near-black/62">
+              <p className="m-0 text-[14.5px] text-nevo-near-black/68">
                 Nothing due at the moment.
               </p>
             )}
@@ -337,15 +337,15 @@ export function BillingView() {
                 </p>
                 {account ? (
                   <dl className="m-0 mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-[13.5px]">
-                    <dt className="text-nevo-near-black/60">Bank</dt>
+                    <dt className="text-nevo-near-black/68">Bank</dt>
                     <dd className="m-0 font-medium text-nevo-near-black">
                       {account.bankName}
                     </dd>
-                    <dt className="text-nevo-near-black/60">Account name</dt>
+                    <dt className="text-nevo-near-black/68">Account name</dt>
                     <dd className="m-0 font-medium text-nevo-near-black">
                       {account.accountName}
                     </dd>
-                    <dt className="text-nevo-near-black/60">Account number</dt>
+                    <dt className="text-nevo-near-black/68">Account number</dt>
                     <dd className="m-0 font-mono font-medium text-nevo-near-black">
                       {account.accountNumber}
                     </dd>
@@ -354,7 +354,7 @@ export function BillingView() {
                   /* The account read is its own absence. An account number we
                      do not have must never be approximated on the one panel a
                      school would pay against. */
-                  <p className="m-0 mt-3 text-[13px] leading-[1.5] text-nevo-near-black/62">
+                  <p className="m-0 mt-3 text-[13px] leading-[1.5] text-nevo-near-black/68">
                     We couldn&rsquo;t load our bank details just now &ndash;
                     our billing team has them.
                   </p>
@@ -374,7 +374,7 @@ export function BillingView() {
             );
           })()}
 
-          <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+          <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
             Invoices
           </h2>
           <div className={cn(CARD, "mt-3 overflow-hidden")}>
@@ -401,12 +401,12 @@ export function BillingView() {
                 <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
                   No invoices yet
                 </p>
-                <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                   {upcoming?.dueAt
                     ? `Your first one is due ${longDate(upcoming.dueAt)}.`
                     : "Your first one appears here once your school is billed."}
                 </p>
-                <p className="m-0 mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/50">
+                <p className="m-0 mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
                   Need to add a PO number to your invoices? Your relationship
                   manager can set that up.
                 </p>
@@ -425,7 +425,7 @@ export function BillingView() {
                     <span className="text-[15px] font-semibold text-nevo-near-black tabular-nums">
                       {formatMoney(inv.amount, inv.currency)}
                     </span>
-                    <span className="mt-0.5 text-[13px] text-nevo-near-black/58">
+                    <span className="mt-0.5 text-[13px] text-nevo-near-black/68">
                       {/* D11b: an invoice opens to its own page. The number is
                           the link rather than the whole row, because the row
                           also holds the PDF button. */}
@@ -449,7 +449,7 @@ export function BillingView() {
                        stage." The spec is emphatic that no access is ever
                        affected by non-payment, at any number of days - so
                        there is deliberately nothing further to say. */
-                    <span className="order-last w-full text-[13px] leading-[1.5] text-nevo-near-black/66">
+                    <span className="order-last w-full text-[13px] leading-[1.5] text-nevo-near-black/68">
                       {overdueLine(inv.daysOverdue)}
                     </span>
                   ) : null}

@@ -256,7 +256,7 @@ export function ReportsView() {
         <h2 className="m-0 mt-6 text-[28px] font-semibold tracking-[-0.018em] text-nevo-near-black">
           Cohort analytics
         </h2>
-        <p className="mt-1.5 max-w-[62ch] text-[14.5px] leading-[1.6] text-nevo-near-black/62">
+        <p className="mt-1.5 max-w-[62ch] text-[14.5px] leading-[1.6] text-nevo-near-black/68">
           How your school is using Nevo, and how understanding and reading
           are going, concept by concept. Everything here is school-wide - no
           individual learner appears on this screen.
@@ -277,7 +277,7 @@ export function ReportsView() {
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load your analytics
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing has changed - this is only about showing them to you. Try
               again in a moment.
             </p>
@@ -320,7 +320,7 @@ export function ReportsView() {
                   <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
                     Lessons finished
                   </h3>
-                  <p className="m-0 mt-1 text-[13px] text-nevo-near-black/58">
+                  <p className="m-0 mt-1 text-[13px] text-nevo-near-black/68">
                     The share of started lessons that got finished, period by
                     period.
                   </p>
@@ -338,7 +338,7 @@ export function ReportsView() {
                   <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
                     How often Nevo adapted
                   </h3>
-                  <p className="m-0 mt-1 text-[13px] text-nevo-near-black/58">
+                  <p className="m-0 mt-1 text-[13px] text-nevo-near-black/68">
                     Average adaptations per session. This is a volume, not a
                     score - more is not automatically better.
                   </p>
@@ -364,7 +364,7 @@ export function ReportsView() {
                     <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
                       Still gathering this cohort&rsquo;s picture
                     </h3>
-                    <p className="mx-auto mt-2 max-w-[48ch] text-sm leading-[1.6] text-nevo-near-black/62">
+                    <p className="mx-auto mt-2 max-w-[48ch] text-sm leading-[1.6] text-nevo-near-black/68">
                       No lessons have finished yet, so there&rsquo;s nothing to
                       chart. It fills in on its own as your school starts
                       learning &ndash; nothing to set up.
@@ -397,7 +397,7 @@ export function ReportsView() {
                 <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
                   Understanding and reading, concept by concept
                 </h3>
-                <p className="m-0 mb-5 mt-1 max-w-[62ch] text-[13px] leading-[1.6] text-nevo-near-black/58">
+                <p className="m-0 mb-5 mt-1 max-w-[62ch] text-[13px] leading-[1.6] text-nevo-near-black/68">
                   Two tracks for each concept across the school: how well
                   learners understand the idea, and how well they handle the
                   reading the material asks of them.
@@ -422,7 +422,7 @@ export function ReportsView() {
                 <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
                   How much Nevo adapted
                 </h3>
-                <p className="m-0 mt-1 text-[13px] text-nevo-near-black/58">
+                <p className="m-0 mt-1 text-[13px] text-nevo-near-black/68">
                   Volumes for the whole school, this period.
                 </p>
                 <div className="mt-5 grid grid-cols-3 gap-3.5 max-xl:grid-cols-2">
@@ -445,7 +445,7 @@ export function ReportsView() {
               </div>
             ) : null}
 
-            <p className="mt-6 max-w-[62ch] text-[13px] leading-[1.6] text-nevo-near-black/55">
+            <p className="mt-6 max-w-[62ch] text-[13px] leading-[1.6] text-nevo-near-black/68">
               This screen shows the shape of a cohort - never a named student,
               never a score against a child, never a label. That boundary is
               what keeps cohort analytics inside admin scope.
@@ -471,7 +471,7 @@ function Stat({
       <div className="text-[28px] font-semibold leading-none tracking-[-0.02em] text-nevo-navy">
         {value}
       </div>
-      <div className="mt-2 text-[13px] font-medium text-nevo-near-black/62">{label}</div>
+      <div className="mt-2 text-[13px] font-medium text-nevo-near-black/68">{label}</div>
     </div>
   );
 }

@@ -143,13 +143,13 @@ function JoinStep({ onNext }: { onNext: () => void }) {
                 <span className="flex min-w-0 flex-col">
                   <span className="text-[16.5px] font-semibold">{c.name}</span>
                   {c.subjects.length > 0 && (
-                    <span className="mt-[3px] text-[14px] text-nevo-near-black/60">
+                    <span className="mt-[3px] text-[14px] text-nevo-near-black/68">
                       {c.subjects.join(" · ")}
                     </span>
                   )}
                 </span>
                 {c.count !== null && (
-                  <span className="shrink-0 text-[14.5px] text-nevo-near-black/62">
+                  <span className="shrink-0 text-[14.5px] text-nevo-near-black/68">
                     {`${c.count} ${c.count === 1 ? "student" : "students"}`}
                   </span>
                 )}
@@ -256,7 +256,7 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
           <span className="text-[15px] font-medium text-nevo-near-black">
             {photoState === "sending" ? "Adding your photo…" : shownPhoto ? "Change photo" : "Add a photo"}
           </span>
-          <span className="mt-[3px] text-[13.5px] text-nevo-near-black/55">
+          <span className="mt-[3px] text-[13.5px] text-nevo-near-black/68">
             {photoState === "failed" ? "That photo didn’t upload. Try another." : "Optional"}
           </span>
         </span>
@@ -294,7 +294,7 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
               type="button"
               aria-label={`Remove ${s}`}
               onClick={() => setSubjects(shownSubjects.filter((x) => x !== s))}
-              className="cursor-pointer border-none bg-transparent p-0 text-[15px] leading-none text-nevo-navy/55 hover:text-nevo-navy"
+              className="cursor-pointer border-none bg-transparent p-0 text-[15px] leading-none text-nevo-navy/82 hover:text-nevo-navy"
             >
               ×
             </button>
@@ -312,7 +312,7 @@ function ProfileStep({ onDone }: { onDone: () => void }) {
           }}
           onBlur={addSubject}
           placeholder="Add another…"
-          className="min-w-[120px] flex-1 border-none bg-transparent px-1 py-0.5 text-[14.5px] outline-none placeholder:text-nevo-near-black/40"
+          className="min-w-[120px] flex-1 border-none bg-transparent px-1 py-0.5 text-[14.5px] outline-none placeholder:text-nevo-near-black/68"
         />
       </div>
 

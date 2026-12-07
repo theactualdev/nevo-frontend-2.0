@@ -75,7 +75,7 @@ export function ShareSheet({
           >
             Close
           </button>
-          <p className="mb-3 w-full text-[13px] leading-[1.5] text-nevo-near-black/62">
+          <p className="mb-3 w-full text-[13px] leading-[1.5] text-nevo-near-black/68">
             This is a sample student, so nothing is sent. Sign in to share a
             child in your own classes with your SENCo.
           </p>
@@ -94,7 +94,7 @@ export function ShareSheet({
             type="button"
             disabled
             title="This is a sample student"
-            className="flex h-[50px] flex-1 cursor-not-allowed items-center justify-center rounded-[10px] bg-nevo-navy/18 text-[14.5px] font-semibold text-nevo-near-black/40 xl:h-[52px] xl:text-[15px]"
+            className="flex h-[50px] flex-1 cursor-not-allowed items-center justify-center rounded-[10px] bg-nevo-navy/18 text-[14.5px] font-semibold text-nevo-near-black/72 xl:h-[52px] xl:text-[15px]"
           >
             Send to Learning Support
           </button>

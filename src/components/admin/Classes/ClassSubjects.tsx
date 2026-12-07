@@ -87,7 +87,7 @@ export function ClassSubjects({
 
   return (
     <div>
-      <p className="m-0 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+      <p className="m-0 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
         Add one the class was missing, or remove one it doesn&rsquo;t take.
         Removing a subject keeps its lessons; it only stops new ones being set
         here.

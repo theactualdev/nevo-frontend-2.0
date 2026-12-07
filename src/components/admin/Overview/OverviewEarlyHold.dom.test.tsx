@@ -185,7 +185,7 @@ describe("the early Overview with a child already held (D04, 27 Oct)", () => {
     held.mockRejectedValueOnce(new Error("500"));
     const { container } = render(<OverviewView />);
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/We couldn't pull this in just now\. We're on it\./),
+      expect(visibleText(container)).toMatch(/This didn't load just now\. Try again\./),
     );
     const text = visibleText(container);
     expect(text.indexOf("Worth a glance")).toBeGreaterThan(-1);
@@ -196,7 +196,7 @@ describe("the early Overview with a child already held (D04, 27 Oct)", () => {
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/1 student is on hold for a date of birth check/),
     );
-    expect(visibleText(container)).not.toMatch(/couldn't pull this in/);
+    expect(visibleText(container)).not.toMatch(/didn't load just now/);
     expect(held).toHaveBeenCalledTimes(2);
   });
 
@@ -205,6 +205,6 @@ describe("the early Overview with a child already held (D04, 27 Oct)", () => {
     const { container } = render(<OverviewView />);
     await waitFor(() => expect(visibleText(container)).toMatch(/Getting started/));
     expect(visibleText(container)).not.toMatch(/Worth a glance/);
-    expect(visibleText(container)).not.toMatch(/couldn't pull this in/);
+    expect(visibleText(container)).not.toMatch(/didn't load just now/);
   });
 });

@@ -414,7 +414,7 @@ export function AssignTeachingSheet({
         phase === "assigning" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
-            <span className="text-sm text-nevo-near-black/60">Assigning…</span>
+            <span className="text-sm text-nevo-near-black/68">Assigning…</span>
           </div>
         ) : allDone && phase === "settled" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
@@ -499,7 +499,7 @@ export function AssignTeachingSheet({
               triggerClassName={ASSIGN_SELECT}
             />
             {teachers.state === "loading" ? (
-              <p className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/45">
+              <p className="mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
                 Looking up your staff&hellip;
               </p>
             ) : teachers.state === "failed" ? (
@@ -524,7 +524,7 @@ export function AssignTeachingSheet({
           2 · Subject
         </label>
         {teaches.length === 1 ? (
-          <p id="assign-subject" className="m-0 text-[14px] text-nevo-near-black/66">
+          <p id="assign-subject" className="m-0 text-[14px] text-nevo-near-black/68">
             Teaches <strong className="font-semibold text-nevo-near-black">{teaches[0].displayName}</strong>
           </p>
         ) : teaches.length > 1 ? (
@@ -578,7 +578,7 @@ export function AssignTeachingSheet({
               <p className="m-0 text-[13.5px] font-semibold text-nevo-near-black">
                 Add {subject.displayName} to {who}&rsquo;s subjects?
               </p>
-              <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/62">
+              <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/68">
                 It joins the subjects they teach. Nothing else about them changes.
               </p>
               <div className="mt-2.5 flex gap-2.5">
@@ -602,7 +602,7 @@ export function AssignTeachingSheet({
             </div>
           ) : (
             <div className="mt-2">
-              <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/62">
+              <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/68">
                 {who} doesn&rsquo;t teach {subject.displayName}{" "}yet, so it can&rsquo;t be
                 assigned. Add {subject.displayName} to {who}&rsquo;s subjects and it&rsquo;s ready.
               </p>
@@ -629,7 +629,7 @@ export function AssignTeachingSheet({
         <div>
           <span className={ASSIGN_LABEL}>3 · Classes for {subject.displayName}</span>
           {classes.state === "loading" ? (
-            <p className="m-0 text-[12.5px] leading-[1.5] text-nevo-near-black/45">
+            <p className="m-0 text-[12.5px] leading-[1.5] text-nevo-near-black/68">
               Looking up your classes&hellip;
             </p>
           ) : classes.state === "failed" ? (
@@ -659,7 +659,7 @@ export function AssignTeachingSheet({
                       />
                       <span className="flex-1">
                         <span className="block text-[15px] font-semibold text-nevo-near-black">{c.name}</span>
-                        <span className="block text-[12.5px] text-nevo-near-black/55">{meta}</span>
+                        <span className="block text-[12.5px] text-nevo-near-black/68">{meta}</span>
                       </span>
                     </label>
                     {!ok ? (
@@ -668,7 +668,7 @@ export function AssignTeachingSheet({
                           <p className="m-0 text-[13.5px] font-semibold text-nevo-near-black">
                             Add {subject.displayName} to {c.name}?
                           </p>
-                          <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/62">
+                          <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/68">
                             It joins the class&rsquo;s {c.subjects.length}{" "}
                             {c.subjects.length === 1 ? "subject" : "subjects"}. Nothing else about the
                             class changes.
@@ -694,7 +694,7 @@ export function AssignTeachingSheet({
                         </div>
                       ) : (
                         <div className="mt-2">
-                          <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/62">
+                          <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/68">
                             {c.name} doesn&rsquo;t take {subject.displayName}, so it can&rsquo;t be
                             assigned here yet. Add {subject.displayName} to {c.name}&rsquo;s subjects and
                             it&rsquo;s ready to tick.

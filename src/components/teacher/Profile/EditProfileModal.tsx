@@ -120,7 +120,7 @@ export function EditProfileModal({
   const field =
     "mt-1.5 h-12 w-full rounded-[10px] border border-nevo-near-black/14 bg-nevo-cream-elevated px-3.5 text-[15px] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy";
   const label =
-    "text-xs font-semibold tracking-[0.03em] text-nevo-near-black/55 uppercase";
+    "text-xs font-semibold tracking-[0.03em] text-nevo-near-black/68 uppercase";
 
   const dialogRef = useRef<HTMLDivElement>(null);
   useDialogFocus(dialogRef);
@@ -146,7 +146,7 @@ export function EditProfileModal({
             type="button"
             onClick={cancel}
             aria-label="Close"
-            className="flex cursor-pointer text-nevo-near-black/40 transition-colors hover:text-nevo-near-black/70"
+            className="flex cursor-pointer text-nevo-near-black/68 transition-colors hover:text-nevo-near-black/70"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
               <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -250,9 +250,9 @@ export function EditProfileModal({
 
           <div>
             <span className={label}>Email</span>
-            <div className="mt-1.5 flex h-12 items-center justify-between gap-3 rounded-[10px] border border-nevo-near-black/10 bg-nevo-near-black/5 px-3.5 text-[15px] text-nevo-near-black/55">
+            <div className="mt-1.5 flex h-12 items-center justify-between gap-3 rounded-[10px] border border-nevo-near-black/10 bg-nevo-near-black/5 px-3.5 text-[15px] text-nevo-near-black/68">
               <span className="min-w-0 truncate">{profile.email}</span>
-              <span className="shrink-0 text-xs whitespace-nowrap text-nevo-near-black/40">
+              <span className="shrink-0 text-xs whitespace-nowrap text-nevo-near-black/68">
                 Managed by your school
               </span>
             </div>

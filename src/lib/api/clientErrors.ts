@@ -3,10 +3,11 @@ import { api, ApiError, incidentId } from "./client";
 /**
  * Crash reports, `POST /api/v1/client-errors` (backend B36, live 5 Oct).
  *
- * WHY. Board 28's error screens tell a child "We're on it." Until this, nobody
+ * WHY. Board 28's error screens told a child "We're on it." Until this, nobody
  * was: a crash reached the console of the tablet it happened on and nowhere
  * else, so the promise on the screen was the one thing about it that was not
- * true. The lesson boundary even said so, in a `TODO(observability)`.
+ * true. The lesson boundary even said so, in a `TODO(observability)`. Design
+ * retired the words on 4 Dec; a crash is still reported.
  *
  * THE BODY IS THE CONTRACT'S `ClientErrorReport`, AND NOTHING ELSE. Backend
  * closed the field list on purpose: "A stack trace and a route are about our

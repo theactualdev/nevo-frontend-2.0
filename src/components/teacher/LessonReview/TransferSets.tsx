@@ -79,7 +79,7 @@ export function TransferLinks({
   }
   return (
     <div className="mt-6">
-      <p className="text-[13px] text-nevo-near-black/60">{TO_THE_SET}</p>
+      <p className="text-[13px] text-nevo-near-black/68">{TO_THE_SET}</p>
       <ul className="mt-2 flex list-none flex-col gap-2 p-0">
         {sets.map((set) => (
           <li key={set.key}>
@@ -148,7 +148,7 @@ function WriteTransfer({ name, onWrite }: { name: string; onWrite: () => Promise
   const [refused, setRefused] = useState<string | null>(null);
   return (
     <div className="rounded-[12px] bg-nevo-cream-elevated px-5 py-[18px] shadow-elevation-1 xl:px-6">
-      <span className="text-[13.5px] text-nevo-near-black/55">{name ? `${name} · transfer question` : "Transfer question"}</span>
+      <span className="text-[13.5px] text-nevo-near-black/68">{name ? `${name} · transfer question` : "Transfer question"}</span>
       <p className="mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/72 xl:text-[14px]">
         {/* Lydia's words, 7 Nov (6b), its first sentence as L21 (2 Dec) gives it. */}
         {WRITE_LINE}
@@ -216,7 +216,7 @@ export function TransferReview({
           <button type="button" onClick={onBack} className={LINK}>
             Back to the checks
           </button>
-          <div className="mt-2.5 text-[13.5px] text-nevo-near-black/55">{`${name} · transfer question`}</div>
+          <div className="mt-2.5 text-[13.5px] text-nevo-near-black/68">{`${name} · transfer question`}</div>
           <h2
             ref={heading}
             tabIndex={-1}
@@ -225,7 +225,7 @@ export function TransferReview({
             One idea, four parts
           </h2>
           {allFour && (
-            <p className="mt-2 text-[14.5px] leading-[1.55] text-nevo-near-black/64">{LEAD}</p>
+            <p className="mt-2 text-[14.5px] leading-[1.55] text-nevo-near-black/68">{LEAD}</p>
           )}
 
           <div className="mt-[22px] box-border rounded-[12px] bg-nevo-cream-elevated px-6 py-[22px] shadow-elevation-1">
@@ -271,14 +271,14 @@ export function TransferReview({
           </div>
           {controls && (
             <div className="mt-3.5 flex items-start gap-[11px]">
-              <span aria-hidden className="mt-px shrink-0 text-nevo-near-black/50">
+              <span aria-hidden className="mt-px shrink-0 text-nevo-near-black/68">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
                   <circle cx="12" cy="12" r="9" />
                   <path d="M12 11v5" />
                   <path d="M12 7.5h.01" />
                 </svg>
               </span>
-              <span className="text-[13px] leading-[1.55] text-nevo-near-black/60">{PAIRING_LINE}</span>
+              <span className="text-[13px] leading-[1.55] text-nevo-near-black/68">{PAIRING_LINE}</span>
             </div>
           )}
         </section>
@@ -330,7 +330,7 @@ function SetControls({
       aria-busy={busy || undefined}
       className="mt-4 flex flex-wrap items-center gap-3 border-t border-nevo-near-black/10 pt-4"
     >
-      <span className="min-w-[180px] flex-auto text-[13px] leading-[1.5] text-nevo-near-black/60">{AS_A_SET}</span>
+      <span className="min-w-[180px] flex-auto text-[13px] leading-[1.5] text-nevo-near-black/68">{AS_A_SET}</span>
       {allFour && (
         <button
           type="button"

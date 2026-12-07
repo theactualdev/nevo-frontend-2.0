@@ -66,7 +66,7 @@ export function FlaggedConcerns({
   if (!read.failed && (!read.concerns || read.concerns.length === 0)) return null;
   return (
     <>
-      <h4 className="mt-[22px] text-[12.5px] font-semibold tracking-[0.03em] text-nevo-near-black/50 uppercase xl:mt-[26px] xl:text-[13px]">
+      <h4 className="mt-[22px] text-[12.5px] font-semibold tracking-[0.03em] text-nevo-near-black/68 uppercase xl:mt-[26px] xl:text-[13px]">
         Flagged concerns
       </h4>
       {read.failed ? (
@@ -91,7 +91,7 @@ export function FlaggedConcerns({
                     </span>
                   )}
                   {when && (
-                    <span className="text-[12px] text-nevo-near-black/55 xl:text-[12.5px]">
+                    <span className="text-[12px] text-nevo-near-black/68 xl:text-[12.5px]">
                       {e.teacherName?.trim() ? `· ${when}` : when}
                     </span>
                   )}
@@ -100,7 +100,7 @@ export function FlaggedConcerns({
                   {`“${e.note}”`}
                 </p>
                 {e.acknowledged && (
-                  <p className="mt-2 text-[13px] leading-[1.45] text-nevo-near-black/55 xl:mt-[9px]">
+                  <p className="mt-2 text-[13px] leading-[1.45] text-nevo-near-black/68 xl:mt-[9px]">
                     {seenLine({ by: e.acknowledgedByName?.trim() || null, on: e.acknowledgedAt ?? null })}
                   </p>
                 )}
@@ -148,18 +148,18 @@ export function LearningSupportSection({
     >
       <h3
         id="learning-support-heading"
-        className="text-[14px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase"
+        className="text-[14px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase"
       >
         Learning support
       </h3>
-      <p className="mt-2.5 max-w-[640px] text-[14px] leading-[1.55] text-nevo-near-black/60">
+      <p className="mt-2.5 max-w-[640px] text-[14px] leading-[1.55] text-nevo-near-black/68">
         {`The same record an administrator with the role sees for ${first}.`}
         {anyConcern && (
           <span className="hidden xl:inline"> What Nevo changed and why, and the concern a teacher raised.</span>
         )}
       </p>
 
-      <h4 className="mt-[22px] text-[12.5px] font-semibold tracking-[0.03em] text-nevo-near-black/50 uppercase xl:mt-[26px] xl:text-[13px]">
+      <h4 className="mt-[22px] text-[12.5px] font-semibold tracking-[0.03em] text-nevo-near-black/68 uppercase xl:mt-[26px] xl:text-[13px]">
         Adaptation history
       </h4>
       {adaptations}

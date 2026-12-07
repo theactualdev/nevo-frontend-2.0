@@ -31,7 +31,7 @@ describe("NotificationsPanel", () => {
     // to close the panel they were reading and open it again.
     await waitFor(() =>
       expect(visibleText(container)).toMatch(
-        /We couldn't pull these in just now\. We're on it\./,
+        /These didn't load just now\. Try again\./,
       ),
     );
     expect(visibleText(container)).not.toMatch(/all caught up/i);

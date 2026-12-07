@@ -233,7 +233,7 @@ export function LessonMedia({
       <div className="flex-none border-b border-nevo-near-black/9 px-[22px] py-4 xl:px-8 xl:py-5">
         <Link
           href={`/teacher/lessons/${lesson.id}`}
-          className="inline-flex items-center gap-[7px] text-[13.5px] text-nevo-near-black/60 hover:text-nevo-near-black"
+          className="inline-flex items-center gap-[7px] text-[13.5px] text-nevo-near-black/68 hover:text-nevo-near-black"
         >
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M15 6l-6 6 6 6" />
@@ -243,7 +243,7 @@ export function LessonMedia({
         <h1 className="mt-2.5 text-[21px] font-semibold tracking-[-0.014em] text-nevo-near-black xl:text-[24px]">
           {lesson.title}
         </h1>
-        <span className="mt-[5px] block text-[13.5px] text-nevo-near-black/60">{meta.join(" · ")}</span>
+        <span className="mt-[5px] block text-[13.5px] text-nevo-near-black/68">{meta.join(" · ")}</span>
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-[26px] py-[22px] xl:px-10 xl:py-[26px]">
@@ -339,12 +339,12 @@ export function LessonMedia({
                       <span className="min-w-0 flex-1 text-[14.5px] font-medium text-nevo-near-black xl:text-[15.5px]">
                         Narration
                         {sampler.unplayable.has(segment.id) && (
-                          <span className="block text-[12px] font-normal text-nevo-near-black/55">
+                          <span className="block text-[12px] font-normal text-nevo-near-black/68">
                             This one won&rsquo;t play just now.
                           </span>
                         )}
                       </span>
-                      <span className="shrink-0 text-[12.5px] text-nevo-near-black/50 tabular-nums">
+                      <span className="shrink-0 text-[12.5px] text-nevo-near-black/68 tabular-nums">
                         {duration(recording.durationMs)}
                       </span>
                       <button

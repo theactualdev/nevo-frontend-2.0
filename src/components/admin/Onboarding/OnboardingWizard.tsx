@@ -168,7 +168,7 @@ export function StepHeading({
       <h1 className="m-0 text-[30px] font-semibold leading-[1.2] tracking-[-0.02em] text-nevo-near-black">
         {title}
       </h1>
-      <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/62">{sub}</p>
+      <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/68">{sub}</p>
     </>
   );
 }
@@ -181,12 +181,12 @@ export const WIZARD_SECONDARY =
   "w-full cursor-pointer rounded-[10px] px-5 py-[15px] text-[15.5px] font-semibold text-nevo-near-black/70 transition-colors hover:bg-nevo-near-black/[0.05]";
 
 export const FIELD_LABEL =
-  "mb-2 block text-[13px] font-medium text-nevo-near-black/62";
+  "mb-2 block text-[13px] font-medium text-nevo-near-black/68";
 
 export const FIELD =
   "w-full rounded-[10px] border border-nevo-near-black/12 bg-nevo-cream-elevated px-4 py-3.5 text-[15.5px] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy";
 
-export const FIELD_HELP = "mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/50";
+export const FIELD_HELP = "mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/68";
 
 /**
  * A field-level correction. On blur only, under the field, navy - no icon and

@@ -200,7 +200,7 @@ export function AdminTeamView() {
               <h3 className="text-[17px] font-semibold text-nevo-near-black">
                 We couldn&rsquo;t load your admin team
               </h3>
-              <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+              <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
                 Nothing has changed - this is only about showing you the list.
                 Try again in a moment.
               </p>
@@ -302,7 +302,7 @@ function Heading({ count, school = null }: { count: number | null; school?: stri
         Admin Team
       </h2>
       {count !== null && (
-        <p className="mt-1.5 text-[15.5px] leading-[1.55] text-nevo-near-black/60">
+        <p className="mt-1.5 text-[15.5px] leading-[1.55] text-nevo-near-black/68">
           {`${count} ${count === 1 ? "person" : "people"} can administer ${school ?? "this school"}`}
         </p>
       )}
@@ -320,7 +320,7 @@ function limitLine(limit: number | null): string {
 
 function SeatsLine({ used, seats }: { used: number; seats: number | null }) {
   return (
-    <span className="text-[13px] text-nevo-near-black/55">
+    <span className="text-[13px] text-nevo-near-black/68">
       {seats === null
         ? `${used} admin ${used === 1 ? "account" : "accounts"}`
         : `${used} of ${seats} admin accounts`}
@@ -421,7 +421,7 @@ function MemberRow({
             {name}
           </span>
           {you ? (
-            <span className="shrink-0 rounded-full bg-nevo-near-black/7 px-2 py-0.5 text-[10.5px] font-semibold text-nevo-near-black/50">
+            <span className="shrink-0 rounded-full bg-nevo-near-black/7 px-2 py-0.5 text-[10.5px] font-semibold text-nevo-near-black/68">
               You
             </span>
           ) : null}
@@ -432,7 +432,7 @@ function MemberRow({
           ) : null}
         </span>
         {m.email && (
-          <span className="truncate text-[13px] text-nevo-near-black/55">
+          <span className="truncate text-[13px] text-nevo-near-black/68">
             {m.email}
           </span>
         )}
@@ -441,7 +441,7 @@ function MemberRow({
             <ScopePill key={s} label={scopeName(s)} locked={Boolean(m.founding) && s === "oversight"} />
           ))}
           {m.scopes.length === 0 && (
-            <span className="text-[12.5px] text-nevo-near-black/45">
+            <span className="text-[12.5px] text-nevo-near-black/68">
               No access yet
             </span>
           )}
@@ -479,12 +479,12 @@ function MemberRow({
         </span>
       )}
       {deactivated && (
-        <span className="shrink-0 rounded-full bg-nevo-near-black/8 px-[11px] py-1 text-[12px] font-semibold text-nevo-near-black/60">
+        <span className="shrink-0 rounded-full bg-nevo-near-black/8 px-[11px] py-1 text-[12px] font-semibold text-nevo-near-black/68">
           Deactivated
         </span>
       )}
       {seen && !pending && !deactivated ? (
-        <span className="shrink-0 text-[12.5px] text-nevo-near-black/50">{seen}</span>
+        <span className="shrink-0 text-[12.5px] text-nevo-near-black/68">{seen}</span>
       ) : null}
       {onEdit && !deactivated ? (
         <button
@@ -514,7 +514,7 @@ function MemberRow({
             setConfirming((c) => !c);
           }}
           disabled={writesPaused || working}
-          className="shrink-0 cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/60 hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
+          className="shrink-0 cursor-pointer text-[13.5px] font-semibold text-nevo-near-black/68 hover:underline disabled:cursor-not-allowed disabled:opacity-50 disabled:no-underline"
         >
           Remove access
         </button>
@@ -531,7 +531,7 @@ function MemberRow({
       ) : null}
     </div>
       {m.founding ? (
-        <p className="m-0 -mt-2 px-[22px] pb-4 pl-[73px] text-[12.5px] leading-[1.5] text-nevo-near-black/55">
+        <p className="m-0 -mt-2 px-[22px] pb-4 pl-[73px] text-[12.5px] leading-[1.5] text-nevo-near-black/68">
           {FOUNDING_LOCK_LINE}
         </p>
       ) : null}
@@ -655,7 +655,7 @@ function TeamList({
           <h3 className="text-[16px] font-semibold text-nevo-near-black">
             {`All ${limit === null ? used : seatWords(limit)} admin accounts are in use`}
           </h3>
-          <p className="mt-2 max-w-[60ch] text-sm leading-[1.6] text-nevo-near-black/66">
+          <p className="mt-2 max-w-[60ch] text-sm leading-[1.6] text-nevo-near-black/68">
             {limit !== null
               ? `${school ?? "This school"} includes ${seatWords(limit)} admin accounts as standard. `
               : ""}
@@ -701,7 +701,7 @@ function TeamList({
                     ? "Sending…"
                     : "Request another account"}
                 </button>
-                <span className="text-[13px] text-nevo-near-black/55">
+                <span className="text-[13px] text-nevo-near-black/68">
                   {requested === "failed"
                     ? `That didn’t send. Nothing has changed — try again, or email ${supportEmail}.`
                     : "Added at no charge, usually the same day. Admin accounts are always free."}
@@ -750,7 +750,7 @@ function JustYou({
       <h2 className="text-[23px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:text-[26px]">
         Admin Team
       </h2>
-      <p className="mt-1.5 max-w-[60ch] text-[15.5px] leading-[1.55] text-nevo-near-black/60">
+      <p className="mt-1.5 max-w-[60ch] text-[15.5px] leading-[1.55] text-nevo-near-black/68">
         It&rsquo;s just you for now &ndash; you have full oversight of{" "}
         {school ?? "this school"}.
       </p>
@@ -771,7 +771,7 @@ function JustYou({
         <h3 className="text-[17px] font-semibold text-nevo-near-black">
           Share the load when you&rsquo;re ready
         </h3>
-        <p className="mt-2 max-w-[60ch] text-sm leading-[1.6] text-nevo-near-black/66">
+        <p className="mt-2 max-w-[60ch] text-sm leading-[1.6] text-nevo-near-black/68">
           Invite an IT lead, a SENCo or a finance colleague and give each
           exactly the access they need &ndash; one scope at a time. Nothing
           changes for you.
@@ -914,7 +914,7 @@ function InvitePanel({
             <CloseIcon />
           </button>
         </div>
-        <p className="mt-1.5 text-[15.5px] leading-[1.55] text-nevo-near-black/60">
+        <p className="mt-1.5 text-[15.5px] leading-[1.55] text-nevo-near-black/68">
           {/*
             * WAS: "They'll get an email to set a password and join."
             *
@@ -941,7 +941,7 @@ function InvitePanel({
           onChange={(e) => setEmail(e.target.value)}
           placeholder="g.eze@brightgate.edu.ng"
           disabled={phase !== "idle"}
-          className="mt-2 h-[52px] w-full rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream-elevated px-4 text-[16px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/35 focus:border-nevo-navy disabled:opacity-60"
+          className="mt-2 h-[52px] w-full rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream-elevated px-4 text-[16px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus:border-nevo-navy disabled:opacity-60"
         />
 
         <span className="mt-7 block text-[13px] font-semibold text-nevo-near-black/70">

@@ -170,6 +170,19 @@ describe("choosing a file", () => {
     expect(screen.getByText("TYPES")).toBeInTheDocument();
   });
 
+  it("draws its near-black words at the 6 Dec contrast floor, 0.68 or above", () => {
+    at({ kind: "idle" });
+    choose();
+    // Base ink only: the shared field's placeholder: variant paints nothing here, no placeholder is set.
+    const alphas = [...screenOf().querySelectorAll("*")].flatMap((el) =>
+      [...String(el.className).matchAll(/(?<![\w:/-])text-nevo-near-black\/(\d+)/g)].map((m) => Number(m[1])),
+    );
+
+    expect(screen.getByText("TYPES")).toHaveClass("text-nevo-near-black/68");
+    expect(alphas.length).toBeGreaterThan(1);
+    for (const alpha of alphas) expect(alpha).toBeGreaterThanOrEqual(68);
+  });
+
   it("names the chosen file by its own name", () => {
     at({ kind: "idle" });
     choose("my notes.docx");

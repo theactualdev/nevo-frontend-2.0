@@ -459,14 +459,14 @@ export function LiveStructureTree({
   };
 
   const iconBtn =
-    "inline-flex size-[26px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/45 transition-colors hover:bg-nevo-navy/8 hover:text-nevo-near-black/75 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent";
+    "inline-flex size-[26px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/72 transition-colors hover:bg-nevo-navy/8 hover:text-nevo-near-black/75 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent";
   const titleInput =
     "min-w-0 flex-1 rounded-[10px] bg-transparent px-1 py-0.5 outline-none focus:bg-nevo-cream focus:ring-2 focus:ring-nevo-navy/30";
 
   /** C07d's caret: points right when folded, down when open. */
   const caret = (open: boolean) =>
     cn(
-      "inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/55 transition-transform duration-[160ms] ease-out",
+      "inline-flex size-[22px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/72 transition-transform duration-[160ms] ease-out",
       open && "rotate-90",
     );
   const Caret = () => (
@@ -582,7 +582,7 @@ export function LiveStructureTree({
               onChange={(e) => renameUnit(e.target.value)}
               aria-label="Unit title"
               placeholder={blockName}
-              className="mt-0.5 w-full min-w-0 rounded-[10px] border-[1.5px] border-transparent bg-transparent px-2 py-[5px] text-base font-semibold text-nevo-cream outline-none transition-colors placeholder:text-nevo-cream/45 hover:bg-nevo-cream/10 focus:border-nevo-violet focus:bg-nevo-navy"
+              className="mt-0.5 w-full min-w-0 rounded-[10px] border-[1.5px] border-transparent bg-transparent px-2 py-[5px] text-base font-semibold text-nevo-cream outline-none transition-colors placeholder:text-nevo-cream/63 hover:bg-nevo-cream/10 focus:border-nevo-violet focus:bg-nevo-navy"
             />
           </div>
           <span className="shrink-0 text-xs text-nevo-cream/70">
@@ -622,7 +622,7 @@ export function LiveStructureTree({
                   "text-[15px] font-semibold text-nevo-near-black",
                 )}
               />
-              <span className="shrink-0 text-[11.5px] text-nevo-near-black/55">
+              <span className="shrink-0 text-[11.5px] text-nevo-near-black/68">
                 {plural(lesson.modules.length, "section", "sections")}
               </span>
               <button type="button" onClick={() => moveLesson(li, -1)} disabled={li === 0} aria-label="Move lesson up" title="Move up" className={iconBtn}>
@@ -668,7 +668,7 @@ export function LiveStructureTree({
                   ) : (
                     <span className="size-[22px] shrink-0" aria-hidden />
                   )}
-                  <span className="shrink-0 font-mono text-[9.5px] font-bold tracking-[0.1em] text-nevo-near-black/45">
+                  <span className="shrink-0 font-mono text-[9.5px] font-bold tracking-[0.1em] text-nevo-near-black/72">
                     {`SECTION ${mi + 1}`}
                   </span>
                   <input
@@ -680,7 +680,7 @@ export function LiveStructureTree({
                   />
                   {/* Named where the parse named them, counted where it did
                       not - never an invented title. */}
-                  <span className="shrink-0 text-[11px] text-nevo-near-black/55">
+                  <span className="shrink-0 text-[11px] text-nevo-near-black/72">
                     {plural(m.segmentIds.length, "segment", "segments")}
                   </span>
                   <button type="button" onClick={() => moveModule(li, mi, -1)} disabled={mi === 0} aria-label="Move section up" title="Move up" className={iconBtn}>
@@ -740,7 +740,7 @@ export function LiveStructureTree({
                             <span className="min-w-0 flex-1 truncate">{label}</span>
                           )}
                           {seg.minutes > 0 && (
-                            <span className="shrink-0 text-[11px] text-nevo-near-black/42">
+                            <span className="shrink-0 text-[11px] text-nevo-near-black/68">
                               {seg.minutes} min
                             </span>
                           )}
@@ -789,7 +789,7 @@ export function LiveStructureTree({
                 );
               })}
               {lesson.modules.length === 0 && (
-                <p className="text-[13px] text-nevo-near-black/55">
+                <p className="text-[13px] text-nevo-near-black/68">
                   Nevo didn&rsquo;t split this lesson into sections.
                 </p>
               )}
@@ -823,7 +823,7 @@ export function LiveStructureTree({
             <p className="text-[14.5px] font-semibold text-nevo-near-black">
               Added to your library.
             </p>
-            <p className="text-[13px] text-nevo-near-black/62">
+            <p className="text-[13px] text-nevo-near-black/68">
               You can still edit any lesson later.
             </p>
           </div>
@@ -845,7 +845,7 @@ export function LiveStructureTree({
             "inline-flex h-[42px] items-center rounded-[10px] border-[1.5px] px-4 text-[13.5px] font-semibold transition-colors",
             dirty && saving !== "saving"
               ? "cursor-pointer border-nevo-navy/35 text-nevo-navy hover:bg-nevo-navy/6"
-              : "cursor-not-allowed border-nevo-near-black/12 text-nevo-near-black/35",
+              : "cursor-not-allowed border-nevo-near-black/12 text-nevo-near-black/68",
           )}
         >
           {/* C07d's own words for it (tl-c07d-04): the structure is a
@@ -883,7 +883,7 @@ export function LiveStructureTree({
             Adding to your library&hellip;
           </span>
         ) : (
-          <span className="min-w-0 flex-1 truncate text-[12.5px] text-nevo-near-black/60">
+          <span className="min-w-0 flex-1 truncate text-[12.5px] text-nevo-near-black/68">
             {dirty ? "Unsaved changes" : summary}
           </span>
         )}
@@ -895,7 +895,7 @@ export function LiveStructureTree({
           className={cn(
             "flex items-center rounded-[10px] px-[18px] py-[11px] text-[13.5px] font-semibold",
             phase === "committing" || saving === "saving"
-              ? "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/40"
+              ? "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/72"
               : "cursor-pointer bg-nevo-navy text-nevo-cream transition-[filter] hover:brightness-93",
           )}
         >
@@ -915,7 +915,7 @@ export function LiveStructureTree({
             <p className="mt-2.5 text-base leading-[1.55] font-medium text-nevo-near-black">
               {`This will add ${summary.replace(/ · /g, ", ")} to your library.`}
             </p>
-            <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/60">
+            <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/68">
               You can still edit any lesson later.
             </p>
             <div className="mt-5 flex items-center gap-3">

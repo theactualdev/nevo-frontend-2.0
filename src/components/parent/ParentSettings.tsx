@@ -46,7 +46,7 @@ type Read =
 
 const ROW = "flex items-center justify-between gap-4 px-5 py-4";
 const ROW_TITLE = "m-0 text-[15px] font-semibold text-nevo-near-black";
-const ROW_SUB = "m-0 mt-0.5 text-[13px] leading-[1.45] text-nevo-near-black/58";
+const ROW_SUB = "m-0 mt-0.5 text-[13px] leading-[1.45] text-nevo-near-black/68";
 
 export function ParentSettings() {
   const router = useRouter();

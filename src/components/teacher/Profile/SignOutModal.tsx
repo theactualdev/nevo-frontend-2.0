@@ -66,7 +66,7 @@ export function SignOutModal({ onStay }: { onStay: () => void }) {
         <h2 className="mt-[18px] text-xl font-semibold text-nevo-near-black">
           Sign out of Nevo?
         </h2>
-        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">
           You can sign back in anytime with your school email.
         </p>
         <button

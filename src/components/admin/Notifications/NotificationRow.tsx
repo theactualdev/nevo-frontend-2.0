@@ -225,7 +225,7 @@ export function NotificationRow({
           {/* The category's name (backend B34, 1 Oct), or nothing - never
               the raw type. See `categoryLabel`. */}
           {rowLabel(notification) ? (
-            <span className="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-nevo-near-black/45">
+            <span className="text-[10.5px] font-semibold uppercase tracking-[0.04em] text-nevo-near-black/68">
               {rowLabel(notification)}
             </span>
           ) : null}
@@ -246,12 +246,12 @@ export function NotificationRow({
         </p>{" "}
         {notification.description && notification.description !== notification.title ? (
           <>
-            <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/62">
+            <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/68">
               {notification.description}
             </p>{" "}
           </>
         ) : null}
-        <p className="m-0 mt-1 text-xs text-nevo-near-black/50">
+        <p className="m-0 mt-1 text-xs text-nevo-near-black/68">
           {relative(notification.createdAt, now ?? Date.parse(notification.createdAt), compact)}
         </p>
       </div>
@@ -275,7 +275,7 @@ export function NotificationRow({
             onArchive(notification.notificationId);
           }}
           className={cn(
-            "flex-none cursor-pointer text-[13px] font-semibold text-nevo-near-black/55 transition-opacity hover:text-nevo-near-black/80",
+            "flex-none cursor-pointer text-[13px] font-semibold text-nevo-near-black/68 transition-opacity hover:text-nevo-near-black/80",
             /*
              * HOVER IS THE PANEL'S TREATMENT, NOT THE PAGE'S, and this row
              * applied one rule to both. SCRUM-100 says of the panel row "a

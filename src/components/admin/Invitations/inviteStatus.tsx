@@ -53,9 +53,9 @@ const LABELS: Record<InviteStatus, string> = {
 const TONES: Record<InviteStatus, string> = {
   pending: "bg-nevo-violet/24 text-nevo-navy",
   joined: "bg-nevo-navy/12 text-nevo-navy",
-  expired: "bg-nevo-near-black/[0.07] text-nevo-near-black/60",
-  revoked: "bg-nevo-near-black/[0.07] text-nevo-near-black/60",
-  conflicted: "bg-nevo-near-black/[0.07] text-nevo-near-black/60",
+  expired: "bg-nevo-near-black/[0.07] text-nevo-near-black/68",
+  revoked: "bg-nevo-near-black/[0.07] text-nevo-near-black/68",
+  conflicted: "bg-nevo-near-black/[0.07] text-nevo-near-black/68",
 };
 
 export function InviteStatusPill({ status }: { status: InviteStatus | string }) {
@@ -65,7 +65,7 @@ export function InviteStatusPill({ status }: { status: InviteStatus | string }) 
     <span
       className={cn(
         "inline-flex flex-none items-center rounded-full px-3 py-1 text-[12.5px] font-semibold capitalize",
-        known ? TONES[key] : "bg-nevo-near-black/[0.07] text-nevo-near-black/60",
+        known ? TONES[key] : "bg-nevo-near-black/[0.07] text-nevo-near-black/68",
       )}
     >
       {known ? LABELS[key] : status}

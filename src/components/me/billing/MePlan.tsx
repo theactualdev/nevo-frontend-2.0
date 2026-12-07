@@ -38,15 +38,15 @@ export const ME_PLAN_COPY = {
 } as const;
 
 /**
- * TWO MONTHS - HELD. Frame 56 says "You have two months" / "Both of your
- * payments came through, so your second month starts when the first one
- * ends."; Lydia's ruling 12 (1 Dec) says "You've paid for two months." /
- * "Two payments came through, so the month after this one is already paid
- * for. You do not need to pay again until it ends." With Lydia through the
- * Hub, 5 Dec. Built, not drawn: null until the words are settled. "Got it"
- * is settled (Teslim, 4 Dec).
+ * TWO MONTHS: Lydia's ruling 12 (1 Dec), not frame 56's words - she ruled
+ * between them on 6 Dec. The same words serve the return page's `paidTwice`
+ * panel. "Got it" is Teslim's (4 Dec). On Your plan until it is dismissed;
+ * never emailed.
  */
-export const ME_PLAN_TWO_MONTHS: { heading: string; body: string } | null = null;
+export const ME_PLAN_TWO_MONTHS = {
+  heading: "You've paid for two months.",
+  body: "Two payments came through, so the month after this one is already paid for. You do not need to pay again until it ends.",
+} as const;
 const GOT_IT = "Got it";
 
 /**
@@ -85,9 +85,9 @@ const isCount = (n: unknown): n is number =>
  *  - NEVER BOUGHT (Free, no dates) - ME-C12: the rows that have data, no
  *    line, and no "Buy another month", which says "another"; See the tiers
  *    stays.
- *  - TWO MONTHS (`doublePayment`) - HELD: frame 56's words and Lydia's
- *    ruling 12 differ (raised 5 Dec). The panel is built (`MePlanTwoMonths`)
- *    and drawn only once `ME_PLAN_TWO_MONTHS` has words.
+ *  - TWO MONTHS (`doublePayment`): the panel under the plan, in Lydia's
+ *    ruling-12 words (6 Dec), until "Got it" - which tells the server it was
+ *    seen, so it does not come back.
  */
 export function MePlan() {
   const here = useStillHere();
@@ -212,7 +212,7 @@ export function MePlan() {
                 (i > 0 ? " mt-[15px] border-t border-nevo-near-black/12 pt-[15px]" : "")
               }
             >
-              <dt className="text-[15.5px] text-nevo-near-black/62">{row.label}</dt>
+              <dt className="text-[15.5px] text-nevo-near-black/68">{row.label}</dt>
               <dd className="text-right text-[15.5px] text-nevo-near-black">{row.value}</dd>
             </div>
           ))}
@@ -256,7 +256,7 @@ export function MePlan() {
         </>
       )}
 
-      {ME_PLAN_TWO_MONTHS && sub.doublePayment && !twoMonthsSeen ? (
+      {sub.doublePayment && !twoMonthsSeen ? (
         <MePlanTwoMonths
           words={ME_PLAN_TWO_MONTHS}
           onGotIt={() => setTwoMonthsSeen(true)}

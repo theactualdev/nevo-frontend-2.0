@@ -23,7 +23,7 @@ const VIEWS: { key: ReportsViewKey; label: string; href: string }[] = [
 export function ReportsViews({ current }: { current: ReportsViewKey }) {
   return (
     <div>
-      <p className="m-0 text-[12px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+      <p className="m-0 text-[12px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
         Reports
       </p>
       <nav
@@ -41,7 +41,7 @@ export function ReportsViews({ current }: { current: ReportsViewKey }) {
                 "-mb-px border-b-2 pb-2.5 text-[14.5px] font-semibold transition-colors",
                 on
                   ? "border-nevo-navy text-nevo-navy"
-                  : "border-transparent text-nevo-near-black/55 hover:text-nevo-navy",
+                  : "border-transparent text-nevo-near-black/68 hover:text-nevo-navy",
               )}
             >
               {v.label}

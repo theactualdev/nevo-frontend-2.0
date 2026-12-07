@@ -41,7 +41,7 @@ export function VariantReview({
       <div className="mx-auto xl:max-w-[820px]">
         <Link
           href={`/teacher/lessons/${lesson.id}`}
-          className="inline-flex cursor-pointer items-center gap-[7px] text-[13px] text-nevo-near-black/55 transition-transform active:scale-[0.99] xl:text-[13.5px]"
+          className="inline-flex cursor-pointer items-center gap-[7px] text-[13px] text-nevo-near-black/68 transition-transform active:scale-[0.99] xl:text-[13.5px]"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M15 6l-6 6 6 6" />
@@ -53,7 +53,7 @@ export function VariantReview({
           {`${lesson.title} · Segment ${sectionIndex}`}
         </h1>
 
-        <p className="mt-4 text-[13px] leading-[1.6] text-nevo-near-black/60 italic xl:mt-[18px]">
+        <p className="mt-4 text-[13px] leading-[1.6] text-nevo-near-black/68 italic xl:mt-[18px]">
           {VARIANT_ORIENTATION}
         </p>
 

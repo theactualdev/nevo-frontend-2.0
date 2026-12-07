@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { clearSession, setSession } from "@/lib/auth/session";
 import { meFetch, type Fixtures } from "@/lib/mocks/me";
 import { mePaymentPage } from "./MeCheckout";
+import { ME_PLAN_TWO_MONTHS } from "./MePlan";
 import { CONFIRMING_READ_MS, ME_CHECKOUT_RETURN_COPY as COPY, MeCheckoutReturn } from "./MeCheckoutReturn";
 
 // One router for the whole render, as Next's own is.
@@ -105,13 +106,33 @@ describe("/me's return from Paystack (frame 55, after the payment page)", () => 
     expect(stub.misses).toEqual([]);
   });
 
-  it("paid twice: the two-months notice is held with 56's (its words are unsettled) - nothing drawn, nothing sent", async () => {
-    const stub = serve({ [STATUS]: { ...PAID, paidTwice: true } });
+  it("paid twice: the paid page carries Your plan's two-months notice, and Got it tells the server", async () => {
+    const SEEN = "POST /api/v1/me/subscription/double-payment/seen";
+    const stub = serve({
+      [STATUS]: { ...PAID, paidTwice: true },
+      [SEEN]: { __status: 204, body: null },
+    });
     render(<MeCheckoutReturn reference="ref-1" />);
-    await screen.findByRole("heading", { name: COPY.paidHeading });
+    await screen.findByRole("heading", { level: 1, name: COPY.paidHeading });
+    expect(
+      screen.getByRole("heading", { level: 2, name: ME_PLAN_TWO_MONTHS.heading }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(ME_PLAN_TWO_MONTHS.body)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Start learning" })).toHaveAttribute("href", "/me/lessons");
+    expect(stub.calls.some((c) => c.startsWith("POST"))).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("heading", { name: ME_PLAN_TWO_MONTHS.heading })).toBeNull();
+    await waitFor(() => expect(stub.calls).toContain(SEEN));
+    expect(stub.misses).toEqual([]);
+  });
+
+  it("paid once: no two-months notice", async () => {
+    serve({ [STATUS]: { ...PAID, paidTwice: false } });
+    render(<MeCheckoutReturn reference="ref-1" />);
+    await screen.findByRole("heading", { level: 1, name: COPY.paidHeading });
     expect(screen.queryByText(/two months/i)).toBeNull();
     expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
-    expect(stub.calls.some((c) => c.startsWith("POST"))).toBe(false);
   });
 
   it("failed: the calm line, and Try again goes to the choosing step for the same tier - no second way drawn", async () => {

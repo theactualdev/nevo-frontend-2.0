@@ -93,7 +93,7 @@ export function MoveStudentSheet({
         phase === "moving" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
-            <span className="text-sm text-nevo-near-black/60">
+            <span className="text-sm text-nevo-near-black/68">
               Moving {firstName}…
             </span>
           </div>
@@ -139,7 +139,7 @@ export function MoveStudentSheet({
       }
     >
       <div>
-        <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60">
+        <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68">
           Class now
         </span>
         <p className="m-0 rounded-[10px] bg-nevo-cream-elevated px-[15px] py-3.5 text-[15px] text-nevo-near-black">
@@ -150,7 +150,7 @@ export function MoveStudentSheet({
       <div>
         <label
           htmlFor="move-dest"
-          className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60"
+          className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68"
         >
           Move to
         </label>
@@ -166,7 +166,7 @@ export function MoveStudentSheet({
 
       {dest ? (
         <div>
-          <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60">
+          <span className="mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68">
             What this changes
           </span>
           <ul className="m-0 list-none space-y-2 p-0 text-[13.5px] leading-[1.55] text-nevo-near-black/70">

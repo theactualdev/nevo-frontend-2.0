@@ -25,7 +25,7 @@ describe("the /me lesson's error boundary", () => {
     render(<MeLessonRouteError error={error} unstable_retry={vi.fn()} />);
 
     expect(reportClientError).toHaveBeenCalledExactlyOnceWith(error, "student");
-    expect(screen.getByText(/We.re on it/)).toBeInTheDocument();
+    expect(screen.getByText("This lesson didn't load.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Go back" }));
     expect(push).toHaveBeenCalledExactlyOnceWith("/me/lessons");

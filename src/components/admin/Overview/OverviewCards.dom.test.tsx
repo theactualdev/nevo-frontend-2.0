@@ -166,7 +166,7 @@ describe("a compliance audit that fails", () => {
     const { container } = render(<OverviewView />);
 
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/We couldn't pull this in just now/),
+      expect(visibleText(container)).toMatch(/This didn't load just now/),
     );
     const text = visibleText(container);
     // Everything the failed read used to take down with it.
@@ -183,7 +183,7 @@ describe("a compliance audit that fails", () => {
     const { container } = render(<OverviewView />);
 
     await waitFor(() =>
-      expect(visibleText(container)).toMatch(/We're on it/),
+      expect(visibleText(container)).toMatch(/This didn't load just now/),
     );
     const again = Array.from(container.querySelectorAll("button")).find((b) =>
       (b.textContent ?? "").includes("Try again"),
@@ -193,7 +193,7 @@ describe("a compliance audit that fails", () => {
     await waitFor(() =>
       expect(visibleText(container)).toMatch(/Diagnostic labels stored/),
     );
-    expect(visibleText(container)).not.toMatch(/We're on it/);
+    expect(visibleText(container)).not.toMatch(/This didn't load just now/);
   });
 
   it("does not put a figure it never read into the board pack", async () => {
@@ -233,7 +233,7 @@ describe("a compliance audit that fails", () => {
     expect(visibleText(container)).toMatch(/Two hundred and forty students have been learning/);
     expect(visibleText(container)).not.toMatch(/don't have access to the school overview/i);
     // A scope does not become granted by asking again.
-    expect(visibleText(container)).not.toMatch(/couldn't pull this in/i);
+    expect(visibleText(container)).not.toMatch(/didn't load just now/i);
   });
 });
 
@@ -265,10 +265,11 @@ describe("the early-life variant", () => {
       (s) => s.textContent === "0",
     );
     const muted = numerals.filter((s) =>
-      s.className.includes("text-nevo-near-black/32"),
+      s.className.includes("text-nevo-near-black/68"),
     );
     const navy = numerals.filter((s) => s.className.includes("text-nevo-navy"));
-    // The snapshot's zeros are greyed; the compliance one stays navy.
+    // The snapshot's zeros are greyed - at the ink floor, 0.68 (6 Dec) - and
+    // the compliance one stays navy.
     expect(muted.length).toBeGreaterThan(0);
     expect(navy.length).toBe(1);
     // D04's sizes: 40 from 1280, 32 below (SCRUM-347).
