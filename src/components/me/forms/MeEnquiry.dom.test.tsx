@@ -117,6 +117,13 @@ describe("the enquiry form", () => {
     expect(document.body.textContent).not.toMatch(/\d/);
   });
 
+  it("draws its foot at the 6 Dec contrast floor, 0.68, as the frame inks it", () => {
+    render(<MeEnquiry />);
+    expect(
+      screen.getByText("We read every one of these and we reply ourselves."),
+    ).toHaveClass("text-nevo-near-black/68");
+  });
+
   it("starts the email as the account's own, and the name and note empty", () => {
     render(<MeEnquiry />);
     expect(field("Your email").value).toBe("ada@example.com");

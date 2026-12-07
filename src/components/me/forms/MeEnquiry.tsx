@@ -16,6 +16,13 @@ import {
 } from "@/lib/api/me/forms";
 import { invalidFields } from "@/lib/api/me/validation";
 import { cn } from "@/lib/utils";
+import {
+  FORM_SLOT_EMAIL,
+  FORM_SLOT_FOOT,
+  FORM_SLOT_HEAD,
+  FORM_SLOT_LINE,
+  FormSlotSent,
+} from "./FormSlot";
 
 /**
  * 60 ENQUIRY (`60 Enquiry Route`, drawn in `Nevo Form Slot Frame` as screen
@@ -53,14 +60,9 @@ export function MeEnquiry() {
   const inFlight = useRef(false);
   const [failure, setFailure] = useState<unknown>(undefined);
   const [sentTo, setSentTo] = useState("");
-  const sentHeading = useRef<HTMLHeadingElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const emailRef = useRef<HTMLInputElement>(null);
   const noteRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    if (screen === "sent") sentHeading.current?.focus();
-  }, [screen]);
 
   // After the render that draws the marks: a 422 on Try again comes back from
   // board 28, where the fields are not drawn yet.
@@ -79,7 +81,7 @@ export function MeEnquiry() {
   const send = async () => {
     if (inFlight.current) return;
     const address = email.trim();
-    if (!EMAIL.test(address)) {
+    if (!FORM_SLOT_EMAIL.test(address)) {
       mark(["email"]);
       return;
     }
@@ -121,35 +123,14 @@ export function MeEnquiry() {
     <MeDoorFrame>
       <div data-me-enquiry={screen} className="flex w-full flex-col items-center">
         {screen === "sent" ? (
-          <>
-            <span className="mb-6 flex size-14 flex-none items-center justify-center rounded-full bg-nevo-navy motion-safe:animate-nevo-pop">
-              <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none">
-                <path
-                  d="M5 12.5l4.2 4.2L19 7"
-                  className="stroke-nevo-cream"
-                  strokeWidth="2.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </span>
-            <h1 ref={sentHeading} tabIndex={-1} className={HEAD}>
-              Thank you, we have it
-            </h1>
-            <p className={LINE}>We will reply to {sentTo} directly.</p>
-            <Button
-              type="button"
-              variant="ghost"
-              size="md"
-              className="mt-5 px-5 text-[15px] font-medium"
-              onClick={() => {
-                if (canGoBack(window.history.length)) router.back();
-                else router.push(ME_HOME);
-              }}
-            >
-              Back
-            </Button>
-          </>
+          <FormSlotSent
+            heading="Thank you, we have it"
+            line={`We will reply to ${sentTo} directly.`}
+            onBack={() => {
+              if (canGoBack(window.history.length)) router.back();
+              else router.push(ME_HOME);
+            }}
+          />
         ) : (
           <form
             noValidate
@@ -159,8 +140,8 @@ export function MeEnquiry() {
             }}
             className="flex w-full flex-col items-center"
           >
-            <h1 className={HEAD}>Tell us what you need</h1>
-            <p className={LINE}>
+            <h1 className={FORM_SLOT_HEAD}>Tell us what you need</h1>
+            <p className={FORM_SLOT_LINE}>
               If you need more than twenty five lessons a month, or you teach a
               group, a centre or a school, tell us what you are working on and
               we will find a way.
@@ -223,7 +204,7 @@ export function MeEnquiry() {
             <Button type="submit" className="mt-[26px] w-full max-w-[420px] text-base">
               Send
             </Button>
-            <p className="mt-4 max-w-[420px] text-sm leading-[1.6] text-nevo-near-black/68">
+            <p className={FORM_SLOT_FOOT}>
               We read every one of these and we reply ourselves.
             </p>
           </form>
@@ -236,9 +217,6 @@ export function MeEnquiry() {
 type Screen = "form" | "sent" | "error";
 type Field = "name" | "email" | "note";
 
-/** The house's shape of an address, as every sign-in and invite form has it. */
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 /** Where Back goes when the enquiry was opened in a tab of its own. */
 const ME_HOME = "/me/home";
 
@@ -248,12 +226,6 @@ function fieldsNamed(detail: unknown): Field[] {
     (f): f is Field => f === "name" || f === "email" || f === "note",
   );
 }
-
-const HEAD =
-  "text-[23px] font-semibold tracking-[-0.014em] text-nevo-near-black outline-none md:text-[27px]";
-
-const LINE =
-  "mt-3 max-w-[420px] text-[15px] leading-[1.62] text-pretty text-nevo-near-black/74 md:text-base";
 
 /**
  * What goes to the server: always "learner" (ME-K11), the address trimmed, and
