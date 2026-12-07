@@ -1,17 +1,9 @@
 import Link from "next/link";
 import { Button, NevoLockup, SettlingCharacter } from "@/components/shared";
-import { ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
+import { ME_SIGN_UP, ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
 
-/** /me's sign-up and sign-in doors, as proxy.ts lists them. */
-export const ME_SIGN_UP = "/me/signup";
+/** /me's sign-in door, as proxy.ts lists it. */
 export const ME_SIGN_IN = "/me/sign-in";
-
-/**
- * Whether anything links to sign-up. It lives beside the sign-up door in
- * `lib/api/me/doors`, with why it is off (Hub, 7 Dec). Sign-in and this
- * screen's test read it from here.
- */
-export { ME_SIGN_UP_OPEN };
 
 /**
  * 01 WELCOME, /ME'S FIRST OPEN (`Individual Learner/01 Welcome Screen`): two

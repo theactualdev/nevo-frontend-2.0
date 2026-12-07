@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { SIGN_IN_OURS_COPY } from "@/components/student/Auth/signInMoments";
 import { ApiError } from "@/lib/api/client";
 import { resetServerClock } from "@/lib/api/serverClock";

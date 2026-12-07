@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import { ME_SIGN_UP_OPEN, MeWelcome } from "./MeWelcome";
+import { ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
+import { MeWelcome } from "./MeWelcome";
 
 /**
  * 01 Welcome on /me: what Nevo is, and two doors - creating an account first,
