@@ -175,6 +175,10 @@
   --animate-nevo-reveal: nevo-reveal 220ms ease-out;
   --animate-nevo-sheet-r: nevo-sheet-r 300ms cubic-bezier(0.33, 1, 0.68, 1) both;
   --animate-nevo-pop: nevo-pop 300ms ease-out;
+  /* The Form Slot's sent mark (Nevo Form Slot Frame's nevoPop; waitlist/README.md,
+     "one gentle scale-in"): no overshoot, so never nevo-pop's bounce. Used
+     behind `motion-safe:`. */
+  --animate-nevo-scale-in: nevo-scale-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
   --animate-nevo-kb-up: nevo-kb-up 220ms cubic-bezier(0.33, 1, 0.68, 1) both;
   --animate-nevo-kb-caret: nevo-kb-caret 1000ms step-end infinite;
   /* The frustration guide (design handoff, 28 Nov; Lydia, 1 Dec, L112 a,
@@ -304,6 +308,18 @@
     transform: scale(1.12);
   }
   100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* The Form Slot's sent mark - one gentle scale-in, no overshoot. */
+@keyframes nevo-scale-in {
+  from {
+    transform: scale(0.88);
+    opacity: 0;
+  }
+  to {
     transform: scale(1);
     opacity: 1;
   }

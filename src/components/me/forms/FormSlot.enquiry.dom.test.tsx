@@ -33,7 +33,7 @@ vi.mock("@/lib/api/clientErrors", async (importOriginal) => {
   return { ...actual, reportClientError: calls.report };
 });
 
-import { MeEnquiry, enquiryBody } from "./MeEnquiry";
+import { FormSlot, enquiryBody } from "./FormSlot";
 
 /**
  * Frame 60 (`Nevo Form Slot Frame`, screen "enquiry") against e074d67's
@@ -80,7 +80,7 @@ afterEach(() => {
 
 describe("the enquiry form", () => {
   it("says what the frame says, word for word", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     expect(
       screen.getByRole("heading", { level: 1, name: "Tell us what you need" }),
     ).toBeInTheDocument();
@@ -95,7 +95,7 @@ describe("the enquiry form", () => {
   });
 
   it("is bare, as frame 60 draws it: the wordmark in the corner, above the form", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     expect(wordmarks()).toHaveLength(1);
     expect(screen.getByRole("banner")).toContainElement(wordmarks()[0]);
     expect(screen.getByRole("main")).toContainElement(sendButton());
@@ -105,7 +105,7 @@ describe("the enquiry form", () => {
   });
 
   it("draws the three fields in the frame's order", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     const labels = Array.from(document.querySelectorAll("form label > span")).map(
       (s) => s.textContent,
     );
@@ -113,19 +113,19 @@ describe("the enquiry form", () => {
   });
 
   it("shows no number anywhere", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     expect(document.body.textContent).not.toMatch(/\d/);
   });
 
   it("draws its foot at the 6 Dec contrast floor, 0.68, as the frame inks it", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     expect(
       screen.getByText("We read every one of these and we reply ourselves."),
     ).toHaveClass("text-nevo-near-black/68");
   });
 
   it("starts the email as the account's own, and the name and note empty", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     expect(field("Your email").value).toBe("ada@example.com");
     expect(field("Your name").value).toBe("");
     expect(field("What are you working on?").value).toBe("");
@@ -133,12 +133,12 @@ describe("the enquiry form", () => {
 
   it("starts the email empty when the account has none", () => {
     calls.account.email = null;
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     expect(field("Your email").value).toBe("");
   });
 
   it("holds the name and the note to what the server takes", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     expect(field("Your name")).toHaveAttribute("maxLength", "255");
     expect(field("What are you working on?")).toHaveAttribute("maxLength", "2000");
   });
@@ -147,7 +147,7 @@ describe("the enquiry form", () => {
 describe("sending it", () => {
   it("sends the address as a learner, leaving out a blank name and note", async () => {
     calls.enquire.mockResolvedValue({ status: "accepted" });
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     send();
     await waitFor(() => expect(calls.enquire).toHaveBeenCalledTimes(1));
     expect(calls.enquire).toHaveBeenCalledWith({ email: "ada@example.com", who: "learner" });
@@ -155,7 +155,7 @@ describe("sending it", () => {
 
   it("sends what was typed: the address and name trimmed, the note as written", async () => {
     calls.enquire.mockResolvedValue({ status: "accepted" });
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     type("Your name", "  Ada Obi ");
     type("Your email", " centre@example.com  ");
     type("What are you working on?", "Forty pupils, SS2 chemistry.\n");
@@ -172,7 +172,7 @@ describe("sending it", () => {
   it("keeps Send pressable while it is on its way, and sends once", async () => {
     let answer: (v: unknown) => void = () => {};
     calls.enquire.mockReturnValue(new Promise((r) => (answer = r)));
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     send();
     expect(sendButton()).toBeEnabled();
     send();
@@ -186,7 +186,7 @@ describe("sending it", () => {
 describe("sent", () => {
   const sent = async (address = "ada@example.com") => {
     calls.enquire.mockResolvedValue({ status: "accepted" });
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     type("Your email", ` ${address} `);
     send();
     return screen.findByRole("heading", { level: 1, name: "Thank you, we have it" });
@@ -237,7 +237,7 @@ describe("an address that will not do", () => {
     ["a space inside", "ada obi@example.com"],
   ]) {
     it(`marks and focuses ${what}, and sends nothing`, () => {
-      render(<MeEnquiry />);
+      render(<FormSlot screen="enquiry" />);
       type("Your email", value);
       const before = document.body.textContent;
       send();
@@ -250,7 +250,7 @@ describe("an address that will not do", () => {
   }
 
   it("focuses it again on every press", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     type("Your email", "");
     send();
     field("Your name").focus();
@@ -259,7 +259,7 @@ describe("an address that will not do", () => {
   });
 
   it("takes the mark away as soon as the address changes", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     type("Your email", "");
     send();
     expect(field("Your email")).toHaveAttribute("aria-invalid", "true");
@@ -268,7 +268,7 @@ describe("an address that will not do", () => {
   });
 
   it("leaves the name and note unmarked", () => {
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     type("Your email", "");
     send();
     expect(field("Your name")).not.toHaveAttribute("aria-invalid");
@@ -284,7 +284,7 @@ describe("a 422", () => {
   ]) {
     it(`marks and focuses the field it names: ${named}`, async () => {
       calls.enquire.mockRejectedValue(refused(named));
-      render(<MeEnquiry />);
+      render(<FormSlot screen="enquiry" />);
       type("Your name", "Ada");
       const before = document.body.textContent;
       send();
@@ -300,7 +300,7 @@ describe("a 422", () => {
 
   it("marks the tall field's box as MeField marks its own", async () => {
     calls.enquire.mockRejectedValue(refused("note"));
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     send();
     const box = await waitFor(() => {
       const label = field("What are you working on?").closest("label")!;
@@ -312,7 +312,7 @@ describe("a 422", () => {
 
   it("marks every field it names and focuses the first", async () => {
     calls.enquire.mockRejectedValue(refused("note", "email"));
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     send();
     await waitFor(() =>
       expect(field("What are you working on?")).toHaveAttribute("aria-invalid", "true"),
@@ -323,7 +323,7 @@ describe("a 422", () => {
 
   it("leaves focus where the learner is typing, in a field it did not mark", async () => {
     calls.enquire.mockRejectedValue(refused("email"));
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     send();
     await waitFor(() => expect(field("Your email")).toHaveFocus());
     field("Your name").focus();
@@ -335,7 +335,7 @@ describe("a 422", () => {
 
   it("leaves focus where the learner is typing, in one of two fields it marked", async () => {
     calls.enquire.mockRejectedValue(refused("name", "email"));
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     send();
     await waitFor(() => expect(field("Your name")).toHaveFocus());
     field("Your email").focus();
@@ -351,7 +351,7 @@ describe("a 422", () => {
   ]) {
     it(`takes the ${named} mark away as soon as the ${named} changes`, async () => {
       calls.enquire.mockRejectedValue(refused(named));
-      render(<MeEnquiry />);
+      render(<FormSlot screen="enquiry" />);
       send();
       await waitFor(() => expect(field(label)).toHaveAttribute("aria-invalid", "true"));
       type(label, value);
@@ -361,7 +361,7 @@ describe("a 422", () => {
 
   it("keeps a mark through a press that gets no answer about it", async () => {
     calls.enquire.mockRejectedValueOnce(refused("note"));
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     send();
     await waitFor(() =>
       expect(field("What are you working on?")).toHaveAttribute("aria-invalid", "true"),
@@ -375,7 +375,7 @@ describe("a 422", () => {
 
   it("is board 28's error when it names no field drawn here - ours to fix, so reported", async () => {
     calls.enquire.mockRejectedValue(refused("who"));
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     send();
     await screen.findByRole("heading", { name: "Something went wrong" });
     await waitFor(() => expect(calls.report).toHaveBeenCalledTimes(1));
@@ -385,7 +385,7 @@ describe("a 422", () => {
     calls.enquire.mockRejectedValue(
       new ApiError(422, "Unprocessable", { detail: [{ loc: ["body", "email"], msg: "x" }] }),
     );
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     send();
     await screen.findByRole("heading", { name: "Something went wrong" });
   });
@@ -394,7 +394,7 @@ describe("a 422", () => {
 describe("a send that does not get through", () => {
   const fail = async (cause: unknown) => {
     calls.enquire.mockRejectedValueOnce(cause);
-    render(<MeEnquiry />);
+    render(<FormSlot screen="enquiry" />);
     type("Your name", "Ada");
     type("What are you working on?", "A tutorial centre.");
     send();

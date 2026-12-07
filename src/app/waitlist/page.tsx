@@ -1,17 +1,19 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { MeWaitlist } from "@/components/me/forms/MeWaitlist";
+import { redirect } from "next/navigation";
+import { FormSlot } from "@/components/me/forms/FormSlot";
 import { ME_WAITLIST_REACHABLE } from "@/lib/api/me/forms";
 
 /**
- * /waitlist: frame 59, the pre-launch door. Public and outside /me - no
- * session and none of /me's providers - so the address can go straight into
- * the launch posts. Nothing in the app links here (the landing design draws
- * no link; ME-R7 is Lydia's).
+ * /waitlist: frame 59, the pre-launch door, drawn by the Form Slot as screen
+ * "waitlist". Public and outside /me - no session and none of /me's
+ * providers - so the address can go straight into the launch posts. Nothing
+ * in the app links here (the landing design draws no link yet; design owns
+ * that route in, waitlist/README.md).
  *
  * Kept out of search: noindex here, and left out of the sitemap (ME-R8) -
  * robots.ts leaves it crawlable so the noindex is read. At launch the switch
- * in `lib/api/me/forms.ts` turns it into a 404.
+ * in `lib/api/me/forms.ts` turns it off, and /waitlist redirects to /me
+ * (waitlist/README.md, "It comes down at launch").
  */
 export const metadata: Metadata = {
   title: "Join the waitlist - Nevo",
@@ -19,6 +21,6 @@ export const metadata: Metadata = {
 };
 
 export default function WaitlistPage() {
-  if (!ME_WAITLIST_REACHABLE) notFound();
-  return <MeWaitlist />;
+  if (!ME_WAITLIST_REACHABLE) redirect("/me");
+  return <FormSlot screen="waitlist" />;
 }

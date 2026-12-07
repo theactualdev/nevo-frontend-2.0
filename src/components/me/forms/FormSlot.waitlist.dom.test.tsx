@@ -28,7 +28,7 @@ vi.mock("@/lib/api/clientErrors", async (importOriginal) => {
   return { ...actual, reportClientError: calls.report };
 });
 
-import { MeWaitlist, cameFromOurSite, waitlistBody } from "./MeWaitlist";
+import { FormSlot, cameFromOurSite, waitlistBody } from "./FormSlot";
 
 /**
  * Frame 59 (`Nevo Form Slot Frame`, screen "waitlist") against e074d67's
@@ -75,7 +75,7 @@ afterEach(() => {
 
 describe("the waitlist form", () => {
   it("says what the frame says, word for word", () => {
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     expect(screen.getByRole("heading", { level: 1, name: "Join the waitlist" })).toBeInTheDocument();
     expect(screen.getByText(BODY)).toBeInTheDocument();
     expect(screen.getByText(BODY_2)).toBeInTheDocument();
@@ -86,7 +86,7 @@ describe("the waitlist form", () => {
   });
 
   it("is bare, as frame 59 draws it: the wordmark in the corner, one column centred", () => {
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     expect(wordmarks()).toHaveLength(1);
     expect(screen.getByRole("banner")).toContainElement(wordmarks()[0]);
     expect(screen.getByRole("main")).toContainElement(joinButton());
@@ -95,7 +95,7 @@ describe("the waitlist form", () => {
   });
 
   it("draws the two fields in the frame's order, both empty", () => {
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     const labels = Array.from(document.querySelectorAll("form label > span")).map(
       (s) => s.textContent,
     );
@@ -105,17 +105,17 @@ describe("the waitlist form", () => {
   });
 
   it("holds the note to what the server takes", () => {
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     expect(field(NOTE)).toHaveAttribute("maxLength", "2000");
   });
 
   it("shows no number anywhere", () => {
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     expect(document.body.textContent).not.toMatch(/\d/);
   });
 
   it("draws its words at the 6 Dec contrast floor, as the frame inks them", () => {
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     for (const label of document.querySelectorAll("form label > span")) {
       expect(label).toHaveClass("text-nevo-violet-text");
       expect(label.className).not.toMatch(/text-nevo-violet(?!-text)|text-nevo-violet-text\//);
@@ -133,7 +133,7 @@ describe("the waitlist form", () => {
 describe("joining", () => {
   it("sends the address trimmed, leaving out a blank note", async () => {
     calls.joinWaitlist.mockResolvedValue({ status: "accepted" });
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     type("Your email", "  ada@example.com ");
     type(NOTE, "   ");
     join();
@@ -143,7 +143,7 @@ describe("joining", () => {
 
   it("sends the note as written when there is one", async () => {
     calls.joinWaitlist.mockResolvedValue({ status: "accepted" });
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     type("Your email", "ada@example.com");
     type(NOTE, "WAEC chemistry ");
     join();
@@ -157,7 +157,7 @@ describe("joining", () => {
   it("keeps Join pressable while it is on its way, and sends once", async () => {
     let answer: (v: unknown) => void = () => {};
     calls.joinWaitlist.mockReturnValue(new Promise((r) => (answer = r)));
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     type("Your email", "ada@example.com");
     join();
     expect(joinButton()).toBeEnabled();
@@ -172,7 +172,7 @@ describe("joining", () => {
 describe("on the list", () => {
   const joined = async (address = "ada@example.com") => {
     calls.joinWaitlist.mockResolvedValue({ status: "accepted" });
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     type("Your email", ` ${address} `);
     join();
     return screen.findByRole("heading", { level: 1, name: "You are on the list" });
@@ -236,7 +236,7 @@ describe("an address that will not do", () => {
     ["a space inside", "ada obi@example.com"],
   ]) {
     it(`marks and focuses ${what}, and sends nothing`, () => {
-      render(<MeWaitlist />);
+      render(<FormSlot screen="waitlist" />);
       type("Your email", value);
       const before = document.body.textContent;
       join();
@@ -250,7 +250,7 @@ describe("an address that will not do", () => {
   }
 
   it("focuses it again on every press", () => {
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     join();
     field(NOTE).focus();
     join();
@@ -258,7 +258,7 @@ describe("an address that will not do", () => {
   });
 
   it("takes the mark away as soon as the address changes", () => {
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     join();
     type("Your email", "a");
     expect(field("Your email")).not.toHaveAttribute("aria-invalid");
@@ -272,7 +272,7 @@ describe("a 422", () => {
   ]) {
     it(`marks and focuses the field it names: ${named}`, async () => {
       calls.joinWaitlist.mockRejectedValue(refused(named));
-      render(<MeWaitlist />);
+      render(<FormSlot screen="waitlist" />);
       type("Your email", "ada@example.com");
       type(NOTE, "Physics");
       const before = document.body.textContent;
@@ -289,7 +289,7 @@ describe("a 422", () => {
 
   it("takes the note's mark away as soon as the note changes, leaving the address's", async () => {
     calls.joinWaitlist.mockRejectedValue(refused("email", "note"));
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     type("Your email", "ada@example.com");
     type(NOTE, "Physics");
     join();
@@ -301,7 +301,7 @@ describe("a 422", () => {
 
   it("is board 28's error when it names no field drawn here - ours to fix, so reported", async () => {
     calls.joinWaitlist.mockRejectedValue(refused("who"));
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     type("Your email", "ada@example.com");
     join();
     await screen.findByRole("heading", { name: "Something went wrong" });
@@ -312,7 +312,7 @@ describe("a 422", () => {
 describe("a send that does not get through", () => {
   const fail = async (cause: unknown) => {
     calls.joinWaitlist.mockRejectedValueOnce(cause);
-    render(<MeWaitlist />);
+    render(<FormSlot screen="waitlist" />);
     type("Your email", "ada@example.com");
     type(NOTE, "Further maths");
     join();
