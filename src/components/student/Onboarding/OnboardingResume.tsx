@@ -39,24 +39,33 @@ import {
   type LearnerRoute,
 } from "@/components/student/learnerRoute";
 import { meLessonIdOf, meWayBack } from "@/lib/api/me/doors";
+import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
 import { TransitionScreen } from "./TransitionScreen";
 import { YoureInScreen } from "./YoureInScreen";
 
+/** The door a visitor with no session is sent to, as `proxy.ts` sends one. */
+const SIGN_IN: Record<LearnerRoute, string> = {
+  school: "/auth/login",
+  me: "/me/sign-in",
+};
+
 /**
- * The ways out, on each route: Home; the lessons the nothing-state's "Go to
- * my lessons" and the error's Go back lead to; and the door a visitor with no
- * session is sent to, as `proxy.ts` sends one.
+ * The ways out on one route: Home, and the lessons the nothing-state's "Go to
+ * my lessons" and the error's Go back lead to, which are the lesson screens'
+ * own (`learnerHrefs`); and the sign-in door.
  */
-const WAYS_OUT: Record<
-  LearnerRoute,
-  { home: string; lessons: string; signIn: string }
-> = {
-  school: {
-    home: "/student/dashboard",
-    lessons: "/student/lessons",
-    signIn: "/auth/login",
-  },
-  me: { home: "/me/home", lessons: "/me/lessons", signIn: "/me/sign-in" },
+function waysOut(route: LearnerRoute) {
+  const { home, lessons } = learnerHrefs(route);
+  return { home, lessons, signIn: SIGN_IN[route] };
+}
+
+/**
+ * Made once for each route, so the effect that leaves by them is handed the
+ * same ways out on every render.
+ */
+const WAYS_OUT: Record<LearnerRoute, ReturnType<typeof waysOut>> = {
+  school: waysOut("school"),
+  me: waysOut("me"),
 };
 
 /** The baseline's three, which the profiling run presents. */
