@@ -98,7 +98,7 @@ const CHIP_OFF =
 const CHIP_ON = "bg-nevo-navy text-nevo-cream";
 /** Same footprint, nothing to press - "Loading classes...", "No classes yet". */
 const CHIP_MUTED =
-  "rounded-full border border-nevo-near-black/8 px-[13px] py-1.5 text-[12.5px] font-medium text-nevo-near-black/45";
+  "rounded-full border border-nevo-near-black/8 px-[13px] py-1.5 text-[12.5px] font-medium text-nevo-near-black/68";
 
 type Phase = "loading" | "ready" | "failed" | "denied";
 
@@ -433,7 +433,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
           Adaptation log
         </h2>
         {phase === "ready" && !blocked && (
-          <p className="mt-1.5 text-[15px] text-nevo-near-black/60">
+          <p className="mt-1.5 text-[15px] text-nevo-near-black/68">
             {total === 0
               ? `No adaptations${scope} ${words}`
               : `${total.toLocaleString("en-GB")} adaptation${total === 1 ? "" : "s"}${scope} ${words}`}
@@ -506,7 +506,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
         </div>
 
         {choice.kind === "custom" && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px] text-nevo-near-black/62">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[13px] text-nevo-near-black/68">
             <label className="inline-flex items-center gap-2">
               From
               <input
@@ -589,7 +589,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
                 ? "Today isn’t inside any of your terms"
                 : "Your half-term dates aren’t set"}
             </h3>
-            <p className="mt-2 max-w-[56ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[56ch] text-sm leading-[1.55] text-nevo-near-black/68">
               {halfTerm && "missing" in halfTerm && halfTerm.missing === "term"
                 ? "This half-term comes from the term dates in Settings, and today falls outside all of them. Choose a custom range instead, or check your terms."
                 : "This half-term comes from the term dates in Settings, and this term has no half-term break recorded. Add it there, or choose a custom range."}
@@ -609,7 +609,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load the adaptation log
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing has changed for your students. Try again in a moment.
             </p>
             <button
@@ -651,7 +651,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               {classId || types.length > 0 ? "Nothing matches these filters" : "Nothing to show for this range"}
             </h3>
-            <p className="mx-auto mt-2 max-w-[46ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mx-auto mt-2 max-w-[46ch] text-sm leading-[1.55] text-nevo-near-black/68">
               {types.length > 0
                 ? `No adaptations of that kind were made${scope} ${words}. Try widening the filters.`
                 : classId
@@ -687,7 +687,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
                       aria-expanded={open}
                       className="flex w-full cursor-pointer items-start gap-4 px-[22px] py-[18px] text-left transition-[filter] hover:brightness-[0.985]"
                     >
-                      <span className="w-[128px] shrink-0 text-[13px] text-nevo-near-black/55">
+                      <span className="w-[128px] shrink-0 text-[13px] text-nevo-near-black/68">
                         {fmtTime(r.timestamp)}
                       </span>
                       <span className="flex min-w-0 flex-1 flex-col">
@@ -705,11 +705,11 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
                               unreadable row is better than a leaked internal. */}
                           {eventTypeLabel(r.eventType) ?? "Adaptation"}
                         </span>
-                        <span className="mt-0.5 text-[13.5px] leading-[1.5] text-nevo-near-black/66">
+                        <span className="mt-0.5 text-[13.5px] leading-[1.5] text-nevo-near-black/68">
                           {r.adaptation}
                         </span>
                         {r.lessonTitle && (
-                          <span className="mt-1 text-[12.5px] text-nevo-near-black/50">
+                          <span className="mt-1 text-[12.5px] text-nevo-near-black/68">
                             {r.lessonTitle}
                           </span>
                         )}
@@ -729,7 +729,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
                             className="mb-4 flex flex-wrap items-stretch gap-3.5"
                           >
                             <div className="min-w-0 flex-[1_1_200px]">
-                              <span className="text-[12.5px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+                              <span className="text-[12.5px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                                 Before
                               </span>
                               <p className="mt-2 rounded-[10px] bg-nevo-near-black/[0.05] px-3.5 py-3 text-[13px] leading-[1.5] text-nevo-near-black/72">
@@ -752,7 +752,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
                             </div>
                           </div>
                         ) : null}
-                        <span className="text-[12.5px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+                        <span className="text-[12.5px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                           Signal behind it
                         </span>
                         <p className="mt-1.5 max-w-[62ch] text-sm leading-[1.6] text-nevo-near-black/72">
@@ -764,7 +764,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
                             client never inspects. What follows is true of the
                             product and of this log's own rendering, both of
                             which we can stand behind. */}
-                        <p className="mt-3 max-w-[62ch] text-[13px] leading-[1.5] text-nevo-near-black/50">
+                        <p className="mt-3 max-w-[62ch] text-[13px] leading-[1.5] text-nevo-near-black/68">
                           The signal describes behaviour in the moment. Nevo
                           records no diagnostic category and no confidence
                           score, and this log never shows a learner&rsquo;s
@@ -778,7 +778,7 @@ export function AdaptationLogView({ back = null }: { back?: Back | null } = {}) 
             </div>
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-[13px] text-nevo-near-black/55">
+              <span className="text-[13px] text-nevo-near-black/68">
                 {`Showing ${rows.length} of ${total.toLocaleString("en-GB")}`}
                 {labels === null
                   ? ""

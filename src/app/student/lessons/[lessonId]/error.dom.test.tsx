@@ -3,9 +3,9 @@ import { cleanup, render, screen } from "@testing-library/react";
 import LessonRouteError from "./error";
 
 /**
- * The lesson's own boundary says "Something went wrong. We're on it." and
+ * The lesson's own boundary once said "Something went wrong. We're on it." and
  * carried a `TODO(observability)` where the "on it" should have been. B36 gave
- * it somewhere to go.
+ * it somewhere to go. The words are retired (design, 4 Dec); the report stays.
  */
 
 const reportClientError = vi.hoisted(() => vi.fn());
@@ -32,6 +32,6 @@ describe("the lesson's error boundary", () => {
     expect(reportClientError).toHaveBeenCalledTimes(1);
     expect(reportClientError).toHaveBeenCalledWith(error, "student");
     // And the screen is the one the child was always shown.
-    expect(screen.getByText(/We.re on it/)).toBeInTheDocument();
+    expect(screen.getByText("This lesson didn't load.")).toBeInTheDocument();
   });
 });

@@ -60,7 +60,7 @@ export function HandoverStep({ state }: { state: WizardState }) {
     return (
       <div className="flex flex-col items-center gap-3 py-16 text-center">
         <Spinner />
-        <p className="m-0 text-sm text-nevo-near-black/60">
+        <p className="m-0 text-sm text-nevo-near-black/68">
           Finishing your workspace…
         </p>
       </div>

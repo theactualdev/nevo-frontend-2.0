@@ -6,8 +6,8 @@ import type { AgeCheck } from "@/lib/api/ageChecks";
 import { OverviewView } from "./OverviewView";
 
 /**
- * Backlog 33, SCRUM-39's "Couldn't load": per card, not whole-screen - "We
- * couldn't pull this in just now. We're on it." plus Try again, and the rest of
+ * Backlog 33, SCRUM-39's "Couldn't load": per card, not whole-screen - "This
+ * didn't load just now. Try again." plus Try again, and the rest of
  * the dashboard still renders.
  *
  * Only the compliance card did it. The tiles and Worth a glance failed into
@@ -111,7 +111,7 @@ const hold = (): AgeCheck => ({
   clearable: true,
 });
 
-const LINE = /We couldn't pull this in just now\. We're on it\./;
+const LINE = /This didn't load just now\. Try again\./;
 
 beforeEach(() => {
   vi.clearAllMocks();

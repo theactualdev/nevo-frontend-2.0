@@ -623,7 +623,7 @@ export function OverviewView() {
   const glanceSection =
     glance.length > 0 || glanceUnread ? (
       <>
-        <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+        <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
           Worth a glance
         </h3>
         <div className={cn(CARD, "mt-3 overflow-hidden")}>
@@ -633,7 +633,7 @@ export function OverviewView() {
                 <span className="text-[15px] font-semibold text-nevo-near-black">
                   {g.title}
                 </span>
-                <span className="mt-0.5 text-[13px] text-nevo-near-black/58">
+                <span className="mt-0.5 text-[13px] text-nevo-near-black/68">
                   {g.sub}
                 </span>
               </span>
@@ -706,7 +706,7 @@ export function OverviewView() {
       <div className="mx-auto max-w-[860px]">
         <div className="flex items-start justify-between gap-5">
           <div className="min-w-0">
-            <span className="text-[13px] text-nevo-near-black/55 xl:text-[13.5px]">
+            <span className="text-[13px] text-nevo-near-black/68 xl:text-[13.5px]">
               {/* D04's early header: "Set up 3 days ago · Wednesday, 10 July". */}
               {phase === "ready" && early && setUp ? `Set up ${setUp.short} · ` : ""}
               {todayLine()}
@@ -745,7 +745,7 @@ export function OverviewView() {
               </h3>
               {early ? (
                 <>
-                  <p className="mt-1 text-[13.5px] text-nevo-near-black/55">
+                  <p className="mt-1 text-[13.5px] text-nevo-near-black/68">
                     Your board summary begins once lessons do
                   </p>
                   <p className="mt-4 max-w-[68ch] text-[15px] leading-[1.7] text-nevo-near-black/78">
@@ -769,7 +769,7 @@ export function OverviewView() {
                   {/* WAS "This half-term", which this console cannot know. The
                       summary is written server-side over a window it does not
                       report; `generatedAt` is the one fact about it we hold. */}
-                  <p className="mt-1 text-[13.5px] text-nevo-near-black/55">
+                  <p className="mt-1 text-[13.5px] text-nevo-near-black/68">
                     {narrative && onDay(narrative.generatedAt)
                       ? `Updated ${onDay(narrative.generatedAt)}`
                       : "Your board summary"}
@@ -793,7 +793,7 @@ export function OverviewView() {
                     </>
                   ) : narrativeFailed ? (
                     <>
-                      <p className="mt-4 max-w-[68ch] text-[15px] leading-[1.7] text-nevo-near-black/62">
+                      <p className="mt-4 max-w-[68ch] text-[15px] leading-[1.7] text-nevo-near-black/68">
                         We couldn&rsquo;t load your summary just now. Nothing has
                         changed for {school}{" "}&ndash; the figures below are still
                         live.
@@ -819,7 +819,7 @@ export function OverviewView() {
                       variant either, which is why it sits in this branch. */}
                   {pack && (
                     <div className="mt-[22px] flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-nevo-near-black/10 pt-[18px]">
-                      <span className="text-[12.5px] text-nevo-near-black/50">
+                      <span className="text-[12.5px] text-nevo-near-black/68">
                         Written in plain language for governors &ndash; no
                         scores, no jargon.
                       </span>
@@ -893,10 +893,10 @@ export function OverviewView() {
                     <p className="m-0 text-[14px] font-semibold text-nevo-near-black xl:text-[15px]">
                       {labelHero(audit.diagnosticLabelsStored, "overview").unit}
                     </p>
-                    <p className="mt-[5px] max-w-[600px] text-[13px] leading-[1.55] text-nevo-near-black/66 xl:mt-1.5 xl:text-sm xl:leading-[1.6]">
+                    <p className="mt-[5px] max-w-[600px] text-[13px] leading-[1.55] text-nevo-near-black/68 xl:mt-1.5 xl:text-sm xl:leading-[1.6]">
                       {labelHero(audit.diagnosticLabelsStored, "overview").body}
                     </p>
-                    <p className="mt-3 text-[13px] text-nevo-near-black/50">
+                    <p className="mt-3 text-[13px] text-nevo-near-black/68">
                       {onDay(audit.generatedAt)
                         ? `Checked ${onDay(audit.generatedAt)}`
                         : "Checked"}
@@ -923,7 +923,7 @@ export function OverviewView() {
                   <h3 className="text-[15px] font-semibold text-nevo-near-black">
                     Diagnostic labels stored
                   </h3>
-                  <p className="mt-2 max-w-[56ch] text-sm leading-[1.6] text-nevo-near-black/62">
+                  <p className="mt-2 max-w-[56ch] text-sm leading-[1.6] text-nevo-near-black/68">
                     The compliance check and your school&rsquo;s learning
                     activity are shown to admins with{" "}
                     {scopeName("oversight")}. Whoever manages permissions for
@@ -939,7 +939,7 @@ export function OverviewView() {
                     Diagnostic labels stored
                   </h3>
                   <p className="mt-2 max-w-[52ch] text-sm leading-[1.6] text-nevo-violet-text">
-                    We couldn&rsquo;t pull this in just now. We&rsquo;re on it.
+                    This didn&rsquo;t load just now. Try again.
                   </p>
                   <button
                     type="button"
@@ -964,7 +964,7 @@ export function OverviewView() {
               canOpen={mayOpen("/admin/reports/transformation")}
             />
 
-            <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+            <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
               {early ? SNAPSHOT_HEADING_EARLY : SNAPSHOT_HEADING}
             </h3>
             {/* Which tiles exist, what each may claim and when a zero is
@@ -987,7 +987,7 @@ export function OverviewView() {
                           // Navy, per the frame and SCRUM-39. Muted only for an
                           // early-life zero, which reads as "not yet" rather
                           // than as a figure that should be higher.
-                          t.muted ? "text-nevo-near-black/32" : "text-nevo-navy",
+                          t.muted ? "text-nevo-near-black/68" : "text-nevo-navy",
                         )}
                       >
                         {t.value.toLocaleString("en-GB")}
@@ -996,7 +996,7 @@ export function OverviewView() {
                     <p className="mt-2 text-[14.5px] font-semibold text-nevo-near-black">
                       {t.label}
                     </p>
-                    <p className="mt-px text-[13px] text-nevo-near-black/58">
+                    <p className="mt-px text-[13px] text-nevo-near-black/68">
                       {t.desc}
                     </p>
                     {t.href && t.cta && mayOpen(t.href) && (
@@ -1022,7 +1022,7 @@ export function OverviewView() {
             {early ? null : glanceSection}
 
             {early && (
-              <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+              <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
                 Getting started
               </h3>
             )}
@@ -1068,7 +1068,7 @@ export function OverviewView() {
                           {k.title}
                           {done && <span className="sr-only"> (done)</span>}
                         </span>
-                        <span className="mt-0.5 text-[13px] text-nevo-near-black/58">
+                        <span className="mt-0.5 text-[13px] text-nevo-near-black/68">
                           {k.sub}
                         </span>
                       </span>
@@ -1078,7 +1078,7 @@ export function OverviewView() {
                             "shrink-0 text-[13.5px] font-semibold",
                             k.href && !setup.writesPaused
                               ? "text-nevo-navy"
-                              : "text-nevo-near-black/45",
+                              : "text-nevo-near-black/68",
                           )}
                         >
                           {k.cta}
@@ -1112,7 +1112,7 @@ export function OverviewView() {
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="flex items-start gap-4">{row}</span>
                           {setup.note ? (
-                            <span className="mt-1.5 pl-[34px] text-[12.5px] text-nevo-near-black/50">
+                            <span className="mt-1.5 pl-[34px] text-[12.5px] text-nevo-near-black/68">
                               {setup.note}
                             </span>
                           ) : null}

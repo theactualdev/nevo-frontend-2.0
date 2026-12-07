@@ -29,10 +29,10 @@ export function UnfinishedChecks({ classId }: { classId: string }) {
   if (!rows || rows.length === 0) return null;
   return (
     <section aria-label="Checks to finish today" className="mt-7 xl:mt-8">
-      <h3 className="text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm">
+      <h3 className="text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm">
         Checks to finish today
       </h3>
-      <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/60">
+      <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/68">
         They started a check today and can pick it up where they left off.
       </p>
       <ul className="mt-3 flex list-none flex-col gap-2 p-0">
@@ -47,7 +47,7 @@ export function UnfinishedChecks({ classId }: { classId: string }) {
             >
               {row.studentName}
             </Link>
-            <span className="text-[13.5px] text-nevo-near-black/62 xl:text-[14px]">{row.lessonTitle}</span>
+            <span className="text-[13.5px] text-nevo-near-black/68 xl:text-[14px]">{row.lessonTitle}</span>
           </li>
         ))}
       </ul>

@@ -96,7 +96,7 @@ export function StaffNotes({
   return (
     <div data-staff-notes className={cn(CARD, "px-6 py-[26px]", className)}>
       <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">Staff notes</h3>
-      <p className="m-0 mt-1.5 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+      <p className="m-0 mt-1.5 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
         {editable
           ? "Everything above is what Nevo recorded. Add your own judgement below."
           : "Everything above is what Nevo recorded."}{" "}
@@ -116,7 +116,7 @@ export function StaffNotes({
                 {n.body}
               </p>
               {noteDate(n.createdAt) ? (
-                <p className="m-0 mt-1.5 text-[12.5px] text-nevo-near-black/50">{noteDate(n.createdAt)}</p>
+                <p className="m-0 mt-1.5 text-[12.5px] text-nevo-near-black/68">{noteDate(n.createdAt)}</p>
               ) : null}
             </li>
           ))}
@@ -143,7 +143,7 @@ export function StaffNotes({
             <button type="button" onClick={add} disabled={!body.trim() || adding} className={GHOST_BTN}>
               {adding ? "Adding…" : "Add note"}
             </button>
-            <span className="text-[12.5px] text-nevo-near-black/55">
+            <span className="text-[12.5px] text-nevo-near-black/68">
               Your name and today&rsquo;s date go with it, and it can&rsquo;t be changed once added.
             </span>
           </div>

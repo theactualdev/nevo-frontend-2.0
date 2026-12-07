@@ -153,7 +153,7 @@ export function ParentSignIn() {
           priority
           className="h-7 w-auto"
         />
-        <p className="mt-2.5 text-[13px] text-nevo-near-black/55">Learning, made fluid.</p>
+        <p className="mt-2.5 text-[13px] text-nevo-near-black/68">Learning, made fluid.</p>
 
         {sent === null ? (
           <>

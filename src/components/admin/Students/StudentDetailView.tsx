@@ -356,7 +356,7 @@ export function StudentDetailView({
           <h3 className="text-[17px] font-semibold text-nevo-near-black">
             We couldn&rsquo;t load this student
           </h3>
-          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
             Nothing has changed - this is only about showing you the record. Try
             again in a moment.
           </p>
@@ -420,7 +420,7 @@ export function StudentDetailView({
               {name}
             </h2>
             {deactivated ? (
-              <span className="inline-flex items-center rounded-full bg-nevo-near-black/[0.07] px-[11px] py-1 text-[11.5px] font-semibold text-nevo-near-black/60">
+              <span className="inline-flex items-center rounded-full bg-nevo-near-black/[0.07] px-[11px] py-1 text-[11.5px] font-semibold text-nevo-near-black/68">
                 Deactivated
               </span>
             ) : null}
@@ -430,7 +430,7 @@ export function StudentDetailView({
                 deciding anything about this child. */}
             {student.consent ? <ConsentPill consent={student.consent} place="record" /> : null}
           </div>
-          <div className="mt-[3px] truncate text-[14.5px] text-nevo-near-black/62">
+          <div className="mt-[3px] truncate text-[14.5px] text-nevo-near-black/68">
             {/* D07b: "JSS 2A · enrolled 3 July 2026" (S31). */}
             {[
               currentClass ? `${wasHere(student.status) ? "Was in " : ""}${currentClass.name}` : "No class",
@@ -504,7 +504,7 @@ export function StudentDetailView({
               <rect x="3" y="4.5" width="18" height="17" rx="2.5" />
               <path d="M3 9h18M8 2.5v4M16 2.5v4" />
             </svg>
-            <span className="text-[13.5px] leading-[1.6] text-nevo-near-black/66">
+            <span className="text-[13.5px] leading-[1.6] text-nevo-near-black/68">
               {holdKind === "gap" ? (
                 // Lydia's 2 Nov line, as Date of birth checks already says it.
                 <>
@@ -548,7 +548,7 @@ export function StudentDetailView({
             {dobChanges.map((e, i) => (
               <li
                 key={`${e.changedAt}-${i}`}
-                className="text-[13.5px] leading-[1.6] text-nevo-near-black/66"
+                className="text-[13.5px] leading-[1.6] text-nevo-near-black/68"
               >
                 {e.source === "parent_confirmation" ? (
                   <>
@@ -568,7 +568,7 @@ export function StudentDetailView({
         ) : null}
 
         <div className="mt-[22px] border-t border-nevo-near-black/8 pt-4">
-          <p className="m-0 flex items-start gap-2 text-[13px] leading-[1.55] text-nevo-near-black/60">
+          <p className="m-0 flex items-start gap-2 text-[13px] leading-[1.55] text-nevo-near-black/68">
             <LockGlyph />
             {/* One string: the page always had the spaces, but a reader that
                 trims each text node made "How Chidi isgetting on" (12 Nov). */}
@@ -632,11 +632,11 @@ export function StudentDetailView({
                   (() => {
                     const line = consentDetailLine(student.consent);
                     return line ? (
-                      <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                      <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                         {line}
                       </p>
                     ) : (
-                      <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                      <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                         Nevo does not hold a confirmation from a parent yet.
                       </p>
                     );
@@ -657,7 +657,7 @@ export function StudentDetailView({
               * not been told about - the receipt's `deliveryStatus` decides.
               */}
             {mayRequestConsent(student.consent) && !maySend ? (
-              <p className="m-0 mt-4 max-w-[54ch] border-t border-nevo-near-black/8 pt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+              <p className="m-0 mt-4 max-w-[54ch] border-t border-nevo-near-black/8 pt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                 {CANNOT_SEND_LINE}
               </p>
             ) : null}
@@ -693,7 +693,7 @@ export function StudentDetailView({
                 {consentLine ? (
                   <p
                     role="status"
-                    className="m-0 mt-2 max-w-[54ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62"
+                    className="m-0 mt-2 max-w-[54ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68"
                   >
                     {consentLine}
                   </p>
@@ -770,7 +770,7 @@ export function StudentDetailView({
                   * an unread consent claims nothing. One string, so text readers
                   * keep the space after the name.
                   */}
-                <p className="m-0 mt-1.5 max-w-[56ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                <p className="m-0 mt-1.5 max-w-[56ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                   {mayRequestConsent(student.consent)
                     ? `${firstName} can’t start until a parent or guardian gives permission. `
                     : null}
@@ -849,7 +849,7 @@ export function StudentDetailView({
                         {g.parentName.trim() || g.parentContact}
                       </span>
                       {relationship ? (
-                        <span className="rounded-full bg-nevo-near-black/[0.06] px-2.5 py-0.5 text-[12px] font-semibold text-nevo-near-black/62">
+                        <span className="rounded-full bg-nevo-near-black/[0.06] px-2.5 py-0.5 text-[12px] font-semibold text-nevo-near-black/68">
                           {relationship.charAt(0).toUpperCase() + relationship.slice(1)}
                         </span>
                       ) : null}
@@ -859,13 +859,13 @@ export function StudentDetailView({
                         </span>
                       ) : null}
                     </div>
-                    <div className="truncate text-[13.5px] text-nevo-near-black/62">
+                    <div className="truncate text-[13.5px] text-nevo-near-black/68">
                       {g.parentName.trim()
                         ? [g.parentContact, lastActive].filter(Boolean).join(" \u00b7 ")
                         : "They’ll give their own name when they answer the request"}
                     </div>
                     {accountComing ? (
-                      <p className="m-0 mt-1 max-w-[60ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+                      <p className="m-0 mt-1 max-w-[60ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                         {`A parent account${who ? ` for ${who}` : ""} is created automatically the moment consent is confirmed. Nothing to do here in the meantime – ${firstName}’s progress is safe.`}
                       </p>
                     ) : null}
@@ -879,7 +879,7 @@ export function StudentDetailView({
                     * (Teslim, S36). "No account yet" stays: false is true.
                     */}
                   {g.accountCreated ? null : (
-                    <span className="inline-flex flex-none items-center gap-2 rounded-full bg-nevo-near-black/[0.07] px-3 py-1 text-[12.5px] font-semibold text-nevo-near-black/60">
+                    <span className="inline-flex flex-none items-center gap-2 rounded-full bg-nevo-near-black/[0.07] px-3 py-1 text-[12.5px] font-semibold text-nevo-near-black/68">
                       No account yet
                     </span>
                   )}
@@ -962,7 +962,7 @@ export function StudentDetailView({
                 message={restoreFailed.message}
               />
             ) : null}
-            <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+            <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/68">
               They pick up exactly where they left off, in the same class unless
               you move them.
             </p>
@@ -982,14 +982,14 @@ export function StudentDetailView({
                 >
                   Erase this record permanently
                 </button>
-                <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+                <p className="mt-1.5 max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/68">
                   Only possible now they&rsquo;re deactivated. This one
                   can&rsquo;t be undone.
                 </p>
               </div>
             ) : (
               <div className="mt-6">
-                <p className="max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+                <p className="max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/68">
                   This record can&rsquo;t be erased here: it has no name or
                   login on it, so there is nothing to confirm against.
                 </p>
@@ -1000,7 +1000,7 @@ export function StudentDetailView({
           /* An invited child has nothing to deactivate and nothing to erase -
              they have never been here. Saying so beats offering an action
              that does not apply to them. */
-          <p className="max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+          <p className="max-w-[520px] text-[13px] leading-[1.5] text-nevo-near-black/68">
             {firstName}{" "}hasn&rsquo;t joined yet, so there&rsquo;s nothing to
             deactivate. Their invitation is still open.
           </p>
@@ -1015,7 +1015,7 @@ export function StudentDetailView({
               >
                 Move to another class
               </button>
-              <p className="mt-1.5 max-w-[420px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+              <p className="mt-1.5 max-w-[420px] text-[13px] leading-[1.5] text-nevo-near-black/68">
                 Nothing about their learning changes.
               </p>
             </div>
@@ -1034,7 +1034,7 @@ export function StudentDetailView({
               >
                 Remove {firstName} from the school
               </button>
-              <p className="mt-1.5 max-w-[420px] text-[13px] leading-[1.5] text-nevo-near-black/55">
+              <p className="mt-1.5 max-w-[420px] text-[13px] leading-[1.5] text-nevo-near-black/68">
                 Everything they have built is kept, and you can bring them back.
               </p>
             </div>
@@ -1070,7 +1070,7 @@ export function StudentDetailView({
             working ? (
               <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
                 <Spinner />
-                <span className="text-sm text-nevo-near-black/60">Deactivating…</span>
+                <span className="text-sm text-nevo-near-black/68">Deactivating…</span>
               </div>
             ) : (
               <>
@@ -1158,7 +1158,7 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="mb-0 mt-7 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/45">
+    <h3 className="mb-0 mt-7 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/68">
       {children}
     </h3>
   );
@@ -1167,7 +1167,7 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
 function Field({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-xs font-semibold uppercase tracking-[0.03em] text-nevo-near-black/42">
+      <dt className="text-xs font-semibold uppercase tracking-[0.03em] text-nevo-near-black/68">
         {label}
       </dt>
       <dd className="m-0 mt-1 text-[15px] font-medium text-nevo-near-black">{value}</dd>

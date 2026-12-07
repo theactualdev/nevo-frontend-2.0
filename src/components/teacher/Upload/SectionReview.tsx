@@ -73,7 +73,7 @@ function SegRow({ s }: { s: Segment }) {
       <span className="min-w-0 flex-1 text-sm text-nevo-near-black">
         {s.title}
       </span>
-      <span className="text-xs whitespace-nowrap text-nevo-near-black/50">
+      <span className="text-xs whitespace-nowrap text-nevo-near-black/68">
         {s.mins}
       </span>
     </>
@@ -246,7 +246,7 @@ export function SectionReview({
                   This lesson is short - 5 segments or fewer - so it stays as one
                   flow.
                 </div>
-                <p className="mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/66">
+                <p className="mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                   Longer lessons are split into modules by default; short ones
                   like this would only gain ceremony from it. You can still add
                   modules if you&rsquo;d like to give it named sections.
@@ -288,7 +288,7 @@ export function SectionReview({
           {grouped && (
             <div className="flex flex-col gap-3.5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[13px] text-nevo-near-black/60">
+                <span className="text-[13px] text-nevo-near-black/68">
                   {`${modules.length} sections · ${allSegments.length} segments · about ${totalMin} minutes`}
                 </span>
                 <div className="flex flex-col items-end gap-1">
@@ -299,7 +299,7 @@ export function SectionReview({
                   >
                     Keep as one flow
                   </button>
-                  <span className="max-w-[280px] text-right text-[11.5px] leading-[1.4] text-nevo-near-black/50">
+                  <span className="max-w-[280px] text-right text-[11.5px] leading-[1.4] text-nevo-near-black/68">
                     A deliberate opt-out: students will see one continuous lesson,
                     with no module breaks.
                   </span>
@@ -331,7 +331,7 @@ export function SectionReview({
                             "min-w-0 flex-1 px-3 py-[9px] text-[15.5px] font-semibold",
                           )}
                         />
-                        <span className="text-xs whitespace-nowrap text-nevo-near-black/50">
+                        <span className="text-xs whitespace-nowrap text-nevo-near-black/68">
                           {`${segs.length} ${segs.length === 1 ? "segment" : "segments"}`}
                         </span>
                       </div>
@@ -405,7 +405,7 @@ export function SectionReview({
                           )}
                           <div className="flex items-center gap-[11px] rounded-[12px] bg-nevo-cream/55 px-[13px] py-[11px]">
                             <span
-                              className="shrink-0 cursor-grab text-nevo-near-black/30"
+                              className="shrink-0 cursor-grab text-nevo-near-black/68"
                               aria-hidden
                             >
                               <svg
@@ -446,7 +446,7 @@ export function SectionReview({
                                 </svg>
                                 Split here
                               </button>
-                              <span className="text-[11.5px] text-nevo-near-black/40">
+                              <span className="text-[11.5px] text-nevo-near-black/68">
                                 start a new module after this segment
                               </span>
                             </div>
@@ -503,7 +503,7 @@ export function SectionReview({
                             <span className="inline-flex text-nevo-violet">
                               {f.glyph}
                             </span>
-                            <span className="text-[11px] font-semibold tracking-[0.05em] text-nevo-near-black/48 uppercase">
+                            <span className="text-[11px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                               {f.label}
                             </span>
                           </div>
@@ -559,7 +559,7 @@ export function SectionReview({
         <button type="button" onClick={onBack} className={ghostBtn}>
           Back
         </button>
-        <span className="flex-1 text-[12.5px] text-nevo-near-black/55">
+        <span className="flex-1 text-[12.5px] text-nevo-near-black/68">
           {footNote}
         </span>
         <button

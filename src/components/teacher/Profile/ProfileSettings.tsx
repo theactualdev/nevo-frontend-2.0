@@ -45,7 +45,7 @@ import { SignOutModal } from "./SignOutModal";
  */
 
 const SECTION_H3 =
-  "mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-8 xl:text-sm";
+  "mt-[26px] text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-8 xl:text-sm";
 
 const CARD =
   "mt-3 overflow-hidden rounded-[12px] bg-nevo-cream-elevated shadow-[0_2px_8px_rgba(0,0,0,0.06)] xl:mt-3.5";
@@ -127,7 +127,7 @@ export function ProfileSettings() {
             {r.label}
           </span>
           {r.sub && (
-            <div className="mt-0.5 text-[12.5px] text-nevo-near-black/58 xl:text-[13px]">
+            <div className="mt-0.5 text-[12.5px] text-nevo-near-black/68 xl:text-[13px]">
               {r.sub}
             </div>
           )}
@@ -156,7 +156,7 @@ export function ProfileSettings() {
               "inline-flex h-11 shrink-0 items-center rounded-[10px] px-[22px] text-[14.5px] font-semibold",
               dirty
                 ? "cursor-pointer bg-nevo-navy text-nevo-cream transition-[filter] hover:brightness-93"
-                : "cursor-default bg-nevo-navy/16 text-nevo-navy/50",
+                : "cursor-default bg-nevo-navy/16 text-nevo-navy/85",
             )}
           >
             Save changes
@@ -202,7 +202,7 @@ export function ProfileSettings() {
             {signedIn && identityStatus !== "ready" ? null : signedIn ? (
               <>
                 {(identity?.subjects.length || identity?.school) && (
-                  <div className="mt-[3px] text-[13.5px] text-nevo-near-black/60 xl:text-sm">
+                  <div className="mt-[3px] text-[13.5px] text-nevo-near-black/68 xl:text-sm">
                     <span className="xl:hidden">
                       {identity.subjects.join(" & ") || identity.school}
                     </span>
@@ -214,12 +214,12 @@ export function ProfileSettings() {
                   </div>
                 )}
                 {identity?.email && (
-                  <div className="mt-[3px] truncate text-[13px] text-nevo-near-black/50 xl:mt-0.5 xl:text-[13.5px]">
+                  <div className="mt-[3px] truncate text-[13px] text-nevo-near-black/68 xl:mt-0.5 xl:text-[13.5px]">
                     {identity.email}
                   </div>
                 )}
                 {!identity?.name && (
-                  <div className="mt-[3px] max-w-[420px] text-sm leading-[1.5] text-nevo-near-black/60">
+                  <div className="mt-[3px] max-w-[420px] text-sm leading-[1.5] text-nevo-near-black/68">
                     Your details aren’t connected yet. Your name and contact
                     details come from your school.
                   </div>
@@ -227,13 +227,13 @@ export function ProfileSettings() {
               </>
             ) : (
               <>
-                <div className="mt-[3px] text-[13.5px] text-nevo-near-black/60 xl:text-sm">
+                <div className="mt-[3px] text-[13.5px] text-nevo-near-black/68 xl:text-sm">
                   <span className="xl:hidden">{profile.subjects}</span>
                   <span className="hidden xl:inline">
                     {`${profile.subjects} · ${profile.school}`}
                   </span>
                 </div>
-                <div className="mt-0.5 truncate text-[13px] text-nevo-near-black/50 xl:text-[13.5px]">
+                <div className="mt-0.5 truncate text-[13px] text-nevo-near-black/68 xl:text-[13.5px]">
                   {profile.email}
                 </div>
               </>
@@ -266,7 +266,7 @@ export function ProfileSettings() {
               <p className="text-[15px] font-medium text-nevo-near-black">
                 We couldn&rsquo;t load your notification choices.
               </p>
-              <p className="mt-1.5 text-sm leading-[1.5] text-nevo-near-black/62">
+              <p className="mt-1.5 text-sm leading-[1.5] text-nevo-near-black/68">
                 We&rsquo;re not showing them rather than guessing. Nothing has
                 changed. Try again in a moment.
               </p>

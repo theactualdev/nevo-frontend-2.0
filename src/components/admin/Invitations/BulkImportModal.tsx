@@ -266,7 +266,7 @@ export function BulkImportModal({
             <p className="m-0 text-[15px] font-semibold text-nevo-near-black">
               Reading your file
             </p>
-            <p className="m-0 text-sm text-nevo-near-black/62">
+            <p className="m-0 text-sm text-nevo-near-black/68">
               Checking each row against your classes. This takes a moment.
             </p>
           </div>
@@ -374,7 +374,7 @@ export function BulkImportModal({
   if (phase === "failed") {
     return (
       <Modal
-        title="The upload didn&rsquo;t finish. We&rsquo;re on it."
+        title="The upload didn&rsquo;t finish. Try again."
         onClose={onClose}
         footer={
           <>
@@ -422,13 +422,13 @@ export function BulkImportModal({
           phase === "sending" ? (
             <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
               <Spinner />
-              <span className="text-sm text-nevo-near-black/60">
+              <span className="text-sm text-nevo-near-black/68">
                 Saving {plural(n, "teacher", "teachers")}…
               </span>
             </div>
           ) : (
             <>
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-nevo-near-black/60">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-nevo-near-black/68">
                 {open.length > 0 ? (
                   <>
                     <span>{`${plural(open.length, "subject", "subjects")} to settle before saving:`}</span>
@@ -489,7 +489,7 @@ export function BulkImportModal({
           <div
             className={cn(
               COLS,
-              "bg-nevo-cream-elevated px-[18px] py-2.5 text-[11px] font-semibold tracking-[0.06em] text-nevo-near-black/60 uppercase",
+              "bg-nevo-cream-elevated px-[18px] py-2.5 text-[11px] font-semibold tracking-[0.06em] text-nevo-near-black/68 uppercase",
             )}
           >
             <span>Row</span>
@@ -505,21 +505,21 @@ export function BulkImportModal({
                 return (
                   <div key={`out-${at}`} data-import-row={at} className={cn("px-[18px] py-[13px]", top)}>
                     <div className={COLS}>
-                      <span className="text-[13px] tabular-nums text-nevo-near-black/55">{row.line}</span>
+                      <span className="text-[13px] tabular-nums text-nevo-near-black/68">{row.line}</span>
                       <div className="min-w-0">
-                        <div className="truncate text-[14.5px] font-semibold text-nevo-near-black/60">
+                        <div className="truncate text-[14.5px] font-semibold text-nevo-near-black/68">
                           {row.name || "—"}
                         </div>
-                        <div className="truncate text-[12.5px] text-nevo-near-black/55">
+                        <div className="truncate text-[12.5px] text-nevo-near-black/68">
                           {row.noEmail ? "No email in the file" : row.email}
                         </div>
                       </div>
-                      <span className="min-w-0 text-[13px] text-nevo-near-black/55">
+                      <span className="min-w-0 text-[13px] text-nevo-near-black/68">
                         {[row.subject, row.className].filter(Boolean).join(" · ")}
                       </span>
                       <Status dot="bg-nevo-near-black/35">Left out</Status>
                     </div>
-                    <p className="m-0 mt-2 pl-[58px] text-[13px] leading-[1.55] text-nevo-near-black/66">
+                    <p className="m-0 mt-2 pl-[58px] text-[13px] leading-[1.55] text-nevo-near-black/68">
                       {row.noEmail
                         ? `${NO_EMAIL} The rest of the file isn’t affected. Add the email to your file and import this row again, or add ${row.name} by hand.`
                         : row.error}
@@ -538,10 +538,10 @@ export function BulkImportModal({
                   className={cn("px-[18px] py-[13px]", top, being && "bg-nevo-navy/[0.04]")}
                 >
                   <div className={COLS}>
-                    <span className="text-[13px] tabular-nums text-nevo-near-black/55">{t.lines.join(", ")}</span>
+                    <span className="text-[13px] tabular-nums text-nevo-near-black/68">{t.lines.join(", ")}</span>
                     <div className="min-w-0">
                       <div className="truncate text-[14.5px] font-semibold text-nevo-near-black">{t.row.name}</div>
-                      <div className="truncate text-[12.5px] text-nevo-near-black/55">{t.row.email}</div>
+                      <div className="truncate text-[12.5px] text-nevo-near-black/68">{t.row.email}</div>
                     </div>
                     <div className="flex min-w-0 flex-wrap gap-1.5">
                       {t.teaches.map((x) => {
@@ -563,7 +563,7 @@ export function BulkImportModal({
                             aria-expanded={settling === x.line}
                             className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-nevo-violet/24 px-2.5 py-[3px] text-[12.5px] text-nevo-navy hover:brightness-[0.97]"
                           >
-                            <span className="text-nevo-near-black/60">From file:</span>{" "}
+                            <span className="text-nevo-near-black/68">From file:</span>{" "}
                             <span className="font-semibold">
                               {[x.subject, x.className].filter(Boolean).join(" · ")}
                             </span>{" "}
@@ -580,7 +580,7 @@ export function BulkImportModal({
                           <span className="text-[13px] font-semibold text-nevo-navy">
                             {`Merged · rows ${andList(t.lines)}`}
                           </span>
-                          <div className="text-[12px] text-nevo-near-black/55">Same email, so one teacher</div>
+                          <div className="text-[12px] text-nevo-near-black/68">Same email, so one teacher</div>
                         </>
                       ) : (
                         <Status dot="bg-nevo-navy">Ready</Status>
@@ -660,7 +660,7 @@ export function BulkImportModal({
         <span className="text-[15px] font-semibold text-nevo-near-black">
           Drop CSV here or click to browse
         </span>
-        <span className="text-[13px] text-nevo-near-black/55">
+        <span className="text-[13px] text-nevo-near-black/68">
           Maximum {MAX_ROWS} rows
         </span>
       </button>
@@ -694,7 +694,7 @@ export function BulkImportModal({
       {/* D19 step 1: the template's own rows, and how they're read. */}
       <div className="mt-3 overflow-x-auto rounded-[10px] border border-nevo-near-black/10">
         <table data-template-example className="w-full border-collapse text-left text-[12.5px]">
-          <thead className="bg-nevo-cream-elevated text-nevo-near-black/60">
+          <thead className="bg-nevo-cream-elevated text-nevo-near-black/68">
             <tr>
               {TEMPLATE_ROWS[0].map((h) => (
                 <th key={h} className="px-2.5 py-1.5 font-semibold">
@@ -716,7 +716,7 @@ export function BulkImportModal({
           </tbody>
         </table>
       </div>
-      <p className="mt-3 text-[13px] leading-[1.55] text-nevo-near-black/62">
+      <p className="mt-3 text-[13px] leading-[1.55] text-nevo-near-black/68">
         One row for each subject a teacher takes in each class, so a teacher
         with three appears three times. Rows join into one teacher by email,
         never by name.

@@ -71,7 +71,7 @@ type Phase = "loading" | "ready" | "failed" | "denied";
 const TOAST_MS = 3000;
 
 const SEARCH_BAR =
-  "flex h-[42px] w-full max-w-[340px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/50 focus-within:border-nevo-navy";
+  "flex h-[42px] w-full max-w-[340px] flex-1 items-center gap-[9px] rounded-[10px] border-[1.5px] border-nevo-near-black/10 bg-nevo-cream-elevated px-[15px] text-[14.5px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus-within:border-nevo-navy";
 
 function SearchIcon() {
   return (
@@ -278,7 +278,7 @@ export function TeachersView() {
               Teachers
             </h2>
             {phase === "ready" ? (
-              <p className="mt-1.5 text-[14.5px] text-nevo-near-black/60">{countLine}</p>
+              <p className="mt-1.5 text-[14.5px] text-nevo-near-black/68">{countLine}</p>
             ) : null}
           </div>
           {phase === "ready" && teachers.length > 0 ? (
@@ -298,7 +298,7 @@ export function TeachersView() {
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load your teachers
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing has changed - this is only about showing you the list. Try
               again in a moment.
             </p>
@@ -336,7 +336,7 @@ export function TeachersView() {
             <div className={cn(CARD, "mt-[18px]")}>
               <div
                 className={cn(
-                  "grid gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50 max-xl:hidden",
+                  "grid gap-4 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-6 py-[13px] text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/68 max-xl:hidden",
                   cols,
                 )}
               >
@@ -348,7 +348,7 @@ export function TeachersView() {
 
               {teachers.length === 0 ? (
                 <div className="px-6 py-10 text-center">
-                  <p className="m-0 text-sm text-nevo-near-black/62">
+                  <p className="m-0 text-sm text-nevo-near-black/68">
                     No teachers match that.
                   </p>
                   <button
@@ -394,7 +394,7 @@ export function TeachersView() {
                               {t.name}
                             </Link>
                             {t.email ? (
-                              <span className="block truncate text-[13px] text-nevo-near-black/60 max-xl:hidden">
+                              <span className="block truncate text-[13px] text-nevo-near-black/68 max-xl:hidden">
                                 {t.email}
                               </span>
                             ) : null}
@@ -409,7 +409,7 @@ export function TeachersView() {
                               * the email steps aside for it rather than both
                               * competing for one line.
                               */}
-                            <span className="mt-0.5 hidden truncate text-[12.5px] text-nevo-near-black/55 max-xl:block">
+                            <span className="mt-0.5 hidden truncate text-[12.5px] text-nevo-near-black/68 max-xl:block">
                               {held === undefined
                                 ? t.email ?? ""
                                 : [
@@ -424,11 +424,11 @@ export function TeachersView() {
                         <span data-teaches className="text-sm leading-[1.45] text-nevo-near-black max-xl:hidden">
                           {teaches === null ? null : teaches || "—"}
                         </span>
-                        <span className="text-sm text-nevo-near-black/66 max-xl:hidden">
+                        <span className="text-sm text-nevo-near-black/68 max-xl:hidden">
                           {held === undefined && countFailed.has(t.id) ? (
                             // The read failed: unknown, not loading forever.
                             <span
-                              className="text-nevo-near-black/40"
+                              className="text-nevo-near-black/68"
                               title="We couldn't read this teacher's classes just now"
                             >
                               &mdash;
@@ -603,7 +603,7 @@ function EmptyState() {
           * that led nowhere. An invitation is how a teacher gets an email to
           * set a password and join (`POST /invites`, checked 5 Nov).
           */}
-        <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/64">
+        <p className="mt-2.5 text-[15px] leading-[1.6] text-nevo-near-black/68">
           Invite your teachers and each one gets their own console.
           <span className="hidden xl:inline">
             {" "}

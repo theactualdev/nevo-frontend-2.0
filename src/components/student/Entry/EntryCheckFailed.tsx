@@ -49,9 +49,9 @@ export function afterRetry(destination: string): string | null {
  *    need a way forward: try again, or sign in another way. No screen in Nevo
  *    leaves someone with only the browser's back button."). It is Go back's
  *    door, below; the door needs the network like every sign-in does.
- *  - ANY OTHER FAILURE: the generic error, "Something went wrong. We're on it.
- *    Try again or go back." The failure was reported as it happened, so "We're
- *    on it" is true.
+ *  - ANY OTHER FAILURE: the generic error, "Something went wrong" and "This
+ *    didn't load. Nothing you did caused it." The failure was reported as it
+ *    happened (B36).
  *
  * TRY AGAIN READS CONSENT AGAIN, and goes wherever the answer says - where they
  * were going, 00d or 00e - or stays here if it fails again. It does not sign

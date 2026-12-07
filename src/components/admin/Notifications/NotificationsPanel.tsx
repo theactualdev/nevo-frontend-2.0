@@ -218,7 +218,7 @@ export function NotificationsPanel({
           className={cn(
             "text-[13px] font-semibold transition-opacity",
             allRead
-              ? "cursor-default text-nevo-near-black/40"
+              ? "cursor-default text-nevo-near-black/68"
               : "cursor-pointer text-nevo-navy hover:opacity-75",
           )}
         >
@@ -242,7 +242,7 @@ export function NotificationsPanel({
              reader to close the panel they were reading and open it again. */
           <div className="px-5 py-10 text-center">
             <p className="m-0 text-[13.5px] leading-[1.55] text-nevo-violet-text">
-              We couldn&rsquo;t pull these in just now. We&rsquo;re on it.
+              These didn&rsquo;t load just now. Try again.
             </p>
             <button
               type="button"
@@ -258,7 +258,7 @@ export function NotificationsPanel({
             <p className="m-0 text-base font-semibold text-nevo-near-black">
               You&rsquo;re all caught up
             </p>
-            <p className="m-0 mt-2 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+            <p className="m-0 mt-2 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
               Anything worth telling you - within what you look after - will
               show up here.
             </p>

@@ -94,7 +94,7 @@ describe("downloading an invoice", () => {
     fireEvent.click(screen.getByRole("button", { name: "PDF" }));
 
     const line = await screen.findByText(
-      "That didn’t download. We’re on it, and the invoice is unchanged.",
+      "That didn’t download. The invoice is unchanged, so try again.",
     );
     const again = screen.getByRole("button", { name: "Try again" });
     expect(again).toHaveAttribute("aria-describedby", line.id);

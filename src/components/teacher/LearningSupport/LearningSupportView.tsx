@@ -101,7 +101,7 @@ export function LearningSupportView() {
         <h1 className="text-[24px] font-semibold tracking-[-0.018em] text-nevo-near-black xl:text-[27px]">
           Learning Support
         </h1>
-        <p className="mt-2 max-w-[620px] text-[14.5px] leading-[1.55] text-nevo-near-black/62 xl:text-[15px]">
+        <p className="mt-2 max-w-[620px] text-[14.5px] leading-[1.55] text-nevo-near-black/68 xl:text-[15px]">
           Children with an open flagged concern, from every class in the school.
           {rows.length > 0 &&
             " Open any profile to see their adaptation history and read the concern in full."}
@@ -118,18 +118,18 @@ export function LearningSupportView() {
         {data?.concerns && rows.length > 0 && (
           <>
             <div className="mt-8 flex items-center gap-2.5">
-              <h2 className="text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm">
+              <h2 className="text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm">
                 Open concerns
               </h2>
               {/* A count only of a list read to its end. */}
               {complete && (
-                <span className="rounded-full bg-nevo-near-black/10 px-2 py-0.5 text-[12px] text-nevo-near-black/70 xl:px-[9px] xl:text-[12.5px]">
+                <span className="rounded-full bg-nevo-near-black/10 px-2 py-0.5 text-[12px] text-nevo-near-black/71 xl:px-[9px] xl:text-[12.5px]">
                   {rows.length}
                 </span>
               )}
             </div>
             {!complete && (
-              <p className="mt-2 text-[13.5px] leading-[1.55] text-nevo-near-black/60">
+              <p className="mt-2 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                 Not every concern could be loaded just now, so this list may be missing some.
               </p>
             )}
@@ -157,7 +157,7 @@ export function LearningSupportView() {
                             {name}
                           </span>
                           {e.className && (
-                            <span className="text-[13.5px] text-nevo-near-black/55">{e.className}</span>
+                            <span className="text-[13.5px] text-nevo-near-black/68">{e.className}</span>
                           )}
                           <SummaryChip state="flagged" />
                         </span>
@@ -173,7 +173,7 @@ export function LearningSupportView() {
                         {/* C20's seen row: C08's line, smaller and quieter
                             than the note above it. */}
                         {e.acknowledged && (
-                          <span className="mt-[5px] block text-[13px] leading-[1.45] text-nevo-near-black/55">
+                          <span className="mt-[5px] block text-[13px] leading-[1.45] text-nevo-near-black/68">
                             {seenLine({
                               by: e.acknowledgedByName?.trim() || null,
                               on: e.acknowledgedAt ?? null,
@@ -182,7 +182,7 @@ export function LearningSupportView() {
                         )}
                       </span>
                       {day && (
-                        <span className="shrink-0 pt-0.5 text-[13px] whitespace-nowrap text-nevo-near-black/55">
+                        <span className="shrink-0 pt-0.5 text-[13px] whitespace-nowrap text-nevo-near-black/68">
                           {day}
                         </span>
                       )}
@@ -200,7 +200,7 @@ export function LearningSupportView() {
             <h2 className="text-[19px] font-semibold text-nevo-near-black">
               Nothing open right now
             </h2>
-            <p className="mt-2 text-[14.5px] leading-[1.55] text-nevo-near-black/60">
+            <p className="mt-2 text-[14.5px] leading-[1.55] text-nevo-near-black/68">
               No child in the school has an open flagged concern. When a teacher
               raises one, they&rsquo;ll appear here.
             </p>

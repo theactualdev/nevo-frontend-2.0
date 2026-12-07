@@ -372,7 +372,7 @@ export function SsoView() {
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load your sign-in settings
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing has changed for anyone signing in. Try again in a moment.
             </p>
             <button
@@ -388,7 +388,7 @@ export function SsoView() {
         {phase === "ready" && (
           <>
             {!live && (
-              <p className="mt-1.5 max-w-[62ch] text-[15.5px] leading-[1.55] text-nevo-near-black/60">
+              <p className="mt-1.5 max-w-[62ch] text-[15.5px] leading-[1.55] text-nevo-near-black/68">
                 Connect your school&rsquo;s identity provider so everyone signs
                 in with the account they already have. You can also skip this
                 and use a school code instead.
@@ -400,7 +400,7 @@ export function SsoView() {
                 its people used to sign in another way, and need telling that
                 nothing of theirs was lost when it stopped. */}
             {disconnected && status && (
-              <p className="mt-3 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+              <p className="mt-3 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                 {PROVIDER_LABELS[status.provider]} was disconnected
                 {status.disconnectedAt
                   ? ` ${timeAgo(status.disconnectedAt)}`
@@ -416,7 +416,7 @@ export function SsoView() {
               </p>
             )}
 
-            <h3 className="mt-7 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+            <h3 className="mt-7 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
               Sign-in provider
             </h3>
             <div className={cn(CARD, "mt-3 overflow-hidden")}>
@@ -435,7 +435,7 @@ export function SsoView() {
                       <span className="text-[15px] font-semibold text-nevo-near-black">
                         {PROVIDER_LABELS[p]}
                       </span>
-                      <span className="mt-0.5 text-[13px] text-nevo-near-black/58">
+                      <span className="mt-0.5 text-[13px] text-nevo-near-black/68">
                         {providerDescription(p, isActive, live)}
                       </span>
                     </span>
@@ -514,7 +514,7 @@ export function SsoView() {
 
             {live && status && sync && (
               <>
-                <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+                <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
                   School sign-in URL
                 </h3>
                 <div className={cn(CARD, "mt-3 flex items-center gap-4 px-[22px] py-4")}>
@@ -562,7 +562,7 @@ export function SsoView() {
                           Assign teachers to classes &rarr;
                         </Link>
                       ) : (
-                        <p className="mt-3 text-[13px] leading-[1.5] text-nevo-near-black/58">
+                        <p className="mt-3 text-[13px] leading-[1.5] text-nevo-near-black/68">
                           Classes are managed by an admin with roster access.
                         </p>
                       )}
@@ -570,7 +570,7 @@ export function SsoView() {
                   </div>
                 )}
 
-                <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+                <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
                   Roster sync
                 </h3>
                 <div className={cn(CARD, "mt-3 px-[26px] py-6")}>
@@ -585,7 +585,7 @@ export function SsoView() {
                       <span className="text-[16px] font-semibold text-nevo-near-black">
                         {sync.label}
                       </span>
-                      <p className="mt-1 text-sm text-nevo-near-black/62">
+                      <p className="mt-1 text-sm text-nevo-near-black/68">
                         {sync.sub}
                       </p>
                     </div>
@@ -617,12 +617,12 @@ export function SsoView() {
                         </button>
                         {showDetail && (
                           <div className="mt-3">
-                            <p className="text-[13px] text-nevo-near-black/62">
+                            <p className="text-[13px] text-nevo-near-black/68">
                               {`The most recent run, started ${timeAgo(run.startedAt)}.`}
                             </p>
                             {run.failureReason && (
                               <div className="mt-3">
-                                <span className="text-[12px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+                                <span className="text-[12px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                                   Reason given
                                 </span>
                                 <p className="mt-1 text-[13.5px] leading-[1.55] text-nevo-near-black/75">
@@ -632,7 +632,7 @@ export function SsoView() {
                             )}
                             {issues.length > 0 && (
                               <div className="mt-4">
-                                <span className="text-[12px] font-semibold tracking-[0.05em] text-nevo-near-black/50 uppercase">
+                                <span className="text-[12px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                                   {`Records with an issue (${issues.length})`}
                                 </span>
                                 <div className="mt-2 flex flex-col gap-3">
@@ -648,7 +648,7 @@ export function SsoView() {
                                         {iss.description}
                                       </span>
                                       {iss.resolutionHint && (
-                                        <span className="mt-1.5 block text-[13px] leading-[1.5] text-nevo-near-black/58">
+                                        <span className="mt-1.5 block text-[13px] leading-[1.5] text-nevo-near-black/68">
                                           {iss.resolutionHint}
                                         </span>
                                       )}
@@ -657,7 +657,7 @@ export function SsoView() {
                                 </div>
                               </div>
                             )}
-                            <p className="mt-4 text-[12.5px] text-nevo-near-black/50">
+                            <p className="mt-4 text-[12.5px] text-nevo-near-black/68">
                               This is everything the sync reports back to this
                               console.
                             </p>
@@ -699,7 +699,7 @@ export function SsoView() {
               */}
             {status && (
               <>
-                <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+                <h3 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
                   {dataFlowHeading(status)}
                 </h3>
                 <div className={cn(CARD, "mt-3 px-[22px] py-5")}>
@@ -718,7 +718,7 @@ export function SsoView() {
                             <span className="shrink-0 text-sm font-medium text-nevo-near-black">
                               {f.description}
                             </span>
-                            <span className="min-w-0 flex-1 text-[13px] text-nevo-near-black/60">
+                            <span className="min-w-0 flex-1 text-[13px] text-nevo-near-black/68">
                               {f.purpose}
                             </span>
                           </div>
@@ -746,7 +746,7 @@ export function SsoView() {
                           <span className="shrink-0 text-sm font-medium text-nevo-near-black">
                             {f.name}
                           </span>
-                          <span className="min-w-0 flex-1 text-[13px] text-nevo-near-black/60">
+                          <span className="min-w-0 flex-1 text-[13px] text-nevo-near-black/68">
                             {f.purpose}
                           </span>
                         </div>
@@ -755,7 +755,7 @@ export function SsoView() {
                   </div>
 
                   <div className="mt-[22px] flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-nevo-near-black/9 pt-[18px]">
-                    <span className="max-w-[58ch] text-[13px] leading-[1.55] text-nevo-near-black/60">
+                    <span className="max-w-[58ch] text-[13px] leading-[1.55] text-nevo-near-black/68">
                       Reading only, one direction. Nothing Nevo holds is ever
                       written back to your {PROVIDER_LABELS[status.provider]}.
                     </span>
@@ -792,7 +792,7 @@ export function SsoView() {
             <h3 className="text-xl font-semibold text-nevo-near-black">
               {`Disconnect ${PROVIDER_LABELS[status.provider]}`}
             </h3>
-            <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">
               Here&rsquo;s exactly what happens. Nothing is deleted, and nobody
               loses their work.
             </p>
@@ -825,7 +825,7 @@ export function SsoView() {
               * exactly the school that must not be told to go and use it.
               */}
             <div className="mt-5 rounded-[10px] bg-nevo-cream-elevated px-[18px] py-4">
-              <span className="text-[12.5px] font-semibold tracking-[0.06em] text-nevo-near-black/55 uppercase">
+              <span className="text-[12.5px] font-semibold tracking-[0.06em] text-nevo-near-black/68 uppercase">
                 Your school code
               </span>
               {school?.code ? (
@@ -833,12 +833,12 @@ export function SsoView() {
                   <p className="mt-1 font-mono text-[19px] font-semibold text-nevo-near-black">
                     {school.code}
                   </p>
-                  <p className="mt-1 text-[13px] text-nevo-near-black/58">
+                  <p className="mt-1 text-[13px] text-nevo-near-black/68">
                     Staff and students enter this the next time they sign in.
                   </p>
                 </>
               ) : (
-                <p className="mt-1 text-[13px] leading-[1.5] text-nevo-near-black/58">
+                <p className="mt-1 text-[13px] leading-[1.5] text-nevo-near-black/68">
                   We couldn&rsquo;t read your school code just now. Check it on
                   your school record before you disconnect &ndash; it is what
                   everyone will sign in with afterwards.

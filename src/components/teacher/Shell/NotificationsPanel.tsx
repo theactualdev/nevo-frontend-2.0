@@ -162,10 +162,10 @@ export function NotificationsPanel({
                   <path d="M10 20.5l4-4M14 20.5l-4-4" />
                 </svg>
               </div>
-              <p className="mt-4 text-[15px] text-nevo-near-black/62">
+              <p className="mt-4 text-[15px] text-nevo-near-black/68">
                 We couldn&rsquo;t load your notifications.
               </p>
-              <p className="mt-1 text-[13.5px] text-nevo-near-black/50">
+              <p className="mt-1 text-[13.5px] text-nevo-near-black/68">
                 This isn&rsquo;t an empty inbox. Try again in a moment.
               </p>
               {/* "Try again" with nothing to press was a sentence about a
@@ -188,7 +188,7 @@ export function NotificationsPanel({
                   <path d="M13.7 21a2 2 0 0 1-3.4 0" />
                 </svg>
               </div>
-              <p className="mt-[15px] text-[14.5px] text-nevo-near-black/62 xl:mt-4 xl:text-[15px]">
+              <p className="mt-[15px] text-[14.5px] text-nevo-near-black/68 xl:mt-4 xl:text-[15px]">
                 Nothing new right now.
               </p>
             </div>
@@ -226,11 +226,11 @@ export function NotificationsPanel({
                         {n.text}
                       </p>
                       {n.detail && (
-                        <p className="mt-[3px] text-[13px] leading-[1.45] text-nevo-near-black/62">
+                        <p className="mt-[3px] text-[13px] leading-[1.45] text-nevo-near-black/68">
                           {n.detail}
                         </p>
                       )}
-                      <span className="mt-0.5 block text-[11.5px] text-nevo-near-black/50 xl:mt-[3px] xl:text-xs">
+                      <span className="mt-0.5 block text-[11.5px] text-nevo-near-black/68 xl:mt-[3px] xl:text-xs">
                         {n.time}
                       </span>
                     </Row>
@@ -251,7 +251,7 @@ export function NotificationsPanel({
                         aria-label="Archive"
                         title="Archive"
                         onClick={() => onArchive?.(n.id)}
-                        className="inline-flex size-[26px] cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/40 transition-colors hover:bg-nevo-navy/8 hover:text-nevo-near-black/70"
+                        className="inline-flex size-[26px] cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-colors hover:bg-nevo-navy/8 hover:text-nevo-near-black/70"
                       >
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                           <rect x="3" y="4" width="18" height="4" rx="1" />
@@ -270,7 +270,7 @@ export function NotificationsPanel({
               the ONLY way back. It has to be here, not on a page to visit. */}
           {lastArchived && (
             <div className="flex items-center gap-3 border-t border-nevo-near-black/8 px-[18px] py-3 xl:px-5">
-              <span className="min-w-0 flex-1 truncate text-[13px] text-nevo-near-black/62">
+              <span className="min-w-0 flex-1 truncate text-[13px] text-nevo-near-black/68">
                 {`Archived "${lastArchived.text}"`}
               </span>
               <button

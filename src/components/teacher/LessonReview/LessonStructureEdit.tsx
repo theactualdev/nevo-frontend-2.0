@@ -47,7 +47,7 @@ import { cn } from "@/lib/utils";
  */
 
 const ICON_BTN =
-  "inline-flex size-[26px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/45 transition-colors hover:bg-nevo-navy/8 hover:text-nevo-near-black/75 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent";
+  "inline-flex size-[26px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-colors hover:bg-nevo-navy/8 hover:text-nevo-near-black/75 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent";
 const TITLE_INPUT =
   "min-w-0 flex-1 rounded-[10px] bg-transparent px-1.5 py-1 text-nevo-near-black outline-none focus:bg-nevo-cream focus:ring-2 focus:ring-nevo-navy/30";
 const KICKER =
@@ -165,7 +165,7 @@ export function LessonStructureEdit({ lesson }: { lesson: LessonDetailResponse }
     const inSections = draft.sections.length > 0;
     return (
       <li key={id} className="flex items-center gap-2 border-b border-nevo-near-black/6 px-[15px] py-2 last:border-b-0">
-        <span className="w-5 shrink-0 text-[12.5px] text-nevo-near-black/40 tabular-nums">{n}</span>
+        <span className="w-5 shrink-0 text-[12.5px] text-nevo-near-black/68 tabular-nums">{n}</span>
         <input
           value={draft.segmentTitles[id] ?? ""}
           onChange={(e) => nameSegment(id, e.target.value)}
@@ -224,7 +224,7 @@ export function LessonStructureEdit({ lesson }: { lesson: LessonDetailResponse }
         <div className="mx-auto w-full max-w-[640px] xl:max-w-[760px]">
           <Link
             href={reviewHref}
-            className="inline-flex cursor-pointer items-center gap-[7px] text-[13px] text-nevo-near-black/55 xl:text-[13.5px]"
+            className="inline-flex cursor-pointer items-center gap-[7px] text-[13px] text-nevo-near-black/68 xl:text-[13.5px]"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
               <path d="M15 6l-6 6 6 6" />
@@ -234,7 +234,7 @@ export function LessonStructureEdit({ lesson }: { lesson: LessonDetailResponse }
           <h1 className="mt-3 text-[22px] leading-[1.2] font-semibold tracking-[-0.014em] text-nevo-near-black xl:text-[26px]">
             Change how it&rsquo;s broken up
           </h1>
-          <p className="mt-2.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62 xl:text-[14.5px]">
+          <p className="mt-2.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68 xl:text-[14.5px]">
             {assigned
               ? "This lesson is assigned, so its order can’t change while it is. You can still rename anything."
               : "Rename anything, or move things with the arrows. Nothing changes until you save."}
@@ -252,7 +252,7 @@ export function LessonStructureEdit({ lesson }: { lesson: LessonDetailResponse }
           )}
 
           <label className="mt-6 block">
-            <span className="block text-[12.5px] font-semibold text-nevo-near-black/55">Lesson title</span>
+            <span className="block text-[12.5px] font-semibold text-nevo-near-black/68">Lesson title</span>
             <input
               value={draft.title}
               onChange={(e) => edit({ ...draft, title: e.target.value })}
@@ -325,7 +325,7 @@ export function LessonStructureEdit({ lesson }: { lesson: LessonDetailResponse }
           role={refusal ? "alert" : undefined}
           className={cn(
             "min-w-0 flex-1 text-[12.5px] leading-[1.45]",
-            refusal ? "font-medium text-nevo-navy" : "text-nevo-near-black/60",
+            refusal ? "font-medium text-nevo-navy" : "text-nevo-near-black/68",
           )}
         >
           {refusal ??

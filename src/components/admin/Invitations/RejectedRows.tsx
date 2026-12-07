@@ -106,7 +106,7 @@ export function RejectedRows({
   return (
     <div className="mt-5">
       <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[12.5px] font-semibold text-nevo-near-black/60">
+        <span className="text-[12.5px] font-semibold text-nevo-near-black/68">
           {total} {total === 1 ? "row was" : "rows were"} not imported
         </span>
         <button type="button" onClick={download} className={TEXT_ACTION}>
@@ -120,7 +120,7 @@ export function RejectedRows({
             key={`ours-${r.line}`}
             className="flex gap-3 border-b border-nevo-near-black/[0.07] px-3.5 py-2.5 text-[13.5px] leading-[1.5] last:border-b-0"
           >
-            <span className="w-[54px] shrink-0 font-semibold tabular-nums text-nevo-near-black/55">
+            <span className="w-[54px] shrink-0 font-semibold tabular-nums text-nevo-near-black/68">
               Row {r.line}
             </span>
             <span className="min-w-0 flex-1 text-nevo-near-black/78">
@@ -144,7 +144,7 @@ export function RejectedRows({
               key={`theirs-${r.row}-${r.reason}`}
               className="flex gap-3 border-b border-nevo-near-black/[0.07] px-3.5 py-2.5 text-[13.5px] leading-[1.5] last:border-b-0"
             >
-              <span className="w-[54px] shrink-0 font-semibold tabular-nums text-nevo-near-black/55">
+              <span className="w-[54px] shrink-0 font-semibold tabular-nums text-nevo-near-black/68">
                 {src ? `Row ${src.line}` : "Sent"}
               </span>
               <span className="min-w-0 flex-1 text-nevo-near-black/78">
@@ -159,7 +159,7 @@ export function RejectedRows({
         })}
       </ul>
 
-      <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/55">
+      <p className="mt-2 text-[13px] leading-[1.5] text-nevo-near-black/68">
         Fix these rows in your file and upload it again. Everything else was
         imported and will not be duplicated.
       </p>

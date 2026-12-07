@@ -50,12 +50,12 @@ function validEmail(v: string): boolean {
  */
 
 const LABEL =
-  "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/60";
+  "mb-[7px] block text-[12.5px] font-semibold text-nevo-near-black/68";
 
 const FIELD =
   "h-[50px] w-full rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-[15px] text-[15px] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy";
 
-const HINT = "mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/55";
+const HINT = "mt-2 text-[12.5px] leading-[1.5] text-nevo-near-black/68";
 
 type Phase = "idle" | "sending" | "sent" | "failed" | "waiting" | "revoked";
 
@@ -410,7 +410,7 @@ export function NewInviteModal({
   if (phase === "failed") {
     return (
       <Modal
-        title="Something went wrong. We&rsquo;re on it."
+        title="That didn&rsquo;t go through."
         onClose={onClose}
         footer={
           <>
@@ -432,8 +432,7 @@ export function NewInviteModal({
         }
       >
         <p className="m-0 text-[14.5px] leading-[1.6] text-nevo-near-black/72">
-          Your progress is saved - nothing you entered is lost. Please give it
-          another try.
+          What you entered is still here. Give it another try.
         </p>
       </Modal>
     );
@@ -450,14 +449,14 @@ export function NewInviteModal({
         phase === "sending" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
-            <span className="text-sm text-nevo-near-black/60">Sending…</span>
+            <span className="text-sm text-nevo-near-black/68">Sending…</span>
           </div>
         ) : (
           <div className="flex w-full flex-col gap-2.5">
             {missing > 0 ? (
               <p
                 data-missing
-                className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/58"
+                className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/68"
               >
                 {`${missing} ${missing === 1 ? "thing" : "things"} still to fill in`}
               </p>
@@ -571,7 +570,7 @@ export function NewInviteModal({
                   />
                   {klass ? (
                     <div role="group" aria-label={`Subjects ${klass.name} offers`} className="mt-2.5">
-                      <p className="m-0 text-[12px] text-nevo-near-black/60">
+                      <p className="m-0 text-[12px] text-nevo-near-black/68">
                         {`Subjects ${klass.name} offers. Tick the ones they take.`}
                       </p>
                       <div className="mt-2 flex flex-wrap gap-2">
@@ -650,7 +649,7 @@ export function NewInviteModal({
               <CheckIcon />
               No charge
             </span>
-            <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/62">
+            <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/68">
               Teacher accounts are always free. Only students count towards
               your bill.
             </p>

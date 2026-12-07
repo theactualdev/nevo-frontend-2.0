@@ -90,7 +90,7 @@ export function StudentRoute({
           <h1 className="text-[17px] font-semibold text-nevo-near-black">
             We couldn&rsquo;t load this student
           </h1>
-          <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">
             Nothing has changed for them. Try again in a moment.
           </p>
           <button

@@ -96,7 +96,7 @@ export function EraseRecordModal({
         phase === "erasing" ? (
           <div className="flex flex-1 items-center justify-center gap-2.5 py-3">
             <Spinner />
-            <span className="text-sm text-nevo-near-black/60">Erasing…</span>
+            <span className="text-sm text-nevo-near-black/68">Erasing…</span>
           </div>
         ) : phase === "failed" ? (
           <>
@@ -138,7 +138,7 @@ export function EraseRecordModal({
         <h4 className="m-0 text-[13.5px] font-semibold text-nevo-near-black">
           What happens to what their teachers wrote
         </h4>
-        <p className="m-0 mt-1.5 text-[13px] leading-[1.55] text-nevo-near-black/65">
+        <p className="m-0 mt-1.5 text-[13px] leading-[1.55] text-nevo-near-black/68">
           Their notes stay with the class, with {firstName}&rsquo;s name
           removed. Where they were mentioned, it will read{" "}
           <span className="font-mono text-[12.5px]">[erased student]</span>.
@@ -146,7 +146,7 @@ export function EraseRecordModal({
       </div>
 
       <label htmlFor="erase-confirm" className="mt-5 block">
-        <span className="block text-[12.5px] font-semibold text-nevo-near-black/60">
+        <span className="block text-[12.5px] font-semibold text-nevo-near-black/68">
           Type <span className="text-nevo-near-black">{studentName}</span> to
           confirm.
         </span>

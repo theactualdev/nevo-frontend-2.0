@@ -67,8 +67,8 @@ const DEFAULT_DESTINATION = "/student/dashboard";
  * consent each keep a state of their own: offline, "Something went wrong",
  * and 00d/00e.
  *
- * The failure is reported (B36) before the child is told "We're on it", so
- * that is true. A report that cannot leave - offline - is dropped, and the
+ * The failure is reported (B36) before the child sees the generic error. A
+ * report that cannot leave - offline - is dropped, and the
  * child is shown the offline state, which promises nothing.
  */
 export async function studentDestination(

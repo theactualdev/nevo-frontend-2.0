@@ -54,7 +54,7 @@ import { FlagCard } from "./FlagCard";
  */
 
 const SECTION_H =
-  "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm";
+  "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm";
 
 /**
  * "Wednesday, 10 July", as the Build Lock fixes it - with the comma, which
@@ -143,7 +143,7 @@ export function TeacherHome() {
           <div className="min-w-0">
             {/* B1 draws no date line and no school code: on a phone this
                 is a page a notification opened, finished one-handed. */}
-            <span className="text-[13px] text-nevo-near-black/55 max-md:hidden xl:text-[13.5px]">
+            <span className="text-[13px] text-nevo-near-black/68 max-md:hidden xl:text-[13.5px]">
               {noClasses && school ? school : todayLine()}
             </span>
             <h1 className="mt-1 text-[23px] font-semibold tracking-[-0.015em] text-nevo-near-black max-md:mt-1 max-md:text-[22px] xl:text-[26px]">
@@ -160,7 +160,7 @@ export function TeacherHome() {
               for a child to sign in to. */}
           {signedIn && identity?.schoolCode && !noClasses && (
             <div className="flex shrink-0 flex-col items-end gap-1 rounded-[12px] bg-nevo-cream-elevated px-3.5 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.06)] max-md:hidden xl:px-4 xl:py-3">
-              <span className="text-xs font-semibold tracking-[0.05em] text-nevo-near-black/55 uppercase">
+              <span className="text-xs font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                 School code
               </span>
               <span className="font-mono text-lg font-semibold tracking-[0.14em] text-nevo-navy xl:text-xl">
@@ -175,12 +175,12 @@ export function TeacherHome() {
             count is the walkthrough's own; a live one needs every page. */}
         {hasFlags && (fixtureFlags.length > 0 || flagsComplete) && (
           <>
-            <p className="mt-2 hidden text-[15.5px] leading-[1.55] text-nevo-near-black/60 xl:block">
+            <p className="mt-2 hidden text-[15.5px] leading-[1.55] text-nevo-near-black/68 xl:block">
               {`${flagCount} ${flagCount === 1 ? "thing is" : "things are"} worth your eye before first period.`}
               {seenOpen === 0 && " Everything else is running smoothly."}
             </p>
             {/* B1's shorter line, for a phone. */}
-            <p className="mt-1.5 text-[14px] leading-[1.5] text-nevo-near-black/60 md:hidden">
+            <p className="mt-1.5 text-[14px] leading-[1.5] text-nevo-near-black/68 md:hidden">
               {`${flagCount} ${flagCount === 1 ? "thing is" : "things are"} worth your eye.`}
               {seenOpen === 0 && " Everything else is steady."}
             </p>
@@ -190,7 +190,7 @@ export function TeacherHome() {
         {noClasses && (
           <>
             {/* Desktop only: the tablet frame draws no line under the name. */}
-            <p className="mt-2 hidden max-w-[560px] text-[15.5px] leading-[1.55] text-nevo-near-black/60 xl:block">
+            <p className="mt-2 hidden max-w-[560px] text-[15.5px] leading-[1.55] text-nevo-near-black/68 xl:block">
               You&rsquo;re all set up. There&rsquo;s nothing waiting on you yet.
             </p>
             <div className="flex min-h-[520px] items-center justify-center py-10 xl:min-h-[600px]">
@@ -214,13 +214,13 @@ export function TeacherHome() {
                   No classes yet
                 </h2>
                 {/* The tablet frame's one sentence, and the desktop's two. */}
-                <p className="mt-[9px] text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/66 xl:hidden">
+                <p className="mt-[9px] text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/68 xl:hidden">
                   {`Your classes appear here as soon as ${schoolName} adds you. In the meantime you can start building your lesson library.`}
                 </p>
-                <p className="mt-2.5 hidden text-[15px] leading-[1.6] text-pretty text-nevo-near-black/66 xl:block">
+                <p className="mt-2.5 hidden text-[15px] leading-[1.6] text-pretty text-nevo-near-black/68 xl:block">
                   {`Your classes will appear here as soon as ${schoolName} adds you to them. You don${"’"}t need to do anything for that.`}
                 </p>
-                <p className="mt-3 hidden text-[15px] leading-[1.6] text-pretty text-nevo-near-black/66 xl:block">
+                <p className="mt-3 hidden text-[15px] leading-[1.6] text-pretty text-nevo-near-black/68 xl:block">
                   In the meantime you can start building your lesson library -
                   anything you prepare now is ready to assign the moment your
                   classes arrive.
@@ -318,7 +318,7 @@ export function TeacherHome() {
               <>
                 <div className="mt-[26px] flex items-center gap-2.5 xl:mt-8">
                   <h3 className={SECTION_H}>Worth your attention</h3>
-                  <span className="rounded-full bg-nevo-near-black/10 px-2 py-0.5 text-[12px] text-nevo-near-black/70 xl:px-[9px] xl:text-[12.5px]">
+                  <span className="rounded-full bg-nevo-near-black/10 px-2 py-0.5 text-[12px] text-nevo-near-black/71 xl:px-[9px] xl:text-[12.5px]">
                     {flagCount}
                   </span>
                 </div>
@@ -397,7 +397,7 @@ export function TeacherHome() {
                     <h3 className="text-[16px] font-semibold text-nevo-near-black xl:text-[17px]">
                       You&rsquo;ve marked everything waiting for you as seen
                     </h3>
-                    <p className="mt-[5px] text-sm leading-[1.5] text-nevo-near-black/66 xl:text-[14.5px]">
+                    <p className="mt-[5px] text-sm leading-[1.5] text-nevo-near-black/68 xl:text-[14.5px]">
                       They&rsquo;re still on each child&rsquo;s page. We&rsquo;ll
                       let you know when something new is worth a look.
                     </p>
@@ -407,7 +407,7 @@ export function TeacherHome() {
                     <h3 className="text-[16px] font-semibold text-nevo-near-black xl:text-[17px]">
                       Nothing needs you right now
                     </h3>
-                    <p className="mt-[5px] text-sm leading-[1.5] text-nevo-near-black/66 xl:text-[14.5px]">
+                    <p className="mt-[5px] text-sm leading-[1.5] text-nevo-near-black/68 xl:text-[14.5px]">
                       Everyone&rsquo;s moving along at their own pace. We&rsquo;ll
                       let you know the moment something&rsquo;s worth a look.
                     </p>
@@ -447,7 +447,7 @@ export function TeacherHome() {
                         <span className="text-[14.5px] font-semibold text-nevo-near-black xl:text-[15.5px]">
                           {a.title}
                         </span>
-                        <span className="mt-[3px] text-[12px] text-nevo-near-black/55 xl:text-[13px]">
+                        <span className="mt-[3px] text-[12px] text-nevo-near-black/68 xl:text-[13px]">
                           {[a.detail, a.when].filter(Boolean).join(" · ")}
                         </span>
                       </div>
@@ -509,7 +509,7 @@ export function TeacherHome() {
                     <span className="text-[14.5px] font-semibold text-nevo-near-black xl:text-[15.5px]">
                       {a.lesson}
                     </span>
-                    <span className="mt-[3px] text-[12px] text-nevo-near-black/55 xl:text-[13px]">
+                    <span className="mt-[3px] text-[12px] text-nevo-near-black/68 xl:text-[13px]">
                       {a.klass} · {a.when}
                     </span>
                   </div>

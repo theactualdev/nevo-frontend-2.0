@@ -67,7 +67,7 @@ function CopyField({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-baseline justify-between gap-4 py-2.5">
       <span className="flex min-w-0 flex-col">
-        <span className="text-[12.5px] text-nevo-near-black/55">{label}</span>
+        <span className="text-[12.5px] text-nevo-near-black/68">{label}</span>
         <span className="mt-0.5 font-mono text-[15px] font-semibold text-nevo-near-black">
           {value}
         </span>
@@ -168,7 +168,7 @@ export function HowToPayPanel({
 
   return (
     <>
-      <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+      <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
         How to pay
       </h2>
       <div className={cn(CARD, "mt-3 px-6 py-[22px]")}>
@@ -196,7 +196,7 @@ export function HowToPayPanel({
             <div className="mt-3 divide-y divide-nevo-near-black/7">
               <div className="flex items-baseline justify-between gap-4 py-2.5">
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-[12.5px] text-nevo-near-black/55">
+                  <span className="text-[12.5px] text-nevo-near-black/68">
                     Bank
                   </span>
                   <span className="mt-0.5 text-[15px] font-semibold text-nevo-near-black">
@@ -206,7 +206,7 @@ export function HowToPayPanel({
               </div>
               <div className="flex items-baseline justify-between gap-4 py-2.5">
                 <span className="flex min-w-0 flex-col">
-                  <span className="text-[12.5px] text-nevo-near-black/55">
+                  <span className="text-[12.5px] text-nevo-near-black/68">
                     Account name
                   </span>
                   <span className="mt-0.5 text-[15px] font-semibold text-nevo-near-black">
@@ -218,7 +218,7 @@ export function HowToPayPanel({
               {reference && <CopyField label="Reference" value={reference} />}
             </div>
             {reference && (
-              <p className="m-0 mt-3 text-[13px] leading-[1.55] text-nevo-near-black/62">
+              <p className="m-0 mt-3 text-[13px] leading-[1.55] text-nevo-near-black/68">
                 Use the reference exactly as shown so your transfer is matched
                 to this invoice.
               </p>
@@ -236,7 +236,7 @@ export function HowToPayPanel({
             <p className="m-0 text-[14.5px] leading-[1.55] text-nevo-near-black/78">
               We couldn&rsquo;t load Nevo&rsquo;s bank details just now.
             </p>
-            <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+            <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
               Your invoice carries the amount
               {reference ? (
                 <>
@@ -280,7 +280,7 @@ export function HowToPayPanel({
               {/* WAS "...Sending the same reference twice won't pay the invoice
                   twice." A report never pays anything, so that reassurance
                   answered a question this button no longer raises. */}
-              <p className="m-0 mt-1.5 text-[12.5px] text-nevo-near-black/55">
+              <p className="m-0 mt-1.5 text-[12.5px] text-nevo-near-black/68">
                 We use this to find your transfer on our bank statement.
               </p>
               {failed && (

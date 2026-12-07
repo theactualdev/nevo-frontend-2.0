@@ -12,13 +12,13 @@ import { clearSession, setSession } from "@/lib/auth/session";
  *
  * Frame 27 on /me draws "Your learning space", Accessibility, and under
  * Account the learner's look and name, Your plan, Change password, "Tell us
- * something" and Sign out. Wave 1 draws the heading, Account and Sign out:
+ * something" and Sign out. Wave 1 draws the heading, and under Account Your
+ * plan, which opens the admin lane's /me/plan (frame 56), and Sign out:
  *
  *  - the look and name, Accessibility, Change password and "Tell us
  *    something" each need a route that answers a /me account 403
  *    `school_account_required` today: `users/me`, `settings/me`,
  *    `auth/password/change`, `feedback` (ME-K1, ME-D10);
- *  - Your plan opens the admin lane's /me/plan, which is not built yet;
  *  - "Your learning space" says Nevo adjusts the lessons, which is not true
  *    while the adapt route is closed to /me.
  */
@@ -82,7 +82,7 @@ afterEach(() => {
 });
 
 describe("Profile on /me", () => {
-  it("draws its heading, Account and Sign out, and none of the rows /me cannot keep yet", () => {
+  it("draws its heading, Account, Your plan and Sign out, and none of the rows /me cannot keep yet", () => {
     render(<ProfileSettings />, { wrapper: onMe });
 
     expect(screen.getByRole("heading", { level: 1, name: "Profile & Settings" })).toBeTruthy();
@@ -95,10 +95,21 @@ describe("Profile on /me", () => {
       "Change PIN",
       "Change password",
       "Tell us something",
-      "Your plan",
     ]) {
       expect(screen.queryByText(absent)).toBeNull();
     }
+  });
+
+  it("offers Your plan first under Account, and it opens /me/plan", () => {
+    render(<ProfileSettings />, { wrapper: onMe });
+
+    const plan = screen.getByRole("link", { name: "Your plan" });
+    expect(plan.getAttribute("href")).toBe("/me/plan");
+    // The frame's order under Account: Your plan, then Sign out.
+    const signOut = screen.getByRole("button", { name: "Sign out" });
+    expect(
+      plan.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("asks nothing of the routes a /me account is refused", () => {

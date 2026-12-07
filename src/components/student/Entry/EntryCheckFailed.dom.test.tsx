@@ -53,7 +53,7 @@ describe("the state it holds a child on", () => {
       screen.getByRole("heading", { name: "Something went wrong" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("We're on it. Try again or go back."),
+      screen.getByText("This didn't load. Nothing you did caused it."),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Try again" }),

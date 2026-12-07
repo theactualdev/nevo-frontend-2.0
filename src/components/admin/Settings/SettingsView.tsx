@@ -166,7 +166,7 @@ export function SettingsView() {
           className="mt-3.5 flex w-full cursor-pointer items-center gap-3 rounded-xl bg-nevo-cream-elevated px-[22px] py-[18px] text-left shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-colors hover:bg-nevo-navy/[0.06]"
         >
           <MessageCircle
-            className="size-5 shrink-0 text-nevo-navy/75"
+            className="size-5 shrink-0 text-nevo-navy/79"
             strokeWidth={1.9}
             aria-hidden
           />
@@ -176,7 +176,7 @@ export function SettingsView() {
             </span>
             <span
               id="settings-feedback-line"
-              className="text-[13px] text-nevo-near-black/55"
+              className="text-[13px] text-nevo-near-black/68"
             >
               Tell us what&apos;s working, or request a feature
             </span>
@@ -193,7 +193,7 @@ export function SettingsView() {
 export const SETTINGS_CARD =
   "rounded-xl bg-nevo-cream-elevated px-6 py-[26px] shadow-[0_2px_8px_rgba(0,0,0,0.06)]";
 
-export const S_LABEL = "mb-2 block text-[13px] font-medium text-nevo-near-black/62";
+export const S_LABEL = "mb-2 block text-[13px] font-medium text-nevo-near-black/68";
 
 export const S_FIELD =
   "w-full rounded-[10px] border border-nevo-near-black/12 bg-nevo-cream px-4 py-3 text-[15px] text-nevo-near-black outline-none transition-colors focus:border-nevo-navy disabled:cursor-not-allowed disabled:opacity-60";
@@ -215,7 +215,7 @@ export function SettingsSection({
     <section id={id} className={cn(SETTINGS_CARD, "mt-5 scroll-mt-16")}>
       <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">{title}</h3>
       {note ? (
-        <p className="m-0 mt-1 max-w-[58ch] text-[13px] leading-[1.55] text-nevo-near-black/58">
+        <p className="m-0 mt-1 max-w-[58ch] text-[13px] leading-[1.55] text-nevo-near-black/68">
           {note}
         </p>
       ) : null}
@@ -308,15 +308,15 @@ export function SaveRow({
         )}
       </button>
       {writesPaused && note ? (
-        <span className="text-[13px] text-nevo-near-black/55">{note}</span>
+        <span className="text-[13px] text-nevo-near-black/68">{note}</span>
       ) : null}
       {dirty && phase !== "saving" && phase !== "saved" ? (
-        <span role="status" className="text-[13px] text-nevo-near-black/62">
+        <span role="status" className="text-[13px] text-nevo-near-black/68">
           You&rsquo;ve changed something here that isn&rsquo;t saved yet.
         </span>
       ) : null}
       {phase === "saved" ? (
-        <span role="status" className="inline-flex items-center gap-2 text-[13.5px] text-nevo-near-black/55">
+        <span role="status" className="inline-flex items-center gap-2 text-[13.5px] text-nevo-near-black/68">
           <span
             aria-hidden
             className="flex size-[22px] flex-none items-center justify-center rounded-full bg-nevo-navy text-nevo-cream motion-safe:animate-nevo-pop"
@@ -326,7 +326,7 @@ export function SaveRow({
           {savedLabel}
           {/* A space a screen reader hears; the gap draws it on screen. */}
           {savedNote ? " " : null}
-          {savedNote ? <span className="text-nevo-near-black/62">{savedNote}</span> : null}
+          {savedNote ? <span className="text-nevo-near-black/68">{savedNote}</span> : null}
         </span>
       ) : null}
       {phase === "failed" ? (

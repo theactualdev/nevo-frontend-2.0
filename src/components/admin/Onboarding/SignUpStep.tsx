@@ -217,7 +217,7 @@ export function SignUpStep({
         <div>
           <label htmlFor="ob-location" className={FIELD_LABEL}>
             Location{" "}
-            <span className="font-normal text-nevo-near-black/45">optional</span>
+            <span className="font-normal text-nevo-near-black/68">optional</span>
           </label>
           <input
             id="ob-location"

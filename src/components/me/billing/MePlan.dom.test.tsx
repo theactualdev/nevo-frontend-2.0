@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { clearSession, setSession } from "@/lib/auth/session";
-import { meFetch, type Fixtures } from "@/lib/mocks/me";
+import { fixturesFor, meFetch, type Fixtures } from "@/lib/mocks/me";
 import { ME_PLAN_COPY, ME_PLAN_TWO_MONTHS, MePlan, MePlanTwoMonths, PENDING_READ_MS } from "./MePlan";
 
 vi.mock("next/navigation", () => ({
@@ -191,25 +191,47 @@ describe("/me's Your Nevo month (frame 56)", () => {
     expect(rowsOf(card())).toEqual([["Ends on", "18 February"]]);
   });
 
-  it("holds the two-months notice while its words are unsettled (frame 56 and ruling 12 differ)", async () => {
-    const stub = serve({
-      ...RUNNING,
-      doublePayment: { references: ["a", "b"], tier: "monthly_12", periodEnd: RUNNING.periodEnd },
-    });
-    render(<MePlan />);
-    await screen.findByRole("link", { name: "Buy another month" });
-    expect(ME_PLAN_TWO_MONTHS).toBeNull();
-    expect(screen.queryByText(/two months/i)).toBeNull();
-    expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
-    expect(stub.calls.some((c) => c.startsWith("POST"))).toBe(false);
-  });
-
-  // The panel itself, built for when the words are settled. Test words only:
-  // neither frame 56's nor ruling 12's is chosen here.
-  const WORDS = { heading: "Test heading", body: "Test body." };
   const SEEN = "POST /api/v1/me/subscription/double-payment/seen";
 
-  it("the held two-months panel says what the learner has, offers no payment, and Got it tells the server", async () => {
+  it("paid twice: the two-months notice in Lydia's ruling-12 words, under the plan, until Got it", async () => {
+    const stub = serve(
+      {
+        ...RUNNING,
+        doublePayment: { references: ["a", "b"], tier: "monthly_12", periodEnd: RUNNING.periodEnd },
+      },
+      { [SEEN]: { __status: 204, body: null } },
+    );
+    render(<MePlan />);
+    expect(ME_PLAN_TWO_MONTHS).toEqual({
+      heading: "You've paid for two months.",
+      body: "Two payments came through, so the month after this one is already paid for. You do not need to pay again until it ends.",
+    });
+    expect(
+      await screen.findByRole("heading", { level: 2, name: "You've paid for two months." }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(ME_PLAN_TWO_MONTHS.body)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Buy another month" })).toBeInTheDocument();
+    expect(stub.calls.some((c) => c.startsWith("POST"))).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("heading", { name: ME_PLAN_TWO_MONTHS.heading })).toBeNull();
+    await waitFor(() => expect(stub.calls).toContain(SEEN));
+    expect(stub.calls.filter((c) => c.startsWith("POST"))).toEqual([SEEN]);
+    expect(stub.misses).toEqual([]);
+  });
+
+  it("no notice when nothing was paid twice", async () => {
+    serve(RUNNING);
+    render(<MePlan />);
+    await screen.findByRole("link", { name: "Buy another month" });
+    expect(screen.queryByText(/two months/i)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Got it" })).toBeNull();
+  });
+
+  // The panel on its own, with test words: what it holds, whoever's words.
+  const WORDS = { heading: "Test heading", body: "Test body." };
+
+  it("the two-months panel says what the learner has, offers no payment, and Got it tells the server", async () => {
     const stub = meFetch({ [SEEN]: { __status: 204, body: null } });
     vi.stubGlobal("fetch", vi.fn(stub.fetch));
     const gotIt = vi.fn();
@@ -290,5 +312,67 @@ describe("/me's Your Nevo month (frame 56)", () => {
     });
     expect(await screen.findByRole("link", { name: "Buy another month" })).toBeInTheDocument();
     expect(read).toBe(3);
+  });
+});
+
+describe("/me's Your Nevo month: lapsing, and a month bought before the last one ends", () => {
+  it("a second month queued behind the first: the end the server sends is the end drawn, and nothing is added to it", async () => {
+    // Bought early, a month of the same tier starts when the running one
+    // ends, and `periodEnd` already carries the later end (`subscription_for`,
+    // e074d67). The page draws that date and does no arithmetic of its own.
+    serve({ ...RUNNING, periodEnd: "2027-03-17T23:00:00Z" });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(rowsOf(card())).toContainEqual(["Ends on", "18 March"]);
+    expect(
+      screen.getByText(
+        "Nothing renews on its own. Buy another month before 18 March and your lessons carry on without a break.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/18 February/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute(
+      "href",
+      "/me/checkout?tier=monthly_12",
+    );
+  });
+
+  it("the day a month runs out (renewal-lapse-notice-due): ended today, the lapsed line, and the tiers - no warning", async () => {
+    const stub = meFetch({
+      ...fixturesFor("renewal-lapse-notice-due"),
+      [USAGE]: usage("free", 0, 3),
+      [TIERS]: TIER_LIST,
+    });
+    vi.stubGlobal("fetch", vi.fn(stub.fetch));
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(rowsOf(card())).toEqual([
+      ["What you have", "Free"],
+      ["Ended on", "1 February"],
+      ["Used this month", "0 of 3"],
+    ]);
+    expect(screen.getByText(/^Your month ended on 1 February\./)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute("href", "/me/tiers");
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(stub.misses).toEqual([]);
+  });
+
+  it("a month that runs out while the page is away: back on the tab, the lapsed card in its place", async () => {
+    let ended = false;
+    const running = meFetch({ [SUB]: RUNNING, [USAGE]: usage("monthly_12", 7, 12), [TIERS]: TIER_LIST });
+    const lapsed = meFetch({ [SUB]: LAPSED, [USAGE]: usage("free", 0, 3), [TIERS]: TIER_LIST });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => (ended ? lapsed : running).fetch(input, init)),
+    );
+    render(<MePlan />);
+    expect(await screen.findByText(/^Nothing renews on its own\./)).toBeInTheDocument();
+    ended = true;
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    expect(await screen.findByText(/^Your month ended on 18 January\./)).toBeInTheDocument();
+    expect(screen.queryByText(/^Nothing renews on its own\./)).toBeNull();
+    expect(rowsOf(card())).toContainEqual(["Ended on", "18 January"]);
+    expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute("href", "/me/tiers");
   });
 });

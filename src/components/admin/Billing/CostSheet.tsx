@@ -121,7 +121,7 @@ export function CostSheet({
 
   return (
     <>
-      <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+      <h2 className="mt-8 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
         {pricingPlan === "per_term" ? "Your cost per term" : "Your annual cost"}
       </h2>
       <div className={cn(CARD, "mt-3 px-6 py-[22px]")}>
@@ -153,7 +153,7 @@ export function CostSheet({
               <span className="text-[34px] leading-none font-semibold text-nevo-near-black tabular-nums">
                 {total}
               </span>
-              <span className="text-[13.5px] text-nevo-near-black/58">
+              <span className="text-[13.5px] text-nevo-near-black/68">
                 {CADENCE[pricingPlan]}
               </span>
             </div>
@@ -177,18 +177,18 @@ export function CostSheet({
               </div>
             </div>
 
-            <p className="m-0 mt-4 text-[13px] leading-[1.6] text-nevo-near-black/62">
+            <p className="m-0 mt-4 text-[13px] leading-[1.6] text-nevo-near-black/68">
               {WINDOW[accessWindow]} If your roster grows, the count and the
               total move with it.
             </p>
             {rateType === "founding_partner" && (
-              <p className="m-0 mt-1.5 text-[13px] leading-[1.6] text-nevo-near-black/62">
+              <p className="m-0 mt-1.5 text-[13px] leading-[1.6] text-nevo-near-black/68">
                 You&rsquo;re on the founding-partner rate.
                 {lockedUntil ? ` It’s held until ${lockedUntil}.` : ""}
               </p>
             )}
             {rateType !== "founding_partner" && lockedUntil && (
-              <p className="m-0 mt-1.5 text-[13px] leading-[1.6] text-nevo-near-black/62">
+              <p className="m-0 mt-1.5 text-[13px] leading-[1.6] text-nevo-near-black/68">
                 This rate is held until {lockedUntil}.
               </p>
             )}
@@ -206,7 +206,7 @@ export function CostSheet({
                 ? `${studentCount} ${students} on your roster · awaiting first payment`
                 : `${studentCount} active ${students}`}
             </p>
-            <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+            <p className="m-0 mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
               We couldn&rsquo;t read your total just now. Your invoices carry
               the amount, and nothing about your billing has changed.
             </p>

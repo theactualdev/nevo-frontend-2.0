@@ -19,7 +19,7 @@ export default function LessonRouteError({
 
   useEffect(() => {
     console.error(error);
-    // The screen says "We're on it"; this is what makes it so (B36).
+    // Reported, though the screen no longer says "We're on it" (B36).
     reportClientError(error, "student");
   }, [error]);
 

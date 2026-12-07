@@ -70,7 +70,7 @@ const ghostBtn =
 const inputBase =
   "nevo-in box-border rounded-[10px] border-[1.5px] border-nevo-navy/22 bg-nevo-cream/50 text-nevo-near-black outline-none transition-colors focus:border-nevo-navy focus:bg-nevo-cream";
 const iconBtn =
-  "inline-flex size-[30px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/45 transition-colors hover:bg-nevo-navy/8 hover:text-nevo-near-black/75 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent";
+  "inline-flex size-[30px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-colors hover:bg-nevo-navy/8 hover:text-nevo-near-black/75 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent";
 
 const Arrow = ({ up }: { up: boolean }) => (
   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -349,7 +349,7 @@ export function LiveModuleReview({
         </span>
       )}
       {r.minutes > 0 && (
-        <span className="text-xs whitespace-nowrap text-nevo-near-black/50">
+        <span className="text-xs whitespace-nowrap text-nevo-near-black/68">
           {`${r.minutes} min`}
         </span>
       )}
@@ -428,7 +428,7 @@ export function LiveModuleReview({
                       why. */}
                   Nevo didn&rsquo;t propose any sections for this lesson.
                 </div>
-                <p className="mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/66">
+                <p className="mt-1.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                   {/*
                    * SAY WHAT THE LIST BELOW IS (Olayinka, 8 Nov). "It will play
                    * as one continuous flow" sat above "1 Density / 2 Floating
@@ -461,7 +461,7 @@ export function LiveModuleReview({
           {modules.length > 0 && (
             <div className="flex flex-col gap-3.5">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-[13px] text-nevo-near-black/60">
+                <span className="text-[13px] text-nevo-near-black/68">
                   {[
                     plural(modules.length, "section", "sections"),
                     plural(rows.length, "segment", "segments"),
@@ -474,7 +474,7 @@ export function LiveModuleReview({
                   <button type="button" onClick={keepAsOneFlow} className={ghostBtn}>
                     Keep as one flow
                   </button>
-                  <span className="max-w-[280px] text-right text-[11.5px] leading-[1.4] text-nevo-near-black/50">
+                  <span className="max-w-[280px] text-right text-[11.5px] leading-[1.4] text-nevo-near-black/68">
                     A deliberate opt-out: students will see one continuous lesson,
                     with no section breaks.
                   </span>
@@ -503,7 +503,7 @@ export function LiveModuleReview({
                             "min-w-0 flex-1 px-3 py-[9px] text-[15.5px] font-semibold",
                           )}
                         />
-                        <span className="text-xs whitespace-nowrap text-nevo-near-black/50">
+                        <span className="text-xs whitespace-nowrap text-nevo-near-black/68">
                           {plural(segs.length, "segment", "segments")}
                         </span>
                       </div>
@@ -591,7 +591,7 @@ export function LiveModuleReview({
                                   </svg>
                                   Split here
                                 </button>
-                                <span className="text-[11.5px] text-nevo-near-black/40">
+                                <span className="text-[11.5px] text-nevo-near-black/68">
                                   start a new section after this segment
                                 </span>
                               </div>
@@ -612,7 +612,7 @@ export function LiveModuleReview({
                         ]
                       ).map((f) => (
                         <div key={f.key}>
-                          <label className="block text-[11px] font-semibold tracking-[0.05em] text-nevo-near-black/48 uppercase">
+                          <label className="block text-[11px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                             {f.label}
                             <textarea
                               // Nullable in the contract, and an empty box is
@@ -665,7 +665,7 @@ export function LiveModuleReview({
         <button type="button" onClick={onBack} className={ghostBtn}>
           Back
         </button>
-        <span className="flex-1 text-[12.5px] text-nevo-near-black/55">
+        <span className="flex-1 text-[12.5px] text-nevo-near-black/68">
           {footNote}
         </span>
         <button

@@ -155,7 +155,7 @@ export function LiveClassDetail({
       <div className="mx-auto max-w-[880px]">
         <Link
           href="/teacher/classes"
-          className="inline-flex cursor-pointer items-center gap-[7px] text-sm text-nevo-near-black/60 transition-transform active:scale-[0.99]"
+          className="inline-flex cursor-pointer items-center gap-[7px] text-sm text-nevo-near-black/68 transition-transform active:scale-[0.99]"
         >
           <svg
             width="17"
@@ -178,7 +178,7 @@ export function LiveClassDetail({
             <h1 className="text-[23px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:text-[26px]">
               {klass.className}
             </h1>
-            <span className="mt-1 block text-sm text-nevo-near-black/60 xl:mt-[5px] xl:text-[14.5px]">
+            <span className="mt-1 block text-sm text-nevo-near-black/68 xl:mt-[5px] xl:text-[14.5px]">
               {students.length > 0
                 ? `${lead} · ${students.length} ${students.length === 1 ? "student" : "students"}`
                 : `${lead} · Synced from your school`}
@@ -214,7 +214,7 @@ export function LiveClassDetail({
                 "h-9 cursor-pointer rounded-[10px] px-3.5 text-[13.5px] font-medium capitalize transition-colors xl:rounded-full xl:px-[15px]",
                 tab === t
                   ? "bg-nevo-navy text-nevo-cream"
-                  : "text-nevo-near-black/65 hover:bg-nevo-navy/8",
+                  : "text-nevo-near-black/68 hover:bg-nevo-navy/8",
               )}
             >
               {t}
@@ -239,7 +239,7 @@ export function LiveClassDetail({
                 teacher is in the room and can say so. Draws nothing when the
                 server names no one, or its read failed. */}
             <UnfinishedChecks classId={klass.classId} />
-            <h3 className="mt-7 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-8 xl:text-sm">
+            <h3 className="mt-7 text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-8 xl:text-sm">
               Student observations
             </h3>
             {/* The markers come from the flags read. When it failed, every
@@ -247,7 +247,7 @@ export function LiveClassDetail({
                 with no markers reads as a class with nothing worth a glance.
                 Home's sentence for the same failure. */}
             {flagsFailed && (
-              <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/55 italic">
+              <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/68 italic">
                 We couldn&rsquo;t read what needs your attention just now, so
                 no one below is marked.
               </p>
@@ -263,14 +263,14 @@ export function LiveClassDetail({
              * observations the contract does not date would be the console
              * inventing a fact about a named child. Raised with design.
              */}
-            <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/60">
+            <p className="mt-2 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/68">
               {"What Nevo has noticed about each student. "}
               {observed === 0
                 ? "Nobody here has been watched long enough for a learning profile yet. That starts with their first lesson."
                 : `Nevo has a learning profile for ${observed} of ${students.length}. The rest build as they work.`}
             </p>
             {/* C05's line, over the rows that now carry Clear PIN. */}
-            <p className="mt-1.5 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/60 xl:max-w-[640px] xl:text-[13.5px] xl:leading-[1.55]">
+            <p className="mt-1.5 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/68 xl:max-w-[640px] xl:text-[13.5px] xl:leading-[1.55]">
               If a child forgets their PIN, you can clear it and they choose a
               new one themselves. A deactivated learner can&rsquo;t sign in;
               your admin manages access.
@@ -338,10 +338,10 @@ export function LiveClassDetail({
                         an unlabelled "amara.o · BGA/2107" is two codes a
                         teacher has to guess at. */}
                     {(student.loginIdentifier || student.admissionNumber || student.seatContext) && (
-                      <span className="mt-0.5 text-[12px] text-nevo-near-black/55 tabular-nums">
+                      <span className="mt-0.5 text-[12px] text-nevo-near-black/68 tabular-nums">
                         {(student.loginIdentifier || student.admissionNumber) && (
                           <>
-                            <span className="text-nevo-near-black/45">
+                            <span className="text-nevo-near-black/68">
                               Student ID / Admission Number
                             </span>{" "}
                             {[student.loginIdentifier, student.admissionNumber]
@@ -400,7 +400,7 @@ export function LiveClassDetail({
                                 {copy.title}
                               </span>
                               {times && (
-                                <span className="rounded-full bg-nevo-navy/8 px-2.5 py-1 text-[12.5px] whitespace-nowrap text-nevo-near-black/55">
+                                <span className="rounded-full bg-nevo-navy/8 px-2.5 py-1 text-[12.5px] whitespace-nowrap text-nevo-near-black/70">
                                   {times}
                                 </span>
                               )}
@@ -409,7 +409,7 @@ export function LiveClassDetail({
                         })}
                       </div>
                     ) : (
-                      <span className="text-[13px] text-nevo-near-black/60">
+                      <span className="text-[13px] text-nevo-near-black/68">
                         {student.profileStatus === "observed"
                           ? "Learning profile building"
                           : "No profile yet"}
@@ -443,12 +443,12 @@ export function LiveClassDetail({
                    * next to it - and it says its word, like they do.
                    */}
                   {marker && (
-                    <span className="mt-1.5 shrink-0 rounded-full border border-nevo-near-black/22 px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-nevo-near-black/62 xl:mt-0">
+                    <span className="mt-1.5 shrink-0 rounded-full border border-nevo-near-black/22 px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-nevo-near-black/68 xl:mt-0">
                       {marker}
                     </span>
                   )}
                   {pinCleared && (
-                    <span className="mt-1.5 inline-flex shrink-0 items-center gap-[7px] self-start rounded-full bg-nevo-near-black/7 px-3 py-[5px] text-[13px] font-semibold whitespace-nowrap text-nevo-near-black/60 xl:mt-0 xl:self-auto xl:px-[13px]">
+                    <span className="mt-1.5 inline-flex shrink-0 items-center gap-[7px] self-start rounded-full bg-nevo-near-black/7 px-3 py-[5px] text-[13px] font-semibold whitespace-nowrap text-nevo-near-black/70 xl:mt-0 xl:self-auto xl:px-[13px]">
                       <span className="size-[7px] shrink-0 rounded-full bg-nevo-near-black/30" aria-hidden />
                       {/* C05 tablet says less than desktop. */}
                       <span className="xl:hidden">PIN cleared</span>
@@ -504,7 +504,7 @@ export function LiveClassDetail({
                       />
                     );
                   })()}
-                  <span className="mt-1 shrink-0 text-[13px] whitespace-nowrap text-nevo-near-black/55 xl:mt-0">
+                  <span className="mt-1 shrink-0 text-[13px] whitespace-nowrap text-nevo-near-black/68 xl:mt-0">
                     {lastSeenLine(student)}
                   </span>
                 </Link>
@@ -539,7 +539,7 @@ export function LiveClassDetail({
                 );
               })}
             </div>
-            <div className="mt-4 flex items-center gap-[7px] text-[12px] text-nevo-near-black/55">
+            <div className="mt-4 flex items-center gap-[7px] text-[12px] text-nevo-near-black/68">
               <span className="size-2 shrink-0 rounded-full bg-nevo-violet" />
               Nevo has a learning profile for this student
             </div>
@@ -694,7 +694,7 @@ function LessonsPanel({ classId }: { classId: string }) {
               {l.title}
             </span>
             {longDate(l.assignedAt) && (
-              <span className="mt-0.5 block text-[13px] text-nevo-near-black/55">
+              <span className="mt-0.5 block text-[13px] text-nevo-near-black/68">
                 {[`Assigned ${longDate(l.assignedAt)}`, l.subject].filter(Boolean).join(" · ")}
               </span>
             )}
@@ -706,11 +706,11 @@ function LessonsPanel({ classId }: { classId: string }) {
              * a teacher acts on the wrong one.
              */}
             {l.opensAt && !l.cancelled && (
-              <span className="rounded-full border border-nevo-navy/25 px-2 py-1 text-[12px] text-nevo-near-black/65">
+              <span className="rounded-full border border-nevo-navy/25 px-2 py-1 text-[12px] text-nevo-near-black/68">
                 Opens later
               </span>
             )}
-            <span className="text-[13.5px] text-nevo-near-black/60">
+            <span className="text-[13.5px] text-nevo-near-black/68">
               {l.cancelled
                 ? "Called off"
                 : `${l.studentCount} ${l.studentCount === 1 ? "student" : "students"}`}

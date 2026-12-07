@@ -44,10 +44,10 @@ const LINE =
 const EYEBROW =
   "block font-mono text-[11px] font-bold tracking-[0.1em] text-nevo-violet uppercase";
 const SECTION_LABEL =
-  "font-mono text-[11px] font-bold tracking-[0.08em] text-nevo-near-black/50 uppercase";
+  "font-mono text-[11px] font-bold tracking-[0.08em] text-nevo-near-black/68 uppercase";
 const H2 =
   "mt-3 text-[20px] font-semibold tracking-[-0.012em] text-nevo-near-black xl:text-[24px]";
-const SUB = "text-[13.5px] leading-[1.55] text-nevo-near-black/62 xl:text-[14.5px]";
+const SUB = "text-[13.5px] leading-[1.55] text-nevo-near-black/68 xl:text-[14.5px]";
 const ROW_TEXT = "text-[14px] leading-[1.5] text-nevo-near-black xl:text-[15px]";
 const CARD = "rounded-[12px] bg-nevo-cream-elevated shadow-elevation-1";
 const MINI_PRIMARY =
@@ -212,13 +212,13 @@ export function StepChecks({
               <div key={row.key} className={cn(CARD, "px-[17px] py-[15px]")}>
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
-                    <span className="block text-[12px] text-nevo-near-black/50">{row.label}</span>
+                    <span className="block text-[12px] text-nevo-near-black/68">{row.label}</span>
                     <p className={cn(ROW_TEXT, "mt-0.5")}>{row.prompt || "A check with no question."}</p>
                     <span className="mt-1 block text-[12.5px] leading-[1.45] text-nevo-violet-text">
                       Nevo has no answer to mark this against, so it never stops a child.
                     </span>
                   </div>
-                  <span className="shrink-0 rounded-full bg-nevo-navy/10 px-2.5 py-[3px] text-[11px] font-semibold whitespace-nowrap text-nevo-near-black/60">
+                  <span className="shrink-0 rounded-full bg-nevo-navy/10 px-2.5 py-[3px] text-[11px] font-semibold whitespace-nowrap text-nevo-near-black/71">
                     Can&rsquo;t mark
                   </span>
                 </div>
@@ -270,7 +270,7 @@ function RevealParts({
         {items.map((item) => (
           <div key={`${item.segmentId}:${item.stepId}`} className={cn(CARD, "px-[17px] py-[15px]")}>
             {item.segmentTitle && (
-              <span className="block text-[12px] text-nevo-near-black/50">{item.segmentTitle}</span>
+              <span className="block text-[12px] text-nevo-near-black/68">{item.segmentTitle}</span>
             )}
             <p className={cn(ROW_TEXT, "mt-0.5")}>{item.prompt}</p>
             <ol className="mt-2.5 flex list-none flex-col gap-1.5 p-0">
@@ -353,20 +353,20 @@ function CheckList({
                 <span
                   className={cn(
                     "truncate text-[14px] font-semibold xl:text-[15px]",
-                    row.answer ? "text-nevo-navy" : "font-medium text-nevo-near-black/45",
+                    row.answer ? "text-nevo-navy" : "font-medium text-nevo-near-black/68",
                   )}
                   title={row.answer ?? undefined}
                 >
                   {row.answer ?? "none given"}
                 </span>
-                <span className="w-4 shrink-0 text-nevo-near-black/40">
+                <span className="w-4 shrink-0 text-nevo-near-black/68">
                   <Chevron open={isOpen} />
                 </span>
               </button>
               {isOpen && (
                 <div className="flex flex-col gap-4 px-[17px] pb-4">
                   <div>
-                    <span className="block text-[12px] text-nevo-near-black/50">{row.label}</span>
+                    <span className="block text-[12px] text-nevo-near-black/68">{row.label}</span>
                     <p className={cn(ROW_TEXT, "mt-0.5 leading-[1.5]")}>{row.prompt}</p>
                   </div>
                   {row.type && <Answer type={row.type} options={row.options} answerKey={row.answerKey} />}
@@ -383,7 +383,7 @@ function CheckList({
                       <ol className="mt-2 flex list-none flex-col gap-3 p-0">
                         {row.guided.steps.map((step, i) => (
                           <li key={step.id} className="flex gap-2.5">
-                            <span className="w-4 shrink-0 text-[13px] text-nevo-near-black/45 tabular-nums">
+                            <span className="w-4 shrink-0 text-[13px] text-nevo-near-black/68 tabular-nums">
                               {i + 1}
                             </span>
                             <div className="min-w-0 flex-1">
@@ -397,7 +397,7 @@ function CheckList({
                                 />
                               </div>
                               {step.explanation && (
-                                <p className="mt-1.5 text-[13px] leading-[1.55] text-nevo-near-black/60">
+                                <p className="mt-1.5 text-[13px] leading-[1.55] text-nevo-near-black/68">
                                   {`If they get it wrong: ${step.explanation}`}
                                 </p>
                               )}
@@ -514,7 +514,7 @@ function LeakCard({
           {read && <Tick />}
         </span>
         <div className="min-w-0 flex-1">
-          <span className="block text-[12px] text-nevo-near-black/50">{`A guiding question for: ${prompt}`}</span>
+          <span className="block text-[12px] text-nevo-near-black/68">{`A guiding question for: ${prompt}`}</span>
           <p className={cn(ROW_TEXT, "mt-0.5")}>{step.prompt}</p>
           {step.explanation && (
             <p className="mt-1.5 text-[13px] leading-[1.55] text-nevo-near-black/68">
@@ -530,7 +530,7 @@ function LeakCard({
         <span
           className={cn(
             "shrink-0 rounded-full px-2.5 py-[3px] text-[11px] font-semibold whitespace-nowrap",
-            read ? "bg-nevo-navy/10 text-nevo-near-black/60" : "bg-nevo-violet/28 text-nevo-violet-text",
+            read ? "bg-nevo-navy/10 text-nevo-near-black/71" : "bg-nevo-violet/28 text-nevo-violet-text",
           )}
         >
           {read ? "Done" : "Worth a check"}
@@ -653,7 +653,7 @@ function LevelBlock({
         </div>
       ) : (
         <div role="group" aria-label="Which level does this check ask for?">
-          <p className="mt-2 text-[13px] text-nevo-near-black/60">
+          <p className="mt-2 text-[13px] text-nevo-near-black/68">
             Which level does this check ask for?
           </p>
           <div className="mt-2.5 flex flex-col gap-2">

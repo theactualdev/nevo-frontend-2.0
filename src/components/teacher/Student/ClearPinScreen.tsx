@@ -69,7 +69,7 @@ function Unavailable() {
     <>
       <BackBar href="/teacher/dashboard" label="Home" />
       <div className="flex flex-1 flex-col justify-center px-1.5">
-        <p className="text-[15px] leading-[1.55] text-nevo-near-black/66">
+        <p className="text-[15px] leading-[1.55] text-nevo-near-black/68">
           We couldn&rsquo;t load this child&rsquo;s details just now. Their
           class roster has Clear PIN too.
         </p>
@@ -135,7 +135,7 @@ function WithRoster({ studentId, classId }: { studentId: string; classId: string
           <h1 className="mt-6 text-[22px] font-semibold tracking-[-0.015em] text-nevo-near-black">
             {`${first}’s PIN is cleared`}
           </h1>
-          <p className="mt-[11px] text-[15px] leading-[1.55] text-nevo-near-black/66">
+          <p className="mt-[11px] text-[15px] leading-[1.55] text-nevo-near-black/68">
             {`${first} chooses a new PIN at the next sign-in.`}
           </p>
         </div>
@@ -160,8 +160,8 @@ function WithRoster({ studentId, classId }: { studentId: string; classId: string
             </h1>
             {/* Design's reference: always "Student ID / Admission Number". */}
             {ids.length > 0 && (
-              <span className="mt-0.5 block text-[13px] text-nevo-near-black/60 tabular-nums">
-                <span className="text-nevo-near-black/45">Student ID / Admission Number</span>{" "}
+              <span className="mt-0.5 block text-[13px] text-nevo-near-black/68 tabular-nums">
+                <span className="text-nevo-near-black/68">Student ID / Admission Number</span>{" "}
                 {ids.join(" · ")}
               </span>
             )}

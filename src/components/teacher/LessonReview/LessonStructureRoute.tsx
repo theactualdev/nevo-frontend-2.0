@@ -95,7 +95,7 @@ function Message({
     <div className="mx-auto w-full max-w-[1040px] px-[38px] py-[34px] xl:px-[52px] xl:py-11">
       <div className="mx-auto max-w-[660px] rounded-[12px] bg-nevo-cream-elevated px-[26px] py-7 shadow-elevation-1">
         <h1 className="text-[17px] font-semibold text-nevo-near-black">{title}</h1>
-        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">{children}</p>
+        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">{children}</p>
         <Link
           href={`/teacher/lessons/${lessonId}`}
           className="mt-5 inline-flex h-[46px] cursor-pointer items-center rounded-[10px] bg-nevo-navy px-5 text-sm font-semibold text-nevo-cream transition-[filter] hover:brightness-93"

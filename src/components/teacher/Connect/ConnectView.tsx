@@ -72,7 +72,7 @@ function Bubble({ m, isNew }: { m: Message; isNew?: boolean }) {
           </p>
           {m.time && (
             <div className="mt-1 flex items-center justify-end gap-1 xl:mt-[5px] xl:gap-[5px]">
-              <span className="text-[10.5px] text-nevo-cream/60 xl:text-[11px]">{m.time}</span>
+              <span className="text-[10.5px] text-nevo-cream/63 xl:text-[11px]">{m.time}</span>
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="text-nevo-cream/60 xl:size-[13px]">
                 <path d="M5 12.5l4.2 4.2L19 7" />
               </svg>
@@ -87,7 +87,7 @@ function Bubble({ m, isNew }: { m: Message; isNew?: boolean }) {
     <div className="flex justify-start">
       <div className="max-w-[72%] max-md:max-w-[80%] xl:max-w-[62%] rounded-[12px_12px_12px_4px] bg-nevo-cream-elevated px-3.5 py-[11px] xl:px-4 xl:py-3">
         {m.label && (
-          <span className="hidden items-center gap-[5px] text-[11.5px] font-semibold text-nevo-near-black/50 xl:inline-flex">
+          <span className="hidden items-center gap-[5px] text-[11.5px] font-semibold text-nevo-near-black/68 xl:inline-flex">
             {m.label}
           </span>
         )}
@@ -366,7 +366,7 @@ export function ConnectView() {
             <h3 className="mt-5 text-xl font-semibold tracking-[-0.01em] text-nevo-near-black xl:mt-[22px] xl:text-[21px]">
               Connect with your students
             </h3>
-            <p className="mt-2.5 text-[15px] leading-[1.55] text-nevo-near-black/66 xl:mt-[11px] xl:text-[15.5px]">
+            <p className="mt-2.5 text-[15px] leading-[1.55] text-nevo-near-black/68 xl:mt-[11px] xl:text-[15.5px]">
               <span className="xl:hidden">
                 Send a note, or reply when they reach out. Threads will live
                 here.
@@ -422,12 +422,12 @@ export function ConnectView() {
                     >
                       {t.studentName}
                     </span>
-                    <span className="hidden shrink-0 text-[11.5px] text-nevo-near-black/45 xl:inline">
+                    <span className="hidden shrink-0 text-[11.5px] text-nevo-near-black/70 xl:inline">
                       {t.time}
                     </span>
                   </span>
                   {t.className && (
-                    <span className="mt-px block text-[11.5px] text-nevo-near-black/45">
+                    <span className="mt-px block text-[11.5px] text-nevo-near-black/70">
                       {t.className}
                     </span>
                   )}
@@ -437,7 +437,7 @@ export function ConnectView() {
                         "min-w-0 flex-1 truncate text-[12.5px] leading-[1.4] xl:text-[13px]",
                         t.unread
                           ? "font-medium text-nevo-near-black/80"
-                          : "text-nevo-near-black/60",
+                          : "text-nevo-near-black/70",
                       )}
                     >
                       {t.preview}
@@ -485,7 +485,7 @@ export function ConnectView() {
                     <span className="truncate text-[15px] font-semibold text-nevo-near-black max-md:text-[17px] max-md:tracking-[-0.01em] xl:text-base">
                       {active.studentName}
                     </span>
-                    <div className="mt-px hidden text-[12.5px] text-nevo-near-black/55 xl:block">
+                    <div className="mt-px hidden text-[12.5px] text-nevo-near-black/68 xl:block">
                       {active.className}
                     </div>
                   </div>
@@ -536,7 +536,7 @@ export function ConnectView() {
                   no floating button, so it keeps its own padding. */}
               {!active.recipientId ? (
                 <div className="shrink-0 border-t border-nevo-near-black/8 px-[22px] pt-3.5 pb-[84px] max-md:py-3.5 xl:px-7 xl:pt-4">
-                  <p className="text-[13.5px] leading-[1.5] text-nevo-near-black/60">
+                  <p className="text-[13.5px] leading-[1.5] text-nevo-near-black/68">
                     This is a sample conversation. Replying will work once we
                     can reach your messages again.
                   </p>
@@ -573,7 +573,7 @@ export function ConnectView() {
                     "flex size-11 shrink-0 items-center justify-center rounded-[10px] max-md:rounded-full xl:size-12",
                     draft.trim()
                       ? "cursor-pointer bg-nevo-navy text-nevo-cream transition-[filter] hover:brightness-93"
-                      : "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/40",
+                      : "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/74",
                   )}
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-5">

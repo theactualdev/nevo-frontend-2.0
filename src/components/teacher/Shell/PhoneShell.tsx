@@ -176,7 +176,7 @@ function PhoneDrawer({
               </span>
             )}
             {who.school && (
-              <span className="block truncate text-[12.5px] text-nevo-near-black/55">
+              <span className="block truncate text-[12.5px] text-nevo-near-black/68">
                 {who.school}
               </span>
             )}
@@ -254,7 +254,7 @@ export function BiggerScreen() {
       <h1 className="mt-6 text-[22px] font-semibold tracking-[-0.015em] text-nevo-near-black">
         This page needs a bigger screen
       </h1>
-      <p className="mt-[11px] text-[15px] leading-[1.55] text-nevo-near-black/66">
+      <p className="mt-[11px] text-[15px] leading-[1.55] text-nevo-near-black/68">
         Open Nevo on a tablet or computer to use this part of the console.
       </p>
       <Link

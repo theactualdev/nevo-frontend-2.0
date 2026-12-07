@@ -230,7 +230,7 @@ export function DobHoldView({ back = null }: { back?: Back | null }) {
             <h3 className="m-0 text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load the date of birth checks
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing has changed. Try again in a moment.
             </p>
             <button
@@ -256,7 +256,7 @@ export function DobHoldView({ back = null }: { back?: Back | null }) {
             <h3 className="m-0 mt-5 text-[20px] font-semibold tracking-[-0.01em] text-nevo-near-black">
               No accounts are waiting on a date of birth
             </h3>
-            <p className="m-0 mt-2.5 max-w-[56ch] text-[15px] leading-[1.6] text-nevo-near-black/64">
+            <p className="m-0 mt-2.5 max-w-[56ch] text-[15px] leading-[1.6] text-nevo-near-black/68">
               If the date of birth a parent gives differs from your admissions record, that
               child&rsquo;s account waits here until it&rsquo;s checked. When it happens,
               you&rsquo;ll find them listed here with the one thing to do.
@@ -272,7 +272,7 @@ export function DobHoldView({ back = null }: { back?: Back | null }) {
               * (Lydia's words for those children are asked for, 7 Nov).
               */}
             {toDoDiffer.length > 0 || (toDo.length === 0 && waiting.length > 0) ? (
-              <p className="mt-2 max-w-[68ch] text-[15px] leading-[1.6] text-nevo-near-black/64">
+              <p className="mt-2 max-w-[68ch] text-[15px] leading-[1.6] text-nevo-near-black/68">
                 {toDoDiffer.length > 0
                   ? "These accounts can’t start yet because the date of birth a parent gave differs from your admissions record. Check each one against your record, then confirm it’s right or correct it."
                   : "You’ve done your part on these. They’re waiting on the parent now; nothing else is needed from you."}
@@ -408,7 +408,7 @@ function RecheckCard({
             {person.name}
           </span>
           {person.className ? (
-            <span className="mt-1 block text-[13.5px] text-nevo-near-black/58">{person.className}</span>
+            <span className="mt-1 block text-[13.5px] text-nevo-near-black/68">{person.className}</span>
           ) : null}
         </div>
         <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full bg-nevo-violet/24 px-3 py-[5px] text-[12.5px] font-semibold text-nevo-navy">
@@ -426,7 +426,7 @@ function RecheckCard({
       </div>
 
       <div className="mt-4 rounded-[10px] bg-nevo-cream px-4 py-3.5">
-        <span className="block text-[12.5px] font-semibold text-nevo-near-black/60">
+        <span className="block text-[12.5px] font-semibold text-nevo-near-black/68">
           Date of birth on your record
         </span>
         {correcting ? (
@@ -465,7 +465,7 @@ function RecheckCard({
             {schoolDate ?? "Not on your record"}
           </span>
         )}
-        <span className="mt-1 block text-[12.5px] text-nevo-near-black/55">The parent&rsquo;s date is not shown.</span>
+        <span className="mt-1 block text-[12.5px] text-nevo-near-black/68">The parent&rsquo;s date is not shown.</span>
       </div>
 
       {cannotClear ? (
@@ -513,7 +513,7 @@ function RecheckCard({
       ) : null}
 
       {removal ? (
-        <p className="m-0 mt-4 border-t border-nevo-near-black/8 pt-3.5 text-[13.5px] leading-[1.55] text-nevo-near-black/66">
+        <p className="m-0 mt-4 border-t border-nevo-near-black/8 pt-3.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
           If this isn&rsquo;t resolved, {person.first}&rsquo;s record is removed on{" "}
           <strong className="font-semibold text-nevo-near-black">{removal}</strong>.
         </p>
@@ -626,7 +626,7 @@ function WaitingCard({
       {/* D30b's pill beside the child's name (30 Nov audit, AO-089): this
           card only shows while it is the parent's turn, so it is true here. */}
       <div className="flex flex-wrap items-center justify-between gap-x-3.5 gap-y-1.5">
-        <span className="block text-[13.5px] font-semibold text-nevo-near-black/58">{person.name}</span>
+        <span className="block text-[13.5px] font-semibold text-nevo-near-black/68">{person.name}</span>
         <span className="inline-flex flex-none items-center rounded-full bg-nevo-violet/22 px-3 py-[5px] text-[12.5px] font-semibold whitespace-nowrap text-nevo-navy max-xl:px-[11px] max-xl:py-1 max-xl:text-[12px]">
           Waiting on the parent
         </span>
@@ -661,7 +661,7 @@ function WaitingCard({
         )}{" "}
         The hold can clear once your record and the parent&rsquo;s line up closely enough.
       </p>
-      <p className="m-0 mt-3 text-[13px] leading-[1.5] text-nevo-near-black/58">
+      <p className="m-0 mt-3 text-[13px] leading-[1.5] text-nevo-near-black/68">
         Not active yet - waiting on the parent.
         {/* SCRUM-321: the date only, with nothing implying a resend moves it.
             "their", as this page says it for every child. */}
@@ -728,7 +728,7 @@ function BothCheckedCard({ check, person }: { check: AgeCheck; person: Person })
             {person.name}
           </span>
           {person.className ? (
-            <span className="mt-1 block text-[13.5px] text-nevo-near-black/58">{person.className}</span>
+            <span className="mt-1 block text-[13.5px] text-nevo-near-black/68">{person.className}</span>
           ) : null}
         </div>
         <span className="inline-flex flex-none items-center whitespace-nowrap rounded-full bg-nevo-violet/24 px-3 py-[5px] text-[12.5px] font-semibold text-nevo-navy">
@@ -760,7 +760,7 @@ function BothCheckedCard({ check, person }: { check: AgeCheck; person: Person })
       {agree ? null : (
       <div className="mt-4 grid gap-3 md:grid-cols-2">
         <div className="rounded-[10px] bg-nevo-cream px-4 py-3.5">
-          <span className="block text-[12.5px] font-semibold text-nevo-near-black/60">
+          <span className="block text-[12.5px] font-semibold text-nevo-near-black/68">
             What it&rsquo;s waiting on
           </span>
           <p className="m-0 mt-1 text-[14px] leading-[1.55] text-nevo-near-black/78">
@@ -772,7 +772,7 @@ function BothCheckedCard({ check, person }: { check: AgeCheck; person: Person })
           </p>
         </div>
         <div className="rounded-[10px] bg-nevo-cream px-4 py-3.5">
-          <span className="block text-[12.5px] font-semibold text-nevo-near-black/60">Who can move it</span>
+          <span className="block text-[12.5px] font-semibold text-nevo-near-black/68">Who can move it</span>
           <p className="m-0 mt-1 text-[14px] leading-[1.55] text-nevo-near-black/78">
             You and {parent} together. Agree {person.first}&rsquo;s real date between you, then
             send it to us at{" "}
@@ -789,7 +789,7 @@ function BothCheckedCard({ check, person }: { check: AgeCheck; person: Person })
         <a href={mail} className="cursor-pointer text-[14px] font-semibold text-nevo-navy hover:underline">
           This doesn&rsquo;t look right to me
         </a>
-        <p className="m-0 mt-1 max-w-[62ch] text-[13px] leading-[1.5] text-nevo-near-black/58">
+        <p className="m-0 mt-1 max-w-[62ch] text-[13px] leading-[1.5] text-nevo-near-black/68">
           That opens an email to {SUPPORT} with {person.first}&rsquo;s name filled in. A person on
           our team reads it and replies - it doesn&rsquo;t go into a form or a queue you can&rsquo;t
           see.
@@ -797,7 +797,7 @@ function BothCheckedCard({ check, person }: { check: AgeCheck; person: Person })
       </div>
 
       {check.differs || removal ? (
-        <p className="m-0 mt-4 border-t border-nevo-near-black/8 pt-3.5 text-[13.5px] leading-[1.55] text-nevo-near-black/66">
+        <p className="m-0 mt-4 border-t border-nevo-near-black/8 pt-3.5 text-[13.5px] leading-[1.55] text-nevo-near-black/68">
           {check.differs ? `We’ve let ${parent} know the dates still don’t match. ` : null}
           {removal ? (
             <>

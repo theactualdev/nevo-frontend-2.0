@@ -220,7 +220,7 @@ function GroupHead({
           </svg>
         </span>
       )}
-      <h3 className="text-[13.5px] font-semibold tracking-[0.02em] text-nevo-near-black/60 uppercase xl:text-sm">
+      <h3 className="text-[13.5px] font-semibold tracking-[0.02em] text-nevo-near-black/68 uppercase xl:text-sm">
         <span className="xl:hidden">{tablet}</span>
         <span className="hidden xl:inline">{desktop}</span>
       </h3>
@@ -646,7 +646,7 @@ export function BulkIngestion() {
               className={cn(
                 "flex h-[42px] items-center rounded-[10px] px-5 text-sm font-semibold xl:h-11 xl:px-[22px] xl:text-[14.5px]",
                 addDisabled
-                  ? "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/40"
+                  ? "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/72"
                   : "cursor-pointer bg-nevo-navy text-nevo-cream transition-[filter] hover:brightness-93",
               )}
             >
@@ -665,7 +665,7 @@ export function BulkIngestion() {
                 type="button"
                 onClick={close}
                 aria-label="Close"
-                className="flex size-10 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/60 transition-colors hover:bg-nevo-near-black/5"
+                className="flex size-10 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-colors hover:bg-nevo-near-black/5"
               >
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                   <path d="M6 6l12 12M18 6L6 18" />
@@ -688,7 +688,7 @@ export function BulkIngestion() {
             <h1 className="mb-1.5 text-[23px] font-semibold tracking-[-0.015em] xl:text-[26px]">
               Upload your term&rsquo;s material
             </h1>
-            <p className="mb-5 text-[14.5px] leading-[1.55] text-nevo-near-black/66 xl:mb-[22px] xl:text-[15.5px]">
+            <p className="mb-5 text-[14.5px] leading-[1.55] text-nevo-near-black/68 xl:mb-[22px] xl:text-[15.5px]">
               Drop the whole scheme of work in - Nevo will sort it into
               individual lessons for you.
             </p>
@@ -743,7 +743,7 @@ export function BulkIngestion() {
               <p className="mt-4 text-base font-medium xl:mt-[18px] xl:text-[17px]">
                 Drop your files here, or click to browse
               </p>
-              <p className="mt-[7px] text-[13.5px] text-nevo-near-black/55 xl:mt-2 xl:text-sm">
+              <p className="mt-[7px] text-[13.5px] text-nevo-near-black/68 xl:mt-2 xl:text-sm">
                 PDF, Word, or PowerPoint &middot; several at once is fine
               </p>
             </button>
@@ -778,7 +778,7 @@ export function BulkIngestion() {
             <h1 className="mt-[22px] text-[21px] font-semibold tracking-[-0.01em] xl:mt-6 xl:text-[23px]">
               Working through your material&hellip;
             </h1>
-            <p className="mt-[9px] max-w-[360px] text-[14.5px] leading-[1.55] text-nevo-near-black/66 xl:mt-2.5 xl:max-w-[380px] xl:text-[15.5px]">
+            <p className="mt-[9px] max-w-[360px] text-[14.5px] leading-[1.55] text-nevo-near-black/68 xl:mt-2.5 xl:max-w-[380px] xl:text-[15.5px]">
               This one&rsquo;s a bigger read - a term&rsquo;s worth. Feel free
               to carry on elsewhere; we&rsquo;ll have it ready shortly.
             </p>
@@ -804,13 +804,13 @@ export function BulkIngestion() {
                     style={{ width: `${Math.round((sorted / TOTAL) * 100)}%` }}
                   />
                 </div>
-                <span className="mt-[11px] block text-[13px] text-nevo-near-black/55 xl:mt-3 xl:text-[13.5px]">
+                <span className="mt-[11px] block text-[13px] text-nevo-near-black/68 xl:mt-3 xl:text-[13.5px]">
                   {sorted} of {TOTAL} lessons sorted
                 </span>
               </SampleRegion>
             ) : (
               submitted > 0 && (
-                <span className="mt-[22px] text-[13px] text-nevo-near-black/55 xl:mt-6 xl:text-[13.5px]">
+                <span className="mt-[22px] text-[13px] text-nevo-near-black/68 xl:mt-6 xl:text-[13.5px]">
                   {`${submitted} ${submitted === 1 ? "file" : "files"} sent for reading`}
                 </span>
               )
@@ -827,7 +827,7 @@ export function BulkIngestion() {
             </h1>
             {batch ? (
               <>
-                <p className="mt-[9px] text-[14.5px] leading-[1.55] text-nevo-near-black/66 xl:mt-2.5 xl:text-[15.5px]">
+                <p className="mt-[9px] text-[14.5px] leading-[1.55] text-nevo-near-black/68 xl:mt-2.5 xl:text-[15.5px]">
                   {resultsLine(batch, accepted, outcomes)}
                 </p>
 
@@ -905,7 +905,7 @@ export function BulkIngestion() {
                           {titleOf(u.uploadId, outcomes) || u.filename}
                         </div>
                         {titleOf(u.uploadId, outcomes) && (
-                          <div className="mt-[3px] truncate text-[12.5px] text-nevo-near-black/50">
+                          <div className="mt-[3px] truncate text-[12.5px] text-nevo-near-black/68">
                             {u.filename}
                           </div>
                         )}
@@ -957,7 +957,7 @@ export function BulkIngestion() {
                                     <div className="truncate text-[14.5px] font-semibold text-nevo-near-black xl:text-[15px]">
                                       {u.filename}
                                     </div>
-                                    <p className="mt-1 text-[13px] leading-[1.45] text-nevo-near-black/66 xl:text-[13.5px]">
+                                    <p className="mt-1 text-[13px] leading-[1.45] text-nevo-near-black/68 xl:text-[13.5px]">
                                       {/* A refusal carries the server's own
                                           reason. A reading that stopped carries
                                           `failureReason`, the field that
@@ -985,7 +985,7 @@ export function BulkIngestion() {
                                         stopped lesson too. */}
                                     <IncidentLine
                                       id={died?.incidentId}
-                                      className="mt-[3px] text-[12px] text-nevo-near-black/50"
+                                      className="mt-[3px] text-[12px] text-nevo-near-black/68"
                                     />
                                   </div>
                                   {/* The one action each has. Refused at the
@@ -1044,7 +1044,7 @@ export function BulkIngestion() {
               </>
             ) : (
             <SampleRegion kind="teacher:bulk-demo-summary">
-            <p className="mt-[9px] text-[14.5px] leading-[1.55] text-nevo-near-black/66 xl:mt-2.5 xl:text-[15.5px]">
+            <p className="mt-[9px] text-[14.5px] leading-[1.55] text-nevo-near-black/68 xl:mt-2.5 xl:text-[15.5px]">
               <span className="xl:hidden">
                 Eleven came through cleanly. Two need a quick look, and two we
                 couldn&rsquo;t add.
@@ -1067,7 +1067,7 @@ export function BulkIngestion() {
                   <path d="M20 6L9 17l-5-5" />
                 </svg>
               </span>
-              <h3 className="text-[13.5px] font-semibold tracking-[0.02em] text-nevo-near-black/60 uppercase xl:text-sm">
+              <h3 className="text-[13.5px] font-semibold tracking-[0.02em] text-nevo-near-black/68 uppercase xl:text-sm">
                 <span className="xl:hidden">Ready &middot; 11</span>
                 <span className="hidden xl:inline">Ready to go &middot; 11 lessons</span>
               </h3>
@@ -1089,7 +1089,7 @@ export function BulkIngestion() {
                   <span className="flex-1 text-[14.5px] font-medium xl:text-[15px]">
                     {r.title}
                   </span>
-                  <span className="shrink-0 text-[12.5px] text-nevo-near-black/50 xl:text-[13px]">
+                  <span className="shrink-0 text-[12.5px] text-nevo-near-black/68 xl:text-[13px]">
                     {r.wk}
                   </span>
                 </div>
@@ -1103,7 +1103,7 @@ export function BulkIngestion() {
                   <path d="M12 16h.01" />
                 </svg>
               </span>
-              <h3 className="text-[13.5px] font-semibold tracking-[0.02em] text-nevo-near-black/60 uppercase xl:text-sm">
+              <h3 className="text-[13.5px] font-semibold tracking-[0.02em] text-nevo-near-black/68 uppercase xl:text-sm">
                 <span className="xl:hidden">A quick look &middot; 2</span>
                 <span className="hidden xl:inline">A quick look needed &middot; 2 lessons</span>
               </h3>
@@ -1118,7 +1118,7 @@ export function BulkIngestion() {
                     <span className="text-[14.5px] font-semibold xl:text-[15px]">
                       {v.title}
                     </span>
-                    <p className="mt-1 text-[13px] leading-[1.45] text-nevo-near-black/66 xl:text-[13.5px]">
+                    <p className="mt-1 text-[13px] leading-[1.45] text-nevo-near-black/68 xl:text-[13.5px]">
                       {v.reason}
                     </p>
                   </div>
@@ -1141,7 +1141,7 @@ export function BulkIngestion() {
                     <div className="truncate text-[14.5px] font-semibold xl:text-[15px]">
                       {x.file}
                     </div>
-                    <p className="mt-1 text-[13px] leading-[1.45] text-nevo-near-black/66 xl:text-[13.5px]">
+                    <p className="mt-1 text-[13px] leading-[1.45] text-nevo-near-black/68 xl:text-[13.5px]">
                       {x.reason}
                     </p>
                   </div>

@@ -62,10 +62,10 @@ type Step = 1 | 2 | 3 | 4 | 5;
 const EYEBROW =
   "block font-mono text-[11px] font-bold tracking-[0.1em] text-nevo-violet uppercase";
 const SECTION_LABEL =
-  "font-mono text-[11px] font-bold tracking-[0.08em] text-nevo-near-black/50 uppercase";
+  "font-mono text-[11px] font-bold tracking-[0.08em] text-nevo-near-black/68 uppercase";
 const H2 =
   "mt-3 text-[20px] font-semibold tracking-[-0.012em] text-nevo-near-black xl:text-[24px]";
-const SUB = "text-[13.5px] leading-[1.55] text-nevo-near-black/62 xl:text-[14.5px]";
+const SUB = "text-[13.5px] leading-[1.55] text-nevo-near-black/68 xl:text-[14.5px]";
 const ROW_TEXT = "text-[14px] leading-[1.5] text-nevo-near-black xl:text-[15px]";
 const CARD = "rounded-[12px] bg-nevo-cream-elevated shadow-elevation-1";
 const MINI_PRIMARY =
@@ -506,7 +506,7 @@ export function LessonReviewFlow({
                       "inline-flex size-[26px] shrink-0 items-center justify-center rounded-full text-[12px] font-semibold",
                       isDone || current
                         ? "bg-nevo-navy text-nevo-cream"
-                        : "border-[1.5px] border-nevo-navy/30 text-nevo-near-black/50",
+                        : "border-[1.5px] border-nevo-navy/30 text-nevo-near-black/68",
                       current && "shadow-[0_0_0_4px_rgba(59,63,110,0.16)]",
                     )}
                   >
@@ -515,7 +515,7 @@ export function LessonReviewFlow({
                   <span
                     className={cn(
                       "text-[12px] whitespace-nowrap xl:text-[13px]",
-                      current ? "font-semibold text-nevo-near-black" : "font-medium text-nevo-near-black/50",
+                      current ? "font-semibold text-nevo-near-black" : "font-medium text-nevo-near-black/68",
                     )}
                   >
                     {label}
@@ -665,7 +665,7 @@ export function LessonReviewFlow({
             role={footer.alert ? "alert" : undefined}
             className={cn(
               "min-w-0 flex-1 text-[12.5px] leading-[1.45]",
-              footer.alert ? "font-medium text-nevo-navy" : "text-nevo-near-black/60",
+              footer.alert ? "font-medium text-nevo-navy" : "text-nevo-near-black/68",
             )}
           >
             {footer.note}
@@ -734,7 +734,7 @@ function StepMade({
               ? "This looks ready. Nothing needs you."
               : "Nothing needs a look, just your approval.")}
       </h2>
-      <p className={cn(SUB, "mt-2.5 text-nevo-near-black/60")}>
+      <p className={cn(SUB, "mt-2.5 text-nevo-near-black/68")}>
         {subject ? `${title} · ${subject}` : title}
       </p>
 
@@ -776,7 +776,7 @@ function StepMade({
                   {row.title}
                 </span>
                 {row.count && (
-                  <span className="shrink-0 text-[12px] text-nevo-near-black/50">{row.count}</span>
+                  <span className="shrink-0 text-[12px] text-nevo-near-black/68">{row.count}</span>
                 )}
               </li>
             ))}
@@ -856,7 +856,7 @@ function StepKeyPoints({
                     className="flex w-full cursor-pointer items-center gap-3 border-none bg-transparent px-[17px] py-[13px] text-left"
                   >
                     <span className={cn(ROW_TEXT, "min-w-0 flex-1 leading-[1.45]")}>{p.text}</span>
-                    <span className="shrink-0 text-nevo-near-black/40">
+                    <span className="shrink-0 text-nevo-near-black/68">
                       <Chevron open={isOpen} />
                     </span>
                   </button>
@@ -877,7 +877,7 @@ function StepKeyPoints({
               <button
                 type="button"
                 onClick={() => setAll(true)}
-                className="w-full cursor-pointer border-none bg-transparent px-[17px] py-3 text-left text-[12.5px] text-nevo-near-black/55 hover:text-nevo-navy"
+                className="w-full cursor-pointer border-none bg-transparent px-[17px] py-3 text-left text-[12.5px] text-nevo-near-black/68 hover:text-nevo-navy"
               >
                 {`+ ${rest.length - SHOWN} more, all read cleanly`}
               </button>
@@ -994,7 +994,7 @@ function AttentionCard({
         <span
           className={cn(
             "shrink-0 rounded-full px-2.5 py-[3px] text-[11px] font-semibold whitespace-nowrap",
-            resolved ? "bg-nevo-navy/10 text-nevo-near-black/60" : "bg-nevo-violet/28 text-nevo-violet-text",
+            resolved ? "bg-nevo-navy/10 text-nevo-near-black/71" : "bg-nevo-violet/28 text-nevo-violet-text",
           )}
         >
           {resolved ? "Done" : notFound ? "Nothing found" : "Worth a check"}
@@ -1176,7 +1176,7 @@ function StepRewrites({
             <button
               type="button"
               onClick={() => setAll(true)}
-              className="cursor-pointer border-none bg-transparent px-0.5 py-1 text-left text-[12.5px] text-nevo-near-black/55 hover:text-nevo-navy"
+              className="cursor-pointer border-none bg-transparent px-0.5 py-1 text-left text-[12.5px] text-nevo-near-black/68 hover:text-nevo-navy"
             >
               {`+ ${rows.length - SHOWN} more ${rows.length - SHOWN === 1 ? "segment" : "segments"}, each rewritten the same way`}
             </button>
@@ -1328,7 +1328,7 @@ function StepLive({
         <h2 className="text-[21px] font-semibold tracking-[-0.012em] text-nevo-near-black xl:text-[24px]">
           Not live yet
         </h2>
-        <p className={cn(SUB, "mt-[11px] max-w-[460px] text-nevo-near-black/66")}>
+        <p className={cn(SUB, "mt-[11px] max-w-[460px] text-nevo-near-black/68")}>
           {waiting.length > 0
             ? `Accept ${listed(waiting.map((w) => w.words))}, and it goes into your library ready to assign.`
             : "It isn’t ready to assign yet."}
@@ -1354,7 +1354,7 @@ function StepLive({
       <h2 className="mt-[22px] text-[21px] font-semibold tracking-[-0.012em] text-nevo-near-black xl:text-[24px]">
         This lesson is ready
       </h2>
-      <p className={cn(SUB, "mt-[11px] max-w-[460px] leading-[1.6] text-pretty text-nevo-near-black/66")}>
+      <p className={cn(SUB, "mt-[11px] max-w-[460px] leading-[1.6] text-pretty text-nevo-near-black/68")}>
         It&rsquo;s in your library. Assign it to a class and it&rsquo;ll open
         for students at the time you choose.
       </p>
@@ -1377,7 +1377,7 @@ function StepLive({
           and "let the step be the route" - the step bar above already goes
           there, so there is no link of its own. */}
       {captionsWaiting > 0 && (
-        <p className={cn(SUB, "mt-5 max-w-[460px] text-nevo-near-black/66")}>
+        <p className={cn(SUB, "mt-5 max-w-[460px] text-nevo-near-black/68")}>
           {captionsWaiting === 1
             ? "A picture has a new caption waiting in step 1."
             : `${captionsWaiting} pictures have new captions waiting in step 1.`}

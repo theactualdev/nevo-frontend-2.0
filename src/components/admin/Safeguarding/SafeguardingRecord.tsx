@@ -94,7 +94,7 @@ export function SafeguardingRecord({
   if (mayRead && failed) {
     return (
       <>
-        <h3 className="mb-0 mt-7 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/45">
+        <h3 className="mb-0 mt-7 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/68">
           Safeguarding
         </h3>
         <div className="mt-2.5 rounded-xl bg-nevo-cream-elevated px-[22px] py-5 max-xl:px-[18px] max-xl:py-4">
@@ -115,7 +115,7 @@ export function SafeguardingRecord({
 
   return (
     <>
-      <h3 className="mb-0 mt-7 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/45">
+      <h3 className="mb-0 mt-7 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/68">
         Safeguarding
       </h3>
       <div className="mt-2.5 rounded-xl bg-nevo-cream-elevated px-[22px] py-5 max-xl:px-[18px] max-xl:py-4">
@@ -125,7 +125,7 @@ export function SafeguardingRecord({
         </p>
         {seenOn ? (
           <>
-            <p className="m-0 mt-2.5 text-[13.5px] leading-[1.5] text-nevo-near-black/62 max-xl:text-[12px]">
+            <p className="m-0 mt-2.5 text-[13.5px] leading-[1.5] text-nevo-near-black/68 max-xl:text-[12px]">
               {by ? `${by} recorded this as seen on ${seenOn}.` : `This was recorded as seen on ${seenOn}.`}
             </p>
             <p className="m-0 mt-2.5 text-[13px] leading-[1.55] text-[#5b5e8f] max-xl:text-[11.5px]">

@@ -106,7 +106,7 @@ export function tabsFor(segment: Pick<LessonSegment, "calculationVariant">): Var
 
 function Empty({ children }: { children: React.ReactNode }) {
   return (
-    <p className="text-[13.5px] leading-[1.6] text-nevo-near-black/55 italic">
+    <p className="text-[13.5px] leading-[1.6] text-nevo-near-black/68 italic">
       {children}
     </p>
   );
@@ -158,7 +158,7 @@ function VariantBody({
                 key={point}
                 className="flex gap-2 text-[13.5px] leading-[1.6] text-nevo-near-black/72"
               >
-                <span aria-hidden className="text-nevo-navy/50">
+                <span aria-hidden className="text-nevo-navy/79">
                   •
                 </span>
                 {point}
@@ -168,7 +168,7 @@ function VariantBody({
         )}
         {terms.length > 0 && (
           <div className="mt-1.5">
-            <h4 className="text-[12px] font-semibold tracking-[0.04em] text-nevo-near-black/50 uppercase">
+            <h4 className="text-[12px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
               Key terms
             </h4>
             <dl className="mt-1.5 flex flex-col gap-1.5">
@@ -234,7 +234,7 @@ function VariantBody({
             signed the picture off. The name is the server's to give; until
             it does, an approved section claims nothing either way. */}
         {(v.reviewedBy || !approved) && (
-          <p className="text-[12.5px] text-nevo-near-black/55">
+          <p className="text-[12.5px] text-nevo-near-black/68">
             {v.reviewedBy
               ? `Signed off by ${v.reviewedBy}.`
               : "No one has signed this picture off yet."}
@@ -272,7 +272,7 @@ function VariantBody({
         */}
         <AudioVariantPlayer variant={v} />
         {seconds > 0 && (
-          <p className="text-[12.5px] text-nevo-near-black/55">
+          <p className="text-[12.5px] text-nevo-near-black/68">
             {/* Still "about": `durationMs` is un-computed metadata, and the
                 element above knows the real length. Kept because it is useful
                 before anyone presses play. */}
@@ -324,7 +324,7 @@ function VariantBody({
             </ul>
           )}
           {v.expectedInteraction && (
-            <p className="text-[12.5px] text-nevo-near-black/55">
+            <p className="text-[12.5px] text-nevo-near-black/68">
               {`Students respond by: ${v.expectedInteraction}.`}
             </p>
           )}
@@ -351,7 +351,7 @@ function VariantBody({
         )}
         {materials.length > 0 && (
           <div>
-            <p className="text-[12.5px] font-semibold text-nevo-near-black/55">
+            <p className="text-[12.5px] font-semibold text-nevo-near-black/68">
               What&rsquo;s needed
             </p>
             <ul className="mt-1 flex flex-wrap gap-1.5">
@@ -400,7 +400,7 @@ function VariantBody({
           </ol>
         )}
         {v.outcome && (
-          <p className="text-[12.5px] leading-[1.5] text-nevo-near-black/60">
+          <p className="text-[12.5px] leading-[1.5] text-nevo-near-black/68">
             {`By the end: ${v.outcome}`}
           </p>
         )}
@@ -439,7 +439,7 @@ function VariantBody({
               key={step.stepId}
               className="flex gap-3 rounded-[12px] bg-nevo-cream px-3 py-2.5"
             >
-              <span className="w-5 shrink-0 pt-px text-[12.5px] text-nevo-near-black/45 tabular-nums">
+              <span className="w-5 shrink-0 pt-px text-[12.5px] text-nevo-near-black/68 tabular-nums">
                 {/* The server's own numbering, not the row index: a variant
                     may arrive with steps that do not start at one. */}
                 {step.stepNumber || i + 1}
@@ -451,7 +451,7 @@ function VariantBody({
                 {step.equationState && (
                   /* What the equation reads once this step is done. It is
                      how a teacher checks the working actually works. */
-                  <span className="mt-1 block font-mono text-[12.5px] text-nevo-near-black/55">
+                  <span className="mt-1 block font-mono text-[12.5px] text-nevo-near-black/68">
                     {step.equationState}
                   </span>
                 )}
@@ -495,7 +495,7 @@ export function LiveVariantReview({
       <div className="mx-auto xl:max-w-[820px]">
         <Link
           href={`/teacher/lessons/${lessonId}/review?step=4`}
-          className="inline-flex cursor-pointer items-center gap-[7px] text-[13px] text-nevo-near-black/55 transition-transform active:scale-[0.99] xl:text-[13.5px]"
+          className="inline-flex cursor-pointer items-center gap-[7px] text-[13px] text-nevo-near-black/68 transition-transform active:scale-[0.99] xl:text-[13.5px]"
         >
           <svg
             width="16"
@@ -517,7 +517,7 @@ export function LiveVariantReview({
           {`${lessonTitle} · Segment ${sectionIndex}`}
         </h1>
         {segment.title && (
-          <p className="mt-1 text-[14px] text-nevo-near-black/60">
+          <p className="mt-1 text-[14px] text-nevo-near-black/68">
             {segment.title}
           </p>
         )}
@@ -529,7 +529,7 @@ export function LiveVariantReview({
           and the card that pointed from here into the flow went with it.
           Approval lives in the flow; nothing here approves.
         */}
-        <p className="mt-4 text-[13px] leading-[1.6] text-nevo-near-black/60 italic xl:mt-[18px]">
+        <p className="mt-4 text-[13px] leading-[1.6] text-nevo-near-black/68 italic xl:mt-[18px]">
           {LIVE_VARIANT_ORIENTATION}
         </p>
 
@@ -591,7 +591,7 @@ export function LiveVariantReview({
           measure.
         */}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[13px] text-nevo-near-black/60">
+          <p className="text-[13px] text-nevo-near-black/68">
             {segmentCount
               ? `Reviewing segment ${sectionIndex} of ${segmentCount}`
               : `Reviewing segment ${sectionIndex}`}

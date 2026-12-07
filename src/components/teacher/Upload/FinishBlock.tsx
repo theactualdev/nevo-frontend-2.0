@@ -35,7 +35,7 @@ const PRIMARY =
 const SECONDARY =
   "inline-flex h-[50px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-[22px] text-[15px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/6";
 const H2 = "mt-4 text-[22px] font-semibold tracking-[-0.015em] text-nevo-near-black xl:text-[25px]";
-const LINE = "max-w-[540px] text-[14.5px] leading-[1.6] text-nevo-near-black/66";
+const LINE = "max-w-[540px] text-[14.5px] leading-[1.6] text-nevo-near-black/68";
 
 export function FinishBlock({
   view,
@@ -57,7 +57,7 @@ export function FinishBlock({
       <span className="font-mono text-[11px] font-bold tracking-[0.1em] text-nevo-violet-text uppercase">
         {eyebrow}
       </span>
-      <span className="mt-1.5 text-[13.5px] text-nevo-near-black/55">{fileName}</span>
+      <span className="mt-1.5 text-[13.5px] text-nevo-near-black/68">{fileName}</span>
 
       {view.stage === "unstarted" && (
         <>

@@ -360,7 +360,7 @@ export function TeacherSignIn() {
               className="mt-2 h-[52px] w-full rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream-elevated px-4 text-[16px] text-nevo-near-black transition-[border-color,background-color] duration-150 outline-none focus:border-nevo-navy focus:bg-nevo-cream"
             />
             {emailInvalid && (
-              <p className="mt-[7px] text-[13px] text-[#7c7ea8]">
+              <p className="mt-[7px] text-[13px] text-nevo-violet-text">
                 Enter a valid email address to continue.
               </p>
             )}
@@ -409,13 +409,13 @@ export function TeacherSignIn() {
                 type="button"
                 onClick={() => setShowPw((s) => !s)}
                 aria-label={showPw ? "Hide password" : "Show password"}
-                className="flex shrink-0 cursor-pointer pl-2 text-nevo-near-black/50"
+                className="flex shrink-0 cursor-pointer pl-2 text-nevo-near-black/68"
               >
                 {showPw ? EYE_OFF : EYE_OPEN}
               </button>
             </div>
             {pwInvalid && (
-              <p className="mt-[7px] text-[13px] text-[#7c7ea8]">
+              <p className="mt-[7px] text-[13px] text-nevo-violet-text">
                 Use at least 6 characters.
               </p>
             )}
@@ -471,7 +471,7 @@ export function TeacherSignIn() {
               )}
             </button>
 
-            <div className="mt-6 flex w-full items-center gap-3.5 text-[12.5px] text-nevo-near-black/40">
+            <div className="mt-6 flex w-full items-center gap-3.5 text-[12.5px] text-nevo-near-black/68">
               <span className="h-px flex-1 bg-nevo-near-black/14" />
               or
               <span className="h-px flex-1 bg-nevo-near-black/14" />
@@ -508,7 +508,7 @@ export function TeacherSignIn() {
             <p className="mt-3 text-[16px] leading-[1.55] text-nevo-near-black/70">
               Taking you to your console.
             </p>
-            <span className="mt-[26px] flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/55">
+            <span className="mt-[26px] flex items-center gap-2.5 text-[13.5px] text-nevo-near-black/68">
               <Spinner size={16} />
               {"One moment…"}
             </span>

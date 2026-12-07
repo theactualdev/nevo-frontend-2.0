@@ -296,7 +296,7 @@ export function LiveRecommendSheet({
           type="button"
           onClick={cancel}
           aria-label="Close"
-          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/50 transition-colors hover:bg-nevo-near-black/5 xl:size-[34px]"
+          className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-colors hover:bg-nevo-near-black/5 xl:size-[34px]"
         >
           <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-5">
             <path d="M6 6l12 12M18 6L6 18" />
@@ -315,7 +315,7 @@ export function LiveRecommendSheet({
         </div>
       )}
 
-      <p className="mt-5 text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase">
+      <p className="mt-5 text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
         Which lesson
       </p>
 
@@ -334,7 +334,7 @@ export function LiveRecommendSheet({
          * tested `cards.length === 0` alone, which the fixture cards made
          * unreachable - so the failure copy below has never been on screen.
          */
-        <p className="mt-3 text-[14px] leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-3 text-[14px] leading-[1.55] text-nevo-near-black/68">
           {live && heldBack > 0
             ? `None of your lessons is reviewed yet, so there is nothing to send ${firstName}. Review one from your library first.`
             : live && libraryCards.length > 0
@@ -377,7 +377,7 @@ export function LiveRecommendSheet({
                   {c.title}
                 </span>
                 {c.meta && (
-                  <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/58 xl:text-[13px]">
+                  <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/68 xl:text-[13px]">
                     {c.meta}
                   </span>
                 )}
@@ -392,7 +392,7 @@ export function LiveRecommendSheet({
         </div>
       )}
       {live && cards.length > 0 && heldBack > 0 && (
-        <p className="mt-2.5 text-[13px] leading-[1.5] text-nevo-near-black/60">
+        <p className="mt-2.5 text-[13px] leading-[1.5] text-nevo-near-black/68">
           {UNREVIEWED_LEFT_OFF}
         </p>
       )}
@@ -415,7 +415,7 @@ export function LiveRecommendSheet({
         />
       )}
       {live && cards.length > 0 && (
-        <label className="mt-5 block text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-[18px]">
+        <label className="mt-5 block text-[13px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-[18px]">
           {`Add a note for ${firstName} (optional)`}
           <textarea
             value={note}

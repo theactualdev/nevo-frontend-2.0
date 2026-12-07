@@ -172,7 +172,7 @@ export function NotificationPreferences({ scopes }: { scopes: PermissionScope[] 
         <h3 className="text-[17px] font-semibold text-nevo-near-black">
           We couldn&rsquo;t load your preferences
         </h3>
-        <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
           Nothing has changed. Try again in a moment.
         </p>
         <button
@@ -191,17 +191,17 @@ export function NotificationPreferences({ scopes }: { scopes: PermissionScope[] 
 
   return (
     <>
-      <p className="mt-2 max-w-[60ch] text-[14.5px] leading-[1.6] text-nevo-near-black/62">
+      <p className="mt-2 max-w-[60ch] text-[14.5px] leading-[1.6] text-nevo-near-black/68">
         {preferencesIntro(visible, scopes)}
       </p>
 
       <div className={cn(CARD, "mt-6")}>
         <div className="flex items-center gap-12 border-b border-nevo-near-black/8 bg-nevo-near-black/[0.03] px-[22px] py-3 max-xl:hidden">
           <span className="flex-1" />
-          <span className="w-[46px] text-center text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50">
+          <span className="w-[46px] text-center text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/68">
             In Nevo
           </span>
-          <span className="w-[46px] text-center text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50">
+          <span className="w-[46px] text-center text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/68">
             Email
           </span>
         </div>
@@ -226,7 +226,7 @@ export function NotificationPreferences({ scopes }: { scopes: PermissionScope[] 
                     ) : null}
                   </div>
                   {c.description && (
-                    <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/60">
+                    <p className="m-0 mt-1 text-[13px] leading-[1.5] text-nevo-near-black/68">
                       {c.description}
                     </p>
                   )}
@@ -234,7 +234,7 @@ export function NotificationPreferences({ scopes }: { scopes: PermissionScope[] 
 
                 <div className="flex items-center gap-12 max-xl:gap-8">
                   <span className="flex flex-col items-center gap-1.5">
-                    <span className="hidden text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50 max-xl:block">
+                    <span className="hidden text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/68 max-xl:block">
                       In Nevo
                     </span>
                     <Toggle
@@ -244,7 +244,7 @@ export function NotificationPreferences({ scopes }: { scopes: PermissionScope[] 
                     />
                   </span>
                   <span className="flex flex-col items-center gap-1.5">
-                    <span className="hidden text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/50 max-xl:block">
+                    <span className="hidden text-[11.5px] font-semibold uppercase tracking-[0.05em] text-nevo-near-black/68 max-xl:block">
                       Email
                     </span>
                     <Toggle
@@ -266,8 +266,7 @@ export function NotificationPreferences({ scopes }: { scopes: PermissionScope[] 
 
               {failed === c.key ? (
                 <p className="m-0 mt-3 rounded-[10px] bg-nevo-violet/[0.18] px-4 py-3 text-[13.5px] leading-[1.5] text-nevo-navy">
-                  That didn&rsquo;t save, so nothing has changed. We&rsquo;re on
-                  it.
+                  That didn&rsquo;t save, so nothing has changed. Try again.
                 </p>
               ) : null}
             </div>
@@ -275,7 +274,7 @@ export function NotificationPreferences({ scopes }: { scopes: PermissionScope[] 
         })}
       </div>
 
-      <p className="mt-4 text-[13px] leading-[1.55] text-nevo-near-black/55">
+      <p className="mt-4 text-[13px] leading-[1.55] text-nevo-near-black/68">
         You only see the areas your access covers. Tap a locked switch to see
         why it stays on.
       </p>

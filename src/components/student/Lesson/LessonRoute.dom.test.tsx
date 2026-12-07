@@ -131,8 +131,12 @@ describe("a lesson that would not load", () => {
     state({ failed: true });
     render(<LessonRoute lessonId="les-1" />);
 
-    expect(screen.getByText("Something went wrong. We're on it.")).toBeTruthy();
-    expect(screen.getByText(/Nothing you did caused it/)).toBeTruthy();
+    expect(screen.getByText("This lesson didn't load.")).toBeTruthy();
+    expect(
+      screen.getByText("Nothing you did caused it. Try again in a moment."),
+    ).toBeTruthy();
+    // Retired by design on 4 Dec: a failure line says nothing about us.
+    expect(screen.queryByText(/We.re on it/)).toBeNull();
     // D89: a load that failed has no save to confirm, so it claims none.
     expect(document.body.textContent).not.toMatch(/saved/i);
     expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();

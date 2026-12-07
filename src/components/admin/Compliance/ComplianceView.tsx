@@ -162,7 +162,7 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
               NDPA 2023 compliance audit
             </h2>
             {audit && (
-              <p className="mt-1.5 text-[15px] text-nevo-near-black/60">
+              <p className="mt-1.5 text-[15px] text-nevo-near-black/68">
                 {`${audit.schoolName} · last full check ${fmtDate(audit.generatedAt)}`}
               </p>
             )}
@@ -203,7 +203,7 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
               We couldn&rsquo;t load the compliance audit
             </h3>
-            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               Nothing about your school&rsquo;s data has changed. Try again in a
               moment.
             </p>
@@ -310,7 +310,7 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
                 * backend's compliance audit sends no notification). Undrawn,
                 * so the flagged card says when it checked and nothing more.
                 */}
-              <p className="mt-2 max-w-[62ch] text-sm leading-[1.55] text-nevo-near-black/66">
+              <p className="mt-2 max-w-[62ch] text-sm leading-[1.55] text-nevo-near-black/68">
                 {audit.findings.length === 0 && audit.compliant
                   ? `Checked ${fmtDate(audit.generatedAt)}. Nothing of the kind this check looks for is held about your students.`
                   : `Checked ${fmtDate(audit.generatedAt)}.`}
@@ -324,7 +324,7 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
               * side. It had been one card with dividers since 28 Aug. Every
               * claim's words are unchanged, the erasure row's included.
               */}
-            <h3 className="mt-[30px] text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase">
+            <h3 className="mt-[30px] text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text uppercase">
               Verifiable claims
             </h3>
             <div className="mt-3.5 flex flex-col gap-3">
@@ -365,16 +365,16 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
                         <p className="mt-2 max-w-[68ch] text-[13.5px] leading-[1.6] text-pretty text-nevo-near-black/72">
                           {c.mechanism}
                         </p>
-                        <div className="mt-3 flex flex-wrap gap-x-[18px] gap-y-1 text-[12px] text-nevo-near-black/50">
+                        <div className="mt-3 flex flex-wrap gap-x-[18px] gap-y-1 text-[12px] text-nevo-near-black/68">
                           <span>
-                            <strong className="font-semibold text-nevo-near-black/65">Evidence:</strong>{" "}
+                            <strong className="font-semibold text-nevo-near-black/68">Evidence:</strong>{" "}
                             {c.evidence}
                           </span>
                           {/* Only the labels claim is checked by the audit,
                               so only it can say when. */}
                           {c.verification === "labels" ? (
                             <span>
-                              <strong className="font-semibold text-nevo-near-black/65">Last checked:</strong>{" "}
+                              <strong className="font-semibold text-nevo-near-black/68">Last checked:</strong>{" "}
                               {fmtDate(audit.generatedAt)}
                             </span>
                           ) : null}
@@ -384,7 +384,7 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
                             true of all four rows when none could be measured; two
                             can now, and the remaining reasons differ. */}
                         {c.verification === "unverified" && (
-                          <p className="mt-2 text-[12px] leading-[1.5] text-nevo-near-black/50 italic">
+                          <p className="mt-2 text-[12px] leading-[1.5] text-nevo-near-black/68 italic">
                             {c.note ??
                               "This figure isn’t reachable from here yet – the register it comes from sits outside the audit."}
                           </p>
@@ -396,7 +396,7 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
               })}
             </div>
 
-            <p className="mt-4 max-w-[68ch] text-[13px] leading-[1.6] text-nevo-near-black/55">
+            <p className="mt-4 max-w-[68ch] text-[13px] leading-[1.6] text-nevo-near-black/68">
               The exported report carries the same claims and evidence in a
               form you can print or hand to a parent. Wording in this version
               is placeholder, in the same structure as

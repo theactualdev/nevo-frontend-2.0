@@ -108,7 +108,7 @@ export function TeacherSubjects({
 
   return (
     <div>
-      <p className="m-0 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/62">
+      <p className="m-0 max-w-[62ch] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
         Assigning {teacher.name} to a class offers these subjects. A subject
         they still teach in a class stays until that class has someone else
         for it.
@@ -126,7 +126,7 @@ export function TeacherSubjects({
           <ReadFailed className="mt-2" what="your school's subject list" onRetry={load} />
         ) : null}
         {held.length === 0 && draft.length === 0 ? (
-          <p className="m-0 mt-2.5 text-[13px] leading-[1.5] text-nevo-near-black/55">
+          <p className="m-0 mt-2.5 text-[13px] leading-[1.5] text-nevo-near-black/68">
             None on record yet.
           </p>
         ) : null}

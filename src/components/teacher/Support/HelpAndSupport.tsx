@@ -144,7 +144,7 @@ export function HelpAndSupport() {
       <div className="max-w-[540px] xl:max-w-[560px]">
         <Link
           href="/teacher/profile"
-          className="inline-flex cursor-pointer items-center gap-[7px] text-[13.5px] text-nevo-near-black/60 transition-colors hover:text-nevo-navy max-md:hidden xl:text-sm"
+          className="inline-flex cursor-pointer items-center gap-[7px] text-[13.5px] text-nevo-near-black/68 transition-colors hover:text-nevo-navy max-md:hidden xl:text-sm"
         >
           <svg className="size-4 xl:size-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
             <path d="M15 6l-6 6 6 6" />
@@ -154,7 +154,7 @@ export function HelpAndSupport() {
         <h1 className="mt-[18px] text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black max-md:sr-only xl:mt-5 xl:text-[30px]">
           Help &amp; support
         </h1>
-        <p className="mt-2.5 text-[15px] leading-[1.6] text-pretty text-nevo-near-black/66 max-md:mt-1 max-md:text-[14.5px] max-md:leading-[1.55] xl:mt-3 xl:text-base">
+        <p className="mt-2.5 text-[15px] leading-[1.6] text-pretty text-nevo-near-black/68 max-md:mt-1 max-md:text-[14.5px] max-md:leading-[1.55] xl:mt-3 xl:text-base">
           Reach a real person on the Nevo team whenever you need a hand.
           We&rsquo;re glad to help.
         </p>
@@ -208,7 +208,7 @@ export function HelpAndSupport() {
                       {c.icon}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[12.5px] font-semibold tracking-[0.02em] text-nevo-near-black/50 uppercase xl:text-[13px]">
+                      <span className="block text-[12.5px] font-semibold tracking-[0.02em] text-nevo-near-black/68 uppercase xl:text-[13px]">
                         {c.label}
                       </span>
                       <span className="mt-[5px] block text-lg font-semibold tracking-[-0.01em] break-words text-nevo-near-black max-md:text-[15px] xl:text-xl">

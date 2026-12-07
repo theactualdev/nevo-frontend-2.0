@@ -6,6 +6,7 @@ import { NevoKeyboard, useNevoKeyboardDock } from "@/components/shared";
 import { EmptyArt, TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
 import { isOpenableLesson, meLibraryApi, type MeLesson } from "@/lib/api/me/library";
 import { MeLessonPreview, timeLine } from "./MeLessonPreview";
+import { MeUploadEntry } from "./MeUploadEntry";
 
 /**
  * /ME'S LESSONS TAB, REDUCED (plan item 4; the Hub's ruling (c), 3 Dec 22:55Z).
@@ -96,11 +97,15 @@ export function MeLessons() {
     <div data-me-lessons={state} className={TAB_PAGE}>
       <h1 className={TAB_TITLE}>Lessons</h1>
 
+      {/* In every state: nothing to list is when the way in matters most.
+          Draws nothing until the upload's words are ruled. */}
+      <MeUploadEntry />
+
       {state === "list" && (
         <>
           <div className="relative mt-4">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-nevo-near-black/42"
+              className="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-nevo-near-black/68"
               strokeWidth={2}
             />
             <input
@@ -133,7 +138,7 @@ export function MeLessons() {
               <h2 className="mt-5 text-lg font-medium text-nevo-near-black">
                 No lessons match your search
               </h2>
-              <p className="mt-1.5 max-w-[280px] text-sm leading-[1.5] text-nevo-near-black/60">
+              <p className="mt-1.5 max-w-[280px] text-sm leading-[1.5] text-nevo-near-black/68">
                 Try a different word, or clear the search to see everything.
               </p>
               <button
@@ -195,7 +200,7 @@ function LessonCard({ lesson, onOpen }: { lesson: MeLesson; onOpen: () => void }
         <p className="mt-3 text-[15px] font-semibold leading-[1.3] text-nevo-near-black">
           {lesson.title}
         </p>
-        <p className="mt-1.5 text-[13px] text-nevo-near-black/60">{timeLine(lesson)}</p>
+        <p className="mt-1.5 text-[13px] text-nevo-near-black/68">{timeLine(lesson)}</p>
       </div>
     </button>
   );

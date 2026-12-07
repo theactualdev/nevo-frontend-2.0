@@ -33,7 +33,7 @@ export function InvoiceLines({ invoice }: { invoice: Invoice }) {
         .filter(([, v]) => v)
         .map(([label, v]) => (
           <div key={label} className="flex justify-between gap-4">
-            <dt className="text-nevo-near-black/62">{label}</dt>
+            <dt className="text-nevo-near-black/68">{label}</dt>
             <dd className="m-0 text-nevo-near-black tabular-nums">{v}</dd>
           </div>
         ))}
@@ -66,7 +66,7 @@ export function InvoiceBreakdown({
         />
       </div>
       {invoice.periodLabel ? (
-        <p className="m-0 mt-1 text-[13px] text-nevo-near-black/55">{invoice.periodLabel}</p>
+        <p className="m-0 mt-1 text-[13px] text-nevo-near-black/68">{invoice.periodLabel}</p>
       ) : null}
       <InvoiceLines invoice={invoice} />
     </div>

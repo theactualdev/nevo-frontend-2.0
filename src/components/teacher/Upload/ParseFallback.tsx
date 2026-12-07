@@ -145,7 +145,7 @@ const ghostBtnSm =
 export function IncidentLine({ id, className }: { id?: string | null; className?: string }) {
   if (!id) return null;
   return (
-    <p className={className ?? "mt-4 text-[12.5px] leading-[1.5] text-nevo-near-black/50"}>
+    <p className={className ?? "mt-4 text-[12.5px] leading-[1.5] text-nevo-near-black/68"}>
       Reference <span className="font-mono text-nevo-near-black/70">{id}</span>
     </p>
   );
@@ -237,7 +237,7 @@ export function ParseFallback({
               </div>
             )}
 
-            <div className="mt-[18px] font-mono text-[10.5px] tracking-[0.12em] text-nevo-near-black/42">
+            <div className="mt-[18px] font-mono text-[10.5px] tracking-[0.12em] text-nevo-near-black/68">
               FLOWS STRAIGHT INTO THE SECTION PARSE (SCRUM-101)
             </div>
             <div className="mt-2.5 rounded-[12px] bg-nevo-cream-elevated px-[18px] py-4 shadow-[0_2px_10px_rgba(0,0,0,0.05)]">
@@ -248,7 +248,7 @@ export function ParseFallback({
                 <span className="min-w-0 flex-1 text-[15px] font-semibold text-nevo-near-black">
                   {blockName}
                 </span>
-                <span className="shrink-0 text-[11.5px] text-nevo-near-black/50">
+                <span className="shrink-0 text-[11.5px] text-nevo-near-black/68">
                   9 segments
                 </span>
               </div>
@@ -264,7 +264,7 @@ export function ParseFallback({
                     <span className="min-w-0 flex-1 text-[13px] text-nevo-near-black">
                       {s.title}
                     </span>
-                    <span className="shrink-0 text-[11px] text-nevo-near-black/42">
+                    <span className="shrink-0 text-[11px] text-nevo-near-black/68">
                       {s.mins}
                     </span>
                   </div>
@@ -315,7 +315,7 @@ export function ParseFallback({
               </div>
             </div>
 
-            <div className="mt-[18px] font-mono text-[10.5px] tracking-[0.12em] text-nevo-near-black/42">
+            <div className="mt-[18px] font-mono text-[10.5px] tracking-[0.12em] text-nevo-near-black/68">
               WHAT WE READ SO FAR
             </div>
             <div className="mt-2.5 flex flex-col gap-2">
@@ -330,7 +330,7 @@ export function ParseFallback({
                   <span className="min-w-0 flex-1 text-sm font-semibold text-nevo-near-black">
                     {l.title}
                   </span>
-                  <span className="shrink-0 text-[11.5px] text-nevo-near-black/50">
+                  <span className="shrink-0 text-[11.5px] text-nevo-near-black/68">
                     {l.count}
                   </span>
                 </div>
@@ -343,7 +343,7 @@ export function ParseFallback({
                     <circle cx="19" cy="12" r="1.8" />
                   </svg>
                 </span>
-                <span className="min-w-0 flex-1 text-[13.5px] text-nevo-near-black/65">
+                <span className="min-w-0 flex-1 text-[13.5px] text-nevo-near-black/70">
                   Pages 15-16 - waiting on a retry
                 </span>
               </div>
@@ -555,7 +555,7 @@ export function ParseFallback({
         <button type="button" onClick={onBack} className={ghostBtn}>
           Back
         </button>
-        <span className="flex-1 text-[12.5px] text-nevo-near-black/55">
+        <span className="flex-1 text-[12.5px] text-nevo-near-black/68">
           {FOOT_NOTES[kind]}
         </span>
       </div>

@@ -138,7 +138,7 @@ function ReadFailed({
 }) {
   if (denied) {
     return (
-      <p className="m-0 text-sm leading-[1.55] text-nevo-near-black/62">
+      <p className="m-0 text-sm leading-[1.55] text-nevo-near-black/68">
         You don&rsquo;t have access to {firstName}&rsquo;s {what}.{" "}
         {needsLearningSupport
           ? NEEDS_LEARNING_SUPPORT
@@ -147,7 +147,7 @@ function ReadFailed({
     );
   }
   return (
-    <div className="m-0 text-sm text-nevo-near-black/62">
+    <div className="m-0 text-sm text-nevo-near-black/68">
       <p className="m-0">
         We couldn&rsquo;t read {firstName}&rsquo;s {what}{" "}just now, so
         there&rsquo;s nothing to show here yet &ndash; this is not a record that
@@ -381,7 +381,7 @@ export function LearnerProfileView({
           <h3 className="text-[17px] font-semibold text-nevo-near-black">
             We couldn&rsquo;t load this profile
           </h3>
-          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
             Nothing has changed - this is only about showing it to you. Try
             again in a moment.
           </p>
@@ -444,7 +444,7 @@ export function LearnerProfileView({
           <h2 className="m-0 text-[26px] font-semibold tracking-[-0.018em] text-nevo-near-black">
             {name}
           </h2>
-          <div className="mt-[3px] truncate text-[14.5px] text-nevo-near-black/62">
+          <div className="mt-[3px] truncate text-[14.5px] text-nevo-near-black/68">
             {cls
               ? [cls.name, yearGroupLabel(cls.yearGroup)]
                   .filter(Boolean)
@@ -479,7 +479,7 @@ export function LearnerProfileView({
             denied={denied.accommodations}
           />
         ) : active.length === 0 ? (
-          <p className="m-0 text-sm text-nevo-near-black/62">
+          <p className="m-0 text-sm text-nevo-near-black/68">
             Nevo isn&rsquo;t adjusting anything for {firstName} at the moment.
           </p>
         ) : (
@@ -516,7 +516,7 @@ export function LearnerProfileView({
             })}
           </ul>
         )}
-        <p className="m-0 mt-4 border-t border-nevo-near-black/8 pt-3.5 text-[13px] leading-[1.55] text-nevo-near-black/60">
+        <p className="m-0 mt-4 border-t border-nevo-near-black/8 pt-3.5 text-[13px] leading-[1.55] text-nevo-near-black/68">
           What Nevo is currently doing for this learner. This is the
           accommodation record for the IEP, not a learning-style label.
         </p>
@@ -574,7 +574,7 @@ export function LearnerProfileView({
                       ))}
                     </ol>
                   ) : null}
-                  <p className="m-0 mt-4 border-t border-nevo-near-black/8 pt-3.5 text-[13px] leading-[1.55] text-nevo-near-black/60">
+                  <p className="m-0 mt-4 border-t border-nevo-near-black/8 pt-3.5 text-[13px] leading-[1.55] text-nevo-near-black/68">
                     {listed
                       ? `A topic appears only once ${firstName} has asked about it enough times to be worth showing. `
                       : ""}
@@ -616,14 +616,14 @@ export function LearnerProfileView({
                         className="mt-[7px] size-[6px] flex-none rounded-full bg-nevo-violet"
                       />
                       <span className="flex min-w-0 flex-col">
-                        <span className="text-[12.5px] font-semibold tracking-[0.05em] text-nevo-near-black/55 uppercase">
+                        <span className="text-[12.5px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
                           {copy.title}
                         </span>
                         <span className="mt-1 text-sm leading-[1.55] text-nevo-near-black/78">
                           {copy.body(firstName)}
                         </span>
                         {times && (
-                          <span className="mt-1 text-[13px] text-nevo-near-black/50">
+                          <span className="mt-1 text-[13px] text-nevo-near-black/68">
                             {times}
                           </span>
                         )}
@@ -657,12 +657,12 @@ export function LearnerProfileView({
                     </li>
                   ))}
                 </ul>
-                <p className="m-0 mt-3 text-[13px] text-nevo-near-black/50">
+                <p className="m-0 mt-3 text-[13px] text-nevo-near-black/68">
                   These are the signals on {firstName}&rsquo;s accommodation record.
                 </p>
               </>
             ) : (
-              <p className="m-0 text-sm text-nevo-near-black/62">
+              <p className="m-0 text-sm text-nevo-near-black/68">
                 {observationsPhase === "failed"
                   ? `We couldn't read ${firstName}'s class roster just now, so what Nevo has noticed isn't here. Nothing about their record has changed.`
                   : `Nothing consistent enough to describe yet. This fills in as ${firstName} works through more lessons.`}
@@ -674,7 +674,7 @@ export function LearnerProfileView({
 
       <SectionLabel>Concept mastery · dual-track</SectionLabel>
       <div className={cn(CARD, "mt-2.5")}>
-        <p className="m-0 px-6 pb-4 pt-[22px] text-[13px] leading-[1.6] text-nevo-near-black/60">
+        <p className="m-0 px-6 pb-4 pt-[22px] text-[13px] leading-[1.6] text-nevo-near-black/68">
           Two tracks per concept: how well {firstName} understands it, and the
           reading level the material demands. When the two part company, the
           barrier is the text, not the concept - the distinction this profile
@@ -690,7 +690,7 @@ export function LearnerProfileView({
             />
           </div>
         ) : mastery.length === 0 ? (
-          <p className="m-0 border-t border-nevo-near-black/8 px-6 py-6 text-sm text-nevo-near-black/62">
+          <p className="m-0 border-t border-nevo-near-black/8 px-6 py-6 text-sm text-nevo-near-black/68">
             No concepts have enough practice behind them yet.
           </p>
         ) : (
@@ -755,7 +755,7 @@ export function LearnerProfileView({
             />
           </div>
         ) : adaptations.length === 0 ? (
-          <p className="m-0 px-6 py-6 text-sm text-nevo-near-black/62">
+          <p className="m-0 px-6 py-6 text-sm text-nevo-near-black/68">
             Nevo hasn&rsquo;t needed to adjust a lesson for {firstName} yet.
           </p>
         ) : (
@@ -771,7 +771,7 @@ export function LearnerProfileView({
                 <span className="text-[14.5px] font-semibold text-nevo-near-black">
                   {a.lessonTitle}
                 </span>
-                <span className="flex-none text-xs text-nevo-near-black/50">
+                <span className="flex-none text-xs text-nevo-near-black/68">
                   {new Date(a.timestamp).toLocaleDateString("en-GB", {
                     day: "numeric",
                     month: "short",
@@ -784,7 +784,7 @@ export function LearnerProfileView({
               {/* A withheld adaptation is as much a part of the record as an
                   applied one - the IEP should show what Nevo considered. */}
               {a.suppressed ? (
-                <p className="m-0 mt-1 text-[12.5px] text-nevo-near-black/55">
+                <p className="m-0 mt-1 text-[12.5px] text-nevo-near-black/68">
                   Considered and held back this time.
                 </p>
               ) : null}
@@ -819,7 +819,7 @@ export function LearnerProfileView({
         *   console has no words for, which would be untrue.
         */}
       <SectionLabel>What changed, and when</SectionLabel>
-      <p className="m-0 mt-2.5 max-w-[580px] text-[13px] leading-[1.6] text-nevo-near-black/60">
+      <p className="m-0 mt-2.5 max-w-[580px] text-[13px] leading-[1.6] text-nevo-near-black/68">
         {`A dated record of what Nevo did for ${firstName}. Not a rising line: a list of changes.`}
       </p>
       {lacksRole || history.phase === "failed" ? (
@@ -876,7 +876,7 @@ export function LearnerProfileView({
                           a wrapped "31 Aug" sat its bar 17px lower at 768). */}
                       <span
                         aria-hidden="true"
-                        className="flex h-[28px] items-start justify-center text-center text-[11px] leading-[1.25] text-nevo-near-black/55"
+                        className="flex h-[28px] items-start justify-center text-center text-[11px] leading-[1.25] text-nevo-near-black/68"
                       >
                         {b.label}
                       </span>
@@ -895,7 +895,7 @@ export function LearnerProfileView({
                     key={r.key}
                     className="grid grid-cols-[80px_1fr] items-baseline gap-4 rounded-[8px] bg-nevo-cream-elevated px-4 py-[13px] max-sm:grid-cols-[64px_1fr] max-sm:gap-3"
                   >
-                    <span className="text-[12px] text-nevo-near-black/55">{r.date}</span>
+                    <span className="text-[12px] text-nevo-near-black/68">{r.date}</span>
                     <span className="text-[13px] leading-[1.55] text-nevo-near-black">
                       {/* One string each, so a text reader keeps "Started:" whole. */}
                       <strong className="font-semibold">{`${r.verb}:`}</strong> {r.what}
@@ -904,7 +904,7 @@ export function LearnerProfileView({
                 ))}
               </ol>
             ) : history.history.changes.length === 0 ? (
-              <p className={cn(CARD, "m-0 mt-3 px-6 py-5 text-sm text-nevo-near-black/62")}>
+              <p className={cn(CARD, "m-0 mt-3 px-6 py-5 text-sm text-nevo-near-black/68")}>
                 {`Nevo hasn’t started or stopped any support for ${firstName} in the last ${HISTORY_WEEKS} weeks.`}
               </p>
             ) : null;
@@ -927,7 +927,7 @@ export function LearnerProfileView({
         >
           Create a progress report
         </Link>
-        <p className="mt-2 max-w-[52ch] text-[13px] leading-[1.5] text-nevo-near-black/55">
+        <p className="mt-2 max-w-[52ch] text-[13px] leading-[1.5] text-nevo-near-black/68">
           A progress report turns this into plain prose you can review and share
           with {firstName}&rsquo;s guardian.
         </p>
@@ -948,7 +948,7 @@ function Wrapper({ children }: { children: React.ReactNode }) {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <h3 className="mb-0 mt-7 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/45">
+    <h3 className="mb-0 mt-7 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-nevo-near-black/68">
       {children}
     </h3>
   );
@@ -977,11 +977,11 @@ function Track({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="w-[150px] flex-none text-[12.5px] text-nevo-near-black/62">
+      <span className="w-[150px] flex-none text-[12.5px] text-nevo-near-black/68">
         {label}
       </span>
       {value === null ? (
-        <span className="flex-1 text-[12.5px] text-nevo-near-black/55">
+        <span className="flex-1 text-[12.5px] text-nevo-near-black/68">
           Not enough yet to show this.
         </span>
       ) : (

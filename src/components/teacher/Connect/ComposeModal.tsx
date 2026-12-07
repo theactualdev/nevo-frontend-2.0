@@ -254,7 +254,7 @@ export function ComposeModal({
             <p className="mt-[11px] text-[16px] leading-[1.6] text-nevo-near-black/70 xl:mt-3">
               {`Your note to ${firstName} is on its way.`}
             </p>
-            <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/55 xl:text-[14.5px]">
+            <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68 xl:text-[14.5px]">
               {"It's saved to the conversation in Connect."}
             </p>
             <div className="mt-[26px] flex gap-3 xl:mt-7">
@@ -309,7 +309,7 @@ export function ComposeModal({
                 Go back to editing
               </button>
             </div>
-            <p className="mt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/55 xl:mt-[18px] xl:text-[14px]">
+            <p className="mt-4 text-[13.5px] leading-[1.55] text-nevo-near-black/68 xl:mt-[18px] xl:text-[14px]">
               If it keeps happening, your school admin can help.
             </p>
           </div>
@@ -325,7 +325,7 @@ export function ComposeModal({
                 type="button"
                 onClick={cancel}
                 aria-label="Close"
-                className="flex size-8 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/50 transition-colors hover:bg-nevo-near-black/5 xl:size-[34px]"
+                className="flex size-8 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-colors hover:bg-nevo-near-black/5 xl:size-[34px]"
               >
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-5">
                   <path d="M6 6l12 12M18 6L6 18" />
@@ -336,7 +336,7 @@ export function ComposeModal({
             {!picked ? (
               <>
                 <div className="relative mt-4 xl:mt-[18px]">
-                  <span className="absolute top-1/2 left-[15px] -translate-y-1/2 text-nevo-near-black/45">
+                  <span className="absolute top-1/2 left-[15px] -translate-y-1/2 text-nevo-near-black/68">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                       <circle cx="11" cy="11" r="7" />
                       <path d="M21 21l-4-4" />
@@ -391,7 +391,7 @@ export function ComposeModal({
                         <span className="block text-[14.5px] font-medium text-nevo-near-black xl:text-[15px]">
                           {s.name}
                         </span>
-                        <span className="mt-px block text-xs text-nevo-near-black/55 xl:text-[12.5px]">
+                        <span className="mt-px block text-xs text-nevo-near-black/68 xl:text-[12.5px]">
                           {s.className}
                         </span>
                       </span>
@@ -408,11 +408,11 @@ export function ComposeModal({
                         ))}
                       </div>
                     ) : query.trim() ? (
-                      <p className="px-2 py-4 text-[13px] text-nevo-near-black/50">
+                      <p className="px-2 py-4 text-[13px] text-nevo-near-black/68">
                         {`No students match “${query.trim()}”.`}
                       </p>
                     ) : (
-                      <p className="px-2 py-4 text-[13px] leading-[1.5] text-nevo-near-black/50">
+                      <p className="px-2 py-4 text-[13px] leading-[1.5] text-nevo-near-black/68">
                         {/* A roster we could not READ is not a class with no
                             students in it. And one class with nobody in it
                             is not all of them (4 Nov sweep). */}
@@ -444,7 +444,7 @@ export function ComposeModal({
                     <span className="text-sm font-semibold text-nevo-near-black xl:text-[14.5px]">
                       {picked.name}
                     </span>
-                    <span className="ml-2 text-xs text-nevo-near-black/55 xl:text-[12.5px]">
+                    <span className="ml-2 text-xs text-nevo-near-black/68 xl:text-[12.5px]">
                       {picked.className}
                     </span>
                   </span>
@@ -455,7 +455,7 @@ export function ComposeModal({
                       setPresetUsed(true);
                       setChosen(null);
                     }}
-                    className="shrink-0 cursor-pointer text-nevo-near-black/45 transition-colors hover:text-nevo-near-black/70"
+                    className="shrink-0 cursor-pointer text-nevo-near-black/68 transition-colors hover:text-nevo-near-black/70"
                   >
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-[17px]">
                       <path d="M6 6l12 12M18 6L6 18" />

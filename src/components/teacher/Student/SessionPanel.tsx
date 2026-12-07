@@ -87,7 +87,7 @@ export function SessionPanel({
               type="button"
               onClick={onClose}
               aria-label="Close session detail"
-              className="flex size-8 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/50 transition-colors hover:bg-nevo-near-black/5 xl:size-[34px]"
+              className="flex size-8 cursor-pointer items-center justify-center rounded-[10px] text-nevo-near-black/68 transition-colors hover:bg-nevo-near-black/5 xl:size-[34px]"
             >
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-5">
                 <path d="M6 6l12 12M18 6L6 18" />
@@ -97,7 +97,7 @@ export function SessionPanel({
           <h2 className="mt-2.5 text-xl font-semibold tracking-[-0.01em] text-nevo-near-black xl:mt-3 xl:text-[22px]">
             {session.lesson}
           </h2>
-          <span className="mt-1 block text-[13.5px] text-nevo-near-black/60 xl:text-sm">
+          <span className="mt-1 block text-[13.5px] text-nevo-near-black/68 xl:text-sm">
             {session.sitting ? `${studentName} · ${session.sitting}` : studentName}
           </span>
         </div>
@@ -119,7 +119,7 @@ export function SessionPanel({
 
           {session.steps && session.steps.length > 0 && (
             <>
-              <h3 className="mt-5 text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-6 xl:text-[13px]">
+              <h3 className="mt-5 text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-6 xl:text-[13px]">
                 Section by section
               </h3>
               <div className="mt-3 flex flex-col gap-0.5 xl:mt-3.5">
@@ -152,7 +152,7 @@ export function SessionPanel({
                       <span className="text-sm font-semibold text-nevo-near-black xl:text-[14.5px]">
                         {s.title}
                       </span>
-                      <p className="mt-[3px] text-[13px] leading-[1.45] text-nevo-near-black/66 xl:text-[13.5px]">
+                      <p className="mt-[3px] text-[13px] leading-[1.45] text-nevo-near-black/68 xl:text-[13.5px]">
                         {s.note}
                       </p>
                     </div>
