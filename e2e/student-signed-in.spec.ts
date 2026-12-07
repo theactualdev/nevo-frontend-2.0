@@ -115,6 +115,16 @@ import { serverFailure } from "./serverFailure";
  *    section offers a second format, it is switched to - a format choice
  *    for that section, written to the sitting - held to the same events,
  *    and switched back, so the probe is left on the format it opened in.
+ * 3. **The warm-up's skip report, at most once.** On a day the engine names a
+ *    task this runner cannot give - a motor day on a cursor device, a heard
+ *    round with no voice, the question task with no question - opening the
+ *    warm-up tells the engine so, as it does for any child (B117; ed123cb).
+ *    That write is the screen's, not the test's, and it says only that
+ *    nothing was presented: `motorStepSkipped` on the prompt's own route, or
+ *    skipped trials with no response and no time on `/trials`. The motor skip
+ *    marks the day done on the account, so a later run that day sees
+ *    `doneToday` and writes nothing. The warm-up test allows that one report
+ *    and fails on any other write (`expectAtMostTheSkipReport`).
  *
  * Every other test is READ-ONLY and is held to it: it records every write the
  * page sends and fails on any (`expectNoWrites`). Never, anywhere in this file:
@@ -415,6 +425,74 @@ function expectNoWrites(writes: Write[], where: string) {
     described(writes).filter((w) => w !== SESSION_UPKEEP),
     `${where} wrote to the API, and this test is read-only.`,
   ).toEqual([]);
+}
+
+/** The prompt's own route, which takes a motor day's timings or its skip. */
+const PROMPT_RESPONSE = /^POST \/api\/baseline\/recalibrate-prompt\/[^/]+\/response$/;
+
+/**
+ * THE WARM-UP'S ONE ALLOWED WRITE (B117, 13 Oct; ed123cb). A task the engine
+ * named that this device cannot give is reported the moment the screen opens,
+ * so the engine hears why rather than asking again. CI's Chromium is a cursor
+ * device with no voice, so a motor day, a heard round or a question day with
+ * no question sends one - the first run of that day only, since the motor
+ * skip marks the day done.
+ *
+ * At most ONE, and only that task's: the motor skip on the prompt's route,
+ * or skipped trials for the named task on `/trials`. Either way it says that
+ * nothing was presented and never carries a measurement: no timings, no
+ * response, no time, no words read. Any other write fails, as in
+ * `expectNoWrites`, and so does a second one.
+ *
+ * None is allowed too: the report waits on consent being known, goes only
+ * while it is not withdrawn, and not on a day this device already did.
+ */
+function expectAtMostTheSkipReport(writes: Write[], named: string, where: string) {
+  const sent = writes.filter((w) => `${w.method} ${w.path}` !== SESSION_UPKEEP);
+  expect(
+    sent.length,
+    `${where} wrote ${sent.length} times (${described(sent).join(", ")}). It may send one report that today's task could not be given, and nothing else.`,
+  ).toBeLessThanOrEqual(1);
+  const [report] = sent;
+  if (!report) return;
+  const line = `${report.method} ${report.path}`;
+  const body = (report.body ?? {}) as Record<string, unknown>;
+
+  if (PROMPT_RESPONSE.test(line)) {
+    expect(named, `${where} sent a motor skip on a day the engine named another task.`).toBe(
+      "motor_speed",
+    );
+    expect(body, `${where}'s motor report carried more than the skip.`).toEqual({
+      motorStepSkipped: true,
+    });
+    return;
+  }
+
+  expect(
+    line,
+    `${where} wrote to the API, and the only write it may make is today's task reported as not given.`,
+  ).toBe("POST /api/baseline/trials");
+  expect(body.motorSamplesMs, `${where}'s report carried motor timings.`).toBeUndefined();
+  const trials = Array.isArray(body.trials) ? (body.trials as Record<string, unknown>[]) : [];
+  expect(trials.length, `${where}'s report to /trials named no trial.`).toBeGreaterThan(0);
+  for (const trial of trials) {
+    expect(
+      trial,
+      `${where}'s report carried a trial that was not today's task, skipped.`,
+    ).toMatchObject({
+      dimension: named,
+      skipped: true,
+      response: null,
+      correct: null,
+      responseTimeMs: null,
+      probeItemId: null,
+    });
+    for (const measured of ["readingWordCount", "target", "practice"]) {
+      expect(trial, `${where}'s report carried ${measured}, which a skip has none of.`).not.toHaveProperty(
+        measured,
+      );
+    }
+  }
 }
 
 /** A title as a literal inside a pattern. */
@@ -957,6 +1035,11 @@ test.describe("a signed-in student", () => {
      * it as a measurement of this child, which the engine recalibrates on. So
      * this opens it, looks, and touches nothing.
      *
+     * What the SCREEN sends by itself is held too: nothing, except the one
+     * report B117 asks for when the engine named a task this runner cannot
+     * give (`expectAtMostTheSkipReport`). That report fired on the first run
+     * of 7 Dec, a motor day, and was read here as the test sitting it.
+     *
      * Settled on the engine's own answer, the read the route makes to learn
      * what today's task is. When that read fails the screen shows the
      * nothing-state too, so a failed read fails here rather than passing as
@@ -1001,7 +1084,7 @@ test.describe("a signed-in student", () => {
      * the nothing-state, and the things that must not happen after that have
      * nothing to wait FOR: a task the engine never named appearing in its
      * place (the weekday rotation used to fill exactly this gap, and submit
-     * it), and a write.
+     * it), and a write other than that report.
      */
     await expect(page.getByText("Getting your warm-up ready")).toHaveCount(0, {
       timeout: LIVE_MS,
@@ -1012,6 +1095,8 @@ test.describe("a signed-in student", () => {
     // and nothing states have none.
     const header = page.getByText("DAILY WARM-UP");
     const home = page.getByRole("button", { name: "Home", exact: true });
+    /** A task was named and this runner drew the nothing-state for it. */
+    let notGiven = false;
     if (said.doneToday === true) {
       await expect(page.getByRole("heading", { name: "That's it for today" })).toBeVisible();
       await expect(header).toHaveCount(0);
@@ -1028,10 +1113,15 @@ test.describe("a signed-in student", () => {
        */
       await expect(header.or(home).first()).toBeVisible();
       expect((await header.count()) > 0 && (await home.count()) > 0).toBe(false);
+      notGiven = (await home.count()) > 0;
     }
 
     await expectNoSampleMarks(page, "The warm-up");
-    expectNoWrites(writes, "Opening the warm-up");
+    if (notGiven && typeof said.dimension === "string") {
+      expectAtMostTheSkipReport(writes, said.dimension, "Opening the warm-up");
+    } else {
+      expectNoWrites(writes, "Opening the warm-up");
+    }
   });
 
   test("the waiting screen renders for a signed-in child, as a hold and not a tab", async ({
