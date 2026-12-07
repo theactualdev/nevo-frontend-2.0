@@ -16,6 +16,7 @@ import { isOpenableLesson, meLibraryApi, type MeLesson } from "@/lib/api/me/libr
 import { useLearnerRoute, type LearnerRoute } from "@/components/student/learnerRoute";
 import { useMeAccountIfAny } from "@/components/me/app/MeAccount";
 import { MeLessonPreview, timeLine } from "@/components/me/library/MeLessonPreview";
+import { ME_UPLOAD_WORDS, uploadIsRuled } from "@/components/me/library/uploadWords";
 import { useDisplayName } from "@/components/student/Shell/useDisplayName";
 import { TAB_FILL } from "@/components/student/Shell/TabPage";
 import { cn } from "@/lib/utils";
@@ -900,6 +901,8 @@ function PickUpMark() {
  * will be here, and nothing about the teacher (audit, 2 Nov, backlog 33).
  */
 function FirstLessonNote({ route }: { route: LearnerRoute }) {
+  const line = firstLessonLine(route);
+  if (line === null) return null;
   return (
     <div className="mt-8 flex items-center gap-3.5 rounded-[12px] bg-nevo-violet/14 px-5 py-[18px] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
       <span
@@ -907,10 +910,25 @@ function FirstLessonNote({ route }: { route: LearnerRoute }) {
         className="size-2.5 shrink-0 rounded-full bg-nevo-violet"
       />
       <p className="text-[15px] leading-[1.45] text-nevo-near-black">
-        {FIRST_LESSON_LINE[route]}
+        {line}
       </p>
     </div>
   );
+}
+
+/**
+ * The never-state's line, or null where it cannot be kept yet.
+ *
+ * ON /ME IT WAITS FOR UPLOAD (the Hub, 7 Dec). The line tells the learner to
+ * upload, and until the upload's words are ruled there is nowhere to do it:
+ * the entry is not drawn and `/me/upload` is a 404 (`uploadIsRuled`; ME-D1,
+ * ME-C5). Until then the note is not drawn, and Home is its greeting with
+ * nothing in the line's place (rule 5). The line comes on with the entry, on
+ * the same switch, in the change that words the upload.
+ */
+function firstLessonLine(route: LearnerRoute): string | null {
+  if (route === "me" && !uploadIsRuled(ME_UPLOAD_WORDS)) return null;
+  return FIRST_LESSON_LINE[route];
 }
 
 /**
