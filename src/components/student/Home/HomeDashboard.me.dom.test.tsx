@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { HomeDashboard } from "./HomeDashboard";
 import { LearnerRouteProvider } from "@/components/student/learnerRoute";
 import { MeAccountProvider } from "@/components/me/app/MeAccount";
+import type { MeUploadWords } from "@/components/me/library/uploadWords";
 import type { MeWhoAmI } from "@/lib/api/me/account";
 import type { MeLesson } from "@/lib/api/me/library";
 import type { DashboardProgressRow, LearningWork } from "@/lib/api/students";
@@ -23,6 +24,12 @@ import { clearSession, setSession } from "@/lib/auth/session";
  *    library's read (the teacher lane's `meLibraryApi.lessons`).
  *  - Assignments, the daily warm-up, the due-concepts review and `users/me`
  *    all answer a /me account 403 `school_account_required`, so none is asked.
+ *
+ * THE NEVER-STATE'S LINE WAITS FOR UPLOAD. It tells the learner to upload,
+ * and until the upload's words are ruled there is no upload to go to
+ * (`uploadWords`). So the first block renders the real, unruled words, which
+ * is Home today. Everything after it renders Home as it is once upload has its
+ * words, which is how the frame draws it.
  */
 
 const dashboard = vi.hoisted(() => ({ useStudentDashboard: vi.fn() }));
@@ -61,6 +68,36 @@ vi.mock("@/lib/api/users", async (orig) => {
   const actual = await orig<typeof import("@/lib/api/users")>();
   return { ...actual, usersApi: { ...actual.usersApi, me: calls.usersMe } };
 });
+/** Upload's words: the real ones (all held) while `ruled` is null. */
+const words = vi.hoisted(() => ({ ruled: null as MeUploadWords | null }));
+vi.mock("@/components/me/library/uploadWords", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/components/me/library/uploadWords")>();
+  return {
+    ...real,
+    get ME_UPLOAD_WORDS() {
+      return words.ruled ?? real.ME_UPLOAD_WORDS;
+    },
+  };
+});
+
+/** Stand-ins for the words the upload cannot work without, once ruled. */
+const RULED: MeUploadWords = {
+  entry: "ENTRY",
+  heading: null,
+  choose: "CHOOSE",
+  types: null,
+  subject: null,
+  send: "SEND",
+  preparing: "PREPARING",
+  stages: {},
+  ready: null,
+  open: "OPEN",
+  couldNotPrepare: null,
+  unreachable: null,
+  askAgain: null,
+  again: null,
+};
+
 // The preview's Start navigates.
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -158,12 +195,38 @@ beforeEach(() => {
     role: "student",
   });
   window.localStorage.clear();
+  // Home as the frame draws it, which is how it stands once upload has its
+  // words. The first block below puts the real words back.
+  words.ruled = RULED;
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   clearSession();
+  words.ruled = null;
+});
+
+describe("Home on /me while upload has no words (ME-D1, ME-C5)", () => {
+  beforeEach(() => {
+    words.ruled = null;
+  });
+
+  it("never: draws no line at all, so the learner is not told to upload with nowhere to upload", async () => {
+    // The upload's entry is not drawn and `/me/upload` is a 404 until its
+    // words are ruled. When they are, the line comes on with the entry, and
+    // this test changes with them.
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([]);
+    renderOnMe(<p>From the page</p>);
+    await settled();
+
+    expect(screen.queryByText(NEVER_LINE)).toBeNull();
+    // Nothing stands in the line's place: the page's lead is the last thing.
+    expect(screen.getByText("From the page").nextElementSibling).toBeNull();
+    expect(document.body.textContent).not.toMatch(/upload|teacher/i);
+    expect(screen.queryByRole("region", { name: "Today's lessons" })).toBeNull();
+  });
 });
 
 describe("Home on /me: what it asks", () => {
