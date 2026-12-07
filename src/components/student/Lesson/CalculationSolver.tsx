@@ -1825,7 +1825,7 @@ function TokenNotation({
               data-token={t.id}
               className={cn(
                 tokenClass(ring, bold, box),
-                held && "text-nevo-navy/55",
+                held && "text-nevo-navy/79",
               )}
             >
               {held ? "?" : minusSigns(t.text)}
@@ -1998,7 +1998,7 @@ function Unit({ unit, reading }: { unit?: string; reading: boolean }) {
   return (
     <span
       className={cn(
-        "ml-2.5 shrink-0 self-center text-[15px] text-nevo-near-black/60",
+        "ml-2.5 shrink-0 self-center text-[15px] text-nevo-near-black/68",
         reading && [READING_BODY, READING_INK],
       )}
     >
@@ -2053,7 +2053,7 @@ function PadEntry({
   return (
     <EntryForm value={value} onCommit={onCommit}>
       <div className="mt-[18px] flex flex-col items-center gap-4">
-        <span className="font-mono text-[11px] font-bold tracking-[0.12em] text-nevo-near-black/50 uppercase sm:text-[11.5px]">
+        <span className="font-mono text-[11px] font-bold tracking-[0.12em] text-nevo-near-black/68 uppercase sm:text-[11.5px]">
           Your answer
         </span>
         <Nudged
@@ -2095,7 +2095,7 @@ function PadEntry({
         {step.entry === "numeric" && (
           <p
             className={cn(
-              "max-w-[360px] text-center text-[13.5px] leading-[1.5] text-pretty text-nevo-near-black/60 sm:text-[15px]",
+              "max-w-[360px] text-center text-[13.5px] leading-[1.5] text-pretty text-nevo-near-black/68 sm:text-[15px]",
               reading && [READING_BODY, READING_INK],
             )}
           >
@@ -2186,7 +2186,7 @@ function WorkingCard({
         className,
       )}
     >
-      <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/50 uppercase">
+      <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/68 uppercase">
         Your working
       </span>
       <div
@@ -2240,7 +2240,7 @@ function WorkingPlace({ formula = false, inline = false }: { formula?: boolean; 
     <span
       data-working-place
       className={cn(
-        "inline-flex items-center justify-center rounded-[10px] border-[1.5px] border-dashed border-nevo-navy/35 text-nevo-navy/55",
+        "inline-flex items-center justify-center rounded-[10px] border-[1.5px] border-dashed border-nevo-navy/35 text-nevo-navy/79",
         inline ? "min-w-[34px] px-2" : formula ? "h-7 min-w-[100px]" : "h-8 min-w-[110px]",
       )}
     >
@@ -2262,7 +2262,7 @@ function ScaffoldCard({
   const shown = drawnNow(emphasis);
   return (
     <div className="rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 sm:p-6">
-      <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/50 uppercase">
+      <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/68 uppercase">
         Picture it
       </span>
       <div className="mt-3.5">
@@ -2422,7 +2422,7 @@ function CellRows({
   const labelClass = (strong: boolean) =>
     cn(
       "text-sm transition-colors sm:text-[15px]",
-      strong ? "font-semibold text-nevo-navy" : "text-nevo-near-black/60",
+      strong ? "font-semibold text-nevo-navy" : "text-nevo-near-black/68",
       // Navy is what the step names, so it keeps its ink.
       reading && READING_BODY,
       reading && !strong && READING_INK,
@@ -2663,7 +2663,7 @@ function ColumnLabel({ label, reading }: { label?: string; reading: boolean }) {
   return (
     <span
       className={cn(
-        "text-xs font-medium text-nevo-near-black/60",
+        "text-xs font-medium text-nevo-near-black/68",
         reading && [READING_BODY, READING_INK],
       )}
     >
@@ -2780,7 +2780,7 @@ function LineLabel({
   return (
     <span
       className={cn(
-        "absolute top-12 -translate-x-1/2 text-xs whitespace-nowrap text-nevo-near-black/60",
+        "absolute top-12 -translate-x-1/2 text-xs whitespace-nowrap text-nevo-near-black/68",
         reading && [READING_BODY, READING_INK],
       )}
       style={{ left: along(at, parts) }}
@@ -2978,7 +2978,7 @@ function BuildTray({
         data-reveal="build"
         className="mt-[18px] rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 sm:p-6"
       >
-        <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/50 uppercase">
+        <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/68 uppercase">
           The total
         </span>
         {/* D149's piece, as design landed it on 13 Oct: 46px places with
@@ -3068,7 +3068,7 @@ function TapToAdd({
           done && "invisible",
         )}
       >
-        <span aria-hidden className="text-xs text-nevo-near-black/55">
+        <span aria-hidden className="text-xs text-nevo-near-black/68">
           Tap to add
         </span>
         {children}
@@ -3155,7 +3155,7 @@ function TrayPiece({
         <span
           data-tray-caption
           className={cn(
-            "text-[10px] font-medium text-nevo-near-black/60",
+            "text-[10px] font-medium text-nevo-near-black/72",
             reading && [READING_BODY, READING_INK],
           )}
         >
@@ -3211,7 +3211,7 @@ function ArrayBuild({
         data-reveal="build"
         className="mt-[18px] rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 sm:p-6"
       >
-        <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/50 uppercase">
+        <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/68 uppercase">
           The total
         </span>
         <div
@@ -3308,7 +3308,7 @@ function PlaceValueBuild({
         data-reveal="build"
         className="mt-[18px] rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 sm:p-6"
       >
-        <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/50 uppercase">
+        <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/68 uppercase">
           The total
         </span>
         <div className="mt-3 flex flex-wrap items-end justify-center gap-5">
@@ -3392,7 +3392,7 @@ function LineBuild({
         data-reveal="build"
         className="mt-[18px] rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 sm:p-6"
       >
-        <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/50 uppercase">
+        <span className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/68 uppercase">
           The total
         </span>
         <div className="relative mx-[15px] mt-3 h-16">
@@ -3585,7 +3585,7 @@ function StepNarration({
             <span className="text-[13px] font-semibold text-nevo-near-black">
               Read this step aloud
             </span>
-            <span className="font-mono text-[10px] tracking-[0.04em] text-nevo-near-black/50 uppercase">
+            <span className="font-mono text-[10px] tracking-[0.04em] text-nevo-near-black/68 uppercase">
               · Text stays
             </span>
           </div>

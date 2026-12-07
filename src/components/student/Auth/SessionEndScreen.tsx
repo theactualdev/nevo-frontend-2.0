@@ -127,7 +127,7 @@ export function SessionEndScreen({
       >
         {heading}
       </h1>
-      <p className="mt-2 text-[15px] text-nevo-near-black/60 sm:mt-2.5 sm:text-base">
+      <p className="mt-2 text-[15px] text-nevo-near-black/68 sm:mt-2.5 sm:text-base">
         {body}
       </p>
       <Button asChild className="mt-8 w-full max-w-[290px] text-base sm:mt-9 sm:max-w-[340px]">

@@ -153,7 +153,7 @@ export function VisualSegment({
         {caption && (
           <figcaption
             className={cn(
-              "mx-0.5 mt-2.5 text-nevo-near-black/60",
+              "mx-0.5 mt-2.5 text-nevo-near-black/68",
               reading ? READING_BODY : "text-[13px] leading-[1.5]",
             )}
           >
@@ -307,7 +307,7 @@ function DiagramColumn({
 }) {
   return (
     <div className="flex flex-1 flex-col items-start gap-1.5">
-      <p className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/50 uppercase">
+      <p className="font-mono text-[10px] tracking-[0.06em] text-nevo-near-black/68 uppercase">
         {label}
       </p>
       {items.map((item) => (

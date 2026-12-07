@@ -407,7 +407,7 @@ export function PinCreationScreen({
                       : "Create a PIN"}
           </h2>
           {!throttled && (
-            <p className="mt-3 text-[15px] text-nevo-near-black/60">
+            <p className="mt-3 text-[15px] text-nevo-near-black/68">
               {sso
                 ? "We'll remember you next time"
                 : saving

@@ -70,7 +70,7 @@ export function LeaveLessonDialog({
           <DialogPrimitive.Title className="text-lg font-semibold text-pretty text-nevo-near-black">
             Leaving for now?
           </DialogPrimitive.Title>
-          <DialogPrimitive.Description className="mt-2 text-sm leading-normal text-pretty text-nevo-near-black/60">
+          <DialogPrimitive.Description className="mt-2 text-sm leading-normal text-pretty text-nevo-near-black/68">
             {resumable && <>{LAST_SAVED} </>}
             Stepping away and coming back later is a good thing to do.
           </DialogPrimitive.Description>

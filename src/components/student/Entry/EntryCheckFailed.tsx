@@ -115,7 +115,7 @@ export function EntryCheckFailed({ next }: { next?: string }) {
       <h1 className="mt-7 text-xl font-medium sm:mt-8 sm:text-2xl">
         You&apos;re offline
       </h1>
-      <p className="mt-2 max-w-[440px] text-[15px] leading-[1.55] text-nevo-near-black/60 sm:mt-2.5 sm:text-base">
+      <p className="mt-2 max-w-[440px] text-[15px] leading-[1.55] text-nevo-near-black/68 sm:mt-2.5 sm:text-base">
         No internet connection right now.
       </p>
       {/* Its read on its way shows, as online (backlog 28) - in frame

@@ -294,7 +294,7 @@ export function LessonsTab() {
           <h2 className="mt-5 text-lg font-medium text-nevo-near-black">
             No lessons match your search
           </h2>
-          <p className="mt-1.5 max-w-[280px] text-sm leading-[1.5] text-nevo-near-black/60">
+          <p className="mt-1.5 max-w-[280px] text-sm leading-[1.5] text-nevo-near-black/68">
             Try a different word, or clear the search to see everything.
           </p>
           <button
@@ -377,7 +377,7 @@ function LessonCard({
         <p className="mt-3 text-[15px] font-semibold leading-[1.3] text-nevo-near-black">
           {lesson.title}
         </p>
-        <p className="mt-1.5 text-[13px] text-nevo-near-black/60">
+        <p className="mt-1.5 text-[13px] text-nevo-near-black/68">
           {lesson.timeEstimate}
         </p>
       </div>

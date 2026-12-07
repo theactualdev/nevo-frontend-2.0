@@ -1187,7 +1187,7 @@ describe("D149's array and place value", () => {
 
     expect(screen.getByText("5").style.left).toBe("50%");
     expect(screen.getByText("10").style.left).toBe("100%");
-    expect(screen.getByText("10")).toHaveClass("text-nevo-near-black/60");
+    expect(screen.getByText("10")).toHaveClass("text-nevo-near-black/68");
     expect(beads()).toHaveLength(0);
   });
 
@@ -1345,10 +1345,11 @@ describe("D149's array and place value", () => {
     // The payload's words, not D149's "Hundred" and "Ten".
     expect(captions()).toEqual(["Hundreds", "Tens"]);
     const tens = screen.getByRole("button", { name: "Tap to add, Tens" });
+    // At the 6 Dec contrast floor for the piece's ground, 0.72.
     expect(tens.querySelector("[data-tray-caption]")).toHaveClass(
       "text-[10px]",
       "font-medium",
-      "text-nevo-near-black/60",
+      "text-nevo-near-black/72",
     );
 
     tap("Tap to add, Tens");

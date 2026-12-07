@@ -53,7 +53,7 @@ export function SignOutSheet({
         <SheetTitle className="mt-4 text-center text-xl font-semibold text-nevo-near-black">
           Sign out?
         </SheetTitle>
-        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">
           {noPin
             ? "You can come back anytime."
             : "You can come back anytime with your PIN."}

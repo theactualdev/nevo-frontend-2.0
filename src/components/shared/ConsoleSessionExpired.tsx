@@ -79,7 +79,7 @@ export function ConsoleSessionExpired({
           </Link>
         )}
         {copy.note && (
-          <p className="mt-[22px] max-w-[360px] text-[13.5px] leading-[1.5] text-nevo-near-black/50">
+          <p className="mt-[22px] max-w-[360px] text-[13.5px] leading-[1.5] text-nevo-near-black/68">
             {copy.note}
           </p>
         )}

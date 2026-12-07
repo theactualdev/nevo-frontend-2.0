@@ -62,7 +62,7 @@ export function LessonLoadingSkeleton() {
 
           <div className="mt-2 flex items-center justify-center gap-2.5">
             <span className="block size-5 rounded-full border-[2.5px] border-nevo-navy/20 border-t-nevo-navy motion-safe:animate-spin motion-safe:[animation-duration:900ms]" />
-            <span className="text-sm text-nevo-near-black/60">
+            <span className="text-sm text-nevo-near-black/68">
               Getting your lesson ready…
             </span>
           </div>

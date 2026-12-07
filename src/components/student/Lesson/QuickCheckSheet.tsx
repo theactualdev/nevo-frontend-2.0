@@ -577,7 +577,7 @@ export function QuickCheckSheet({
             "mt-3 text-[19px] leading-[1.35] font-semibold tracking-[-0.01em] sm:text-[21px]",
             // Once the retry lands right the question steps back and the
             // explanation is what is read (qc-reteach-done: the title at 50%).
-            box?.after === "right" ? "text-nevo-near-black/50" : "text-nevo-near-black",
+            box?.after === "right" ? "text-nevo-near-black/68" : "text-nevo-near-black",
             reading && READING_HEADING,
           )}
         >
@@ -803,7 +803,7 @@ function ReteachBox({
         )}
         {box.after === "again" && (ways.length > 0 || talk) && (
           <>
-            <p className="mt-2.5 text-[13.5px] leading-[1.5] text-nevo-near-black/66">
+            <p className="mt-2.5 text-[13.5px] leading-[1.5] text-nevo-near-black/68">
               {RETEACH_COPY.waysLine}
             </p>
             <div className="mt-[13px] flex flex-wrap gap-2">

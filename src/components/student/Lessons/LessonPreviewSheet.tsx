@@ -84,7 +84,7 @@ export function LessonPreviewSheet({
               {lesson.subject}
             </span>
           )}
-          <span className="text-sm text-nevo-near-black/60">
+          <span className="text-sm text-nevo-near-black/68">
             {lesson.timeEstimate.replace(/\bmin\b/, "minutes")}
           </span>
         </div>

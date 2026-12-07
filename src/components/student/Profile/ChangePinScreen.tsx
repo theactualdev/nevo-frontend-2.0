@@ -377,7 +377,7 @@ function StepHeading({ title, step }: { title: string; step: 1 | 2 | 3 }) {
   return (
     <>
       <h2 className="text-[22px] font-semibold sm:text-[25px]">{title}</h2>
-      <p className="mt-2.5 text-[15px] text-nevo-near-black/60">
+      <p className="mt-2.5 text-[15px] text-nevo-near-black/68">
         Step {step} of 3
       </p>
     </>
@@ -395,7 +395,7 @@ function Updated() {
         <Check className="size-[34px] text-nevo-cream" strokeWidth={2.6} />
       </span>
       <h2 className="mt-6 text-[22px] font-semibold">Your PIN is updated</h2>
-      <p className="mt-2.5 text-[15px] text-nevo-near-black/60">
+      <p className="mt-2.5 text-[15px] text-nevo-near-black/68">
         You&apos;ll use the new one next time you sign in.
       </p>
     </div>

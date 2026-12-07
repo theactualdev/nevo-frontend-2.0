@@ -552,7 +552,7 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
             */}
             {greetName ? `Welcome back, ${greetName}` : "Welcome back"}
           </h2>
-          <p className="mt-2.5 text-[15px] leading-[1.4] text-nevo-near-black/60 sm:text-base">
+          <p className="mt-2.5 text-[15px] leading-[1.4] text-nevo-near-black/68 sm:text-base">
             Taking you to your lessons…
           </p>
         </div>
@@ -600,7 +600,7 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
           {throttled ? THROTTLED_PAUSE_COPY.heading : "Welcome back"}
         </h1>
         {!throttled && (
-          <p className="mt-2.5 text-[15px] leading-[1.4] text-nevo-near-black/60 sm:text-base">
+          <p className="mt-2.5 text-[15px] leading-[1.4] text-nevo-near-black/68 sm:text-base">
             Let&apos;s get you back into your lessons.
           </p>
         )}
@@ -875,7 +875,7 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
           {/* 00c's own row for the help, not folded into the heading's line.
               Text, not a link: there is nothing on this device to open. */}
           <p className="mt-0.5 text-center text-[14.5px]">
-            <span className="text-nevo-near-black/60">
+            <span className="text-nevo-near-black/68">
               Don&apos;t know your Student ID / Admission Number?{" "}
             </span>
             <span className="font-medium text-nevo-navy">Ask your teacher.</span>

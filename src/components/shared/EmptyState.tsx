@@ -30,7 +30,7 @@ export function EmptyState({
       <div className="flex flex-col gap-1.5">
         <p className="text-lg font-medium text-nevo-near-black">{title}</p>
         {description && (
-          <p className="text-sm leading-[1.5] text-nevo-near-black/60">
+          <p className="text-sm leading-[1.5] text-nevo-near-black/68">
             {description}
           </p>
         )}

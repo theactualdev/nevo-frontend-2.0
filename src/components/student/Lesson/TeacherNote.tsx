@@ -96,7 +96,7 @@ export function TeacherNote({
         say and still does the job the attribution exists for - telling a child
         that a person wrote this rather than a system.
       */}
-      <figcaption className="mt-2 text-[12.5px] text-nevo-near-black/55">
+      <figcaption className="mt-2 text-[12.5px] text-nevo-near-black/68">
         - {author ?? "Your teacher"}
       </figcaption>
     </figure>

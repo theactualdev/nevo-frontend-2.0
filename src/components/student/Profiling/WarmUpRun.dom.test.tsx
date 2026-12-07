@@ -334,7 +334,7 @@ describe("WarmUpRun — the done state claims no save", () => {
     expect(line.className).toContain("text-[14.5px]");
     expect(line.className).toContain("sm:text-[15.5px]");
     expect(line.className).toContain("leading-[1.5]");
-    expect(line.className).toContain("text-nevo-near-black/60");
+    expect(line.className).toContain("text-nevo-near-black/68");
     expect(document.body.textContent).not.toMatch(/saved|didn't save|couldn't save/i);
     expect(screen.queryByTestId("warmup-save-failed-mark")).toBeNull();
   });

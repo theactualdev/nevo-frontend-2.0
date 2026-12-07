@@ -304,7 +304,7 @@ export function AudioSegment({
                 {content.title}
               </p>
             )}
-            <span className="text-[13px] text-nevo-near-black/60">
+            <span className="text-[13px] text-nevo-near-black/68">
               {failed ? (
                 // Not "0:00 / 0:00", which reads as a clip of no length rather
                 // than one we could not load.

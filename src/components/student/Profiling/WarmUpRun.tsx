@@ -716,7 +716,7 @@ export function WarmUpRun({
             {sending && (
               <p
                 role="status"
-                className="mt-2 text-[14.5px] leading-[1.5] text-nevo-near-black/60 sm:text-[15.5px]"
+                className="mt-2 text-[14.5px] leading-[1.5] text-nevo-near-black/68 sm:text-[15.5px]"
               >
                 Saving your warm-up…
               </p>
@@ -793,7 +793,7 @@ export function WarmUpRun({
 function WarmUpHeader() {
   return (
     <div className="flex h-[74px] shrink-0 items-center px-6 sm:h-[90px] sm:px-[30px]">
-      <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-nevo-violet">
+      <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text">
         DAILY WARM-UP
       </span>
     </div>
@@ -918,7 +918,7 @@ function MotorIntro({ onStart }: { onStart: () => void }) {
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center px-6 pb-10 sm:px-[30px]">
       <div className="flex max-w-[440px] flex-col items-center gap-6 text-center">
-        <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-nevo-violet">
+        <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text">
           DAILY WARM-UP
         </span>
         <p className="m-0 text-[17px] leading-[1.4] font-medium sm:text-xl">
