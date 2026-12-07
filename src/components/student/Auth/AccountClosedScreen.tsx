@@ -1,3 +1,4 @@
+import { ME_SIGN_UP_OPEN } from "@/components/me/account/MeWelcome";
 import { Wordmark } from "@/components/shared/BrandMarks";
 import { ME_SIGN_UP } from "@/lib/api/me/doors";
 import { cn } from "@/lib/utils";
@@ -21,18 +22,23 @@ export const ACCOUNT_CLOSED_COPY = {
  * the learner's own, so the way out is a new account, which D209 makes a real
  * control so the screen is not a dead end.
  *
- * BOTH HELD, so 28d on /me is its heading and first line, and nothing is
- * drawn for either:
+ * BOTH HELD, so for now 28d on /me is its heading and first line, and
+ * nothing is drawn for either:
  *  - the question, "If you want this account back, get in touch and we will
  *    look into it.", until Lydia names where it goes (her item 31). "We will
- *    look into it" says someone will act, which has to be confirmed first;
- *  - the way out, "Create a new account", until sign-up rides a check. It
- *    leads to /me/signup, which none carries yet.
- * Each is a null slot, so one edit turns it on.
+ *    look into it" says someone will act, which has to be confirmed first. It
+ *    is a null slot, so one edit turns it on;
+ *  - the way out, until a sign-up can finish. It leads to /me/signup, so it
+ *    is drawn by Admin's `ME_SIGN_UP_OPEN`, the switch for Welcome's and
+ *    Sign-in's "Create an account": all three come on together, in the change
+ *    that ships sign-up and the code screen (Hub, 7 Dec). The /me sign-in
+ *    door draws 28d on the server, so MeWelcome must not become a
+ *    "use client" module, or the switch would read as on there
+ *    (AccountClosedScreen.signUpOpen checks).
  */
-export const ME_ACCOUNT_CLOSED_COPY: { ask: string | null; newAccount: string | null } = {
+export const ME_ACCOUNT_CLOSED_COPY: { ask: string | null; newAccount: string } = {
   ask: null,
-  newAccount: null,
+  newAccount: "Create a new account",
 };
 
 /** 28d's text column on /me: 300, then 480, then 560. */
@@ -57,7 +63,7 @@ const ME_NEW_ACCOUNT =
  * device the next child may need.
  *
  * On /me the device is the learner's own, and its way out is a new account,
- * held for now (`ME_ACCOUNT_CLOSED_COPY`).
+ * drawn once sign-up is open (`ME_SIGN_UP_OPEN`).
  */
 type ClosedWayOut = { route?: "school"; toPicker: PauseWayBack } | { route: "me" };
 
@@ -179,11 +185,11 @@ function MeAccountClosedView({ className }: { className?: string }) {
             {ME_ACCOUNT_CLOSED_COPY.ask}
           </p>
         )}
-        {ME_ACCOUNT_CLOSED_COPY.newAccount && (
+        {ME_SIGN_UP_OPEN ? (
           <a href={ME_SIGN_UP} className={ME_NEW_ACCOUNT}>
             {ME_ACCOUNT_CLOSED_COPY.newAccount}
           </a>
-        )}
+        ) : null}
       </div>
     </div>
   );

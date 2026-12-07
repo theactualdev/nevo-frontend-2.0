@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
+import { ME_SIGN_UP_OPEN } from "@/components/me/account/MeWelcome";
 import { SessionEndScreen } from "./SessionEndScreen";
 import { AccountOnPauseScreen } from "./AccountOnPauseScreen";
 import { AccountClosedScreen } from "./AccountClosedScreen";
@@ -16,8 +17,10 @@ import { AccountClosedScreen } from "./AccountClosedScreen";
  * without a route (her 10 Nov rule), and "we will look into it" says someone
  * will act, which has to be confirmed first. Each is a null slot in its copy
  * map, so one edit turns it on, and until then nothing is drawn in its place.
- * 28d's "Create a new account" waits too: it leads to /me/signup, which no
- * check carries yet. So 28d on /me is its heading and first line.
+ * 28d's "Create a new account" waits too, on Admin's ME_SIGN_UP_OPEN, with
+ * Welcome's and Sign-in's: it leads to /me/signup, and a sign-up can't finish
+ * until the code screen ships with it. So 28d on /me is its heading and first
+ * line (AccountClosedScreen.signUpOpen draws it with the switch on).
  */
 
 const text = () => document.body.textContent ?? "";
@@ -92,6 +95,9 @@ describe("a /me account on pause", () => {
 
 describe("a /me account that is closed (28d)", () => {
   it("is its heading and first line only: the question and the way out are held", () => {
+    // Sign-up is not open yet. When Admin turns it on, 28d offers a new
+    // account (AccountClosedScreen.signUpOpen) and this test changes with it.
+    expect(ME_SIGN_UP_OPEN).toBe(false);
     render(<AccountClosedScreen route="me" />);
 
     expect(
