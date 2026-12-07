@@ -261,7 +261,9 @@ describe("More support on the calculation, held for the sitting", () => {
     expect(saveSegmentChoice).not.toHaveBeenCalled();
   });
 
-  it("on /me shows, and clears, for the visit with no write: the write is a school route", async () => {
+  it("on /me is held on the server too, on and cleared: the write is one /me shares", async () => {
+    // `account_scope.SHARED_ROUTES` since 645a017, still at f2151c7 (Hub,
+    // 7 Dec): the 5 Dec reading that it was school-only was wrong.
     render(
       <LearnerRouteProvider route="me">
         <LessonPlayer lesson={lessonWith()} plan={null} live />
@@ -277,7 +279,13 @@ describe("More support on the calculation, held for the sitting", () => {
     await settle();
     expect(card()).toBeNull();
 
-    expect(saveSegmentChoice).not.toHaveBeenCalled();
+    expect(saveSegmentChoice.mock.calls.map((c) => c[3])).toEqual([
+      { moreSupport: true },
+      { moreSupport: null },
+    ]);
+    expect(saveSegmentChoice).toHaveBeenLastCalledWith("l-1", SITTING, SEG, {
+      moreSupport: null,
+    });
   });
 
   it("is not offered on a calculation step with no explanation", () => {

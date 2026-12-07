@@ -2991,16 +2991,21 @@ export function LessonPlayer({
    * Called a beat later, so a failure of any kind arrives as one, never as a
    * throw in the middle of a tap.
    *
-   * NOT ON /ME: the write is a school route (`account_scope`), refused to a
-   * /me account as `school_account_required`. There the pick is kept for the
-   * visit at once, as with no sitting, and nothing is sent (Hub, 5 Dec).
+   * ON /ME TOO, so a reload keeps the version there as well (Lydia, 19 and
+   * 21 Oct). The write is one of the routes /me shares
+   * (`account_scope.SHARED_ROUTES`, since 645a017 on 1 Dec and still at
+   * f2151c7), and its handler checks only the child's own sitting and the
+   * segment's lesson, with no school lookup. The 5 Dec note that it was
+   * school-only was wrong (Hub, 7 Dec). Every refusal is handled as on the
+   * school route: a Simplify or Expand on /me can come back
+   * `depth_unavailable` until its rewrites can be approved there, and the
+   * pace goes back as it does for any child.
    */
   const choiceWrite = (
     segmentId: string,
     body: SegmentChoiceWrite,
   ): Promise<unknown> | null => {
     const sitting = progress.sessionId;
-    if (learnerRoute === "me") return null;
     if (!choicesHeld || !sitting || !getToken()) return null;
     return Promise.resolve().then(() =>
       lessonsApi.saveSegmentChoice(lesson.id, sitting, segmentId, body),
