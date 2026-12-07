@@ -27,6 +27,25 @@ const ME_ROOT = "/me";
 export const ME_SIGN_IN = "/me/sign-in";
 /** /me's sign-up: 28d's way out on /me, a new account (D209). */
 export const ME_SIGN_UP = "/me/signup";
+
+/**
+ * Whether anything links to sign-up: Welcome's and Sign-in's "Create an
+ * account", and 28d's "Create a new account". Admin's switch, kept beside the
+ * door it opens (Hub, 7 Dec). This module is plain, so the sign-in door, which
+ * draws 28d on the server, reads its value. From a "use client" module it
+ * would read a client reference, which is truthy.
+ *
+ * Not yet (Hub, 6 Dec): sign-up ships together with the code screen
+ * (/me/verify, ME-C2), and until both are in, a sign-up can't finish. With
+ * registration off, the server's 404 answers after everything has been typed.
+ * With it on, the 202 lands on a missing page. Either is an untrue state. So
+ * Welcome's "Create an account", Sign-in's and 28d's are not drawn, and
+ * nothing stands in for them. Where they lead while registration is off -
+ * nowhere, or the waitlist - is Lydia's (ME-R7). This switches on in the same
+ * change that ships sign-up.
+ */
+export const ME_SIGN_UP_OPEN = false;
+
 const ME_ONBOARDING = "/me/onboarding";
 
 /**

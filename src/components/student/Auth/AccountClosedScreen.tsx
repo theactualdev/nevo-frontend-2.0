@@ -1,6 +1,5 @@
-import { ME_SIGN_UP_OPEN } from "@/components/me/account/MeWelcome";
 import { Wordmark } from "@/components/shared/BrandMarks";
-import { ME_SIGN_UP } from "@/lib/api/me/doors";
+import { ME_SIGN_UP, ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
 import { cn } from "@/lib/utils";
 import { type PauseWayBack, WAY_BACK } from "./AccountOnPauseScreen";
 
@@ -29,12 +28,10 @@ export const ACCOUNT_CLOSED_COPY = {
  *    look into it" says someone will act, which has to be confirmed first. It
  *    is a null slot, so one edit turns it on;
  *  - the way out, until a sign-up can finish. It leads to /me/signup, so it
- *    is drawn by Admin's `ME_SIGN_UP_OPEN`, the switch for Welcome's and
- *    Sign-in's "Create an account": all three come on together, in the change
- *    that ships sign-up and the code screen (Hub, 7 Dec). The /me sign-in
- *    door draws 28d on the server, so MeWelcome must not become a
- *    "use client" module, or the switch would read as on there
- *    (AccountClosedScreen.signUpOpen checks).
+ *    is drawn by Admin's `ME_SIGN_UP_OPEN`, beside that door in `doors.ts`,
+ *    the switch for Welcome's and Sign-in's "Create an account": all three
+ *    come on together, in the change that ships sign-up and the code screen
+ *    (Hub, 7 Dec).
  */
 export const ME_ACCOUNT_CLOSED_COPY: { ask: string | null; newAccount: string } = {
   ask: null,
