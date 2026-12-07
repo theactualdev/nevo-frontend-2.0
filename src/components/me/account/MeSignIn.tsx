@@ -15,8 +15,9 @@ import { classifyLearnerLoginFailure } from "@/lib/auth/loginFailure";
 import { USER_ROLES } from "@/lib/constants/permissions";
 import { cn } from "@/lib/utils";
 import { holdSignUp } from "./heldSignUp";
-import { MeDoorFrame, MeDoorWorking } from "./MeDoorFrame";
+import { MeDoorWorking } from "./MeDoorFrame";
 import { MeField } from "./MeField";
+import { MeLockupDoor } from "./MeLockupDoor";
 import { ME_SIGN_UP, ME_SIGN_UP_OPEN } from "./MeWelcome";
 import { MeWrongDoor } from "./MeWrongDoor";
 import { forgetEmail, rememberedEmail, rememberEmail } from "./rememberedEmail";
@@ -37,7 +38,9 @@ export const ME_SIGN_IN_COPY = {
   remember: "Remember my email",
   forget: "Forget this email",
   forgot: "Forgot password?",
-  create: "Create an account",
+  /** The second door, frame 00 redrawn on the lockup: the question, then its answer in navy. */
+  noAccount: "Don't have an account?",
+  signUp: "Sign up",
   working: "Taking you to your lessons…",
   /** `left` is the remaining whole minutes, rounded up, noun agreeing (`pauseLength`). */
   paused: (left: string) => `You can try your password again in ${left}.`,
@@ -49,7 +52,8 @@ type Door = "school" | "unrecognised" | "paused" | "closed";
 /**
  * 00 SIGN-IN ON /ME (`Individual Learner/00 Student Login`, `Nevo Login
  * Frame`): email and password together, one Continue. Every word is frame
- * 00's and approved.
+ * 00's and approved. The form and its working line sit on the lockup the
+ * splash leaves behind (`MeLockupDoor`, Sign in's own gap below it).
  *
  *  - No greeting before sign-in: the device cannot promise who is there.
  *  - "Remember my email" is the learner's own tick and "Forget this email"
@@ -210,9 +214,9 @@ export function MeSignIn({ next }: { next?: string }) {
 
   if (working) {
     return (
-      <MeDoorFrame>
+      <MeLockupDoor door="sign-in">
         <MeDoorWorking line={ME_SIGN_IN_COPY.working} signIn />
-      </MeDoorFrame>
+      </MeLockupDoor>
     );
   }
 
@@ -231,7 +235,7 @@ export function MeSignIn({ next }: { next?: string }) {
   );
 
   return (
-    <MeDoorFrame>
+    <MeLockupDoor door="sign-in">
       <form noValidate onSubmit={submit} className="flex w-full flex-col items-center">
         <h1 className="mb-2 text-[23px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
           {paused ? ME_SIGN_IN_COPY.pausedHeading : ME_SIGN_IN_COPY.heading}
@@ -326,12 +330,16 @@ export function MeSignIn({ next }: { next?: string }) {
         {/* Held until sign-up can finish (ME_SIGN_UP_OPEN): nothing in its place. */}
         {ME_SIGN_UP_OPEN ? (
           <div className="mt-5 flex justify-center">
-            <Button asChild variant="ghost" className="h-11 px-4 text-[15.5px] font-semibold">
-              <Link href={ME_SIGN_UP}>{ME_SIGN_IN_COPY.create}</Link>
-            </Button>
+            <Link
+              href={ME_SIGN_UP}
+              className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-[15.5px] font-medium text-nevo-near-black/70 outline-none focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35"
+            >
+              {ME_SIGN_IN_COPY.noAccount}{" "}
+              <span className="ml-1.5 font-semibold text-nevo-navy">{ME_SIGN_IN_COPY.signUp}</span>
+            </Link>
           </div>
         ) : null}
       </form>
-    </MeDoorFrame>
+    </MeLockupDoor>
   );
 }

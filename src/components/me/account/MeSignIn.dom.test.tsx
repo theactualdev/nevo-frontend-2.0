@@ -81,8 +81,8 @@ describe("/me's Sign-in (frame 00)", () => {
     expect(screen.queryByRole("button", { name: "Forget this email" })).toBeNull();
     expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/me/forgot-password");
     // Held until sign-up can finish (ME_SIGN_UP_OPEN, Hub 6 Dec).
-    expect(screen.queryByRole("link", { name: ME_SIGN_IN_COPY.create })).toBeNull();
-    expect(screen.queryByText(ME_SIGN_IN_COPY.create)).toBeNull();
+    expect(screen.queryByText(ME_SIGN_IN_COPY.noAccount, { exact: false })).toBeNull();
+    expect(screen.queryByText(ME_SIGN_IN_COPY.signUp)).toBeNull();
     expect(document.querySelector('a[href="/me/signup"]')).toBeNull();
     expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/me/forgot-password"]);
     expect(screen.queryByText(/welcome/i)).toBeNull();
@@ -146,6 +146,21 @@ describe("/me's Sign-in (frame 00)", () => {
     fill();
     press();
     expect(screen.getByRole("status")).toHaveTextContent("Taking you to your lessons…");
+  });
+
+  it("sits on the lockup the splash leaves behind, Sign in's own 30 below it - the form and the working line both", () => {
+    api.post.mockReturnValue(new Promise(() => {}));
+    render(<MeSignIn />);
+    const onTheLockup = () => {
+      expect(screen.getByAltText("Nevo")).toBeInTheDocument();
+      expect(screen.getByRole("main")).toHaveClass("pt-[30px]", "md:pt-11", "xl:pt-[34px]", "2xl:pt-10");
+    };
+    onTheLockup();
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("button", { name: "Continue" }));
+    fill();
+    press();
+    onTheLockup();
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("status"));
   });
 
   it("wrong details: one line that never says which, and nothing stored", async () => {

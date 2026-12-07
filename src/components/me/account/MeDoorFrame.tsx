@@ -2,11 +2,11 @@ import { Wordmark } from "@/components/shared/BrandMarks";
 import { cn } from "@/lib/utils";
 
 /**
- * THE /ME DOOR FRAME, as `Nevo Registration Frame`, `Nevo Code Entry Frame`,
- * `Nevo Login Frame` and `Nevo Forgot Password Frame` all draw it: the
- * wordmark in the top corner (15 / 18 / 19 tall - the shared `corner` size),
- * then a body that centres one column, capped at 820, on cream. No letterbox
- * on this route.
+ * THE /ME DOOR FRAME, as `Nevo Code Entry Frame` and `Nevo Forgot Password
+ * Frame` draw it: the wordmark in the top corner (15 / 18 / 19 tall - the
+ * shared `corner` size), then a body that centres one column, capped at 820,
+ * on cream. No letterbox on this route. Sign in and sign-up were redrawn on
+ * the splash's lockup on 4 Dec and sit in `MeLockupDoor` instead.
  *
  * Frame padding: 32 on a phone, 64 from 768, 80 from 1280; the corner sits at
  * 70% of it from the top. A phone's body starts 16 below the corner.
