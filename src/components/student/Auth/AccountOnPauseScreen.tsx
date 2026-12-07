@@ -53,11 +53,16 @@ export const ACCOUNT_PAUSED_HEADING = "Your Nevo account is on pause.";
  * The second line, which points at a person. On /me there is no teacher:
  * 28b's card in the Individual Learner frames routes the question to us, and
  * the screen it settles into is this one, the shared state "drawn once and
- * reused", so it says the same.
+ * reused", so it would say the same: "If you have questions, get in touch
+ * with us."
+ *
+ * HELD ON /me until Lydia names where it goes (her item 31): there is no
+ * "tell us" line without a route. A null slot, so one edit turns it on, and
+ * until then nothing is drawn in its place, on the card or on the screen.
  */
-export const ACCOUNT_PAUSED_LINE: Record<LearnerRoute, string> = {
+export const ACCOUNT_PAUSED_LINE: Record<LearnerRoute, string | null> = {
   school: "If you have questions, talk to your teacher.",
-  me: "If you have questions, get in touch with us.",
+  me: null,
 };
 
 /** 28b's pause bars, as the frame draws them. Decorative: the words say it. */
@@ -144,9 +149,11 @@ export function AccountOnPauseView({
         {/* The frame breaks the phone heading after "account". */}
         <br className="sm:hidden" /> is on pause.
       </h1>
-      <p className="mt-4 max-w-[280px] text-[17px] leading-[1.6] text-pretty text-nevo-near-black/68 sm:mt-[18px] sm:max-w-[360px] sm:text-lg lg:max-w-[420px] lg:text-[19px]">
-        {ACCOUNT_PAUSED_LINE[route]}
-      </p>
+      {ACCOUNT_PAUSED_LINE[route] && (
+        <p className="mt-4 max-w-[280px] text-[17px] leading-[1.6] text-pretty text-nevo-near-black/68 sm:mt-[18px] sm:max-w-[360px] sm:text-lg lg:max-w-[420px] lg:text-[19px]">
+          {ACCOUNT_PAUSED_LINE[route]}
+        </p>
+      )}
 
       {back &&
         ("href" in back ? (

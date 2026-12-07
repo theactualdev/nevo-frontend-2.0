@@ -19,6 +19,12 @@ vi.mock("@/components/me/account/MeSignIn", () => ({
   ),
 }));
 
+/**
+ * What a held line would say (Lydia's item 31, and sign-up in no check yet):
+ * none of it is drawn on /me. See `SystemScreens.me.dom.test.tsx`.
+ */
+const HELD = /get in touch|look into it|create a new account/i;
+
 const searchParams = (q: { reason?: string; next?: string }) => Promise.resolve(q);
 const doorFor = async (q: { reason?: string; next?: string }) =>
   render(await MeSignInPage({ searchParams: searchParams(q) }));
@@ -53,10 +59,17 @@ describe("/me's sign-in, when a session has ended", () => {
     );
   });
 
-  it("says who to tell in /me's words when it was signed in elsewhere", async () => {
+  it("is the signed-in-elsewhere screen, with nothing for who to tell: that line is held", async () => {
     await doorFor({ reason: "session_replaced" });
 
-    expect(screen.getByText("If that wasn't you, get in touch with us.")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Your session has ended." }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Log back in" })).toHaveAttribute(
+      "href",
+      "/me/sign-in",
+    );
+    expect(document.body.textContent).not.toMatch(HELD);
   });
 
   it("is the pause screen for a paused account, with the form as its way back", async () => {
@@ -65,24 +78,24 @@ describe("/me's sign-in, when a session has ended", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Your Nevo account is on pause.",
     );
-    expect(screen.getByText("If you have questions, get in touch with us.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute(
       "href",
       "/me/sign-in",
     );
+    expect(document.body.textContent).not.toMatch(HELD);
   });
 
-  it("is 28d for a closed account, with no way back in", async () => {
+  it("is 28d's heading and first line for a closed account, with no way back in", async () => {
     await doorFor({ reason: "account_closed" });
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Your account is closed" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Create a new account" })).toHaveAttribute(
-      "href",
-      "/me/signup",
-    );
-    expect(screen.queryByRole("link", { name: /sign in/i })).toBeNull();
+    expect(
+      screen.getByText("This account is closed, so there's nothing more to do here."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+    expect(document.body.textContent).not.toMatch(HELD);
   });
 
   it("never draws the school's words", async () => {

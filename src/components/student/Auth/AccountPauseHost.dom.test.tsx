@@ -216,11 +216,17 @@ describe("a closed account that lands while a child is reading", () => {
 
 /**
  * /me (plan, wave 2, item 9): the same host, held by /me's signed-in layout,
- * in /me's words. 28b's card says to get in touch with us, and so does the
- * screen it settles into, whose way back is /me's sign-in. A closed account
- * is 28d in /me's words: its way out a new account (D209), by a full page
- * load because the closure is sticky for the page.
+ * in /me's words. The screen 28b's card settles into has /me's sign-in as its
+ * way back. A closed account is 28d in /me's words.
+ *
+ * HELD (Lydia's item 31): the card's and the screen's "If you have questions,
+ * get in touch with us." and 28d's "If you want this account back, get in
+ * touch and we will look into it.", until she names where they go; and 28d's
+ * "Create a new account", until sign-up rides a check. Nothing is drawn for
+ * any of them.
  */
+const HELD = /get in touch|look into it|create a new account/i;
+
 describe("on /me", () => {
   async function onMe() {
     const host = await fresh();
@@ -235,15 +241,18 @@ describe("on /me", () => {
     return host;
   }
 
-  it("asks the learner to get in touch with us, not a teacher", async () => {
+  it("draws 28b's card with nothing for who to ask, and no teacher: that line is held", async () => {
     const { pause } = await onMe();
 
     act(() => pause.announceAccountPause());
 
-    expect(
-      screen.getByRole("dialog", { name: "Your Nevo account is on pause." }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("If you have questions, get in touch with us.")).toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "Your Nevo account is on pause." });
+    const heading = within(dialog).getByRole("heading", { name: "Your Nevo account is on pause." });
+    // Nothing stands in the line's place: the heading leads to Okay, and the
+    // card describes itself by nothing that is not there.
+    expect(heading.nextElementSibling).toBe(within(dialog).getByRole("button", { name: "Okay" }));
+    expect(dialog.hasAttribute("aria-describedby")).toBe(false);
+    expect(document.body.textContent).not.toMatch(HELD);
     expect(document.body.textContent).not.toMatch(/teacher/i);
     expect(document.body.textContent).toContain("How a leaf makes food");
   });
@@ -258,29 +267,25 @@ describe("on /me", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
       "Your Nevo account is on pause.",
     );
-    expect(screen.getByText("If you have questions, get in touch with us.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute(
       "href",
       "/me/sign-in",
     );
+    expect(document.body.textContent).not.toMatch(HELD);
     expect(document.body.textContent).not.toMatch(/teacher/i);
   });
 
-  it("covers the page with 28d in /me's words when the account is closed", async () => {
+  it("covers the page with 28d's heading and first line when the account is closed", async () => {
     const { pause } = await onMe();
 
     act(() => pause.announceAccountPause("account_closed"));
 
     const dialog = screen.getByRole("dialog", { name: "Your account is closed" });
     expect(
-      within(dialog).getByText(
-        "If you want this account back, get in touch and we will look into it.",
-      ),
+      within(dialog).getByText("This account is closed, so there's nothing more to do here."),
     ).toBeInTheDocument();
-    expect(within(dialog).getByRole("link", { name: "Create a new account" })).toHaveAttribute(
-      "href",
-      "/me/signup",
-    );
+    expect(within(dialog).queryByRole("link")).toBeNull();
+    expect(document.body.textContent).not.toMatch(HELD);
     expect(document.body.textContent).not.toMatch(/teacher|school|someone else/i);
     expect(clearSession).toHaveBeenCalled();
   });

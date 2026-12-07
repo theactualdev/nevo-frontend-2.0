@@ -43,9 +43,10 @@ import type { LearnerRoute } from "../learnerRoute";
  *
  * ON /me (plan, wave 2, item 9) the screens are the same and so are their
  * words, but for one: the Individual Learner board 28 tells a learner signed
- * in elsewhere to get in touch with us, since /me has no teacher. Every way
- * in is /me's sign-in. A prop rather than `useLearnerRoute`, because the
- * doors draw these on the server.
+ * in elsewhere to get in touch with us, since /me has no teacher. That line is
+ * HELD until Lydia names where it goes (her item 31), and nothing is drawn in
+ * its place. Every way in is /me's sign-in. A prop rather than
+ * `useLearnerRoute`, because the doors draw these on the server.
  */
 
 type Shown = Exclude<SessionEndReason, "paused" | "closed">;
@@ -74,10 +75,15 @@ const COPY: Record<Shown, { heading: string; body: string; action: string }> =
     },
   };
 
-/** The Individual Learner board 28's words, where they differ from the school's. */
-const ME_COPY: Record<Shown, { heading: string; body: string; action: string }> = {
+/**
+ * The Individual Learner board 28's words, where they differ from the school's.
+ * A null body is a line held, and nothing is drawn in its place.
+ */
+const ME_COPY: Record<Shown, { heading: string; body: string | null; action: string }> = {
   ...COPY,
-  replaced: { ...COPY.replaced, body: "If that wasn't you, get in touch with us." },
+  // HELD (Lydia's item 31): "If that wasn't you, get in touch with us." waits
+  // until she names where it goes. No "tell us" line without a route.
+  replaced: { ...COPY.replaced, body: null },
 };
 
 /** Each learner route's own sign-in. */
@@ -112,9 +118,11 @@ export function SessionEndScreen({
         <h1 className="text-2xl leading-[1.25] font-semibold tracking-[-0.015em]">
           {heading}
         </h1>
-        <p className="mt-3.5 text-base leading-[1.55] text-nevo-near-black/68">
-          {body}
-        </p>
+        {body && (
+          <p className="mt-3.5 text-base leading-[1.55] text-nevo-near-black/68">
+            {body}
+          </p>
+        )}
         <Button asChild className="mt-[30px] h-14 w-full max-w-[290px] text-base font-semibold">
           <Link href={signIn}>{action}</Link>
         </Button>
@@ -147,9 +155,11 @@ export function SessionEndScreen({
       >
         {heading}
       </h1>
-      <p className="mt-2 text-[15px] text-nevo-near-black/60 sm:mt-2.5 sm:text-base">
-        {body}
-      </p>
+      {body && (
+        <p className="mt-2 text-[15px] text-nevo-near-black/60 sm:mt-2.5 sm:text-base">
+          {body}
+        </p>
+      )}
       <Button asChild className="mt-8 w-full max-w-[290px] text-base sm:mt-9 sm:max-w-[340px]">
         <Link href={signIn}>{action}</Link>
       </Button>
