@@ -65,6 +65,14 @@ const NAVY = "#3b3f6e";
 const CREAM = "#f7f1e6";
 const CREAM_ELEVATED = "#ede8dc";
 const VIOLET = "#9a9ccb";
+/** Violet-Ink, the one violet that is text (Lydia, 6 Dec): Soft Violet never is. */
+const VIOLET_INK = "#5b5e8f";
+/**
+ * Near-black at the 6 Dec contrast floor on cream, as TOSSE Frame's contrast
+ * pass draws its placeholders, country code and small print. They were 0.3
+ * and 0.4.
+ */
+const MUTED = "rgba(43,43,47,0.68)";
 const NEAR_BLACK = "#2b2b2f";
 const BORDER_IDLE = "rgba(59,63,110,0.4)";
 
@@ -124,7 +132,7 @@ const cardBase: CSSProperties = {
 
 function Chevron() {
   return (
-    <span aria-hidden="true" style={{ color: "rgba(59,63,110,0.5)", display: "flex" }}>
+    <span aria-hidden="true" style={{ color: "rgba(59,63,110,0.79)", display: "flex" }}>
       <svg
         width="16"
         height="16"
@@ -292,7 +300,7 @@ export function TosseInterestPage() {
         .tosse-copy { font-size: 16px; }
         .tosse-h { font-size: 20px; }
 
-        .tosse-in::placeholder { color: rgba(43,43,47,0.3); font-size: 14px; }
+        .tosse-in::placeholder { color: ${MUTED}; font-size: 14px; }
         .tosse-in:focus { background: #fdfcf9; border-color: ${NAVY}; }
         .tosse-phone:focus-within { background: #fdfcf9; border-color: ${NAVY}; }
         .tosse-role:focus-visible { background: #fdfcf9; border-color: ${NAVY}; }
@@ -336,7 +344,7 @@ export function TosseInterestPage() {
             height={32}
             style={{ display: "block", height: 32, width: 90, objectFit: "contain" }}
           />
-          <div style={{ fontSize: 14, fontWeight: 400, color: VIOLET }}>
+          <div style={{ fontSize: 14, fontWeight: 400, color: VIOLET_INK }}>
             Learning, made fluid.
           </div>
         </div>
@@ -454,7 +462,7 @@ export function TosseInterestPage() {
                       style={
                         role
                           ? { fontSize: 16, color: NEAR_BLACK }
-                          : { fontSize: 14, color: "rgba(43,43,47,0.3)" }
+                          : { fontSize: 14, color: MUTED }
                       }
                     >
                       {role || "Select your role"}
@@ -516,7 +524,7 @@ export function TosseInterestPage() {
                               aria-hidden="true"
                               style={
                                 selected
-                                  ? { display: "inline-flex", color: VIOLET }
+                                  ? { display: "inline-flex", color: VIOLET_INK }
                                   : { display: "none" }
                               }
                             >
@@ -604,7 +612,7 @@ export function TosseInterestPage() {
                       background: "transparent",
                       fontFamily: "inherit",
                       fontSize: 16,
-                      color: "rgba(43,43,47,0.4)",
+                      color: MUTED,
                       outline: "none",
                     }}
                   />
@@ -733,7 +741,7 @@ export function TosseInterestPage() {
               style={{
                 margin: "16px 0 0",
                 fontSize: 12,
-                color: "rgba(43,43,47,0.4)",
+                color: MUTED,
                 textAlign: "center",
               }}
             >
