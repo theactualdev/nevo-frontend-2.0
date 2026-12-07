@@ -723,10 +723,12 @@ describe("a pace picked after a reload is the lesson's", () => {
 });
 
 /*
- * ON /ME THE CHOICE IS KEPT FOR THE VISIT, AND NEVER SENT. The preference
- * write is a school route (`account_scope`): a /me account is refused 403
- * `school_account_required`, so every pick would send a call bound to fail,
- * and a format would wait on that refusal before it showed (Hub, 5 Dec).
+ * ON /ME THE CHOICE IS HELD ON THE SERVER TOO, so a reload keeps the version
+ * (Lydia, 19 and 21 Oct). The preference write is one of the routes /me
+ * shares (`account_scope.SHARED_ROUTES`, since 645a017 on 1 Dec and still at
+ * f2151c7), and its handler checks only the child's own sitting and the
+ * segment's lesson. The 5 Dec reading that it was school-only was wrong (Hub,
+ * 7 Dec); these asserted that nothing was sent until then.
  */
 describe("a choice on /me", () => {
   const onMe = () =>
@@ -735,45 +737,73 @@ describe("a choice on /me", () => {
         <LessonPlayer lesson={TWO} plan={null} live />
       </LearnerRouteProvider>,
     );
+  const writes = () => saveSegmentChoice.mock.calls.map((c) => c[3]);
 
-  it("shows a format at once, with no wait and no write", async () => {
-    // A write, were one sent, would never answer: the wait would stay up.
-    held();
+  it("holds a format for the sitting and the section, as on the school route", async () => {
+    onMe();
+
+    fireEvent.click(pill("Audio"));
+    await settle();
+
+    expect(saveSegmentChoice).toHaveBeenCalledExactlyOnceWith(
+      "lesson-1",
+      SITTING,
+      "seg-1",
+      { modality: "audio" },
+    );
+  });
+
+  it("shows the frame's 'One moment' while it is on its way, then the format", async () => {
+    const write = held();
     onMe();
 
     fireEvent.click(pill("Picture"));
     await settle();
+    expect(screen.getByRole("status")).toHaveTextContent("One moment");
+    expect(group()).toHaveAttribute("aria-busy", "true");
 
-    expect(saveSegmentChoice).not.toHaveBeenCalled();
+    await write.answer();
+
     expect(screen.queryByRole("status")).toBeNull();
-    expect(group()).not.toHaveAttribute("aria-busy", "true");
     expect(pressed()).toEqual(["Picture"]);
     expect(screen.getByRole("img", { name: "Picture of seg-1" })).toBeInTheDocument();
   });
 
-  it("keeps the format with its section for the visit", async () => {
+  it("holds the pace for the sitting, as on the school route", async () => {
     onMe();
 
-    fireEvent.click(pill("Picture"));
+    fireEvent.click(chip("Slower"));
     await settle();
-    next();
-    prev();
+    fireEvent.click(chip("Slower"));
+    await settle();
 
-    expect(pressed()).toEqual(["Picture"]);
-    expect(saveSegmentChoice).not.toHaveBeenCalled();
+    expect(writes()).toEqual([{ slower: true }, { slower: null }]);
   });
 
-  it("switches the pace at once, and sends no write", async () => {
+  it("goes back to the pace it had when the server holds no approved rewrite", async () => {
+    // Expected on /me for Simplify and Expand until /me rewrites can be
+    // approved: `depth_approved` needs a reviewer (Hub, 7 Dec).
+    const write = held();
     onMe();
 
     fireEvent.click(chip("Simplify"));
     await settle();
     expect(text()).toContain("Simple seg-1.");
-    fireEvent.click(chip("Slower"));
-    await settle();
-    fireEvent.click(chip("Slower"));
+    await write.refuse(conflict("depth_unavailable"));
+
+    expect(chip("Simplify")).toHaveAttribute("aria-pressed", "false");
+    expect(text()).toContain("Standard seg-1.");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("still writes nothing with no sitting to hold it under, and shows at once", async () => {
+    progress.sessionId = null;
+    onMe();
+
+    fireEvent.click(pill("Picture"));
     await settle();
 
     expect(saveSegmentChoice).not.toHaveBeenCalled();
+    expect(pressed()).toEqual(["Picture"]);
   });
 });
