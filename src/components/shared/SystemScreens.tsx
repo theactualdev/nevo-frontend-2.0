@@ -191,7 +191,7 @@ export function ErrorScreen({
       <h1 className="mt-7 text-xl font-medium sm:mt-8 sm:text-2xl">
         Something went wrong
       </h1>
-      <p className="mt-2 text-[15px] text-nevo-near-black/60 sm:mt-2.5 sm:text-base">
+      <p className="mt-2 text-[15px] text-nevo-near-black/68 sm:mt-2.5 sm:text-base">
         This didn&apos;t load. Nothing you did caused it.
       </p>
       <Button
