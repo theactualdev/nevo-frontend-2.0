@@ -3851,7 +3851,7 @@ export function LessonPlayer({
       {/* 37d: quiet violet marker while a review session runs - during it
           only: the frame draws none on the review's entry or its end. */}
       {review && reviewPill && (
-        <span className="flex h-[26px] shrink-0 items-center rounded-2xl bg-nevo-cream-elevated px-[11px] text-[11px] font-bold tracking-[0.1em] text-nevo-violet">
+        <span className="flex h-[26px] shrink-0 items-center rounded-2xl bg-nevo-cream-elevated px-[11px] text-[11px] font-bold tracking-[0.1em] text-nevo-violet-text">
           REVIEW
         </span>
       )}
@@ -3915,7 +3915,7 @@ export function LessonPlayer({
           secondaryDim(attentionOn),
         )}
       >
-        <span className="font-mono text-[11px] leading-[normal] tracking-[0.02em] text-nevo-near-black/50">
+        <span className="font-mono text-[11px] leading-[normal] tracking-[0.02em] text-nevo-near-black/68">
           {positionLine(lesson, index)}
         </span>
       </div>
@@ -4699,7 +4699,7 @@ export function LessonPlayer({
                 aria-hidden="true"
                 className="block size-[18px] rounded-full border-[2.5px] border-nevo-navy/20 border-t-nevo-navy motion-safe:animate-[spin_900ms_linear_infinite]"
               />
-              <span className="text-sm text-nevo-near-black/60">
+              <span className="text-sm text-nevo-near-black/68">
                 One moment
               </span>
             </div>

@@ -106,7 +106,7 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
 
     expect(screen.getByText(RETEACH_COPY.title)).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: CHECK.question })).toHaveClass("text-nevo-near-black");
-    expect(screen.getByRole("heading", { name: CHECK.question })).not.toHaveClass("text-nevo-near-black/50");
+    expect(screen.getByRole("heading", { name: CHECK.question })).not.toHaveClass("text-nevo-near-black/68");
     const steps = screen.getAllByRole("listitem").map((li) => li.textContent);
     expect(steps).toEqual([
       "1Picture a leaf out in the sunshine.",
@@ -163,8 +163,9 @@ describe("the re-teach box, on a miss the server re-teaches", () => {
     expect(screen.getByText(RETEACH_COPY.done)).toBeInTheDocument();
     expect(screen.getByText(EXPLANATION)).toBeInTheDocument();
     expect(screen.queryByRole("listitem")).toBeNull();
-    // The question steps back once the retry is right (qc-reteach-done).
-    expect(screen.getByRole("heading", { name: CHECK.question })).toHaveClass("text-nevo-near-black/50");
+    // The question steps back once the retry is right (qc-reteach-done), to
+    // the frame's 0.68 since the 6 Dec contrast floor.
+    expect(screen.getByRole("heading", { name: CHECK.question })).toHaveClass("text-nevo-near-black/68");
     fireEvent.click(screen.getByRole("button", { name: RETEACH_COPY.keepGoing }));
     expect(props.onContinue).toHaveBeenCalledTimes(1);
   });

@@ -17,7 +17,7 @@ function Input({
       data-slot="input"
       aria-invalid={error || undefined}
       className={cn(
-        "h-13 w-full rounded-[10px] border-[1.5px] bg-nevo-cream px-4 text-[15px] text-nevo-near-black shadow-elevation-1 outline-none transition-[border-color,box-shadow] placeholder:text-nevo-near-black/40 disabled:cursor-default disabled:opacity-40",
+        "h-13 w-full rounded-[10px] border-[1.5px] bg-nevo-cream px-4 text-[15px] text-nevo-near-black shadow-elevation-1 outline-none transition-[border-color,box-shadow] placeholder:text-nevo-near-black/68 disabled:cursor-default disabled:opacity-40",
         error
           ? "border-nevo-violet ring-[3px] ring-nevo-violet/[0.28]"
           : "border-nevo-near-black/[0.16] focus:border-nevo-navy focus:ring-[3px] focus:ring-nevo-navy/[0.18]",

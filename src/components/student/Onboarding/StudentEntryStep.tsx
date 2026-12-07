@@ -579,7 +579,7 @@ export function StudentEntryStep({ framing }: { framing: EntryFraming }) {
         {throttled ? THROTTLED_PAUSE_COPY.heading : heading}
       </h2>
       {!throttled && (
-        <p className="mt-2 text-center text-[15px] leading-normal text-nevo-near-black/62 sm:text-base">
+        <p className="mt-2 text-center text-[15px] leading-normal text-nevo-near-black/68 sm:text-base">
           {sub}
         </p>
       )}

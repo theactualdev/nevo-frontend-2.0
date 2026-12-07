@@ -127,7 +127,7 @@ export function InteractiveSegment({
                 )}
               </span>
               <span className="flex flex-col gap-0.5">
-                <span className="font-mono text-[10px] leading-[normal] tracking-[0.06em] text-nevo-near-black/50 uppercase">
+                <span className="font-mono text-[10px] leading-[normal] tracking-[0.06em] text-nevo-near-black/72 uppercase">
                   Step {i + 1}
                 </span>
                 <span className="text-base leading-[1.5] text-nevo-near-black sm:text-[18px] xl:text-[19px]">

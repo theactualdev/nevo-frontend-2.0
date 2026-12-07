@@ -301,10 +301,10 @@ export function AfterLessonAssessment({
       >
         <div className="mx-auto w-full max-w-[600px] xl:max-w-[640px]">
           <div className="mb-3 flex items-center justify-between">
-            <span className="text-[13px] font-medium text-nevo-near-black/60">
+            <span className="text-[13px] font-medium text-nevo-near-black/68">
               Question {qIndex + 1} of {total}
             </span>
-            <span className="text-[13px] text-nevo-near-black/45">
+            <span className="text-[13px] text-nevo-near-black/68">
               No timer
             </span>
           </div>
@@ -497,7 +497,7 @@ function Intro({
         <Button className="mt-9 w-full max-w-[300px]" onClick={onStart}>
           Start
         </Button>
-        <span className="mt-4 text-[13px] text-nevo-near-black/55">
+        <span className="mt-4 text-[13px] text-nevo-near-black/68">
           {count} question{count === 1 ? "" : "s"}
         </span>
       </div>

@@ -111,7 +111,7 @@ export function WarmUpCard({
     <div className="mt-6 flex items-center gap-6 rounded-[12px] bg-nevo-cream-elevated px-[26px] py-6 shadow-elevation-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500">
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-2.5">
-          <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-nevo-violet">
+          <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text">
             DAILY WARM-UP
           </span>
           {dimension && (
@@ -166,7 +166,7 @@ function WarmUpDone() {
   return (
     <div className="mt-6 flex items-center gap-6 rounded-[12px] bg-nevo-cream-elevated px-[26px] py-6 shadow-elevation-1">
       <div className="min-w-0 flex-1">
-        <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-nevo-violet">
+        <span className="font-mono text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text">
           DAILY WARM-UP
         </span>
         <h3 className="mt-3 text-xl font-semibold tracking-[-0.01em] text-nevo-navy">

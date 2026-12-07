@@ -103,7 +103,7 @@ export function RotatePrompt({
       <h2 className="mt-6 text-xl font-semibold tracking-[-0.01em] md:mt-7 md:text-2xl [@media(max-height:460px)]:mt-4 [@media(max-height:460px)]:text-lg">
         Turn your device upright
       </h2>
-      <p className="mt-3 max-w-[280px] text-[15px] leading-[1.55] text-nevo-near-black/66 md:max-w-[360px] md:text-[17px]">
+      <p className="mt-3 max-w-[280px] text-[15px] leading-[1.55] text-nevo-near-black/68 md:max-w-[360px] md:text-[17px]">
         Nevo is designed to stand tall. Rotate and we&apos;ll pick up right
         where you were.
       </p>
@@ -135,7 +135,7 @@ export function RotatePrompt({
       )}
       {onContinue && stuck && (
         <>
-          <p className="mt-6 max-w-[280px] text-[15px] leading-[1.55] text-nevo-near-black/66 md:mt-7 md:max-w-[360px] md:text-[17px] [@media(max-height:460px)]:mt-4">
+          <p className="mt-6 max-w-[280px] text-[15px] leading-[1.55] text-nevo-near-black/68 md:mt-7 md:max-w-[360px] md:text-[17px] [@media(max-height:460px)]:mt-4">
             That&apos;s all right. You can keep going just as you are.
           </p>
           <button

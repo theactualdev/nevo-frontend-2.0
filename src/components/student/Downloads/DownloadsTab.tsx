@@ -125,7 +125,7 @@ export function DownloadsTab() {
               <span className="min-w-0 flex-1 truncate text-[15px] text-nevo-near-black">
                 {item.title}
               </span>
-              <span className="text-[13px] text-nevo-near-black/55">
+              <span className="text-[13px] text-nevo-near-black/68">
                 {item.size}
               </span>
               <StatusIcon status={statuses[item.id]} />

@@ -41,9 +41,9 @@ const PROMPT_ROW =
 /** 38's `qActive`: the prompt being answered, ringed in violet. */
 const PROMPT_ACTIVE = "border-[1.5px] border-nevo-violet/60 py-[11px]";
 /** 38's `qAnswered`, without the quoted answer - see `SocraticPanel`. */
-const PROMPT_ANSWERED = "bg-nevo-violet/14 text-[13px] text-nevo-near-black/70";
+const PROMPT_ANSWERED = "bg-nevo-violet/14 text-[13px] text-nevo-near-black/72";
 /** 38's `qIdle`: the other prompts, while one is being answered. */
-const PROMPT_IDLE = "text-nevo-near-black/50";
+const PROMPT_IDLE = "text-nevo-near-black/72";
 
 /** 38's Send: full width, 44px, navy - never greyed out. */
 const SEND =
@@ -623,7 +623,7 @@ export function SocraticPanel({
           <div className="mx-auto mb-4 h-1 w-9 rounded-full bg-nevo-near-black/20" />
           <div className="mx-auto w-full max-w-[620px]">
             <div className="flex items-center justify-between">
-              <span className="text-[12px] font-semibold tracking-[0.06em] text-nevo-violet uppercase">
+              <span className="text-[12px] font-semibold tracking-[0.06em] text-nevo-violet-text uppercase">
                 Let&apos;s think it through
               </span>
               <button
@@ -688,7 +688,7 @@ export function SocraticPanel({
                             aria-hidden
                             className="size-[7px] shrink-0 rounded-full bg-nevo-violet"
                           />
-                          <span className="text-[13px] leading-[1.4] text-nevo-near-black/62">
+                          <span className="text-[13px] leading-[1.4] text-nevo-near-black/72">
                             {REASK_LEAD}
                           </span>
                         </span>
@@ -790,7 +790,7 @@ export function SocraticPanel({
                             aria-label={asked}
                             placeholder="Type your answer"
                             className={cn(
-                              "min-h-12 w-full rounded-[10px] border-[1.5px] bg-nevo-cream px-3.5 py-3 text-[13.5px] leading-[1.4] text-nevo-near-black outline-none placeholder:text-nevo-near-black/40",
+                              "min-h-12 w-full rounded-[10px] border-[1.5px] bg-nevo-cream px-3.5 py-3 text-[13.5px] leading-[1.4] text-nevo-near-black outline-none placeholder:text-nevo-near-black/72",
                               text
                                 ? "border-nevo-violet/60"
                                 : "border-nevo-near-black/18",

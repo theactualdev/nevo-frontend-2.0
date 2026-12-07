@@ -218,7 +218,7 @@ export function BreakScreen({
           <h2 className="max-w-[300px] text-xl leading-[1.4] font-medium sm:max-w-[440px] sm:text-2xl">
             How are you feeling right now?
           </h2>
-          <span className="mt-2.5 text-[13px] text-nevo-near-black/55 sm:text-sm">
+          <span className="mt-2.5 text-[13px] text-nevo-near-black/68 sm:text-sm">
             Tap any that fit - there&apos;s no wrong answer.
           </span>
           <div className="mt-4 flex max-w-[300px] flex-wrap justify-center gap-2.5 sm:max-w-[460px] sm:gap-3">
@@ -382,7 +382,7 @@ export function InPlaceBreak({
           >
             How are you feeling right now?
           </h2>
-          <span className="mt-2.5 text-[13px] text-nevo-near-black/55">
+          <span className="mt-2.5 text-[13px] text-nevo-near-black/68">
             Tap any that fit - there&apos;s no wrong answer.
           </span>
           <div className="mt-4 flex max-w-[300px] flex-wrap justify-center gap-2.5 md:max-w-[420px] xl:max-w-[480px]">

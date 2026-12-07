@@ -169,7 +169,7 @@ export function Sidebar({
           <Icon icon={collapsed ? ChevronRight : ChevronLeft} size="dense" />
         </span>
         {!collapsed && (
-          <span className="text-sm font-medium whitespace-nowrap text-nevo-near-black/68">
+          <span className="text-sm font-medium whitespace-nowrap text-nevo-near-black/72">
             Collapse
           </span>
         )}
@@ -200,7 +200,7 @@ export function Sidebar({
                 {user.name}
               </span>
               {user.subtitle && (
-                <span className="text-xs whitespace-nowrap text-nevo-near-black/60">
+                <span className="text-xs whitespace-nowrap text-nevo-near-black/72">
                   {user.subtitle}
                 </span>
               )}

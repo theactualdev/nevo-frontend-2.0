@@ -73,7 +73,7 @@ export function AnswerOption({
         tone === "violet" &&
           "border-nevo-violet bg-nevo-cream-elevated font-semibold text-nevo-near-black shadow-elevation-1",
         tone === "muted" &&
-          "border-transparent bg-nevo-cream-elevated font-medium text-nevo-near-black/50",
+          "border-transparent bg-nevo-cream-elevated font-medium text-nevo-near-black/68",
         className,
       )}
     >

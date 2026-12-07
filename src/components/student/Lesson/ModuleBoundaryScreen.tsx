@@ -86,10 +86,10 @@ export function ModuleBoundaryScreen({
     <div className="flex h-[calc(100dvh/var(--nevo-text-zoom,1))] flex-col bg-nevo-cream text-nevo-near-black">
       {/* Quiet header: lesson title + module position chip */}
       <div className="flex shrink-0 items-center justify-between gap-3 px-5 py-4 sm:px-8 sm:py-5">
-        <span className="truncate text-sm font-medium text-nevo-near-black/42 sm:text-base">
+        <span className="truncate text-sm font-medium text-nevo-near-black/68 sm:text-base">
           {lessonTitle}
         </span>
-        <span className="shrink-0 rounded-full bg-nevo-navy/8 px-3 py-[5px] font-mono text-[11px] font-semibold tracking-[0.04em] text-nevo-navy/75">
+        <span className="shrink-0 rounded-full bg-nevo-navy/8 px-3 py-[5px] font-mono text-[11px] font-semibold tracking-[0.04em] text-nevo-navy/79">
           Stage {nextStage} of {moduleCount}
         </span>
       </div>
@@ -114,7 +114,7 @@ export function ModuleBoundaryScreen({
               </div>
             </div>
 
-            <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-nevo-near-black/48 uppercase">
+            <span className="font-mono text-[11px] font-semibold tracking-[0.1em] text-nevo-near-black/68 uppercase">
               Stage {finishedStage} of {moduleCount} done
             </span>
             <h2 className="mt-3 text-[23px] leading-[1.28] font-semibold tracking-[-0.012em] text-pretty text-nevo-near-black sm:text-[30px]">
@@ -205,7 +205,7 @@ function RecapBlock({
         ) : (
           <CircleChevronRight className="size-[15px]" strokeWidth={2} />
         )}
-        <span className="text-xs font-semibold tracking-[0.04em] text-nevo-near-black/45 uppercase">
+        <span className="text-xs font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase">
           {label}
         </span>
       </div>

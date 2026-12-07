@@ -156,7 +156,7 @@ export function SessionEndScreen({
         {heading}
       </h1>
       {body && (
-        <p className="mt-2 text-[15px] text-nevo-near-black/60 sm:mt-2.5 sm:text-base">
+        <p className="mt-2 text-[15px] text-nevo-near-black/68 sm:mt-2.5 sm:text-base">
           {body}
         </p>
       )}

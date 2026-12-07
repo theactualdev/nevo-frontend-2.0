@@ -347,13 +347,13 @@ function SubjectCard({
         </p>
         <p
           aria-hidden={line === null || undefined}
-          className="mt-1.5 text-sm leading-[1.4] text-nevo-near-black/66 sm:text-[15px]"
+          className="mt-1.5 text-sm leading-[1.4] text-nevo-near-black/68 sm:text-[15px]"
         >
           {line ?? " "}
         </p>
         {topics && <TopicMarks topics={topics} working={working} />}
         {topics && (
-          <p className="mt-2 text-[13px] text-nevo-near-black/55">
+          <p className="mt-2 text-[13px] text-nevo-near-black/68">
             {topicsLine(topics, working)}
           </p>
         )}

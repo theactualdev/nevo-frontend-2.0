@@ -557,7 +557,7 @@ export function AskNevo() {
                   <div className="flex max-w-[88%] flex-col gap-3 rounded-2xl rounded-bl-[5px] bg-nevo-violet/22 px-3.5 py-3 text-[15px] leading-[1.5]">
                     <AnswerBlocks blocks={message.blocks} text={message.text} />
                     {message.sample && (
-                      <span className="text-[12.5px] leading-[1.4] text-nevo-near-black/60 italic">
+                      <span className="text-[12.5px] leading-[1.4] text-nevo-near-black/72 italic">
                         I couldn&rsquo;t connect just now, so this is a sample
                         answer.
                       </span>
@@ -627,7 +627,7 @@ export function AskNevo() {
                       />
                     ))}
                   </div>
-                  <span className="ml-1 text-[13px] text-nevo-near-black/55">
+                  <span className="ml-1 text-[13px] text-nevo-near-black/68">
                     Nevo is thinking…
                   </span>
                 </div>
@@ -674,7 +674,7 @@ export function AskNevo() {
                 inputMode="none"
                 placeholder="Ask a question"
                 aria-label="Ask a question"
-                className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-nevo-near-black/40"
+                className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-nevo-near-black/68"
               />
               <button
                 type="button"
@@ -778,7 +778,7 @@ function ThreadList({
 }) {
   if (loading) {
     return (
-      <p className="pt-6 text-center text-sm text-nevo-near-black/55">
+      <p className="pt-6 text-center text-sm text-nevo-near-black/68">
         Getting your conversations…
       </p>
     );
@@ -797,7 +797,7 @@ function ThreadList({
   if (failed) {
     return (
       <div className="flex flex-col items-center pt-6">
-        <p className="text-center text-sm leading-[1.5] text-nevo-near-black/60">
+        <p className="text-center text-sm leading-[1.5] text-nevo-near-black/68">
           We couldn&rsquo;t load these just now.
         </p>
         <button
@@ -815,7 +815,7 @@ function ThreadList({
   if (threads.length === 0) {
     return (
       <div className="flex h-full min-h-[300px] items-center justify-center px-6 text-center">
-        <p className="max-w-[260px] text-[15px] leading-[1.6] text-pretty text-nevo-near-black/55">
+        <p className="max-w-[260px] text-[15px] leading-[1.6] text-pretty text-nevo-near-black/68">
           Your past conversations with Ask Nevo will appear here.
         </p>
       </div>
@@ -834,7 +834,7 @@ function ThreadList({
           <span className="text-[15px] leading-[1.4] font-medium text-nevo-near-black">
             {t.title}
           </span>
-          <span className="text-[12.5px] text-nevo-near-black/50">
+          <span className="text-[12.5px] text-nevo-near-black/68">
             {agoLabel(t.lastMessageAt)}
           </span>
         </button>
@@ -859,14 +859,14 @@ function ReadOnlyThread({
 }) {
   if (failed) {
     return (
-      <p className="pt-6 text-center text-sm leading-[1.5] text-nevo-near-black/60">
+      <p className="pt-6 text-center text-sm leading-[1.5] text-nevo-near-black/68">
         We couldn&rsquo;t open that one just now.
       </p>
     );
   }
   if (!transcript) {
     return (
-      <p className="pt-6 text-center text-sm text-nevo-near-black/55">
+      <p className="pt-6 text-center text-sm text-nevo-near-black/68">
         Opening…
       </p>
     );

@@ -166,7 +166,7 @@ export function OfflineScreen() {
           </DialogPrimitive.Title>
           <p
             id="offline-screen-body"
-            className="mt-2 max-w-[440px] text-[15px] leading-[1.55] text-nevo-near-black/60 sm:mt-2.5 sm:text-base"
+            className="mt-2 max-w-[440px] text-[15px] leading-[1.55] text-nevo-near-black/68 sm:mt-2.5 sm:text-base"
           >
             No internet connection right now.
           </p>

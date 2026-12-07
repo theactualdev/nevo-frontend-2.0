@@ -172,7 +172,7 @@ export function SubjectDetail({
               strokeWidth={2}
             />
           </Link>
-          <span className="ml-1.5 text-sm text-nevo-near-black/60 max-sm:hidden">
+          <span className="ml-1.5 text-sm text-nevo-near-black/68 max-sm:hidden">
             Progress
           </span>
         </div>
@@ -224,7 +224,7 @@ export function SubjectDetail({
                 <span className="text-[15px] text-nevo-near-black">
                   {lesson.title}
                 </span>
-                <span className="text-[13px] text-nevo-near-black/55">
+                <span className="text-[13px] text-nevo-near-black/68">
                   {lesson.date}
                 </span>
               </li>
@@ -257,7 +257,7 @@ function DetailFrame({ children }: { children: React.ReactNode }) {
             strokeWidth={2}
           />
         </Link>
-        <span className="ml-1.5 text-sm text-nevo-near-black/60 max-sm:hidden">
+        <span className="ml-1.5 text-sm text-nevo-near-black/68 max-sm:hidden">
           Progress
         </span>
       </div>
@@ -343,7 +343,7 @@ function LiveSubjectDetail({
         <h1 className="text-[26px] font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-[30px]">
           {name}
         </h1>
-        <p className="mt-4 text-[15px] leading-[1.55] text-nevo-near-black/66">
+        <p className="mt-4 text-[15px] leading-[1.55] text-nevo-near-black/68">
           We couldn&apos;t load this just now. Nothing is lost. Give it a
           moment and try again.
         </p>
@@ -428,7 +428,7 @@ function LiveSubjectDetail({
           <h2 className="mt-7 text-base font-semibold text-nevo-near-black">
             What you&apos;ve been learning
           </h2>
-          <p className="mt-3 text-[15px] leading-[1.55] text-nevo-near-black/66">
+          <p className="mt-3 text-[15px] leading-[1.55] text-nevo-near-black/68">
             We couldn&apos;t load your lessons just now. Nothing is lost.
             Give it a moment and try again.
           </p>
@@ -456,7 +456,7 @@ function LiveSubjectDetail({
                 <span className="min-w-0 flex-1 truncate text-[15px] text-nevo-near-black">
                   {l.title}
                 </span>
-                <span className="shrink-0 text-[13px] text-nevo-near-black/55">
+                <span className="shrink-0 text-[13px] text-nevo-near-black/68">
                   {new Date(l.updatedAt).toLocaleDateString("en-GB", {
                     day: "numeric",
                     month: "short",

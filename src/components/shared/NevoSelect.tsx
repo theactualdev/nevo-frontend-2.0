@@ -52,7 +52,7 @@ export const SELECT_FIELD =
  * a prompt ("Choose a class") in a quieter ink than a choice.
  */
 const TRIGGER_BASE =
-  "group inline-flex min-w-0 cursor-pointer items-center justify-between gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-nevo-navy/45 focus-visible:ring-offset-2 focus-visible:ring-offset-nevo-cream disabled:cursor-not-allowed disabled:opacity-60 data-[state=open]:border-nevo-navy data-[placeholder]:text-nevo-near-black/50";
+  "group inline-flex min-w-0 cursor-pointer items-center justify-between gap-2 text-left outline-none focus-visible:ring-2 focus-visible:ring-nevo-navy/45 focus-visible:ring-offset-2 focus-visible:ring-offset-nevo-cream disabled:cursor-not-allowed disabled:opacity-60 data-[state=open]:border-nevo-navy data-[placeholder]:text-nevo-near-black/72";
 
 const SCROLL_ARROW =
   "flex h-7 flex-none cursor-default items-center justify-center text-nevo-near-black/45";

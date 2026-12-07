@@ -216,7 +216,7 @@ export function SavedLessons() {
           them; this screen mixed both. */}
       {/* Not over the frame's empty state, whose own line says it. */}
       {!nothingToSave && (
-        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/65">
+        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">
           Save a lesson while you&apos;re connected, and you can open it here
           even without a connection.
           {textOnly && <> Pictures and sound aren&apos;t saved.</>}
@@ -296,7 +296,7 @@ export function SavedLessons() {
           <h2 className="mt-[18px] text-lg font-semibold text-nevo-near-black">
             Nothing to save yet
           </h2>
-          <p className="mt-[9px] max-w-[300px] text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/66">
+          <p className="mt-[9px] max-w-[300px] text-[14.5px] leading-[1.55] text-pretty text-nevo-near-black/68">
             When your teacher sets you lessons, they show up here to save.
             Then you can keep them for when you&apos;re not online.
           </p>
@@ -326,7 +326,7 @@ export function SavedLessons() {
                   {row.title}
                 </span>
                 {size && (
-                  <span className="shrink-0 text-[13px] text-nevo-near-black/55">
+                  <span className="shrink-0 text-[13px] text-nevo-near-black/68">
                     {size}
                   </span>
                 )}

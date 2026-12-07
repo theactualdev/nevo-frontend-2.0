@@ -411,7 +411,7 @@ export function TextSegment({
             {callout.text}
           </p>
           {callout.sub && (
-            <p className="mt-1.5 text-[13px] leading-[1.6] text-nevo-near-black/60">
+            <p className="mt-1.5 text-[13px] leading-[1.6] text-nevo-near-black/72">
               {callout.sub}
             </p>
           )}

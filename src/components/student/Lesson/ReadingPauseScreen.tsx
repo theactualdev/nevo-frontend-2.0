@@ -47,7 +47,7 @@ export function ReadingPauseScreen({
         className="w-full max-w-[320px] rounded-[16px] bg-nevo-cream-elevated px-6 py-7 text-center shadow-[0_8px_32px_rgba(0,0,0,0.16)] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 min-[800px]:max-w-[440px] min-[800px]:px-8 min-[800px]:py-[34px]"
       >
         {end && (
-          <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-nevo-near-black/50 uppercase">
+          <p className="font-mono text-[11px] font-semibold tracking-[0.08em] text-nevo-near-black/68 uppercase">
             {READING_PAUSE_END}
           </p>
         )}

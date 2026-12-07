@@ -209,7 +209,7 @@ export function SsoCallback() {
           <h1 className="mt-6 text-[21px] font-semibold tracking-[-0.01em] sm:text-[22px]">
             You&apos;re in
           </h1>
-          <p className="mt-2.5 max-w-[290px] text-[15px] leading-[1.55] text-nevo-near-black/65 sm:max-w-[360px] sm:text-base">
+          <p className="mt-2.5 max-w-[290px] text-[15px] leading-[1.55] text-nevo-near-black/68 sm:max-w-[360px] sm:text-base">
             Taking you to Nevo…
           </p>
           <Spinner className="mt-7 size-[22px]" />
@@ -224,7 +224,7 @@ export function SsoCallback() {
           <h1 className="mt-6 text-[21px] font-semibold tracking-[-0.01em] sm:text-[22px]">
             We couldn&apos;t sign you in
           </h1>
-          <p className="mt-2.5 max-w-[290px] text-[15px] leading-[1.55] text-nevo-near-black/65 sm:max-w-[360px] sm:text-base">
+          <p className="mt-2.5 max-w-[290px] text-[15px] leading-[1.55] text-nevo-near-black/68 sm:max-w-[360px] sm:text-base">
             Something went wrong on our side.
             {canRetry && <> Let&apos;s try once more.</>}
           </p>

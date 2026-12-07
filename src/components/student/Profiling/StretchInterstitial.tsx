@@ -51,7 +51,7 @@ export function StretchInterstitial({
           motion="breathe"
           className="h-[140px] w-auto sm:h-[180px]"
         />
-        <p className="mt-4 text-[17px] font-medium tracking-[0.01em] text-nevo-violet sm:text-lg">
+        <p className="mt-4 text-[17px] font-medium tracking-[0.01em] text-nevo-violet-text sm:text-lg">
           Take a breath
         </p>
         {/* Two sizes rather than one scaled, so the stroke stays 3px at both. */}

@@ -259,7 +259,7 @@ export function NevoKeyboard({
             <span
               className={cn(
                 "text-[16px] leading-[1.5] break-words whitespace-pre-wrap md:text-[18px]",
-                hasVal ? "text-nevo-near-black" : "text-nevo-near-black/40",
+                hasVal ? "text-nevo-near-black" : "text-nevo-near-black/72",
               )}
             >
               {hasVal ? value : placeholder}

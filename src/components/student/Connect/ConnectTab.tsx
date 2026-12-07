@@ -284,7 +284,7 @@ export function ConnectTab({
           <h2 className="mt-[26px] max-w-[290px] text-[19px] font-medium leading-[1.35] text-nevo-near-black sm:mt-[30px] sm:max-w-[400px] sm:text-[22px] xl:mt-8 xl:max-w-[440px] xl:text-2xl">
             This is where you and your teacher talk
           </h2>
-          <p className="mt-3 max-w-[290px] text-[15px] leading-[1.5] text-nevo-near-black/60 sm:mt-3.5 sm:max-w-[400px] sm:text-base xl:max-w-[440px]">
+          <p className="mt-3 max-w-[290px] text-[15px] leading-[1.5] text-nevo-near-black/68 sm:mt-3.5 sm:max-w-[400px] sm:text-base xl:max-w-[440px]">
             Say hello, ask about a lesson, or tell them how it went. Write the
             first message whenever you&apos;re ready.
           </p>
@@ -319,7 +319,7 @@ export function ConnectTab({
             inputMode="none"
             placeholder="Write a message"
             aria-label="Write a message"
-            className="h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-4 text-[15px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/40 focus:border-nevo-navy sm:h-12 sm:px-[18px] sm:text-base"
+            className="h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-4 text-[15px] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus:border-nevo-navy sm:h-12 sm:px-[18px] sm:text-base"
           />
           <button
             type="button"
@@ -375,7 +375,7 @@ export function ConnectTab({
             <p className="text-[17px] font-medium text-nevo-near-black">
               We couldn&apos;t load your messages
             </p>
-            <p className="mt-2 max-w-[300px] text-[15px] leading-[1.5] text-nevo-near-black/62">
+            <p className="mt-2 max-w-[300px] text-[15px] leading-[1.5] text-nevo-near-black/68">
               Nothing is lost. Give it a moment and try again.
             </p>
             <button
@@ -445,7 +445,7 @@ export function ConnectTab({
                       />
                     )}
                   </span>
-                  <span className="mt-0.5 block truncate text-[13px] text-nevo-near-black/60">
+                  <span className="mt-0.5 block truncate text-[13px] text-nevo-near-black/72">
                     {/* Once opened, the newest real message; before that, the
                         list's own preview - which is all a live row has. No
                         preview means no messages (29 Empty States). */}
@@ -522,7 +522,7 @@ export function ConnectTab({
             // 29 Empty States, "Connect (No messages)" - which is how the
             // child's teacher thread arrives before its first message (B95,
             // 9 Oct). The composer below writes that first message.
-            <p className="m-auto px-5 text-center text-[15px] text-nevo-near-black/55 md:px-7 md:text-base">
+            <p className="m-auto px-5 text-center text-[15px] text-nevo-near-black/68 md:px-7 md:text-base">
               Message your teacher here
             </p>
           )}
@@ -658,7 +658,7 @@ function MessageStatusLine({
 }) {
   if (message.status === "sending") {
     return (
-      <span className="flex items-center gap-1.5 px-1 text-xs text-nevo-near-black/50">
+      <span className="flex items-center gap-1.5 px-1 text-xs text-nevo-near-black/68">
         <span className="block size-3 rounded-full border-2 border-nevo-navy/25 border-t-nevo-navy motion-safe:animate-spin motion-safe:[animation-duration:700ms]" />
         Sending…
       </span>
@@ -666,7 +666,7 @@ function MessageStatusLine({
   }
   if (message.status === "delivered") {
     return (
-      <span className="px-1 text-xs text-nevo-near-black/45">Delivered</span>
+      <span className="px-1 text-xs text-nevo-near-black/68">Delivered</span>
     );
   }
   // failed — warm, never alarming; tap to retry.

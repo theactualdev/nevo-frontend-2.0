@@ -93,7 +93,7 @@ export function StudentFeedbackScreen() {
             <h3 className="mt-4 text-[17px] font-semibold text-nevo-near-black">
               Thank you - that&apos;s on its way
             </h3>
-            <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
+            <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/72">
               The panel closes on its own. You can share more any time.
             </p>
           </div>
@@ -104,7 +104,7 @@ export function StudentFeedbackScreen() {
                 <div className="text-base font-semibold text-nevo-navy">
                   Share Feedback
                 </div>
-                <p className="mt-2 max-w-[280px] text-[13px] leading-[1.55] text-nevo-near-black/60">
+                <p className="mt-2 max-w-[280px] text-[13px] leading-[1.55] text-nevo-near-black/72">
                   How is Nevo working for you?
                 </p>
               </div>
@@ -133,7 +133,7 @@ export function StudentFeedbackScreen() {
                   <div className="text-[13px] font-semibold text-nevo-navy">
                     Your feedback couldn&apos;t be sent.
                   </div>
-                  <p className="mt-1 text-[12.5px] leading-[1.5] text-nevo-near-black/70">
+                  <p className="mt-1 text-[12.5px] leading-[1.5] text-nevo-near-black/72">
                     Your note is still here. Give it another try in a moment.
                   </p>
                 </div>
@@ -148,7 +148,7 @@ export function StudentFeedbackScreen() {
               // A.12: Nevo Keyboard on touch; hardware keyboard on desktop.
               inputMode="none"
               placeholder="Tell us what you think..."
-              className="mt-4 min-h-[80px] w-full resize-none rounded-[10px] border border-nevo-near-black/12 bg-nevo-cream-elevated p-3.5 text-sm leading-[1.5] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/30 focus:border-nevo-navy"
+              className="mt-4 min-h-[80px] w-full resize-none rounded-[10px] border border-nevo-near-black/12 bg-nevo-cream-elevated p-3.5 text-sm leading-[1.5] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus:border-nevo-navy"
             />
 
             <button
@@ -176,7 +176,7 @@ export function StudentFeedbackScreen() {
               exists. The frame now says only where the note goes, and the
               "No feature requests here" sentence is gone with it.
             */}
-            <p className="mx-0.5 mt-3.5 text-xs leading-[1.5] text-nevo-near-black/50">
+            <p className="mx-0.5 mt-3.5 text-xs leading-[1.5] text-nevo-near-black/72">
               Your note goes to the Nevo team.
             </p>
           </>

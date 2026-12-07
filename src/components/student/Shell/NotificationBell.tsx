@@ -57,7 +57,7 @@ function PanelNote({
       <span className="flex size-[60px] items-center justify-center rounded-[12px] bg-nevo-cream text-nevo-navy/50 md:size-14">
         <Bell className="size-7 md:size-[26px]" strokeWidth={2} />
       </span>
-      <p className="mt-4 text-sm text-nevo-near-black/60 md:mt-3.5">
+      <p className="mt-4 text-sm text-nevo-near-black/68 md:mt-3.5">
         {children}
       </p>
       {action}
@@ -214,12 +214,12 @@ export function NotificationBell({ className }: { className?: string }) {
                         {n.title}
                       </span>
                       {n.text && (
-                        <span className="mt-[3px] block text-[13px] leading-[1.4] text-nevo-near-black/60">
+                        <span className="mt-[3px] block text-[13px] leading-[1.4] text-nevo-near-black/68">
                           {n.text}
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-[12px] text-nevo-near-black/40">
+                    <span className="shrink-0 text-[12px] text-nevo-near-black/68">
                       {n.ago}
                     </span>
                   </>
