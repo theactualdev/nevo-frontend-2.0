@@ -268,7 +268,7 @@ export function AssignmentSchedule({
 
   return (
     <section className="mt-9">
-      <h3 className="text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase">
+      <h3 className="text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text uppercase">
         Who this is set for
       </h3>
 

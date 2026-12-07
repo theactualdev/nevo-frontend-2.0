@@ -570,7 +570,7 @@ export function LiveStructureTree({
             </svg>
           </span>
           <div className="min-w-0 flex-1">
-            <div className="font-mono text-[10px] font-bold tracking-[0.14em] text-nevo-violet/80">
+            <div className="font-mono text-[10px] font-bold tracking-[0.14em] text-nevo-cream/63">
               THE BLOCK YOU UPLOADED
             </div>
             {/* C07d's block title, as an input (T73). Its treatment is the
@@ -609,7 +609,7 @@ export function LiveStructureTree({
               >
                 <Caret />
               </button>
-              <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.12em] text-nevo-violet">
+              <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.12em] text-nevo-violet-text">
                 {`LESSON ${li + 1}`}
               </span>
               <input
@@ -909,7 +909,7 @@ export function LiveStructureTree({
       {phase === "confirm" && (
         <div className="absolute inset-0 z-5 flex items-end justify-center bg-nevo-near-black/32 p-6">
           <div className="w-full max-w-[520px] rounded-[16px] bg-nevo-cream px-[26px] py-6 shadow-[0_8px_32px_rgba(0,0,0,0.16)] motion-safe:animate-nevo-rise">
-            <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-nevo-violet">
+            <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-nevo-violet-text">
               ADD TO LIBRARY
             </span>
             <p className="mt-2.5 text-base leading-[1.55] font-medium text-nevo-near-black">

@@ -42,7 +42,7 @@ const LINE =
   "grid grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)_auto] items-center gap-4 px-[17px]";
 
 const EYEBROW =
-  "block font-mono text-[11px] font-bold tracking-[0.1em] text-nevo-violet uppercase";
+  "block font-mono text-[11px] font-bold tracking-[0.1em] text-nevo-violet-text uppercase";
 const SECTION_LABEL =
   "font-mono text-[11px] font-bold tracking-[0.08em] text-nevo-near-black/68 uppercase";
 const H2 =
@@ -52,7 +52,7 @@ const ROW_TEXT = "text-[14px] leading-[1.5] text-nevo-near-black xl:text-[15px]"
 const CARD = "rounded-[12px] bg-nevo-cream-elevated shadow-elevation-1";
 const MINI_PRIMARY =
   "inline-flex h-9 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[15px] text-[13px] font-semibold text-nevo-cream transition-[filter] hover:brightness-104 disabled:cursor-default disabled:opacity-55";
-const TAG = "block font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet uppercase";
+const TAG = "block font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet-text uppercase";
 const DETAIL = "text-[13.5px] leading-[1.6] text-nevo-near-black/72 xl:text-[14px]";
 
 function Tick({ size = 13 }: { size?: number }) {

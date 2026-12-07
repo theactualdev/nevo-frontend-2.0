@@ -319,7 +319,7 @@ export function SectionReview({
                   >
                     <div className="border-b border-nevo-near-black/8 px-[18px] pt-4 pb-3.5">
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-[10.5px] font-bold tracking-[0.1em] whitespace-nowrap text-nevo-violet">
+                        <span className="font-mono text-[10.5px] font-bold tracking-[0.1em] whitespace-nowrap text-nevo-violet-text">
                           MODULE {mi + 1}
                         </span>
                         <input
@@ -500,7 +500,7 @@ export function SectionReview({
                       ].map((f) => (
                         <div key={f.key}>
                           <div className="mb-[5px] flex items-center gap-[7px]">
-                            <span className="inline-flex text-nevo-violet">
+                            <span className="inline-flex text-nevo-violet-text">
                               {f.glyph}
                             </span>
                             <span className="text-[11px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
@@ -565,7 +565,7 @@ export function SectionReview({
         <button
           type="button"
           onClick={reset}
-          className="cursor-pointer text-[12.5px] whitespace-nowrap text-nevo-violet underline underline-offset-[3px]"
+          className="cursor-pointer text-[12.5px] whitespace-nowrap text-nevo-violet-text underline underline-offset-[3px]"
         >
           Reset structure
         </button>

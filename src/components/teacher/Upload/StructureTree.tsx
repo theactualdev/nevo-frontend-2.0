@@ -394,7 +394,7 @@ export function StructureTree() {
             </svg>
           </span>
           <div className="min-w-0 flex-1">
-            <div className="font-mono text-[10px] tracking-[0.14em] text-nevo-violet">
+            <div className="font-mono text-[10px] tracking-[0.14em] text-nevo-cream/63">
               THE BLOCK YOU UPLOADED
             </div>
             <input
@@ -445,7 +445,7 @@ export function StructureTree() {
                         })
                       }
                     />
-                    <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet">
+                    <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet-text">
                       LESSON {li + 1}
                     </span>
                     <input
@@ -697,7 +697,7 @@ export function StructureTree() {
           <div className="w-full max-w-[520px] rounded-[16px] bg-nevo-cream px-[26px] py-6 shadow-[0_8px_32px_rgba(0,0,0,0.16)] motion-safe:animate-nevo-rise">
             {phase === "confirm" && (
               <div>
-                <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-nevo-violet">
+                <span className="font-mono text-[10.5px] font-bold tracking-[0.14em] text-nevo-violet-text">
                   NOTHING WILL BE SAVED
                 </span>
                 <p className="mt-2.5 text-base leading-[1.55] font-medium text-nevo-near-black">

@@ -417,7 +417,7 @@ export function StudentProfile({
             section at all (the no-empty-cards rule). */}
         {(STUDENT_ADAPTATIONS[student.id] ?? []).length > 0 && (
           <>
-            <h3 className="mt-6 block text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase xl:mt-7">
+            <h3 className="mt-6 block text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text uppercase xl:mt-7">
               {ADAPTATIONS_LABEL}
             </h3>
             <p className="mt-2 text-[13px] text-nevo-near-black/68">

@@ -51,7 +51,7 @@ const ICON_BTN =
 const TITLE_INPUT =
   "min-w-0 flex-1 rounded-[10px] bg-transparent px-1.5 py-1 text-nevo-near-black outline-none focus:bg-nevo-cream focus:ring-2 focus:ring-nevo-navy/30";
 const KICKER =
-  "shrink-0 font-mono text-[10px] font-bold tracking-[0.08em] text-nevo-violet uppercase";
+  "shrink-0 font-mono text-[10px] font-bold tracking-[0.08em] text-nevo-navy/79 uppercase";
 const CARD = "rounded-[12px] bg-nevo-cream-elevated shadow-elevation-1";
 const PRIMARY =
   "inline-flex h-[42px] shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-[18px] text-[13.5px] font-semibold whitespace-nowrap text-nevo-cream transition-[filter] hover:brightness-104 disabled:cursor-default disabled:opacity-55 xl:h-[46px] xl:px-[22px] xl:text-[14.5px]";

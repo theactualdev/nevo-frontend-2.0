@@ -428,7 +428,7 @@ export function ComposeModal({
                 {/* The frame keeps one advisory for the whole form; our picker
                     is the step where the recipient is still missing. */}
                 {outstanding && (
-                  <span className="mt-3 block text-[13.5px] text-nevo-violet">
+                  <span className="mt-3 block text-[13.5px] text-nevo-violet-text">
                     {outstanding}
                   </span>
                 )}
@@ -505,7 +505,7 @@ export function ComposeModal({
                     Send message
                   </button>
                   {outstanding && (
-                    <span className="text-[13.5px] text-nevo-violet">
+                    <span className="text-[13.5px] text-nevo-violet-text">
                       {outstanding}
                     </span>
                   )}

@@ -143,7 +143,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
 
         {tab === "Roster" && (
           <>
-            <h3 className="mt-[22px] block text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase xl:mt-[26px]">
+            <h3 className="mt-[22px] block text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text uppercase xl:mt-[26px]">
               {OBSERVATIONS_LABEL}
             </h3>
             <p className="mt-2 text-[13px] text-nevo-near-black/68">
@@ -184,7 +184,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
                           </span>
                         )}
                       </div>
-                      <span className="shrink-0 text-[13px] whitespace-nowrap text-nevo-violet xl:hidden">
+                      <span className="shrink-0 text-[13px] whitespace-nowrap text-nevo-violet-text xl:hidden">
                         View profile
                       </span>
                     </div>
@@ -200,7 +200,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
                         ))}
                       </div>
                     )}
-                    <span className="hidden shrink-0 text-[13px] whitespace-nowrap text-nevo-violet xl:inline">
+                    <span className="hidden shrink-0 text-[13px] whitespace-nowrap text-nevo-violet-text xl:inline">
                       View profile
                     </span>
                   </Link>

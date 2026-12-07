@@ -60,7 +60,7 @@ const STEPS = REVIEW_STEPS;
 type Step = 1 | 2 | 3 | 4 | 5;
 
 const EYEBROW =
-  "block font-mono text-[11px] font-bold tracking-[0.1em] text-nevo-violet uppercase";
+  "block font-mono text-[11px] font-bold tracking-[0.1em] text-nevo-violet-text uppercase";
 const SECTION_LABEL =
   "font-mono text-[11px] font-bold tracking-[0.08em] text-nevo-near-black/68 uppercase";
 const H2 =
@@ -769,7 +769,7 @@ function StepMade({
                 key={row.key}
                 className="flex items-center gap-3 border-b border-nevo-near-black/6 px-[18px] py-3 last:border-b-0"
               >
-                <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.08em] text-nevo-violet uppercase">
+                <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.08em] text-nevo-violet-text uppercase">
                   {row.kicker}
                 </span>
                 <span className="min-w-0 flex-1 text-[13.5px] font-medium text-nevo-near-black xl:text-[14.5px]">
@@ -862,7 +862,7 @@ function StepKeyPoints({
                   </button>
                   {isOpen && (
                     <div className="px-[17px] pb-3.5">
-                      <span className="block font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet uppercase">
+                      <span className="block font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet-text uppercase">
                         From your file
                       </span>
                       <p className="mt-[7px] text-[13.5px] leading-[1.6] text-nevo-near-black/72 xl:text-[14px]">
@@ -1206,7 +1206,7 @@ function RewriteVersion({
   const busy = flow.working === `rewrite:${segmentId}:${kind}`;
   return (
     <div>
-      <span className="block font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet uppercase">
+      <span className="block font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet-text uppercase">
         {VERSION_NAME[kind]}
       </span>
       {draft !== null ? (

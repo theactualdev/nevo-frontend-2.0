@@ -490,7 +490,7 @@ export function LiveModuleReview({
                   >
                     <div className="border-b border-nevo-near-black/8 px-[18px] pt-4 pb-3.5">
                       <div className="flex items-center gap-3">
-                        <span className="font-mono text-[10.5px] font-bold tracking-[0.1em] whitespace-nowrap text-nevo-violet">
+                        <span className="font-mono text-[10.5px] font-bold tracking-[0.1em] whitespace-nowrap text-nevo-violet-text">
                           {`SECTION ${mi + 1}`}
                         </span>
                         <input
@@ -672,7 +672,7 @@ export function LiveModuleReview({
           type="button"
           onClick={reset}
           disabled={!dirty}
-          className="cursor-pointer text-[12.5px] whitespace-nowrap text-nevo-violet underline underline-offset-[3px] disabled:cursor-default disabled:text-nevo-near-black/30 disabled:no-underline"
+          className="cursor-pointer text-[12.5px] whitespace-nowrap text-nevo-violet-text underline underline-offset-[3px] disabled:cursor-default disabled:text-nevo-near-black/30 disabled:no-underline"
         >
           Reset structure
         </button>
