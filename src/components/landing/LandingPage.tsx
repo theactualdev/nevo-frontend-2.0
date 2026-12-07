@@ -24,7 +24,7 @@ const CSS = `
 @keyframes nvFloat { 0%,100% { transform: translate3d(0,0,0); } 50% { transform: translate3d(0,-22px,0); } }
 @keyframes nvFloat2 { 0%,100% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(16px,-14px,0) scale(1.09); } }
 @keyframes nvFadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.nv-landing ::placeholder { color: rgba(154,156,203,0.7); }
+.nv-landing ::placeholder { color: #5b5e8f; }
 .nv-landing select { -webkit-appearance: none; -moz-appearance: none; appearance: none; }
 .nv-dark:hover { color: #2b2b2f !important; }
 .nv-raise:hover { filter: brightness(1.12) !important; transform: translateY(-1px) !important; }
@@ -137,7 +137,7 @@ function ChapterSpine() {
               fontSize: 11,
               fontWeight: 600,
               letterSpacing: "1.5px",
-              color: "rgba(43,43,47,0.32)",
+              color: "rgba(43,43,47,0.68)",
               transition: "color 300ms ease",
               fontVariantNumeric: "tabular-nums",
             }}
@@ -158,7 +158,7 @@ function ChapterSpine() {
             style={{
               fontSize: 12,
               fontWeight: 500,
-              color: "rgba(43,43,47,0.32)",
+              color: "rgba(43,43,47,0.68)",
               whiteSpace: "nowrap",
               opacity: 0,
               transition: "opacity 300ms ease, color 300ms ease",
@@ -242,7 +242,7 @@ function Footer() {
                   fontWeight: 600,
                   letterSpacing: "2px",
                   textTransform: "uppercase",
-                  color: "#9a9ccb",
+                  color: "#5b5e8f",
                 }}
               >
                 Explore
@@ -279,10 +279,10 @@ function Footer() {
                   fontWeight: 600,
                   letterSpacing: "2px",
                   textTransform: "uppercase",
-                  color: "#9a9ccb",
+                  color: "#5b5e8f",
                 }}
               >
-                Your school
+                For schools
               </div>
               <div
                 style={{
@@ -318,7 +318,7 @@ function Footer() {
                   fontWeight: 600,
                   letterSpacing: "2px",
                   textTransform: "uppercase",
-                  color: "#9a9ccb",
+                  color: "#5b5e8f",
                 }}
               >
                 Get in touch
@@ -360,10 +360,10 @@ function Footer() {
             gap: 12,
           }}
         >
-          <span style={{ fontSize: 13, color: "rgba(43,43,47,0.5)" }}>
+          <span style={{ fontSize: 13, color: "rgba(43,43,47,0.68)" }}>
             &copy; 2026 Nevo. Made in Lagos.
           </span>
-          <span style={{ fontSize: 13, color: "rgba(43,43,47,0.5)" }}>
+          <span style={{ fontSize: 13, color: "rgba(43,43,47,0.68)" }}>
             Privacy-first by design. No child is ever labelled.
           </span>
         </div>

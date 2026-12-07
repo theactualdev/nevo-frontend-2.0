@@ -216,10 +216,10 @@ export function useLandingMotion() {
         const dash = it.querySelector<HTMLElement>(".nv-spine-dash");
         const lbl = it.querySelector<HTMLElement>(".nv-spine-lbl");
         if (!num || !dash || !lbl) return;
-        num.style.color = on ? "#3b3f6e" : "rgba(43,43,47,0.32)";
+        num.style.color = on ? "#3b3f6e" : "rgba(43,43,47,0.68)";
         dash.style.width = on ? "20px" : "0";
         lbl.style.opacity = on ? "1" : "0";
-        lbl.style.color = on ? "#3b3f6e" : "rgba(43,43,47,0.32)";
+        lbl.style.color = on ? "#3b3f6e" : "rgba(43,43,47,0.68)";
       });
     };
     const spineTargets = spineItems
@@ -564,7 +564,7 @@ export function useLandingMotion() {
         const nm = r.querySelector<HTMLElement>(".nv-rail-name");
         if (!nm) return;
         const on = i === idx;
-        nm.style.color = on ? "#3b3f6e" : "rgba(43,43,47,0.4)";
+        nm.style.color = on ? "#3b3f6e" : "rgba(43,43,47,0.68)";
         nm.style.fontWeight = on ? "600" : "500";
       });
       curPhase = idx;

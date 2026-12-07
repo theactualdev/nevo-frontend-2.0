@@ -223,7 +223,7 @@ export function ConversationSection() {
                   fontWeight: 600,
                   letterSpacing: "2.5px",
                   textTransform: "uppercase",
-                  color: "#9a9ccb",
+                  color: "#5b5e8f",
                 }}
               >
                 The conversation
@@ -476,7 +476,7 @@ export function ConversationSection() {
             >
               Thank you. We will be in touch soon.
             </div>
-            <div style={{ marginTop: 6, fontSize: 15, color: "#9a9ccb" }}>
+            <div style={{ marginTop: 6, fontSize: 15, color: "#5b5e8f" }}>
               Someone from Nevo will reach out within 24 hours.
             </div>
           </div>
