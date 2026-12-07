@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { holdSignUp } from "./heldSignUp";
 import { MeDoorFrame, MeDoorWorking } from "./MeDoorFrame";
 import { MeField } from "./MeField";
-import { ME_SIGN_UP } from "./MeWelcome";
+import { ME_SIGN_UP, ME_SIGN_UP_OPEN } from "./MeWelcome";
 import { MeWrongDoor } from "./MeWrongDoor";
 import { forgetEmail, rememberedEmail, rememberEmail } from "./rememberedEmail";
 import { useServerPause } from "./useServerPause";
@@ -305,11 +305,14 @@ export function MeSignIn({ next }: { next?: string }) {
         <Button asChild variant="ghost" className="mt-2.5 h-11 px-4 text-[15px] font-medium">
           <Link href={ME_FORGOT_PASSWORD}>{ME_SIGN_IN_COPY.forgot}</Link>
         </Button>
-        <div className="mt-5 flex justify-center">
-          <Button asChild variant="ghost" className="h-11 px-4 text-[15.5px] font-semibold">
-            <Link href={ME_SIGN_UP}>{ME_SIGN_IN_COPY.create}</Link>
-          </Button>
-        </div>
+        {/* Held until sign-up can finish (ME_SIGN_UP_OPEN): nothing in its place. */}
+        {ME_SIGN_UP_OPEN ? (
+          <div className="mt-5 flex justify-center">
+            <Button asChild variant="ghost" className="h-11 px-4 text-[15.5px] font-semibold">
+              <Link href={ME_SIGN_UP}>{ME_SIGN_IN_COPY.create}</Link>
+            </Button>
+          </div>
+        ) : null}
       </form>
     </MeDoorFrame>
   );
