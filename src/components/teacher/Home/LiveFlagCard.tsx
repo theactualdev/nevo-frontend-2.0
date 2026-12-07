@@ -137,7 +137,7 @@ export function LiveFlagCard({
           >
             {flag.name ?? "One of your students"}
           </span>
-          <span className="text-[12.5px] text-nevo-near-black/50 xl:text-[13px]">
+          <span className="text-[12.5px] text-nevo-near-black/68 xl:text-[13px]">
             {[flag.context, `noticed ${noticedWhen(flag.generatedAt)}`]
               .filter(Boolean)
               .join(" · ")}

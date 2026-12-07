@@ -61,7 +61,7 @@ export function AudioVariantPlayer({ variant }: { variant: AudioVariant }) {
 
   if (dead) {
     return (
-      <p className="text-[12.5px] leading-[1.5] text-nevo-near-black/55">
+      <p className="text-[12.5px] leading-[1.5] text-nevo-near-black/68">
         {/* The script is still above this, so the teacher is not left with
             nothing - they just cannot hear it. Saying which is the point. */}
         We couldn&rsquo;t play this narration just now. The script above is

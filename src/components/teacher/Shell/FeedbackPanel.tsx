@@ -187,7 +187,7 @@ export function FeedbackPanel({
               <>Thank you - that&rsquo;s on its way</>
             )}
           </h3>
-          <p className="mt-[7px] text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-[7px] text-sm leading-[1.55] text-nevo-near-black/72">
             The panel closes on its own. You can share more any time.
           </p>
         </div>
@@ -208,7 +208,7 @@ export function FeedbackPanel({
               <h3 className="text-base font-semibold text-nevo-navy">
                 Share Feedback
               </h3>
-              <p className="mt-2 max-w-[280px] text-[13px] leading-[1.55] text-nevo-near-black/60">
+              <p className="mt-2 max-w-[280px] text-[13px] leading-[1.55] text-nevo-near-black/72">
                 {parent
                   ? "How is Nevo working for your child? Anything you share helps us make it better for your family."
                   : "Help us improve Nevo. Your input shapes what we build next."}
@@ -218,7 +218,7 @@ export function FeedbackPanel({
               type="button"
               onClick={cancel}
               aria-label="Close"
-              className="mt-0.5 shrink-0 cursor-pointer text-nevo-near-black/40 transition-colors hover:text-nevo-near-black/70 active:scale-[0.98]"
+              className="mt-0.5 shrink-0 cursor-pointer text-nevo-near-black/72 transition-colors hover:text-nevo-near-black/72 active:scale-[0.98]"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
                 <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -265,7 +265,7 @@ export function FeedbackPanel({
                 <p className="text-[13px] font-semibold text-nevo-navy">
                   Your feedback couldn&rsquo;t be sent.
                 </p>
-                <p className="mt-1 text-[12.5px] leading-[1.5] text-nevo-near-black/70">
+                <p className="mt-1 text-[12.5px] leading-[1.5] text-nevo-near-black/72">
                   {failure === "refused"
                     ? "Nevo couldn’t accept that note. It’s still here, so you can edit it and send again."
                     : "Your note is still here. Give it another try in a moment."}
@@ -299,10 +299,10 @@ export function FeedbackPanel({
                that could never succeed. The bound is now visible before Send
                rather than discovered after it. */
             maxLength={NOTE_MAX}
-            className="mt-4 min-h-[120px] w-full resize-none rounded-[10px] border border-nevo-near-black/12 bg-nevo-cream-elevated px-3.5 py-3 text-sm leading-[1.5] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/30 focus:border-nevo-navy"
+            className="mt-4 min-h-[120px] w-full resize-none rounded-[10px] border border-nevo-near-black/12 bg-nevo-cream-elevated px-3.5 py-3 text-sm leading-[1.5] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus:border-nevo-navy"
           />
           {text.length > NOTE_MAX - 200 && (
-            <p className="mt-1.5 text-right text-[12px] text-nevo-near-black/50">
+            <p className="mt-1.5 text-right text-[12px] text-nevo-near-black/72">
               {`${NOTE_MAX - text.length} characters left`}
             </p>
           )}

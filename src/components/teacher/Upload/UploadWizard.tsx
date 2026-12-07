@@ -772,19 +772,19 @@ export function UploadWizard() {
           {heading}
         </h1>
         {phase === "scope" && (
-          <p className="mt-1.5 max-w-[560px] text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-1.5 max-w-[560px] text-sm leading-[1.55] text-nevo-near-black/68">
             This just tells us how deeply to break it up. You can change any of
             it later.
           </p>
         )}
         {((singleReview && proposedParts) || (phase === "review" && sample)) && (
-          <p className="mt-1.5 max-w-[560px] text-sm leading-[1.55] text-nevo-near-black/62">
+          <p className="mt-1.5 max-w-[560px] text-sm leading-[1.55] text-nevo-near-black/68">
             We&rsquo;ve broken this lesson into sections that flow well. Adjust
             anything, rename a section, or keep it as one continuous flow.
           </p>
         )}
         {sample && (phase === "review" || phase === "blockParsed") && (
-          <p className="mt-1.5 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/55 italic">
+          <p className="mt-1.5 max-w-[560px] text-[13px] leading-[1.5] text-nevo-near-black/68 italic">
             {/* Two different reasons, and a teacher deserves the right one:
                 a whole unit cannot be split into lessons yet, whereas a
                 signed-out visitor simply has nothing to read the file with. */}
@@ -1000,7 +1000,7 @@ export function UploadWizard() {
                       <span className="block text-base font-semibold tracking-[-0.008em] text-nevo-near-black xl:text-[17px]">
                         {s.title}
                       </span>
-                      <span className="mt-1 block text-[13.5px] leading-[1.5] text-nevo-near-black/66">
+                      <span className="mt-1 block text-[13.5px] leading-[1.5] text-nevo-near-black/68">
                         {s.sub}
                       </span>
                       <span className="mt-[7px] block font-mono text-[11px] tracking-[0.02em] text-nevo-violet">
@@ -1057,7 +1057,7 @@ export function UploadWizard() {
               */}
               {(identity?.subjects.length ?? 0) > 0 && (
                 <label className="mt-2 block max-w-[420px]">
-                  <span className="text-xs font-semibold tracking-[0.03em] text-nevo-near-black/55 uppercase">
+                  <span className="text-xs font-semibold tracking-[0.03em] text-nevo-near-black/68 uppercase">
                     Subject
                   </span>
                   <select
@@ -1094,7 +1094,7 @@ export function UploadWizard() {
                   change
                 </button>
               </div>
-              <p className="mt-3 text-[15.5px] leading-[1.55] text-nevo-near-black/66">
+              <p className="mt-3 text-[15.5px] leading-[1.55] text-nevo-near-black/68">
                 {isBlock
                   ? "Drop in the file. Nevo reads it, finds the lessons inside, then the sections and segments - you'll review each level."
                   : // C07 step 2 (audit tl-c07-02, Hub 1 Dec): no read, listen and watch
@@ -1193,7 +1193,7 @@ export function UploadWizard() {
                 <p className="mt-4 text-base font-semibold text-nevo-near-black xl:mt-[18px] xl:text-[17px]">
                   Choose a file or drag it here
                 </p>
-                <p className="mt-1.5 text-[13.5px] text-nevo-near-black/55">
+                <p className="mt-1.5 text-[13.5px] text-nevo-near-black/68">
                   {isBlock
                     ? "PDF, Word, or clear scans · up to ~40 pages per upload"
                     : "PDF, Word, or PowerPoint · up to 25 MB"}
@@ -1239,7 +1239,7 @@ export function UploadWizard() {
                     <p className="text-[17px] font-semibold text-nevo-near-black">
                       Nevo is reading your unit
                     </p>
-                    <p className="mt-1.5 text-sm leading-[1.5] text-nevo-near-black/62">
+                    <p className="mt-1.5 text-sm leading-[1.5] text-nevo-near-black/68">
                       {staged.slow
                         ? "This one is taking a while. It hasn’t stalled, and a longer document takes longer to read."
                         : "This can take a minute for a longer document."}
@@ -1264,7 +1264,7 @@ export function UploadWizard() {
              */
             <div className="w-full rounded-[16px] bg-nevo-cream-elevated p-9 shadow-elevation-1">
               <ProcessingStages lessonName={blockName} current={singleStage} />
-              <p className="mt-6 max-w-[440px] text-[14.5px] leading-[1.5] text-nevo-near-black/60">
+              <p className="mt-6 max-w-[440px] text-[14.5px] leading-[1.5] text-nevo-near-black/68">
                 {/* The leave-and-return promise, in the frame's own words.
                     TRUE now, and usable: the job has its own id server-side
                     and nothing stops when this tab does, and the marker in
@@ -1348,7 +1348,7 @@ export function UploadWizard() {
                       ? `"${fileName.replace(/\.[^.]+$/, "")}" is ready`
                       : `"${fileName.replace(/\.[^.]+$/, "")}"`}
                   </h3>
-                  <p className="mt-1 text-[14.5px] text-nevo-near-black/66">
+                  <p className="mt-1 text-[14.5px] text-nevo-near-black/68">
                     {sample
                       ? "Read, listen and watch versions are all built. It’s in your library now."
                       : "It’s in your library now."}
@@ -1398,7 +1398,7 @@ export function UploadWizard() {
                   <h3 className="text-[19px] font-semibold text-nevo-near-black">
                     We&rsquo;ve broken it into 3 lessons
                   </h3>
-                  <p className="mt-1 text-[14.5px] leading-[1.5] text-nevo-near-black/66">
+                  <p className="mt-1 text-[14.5px] leading-[1.5] text-nevo-near-black/68">
                     7 sections and 21 segments in all. Have a look and adjust
                     anything before it goes to your library.
                   </p>
@@ -1448,7 +1448,7 @@ export function UploadWizard() {
               "flex-1 text-[12.5px]",
               phase === "scope" && !scope
                 ? "text-nevo-navy"
-                : "text-nevo-near-black/60",
+                : "text-nevo-near-black/68",
             )}
           >
             {phase === "scope" &&
@@ -1465,7 +1465,7 @@ export function UploadWizard() {
                 "inline-flex items-center gap-2 rounded-[10px] border-none px-[18px] py-[11px] text-sm font-semibold",
                 scope
                   ? "cursor-pointer bg-nevo-navy text-nevo-cream transition-[filter] hover:brightness-93"
-                  : "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/40",
+                  : "cursor-not-allowed bg-nevo-navy/18 text-nevo-near-black/74",
               )}
             >
               Continue

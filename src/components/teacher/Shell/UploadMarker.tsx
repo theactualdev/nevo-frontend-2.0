@@ -56,7 +56,7 @@ export function UploadMarker() {
             <span className="block truncate text-[13.5px] font-semibold text-nevo-near-black">
               {row.upload.name}
             </span>
-            <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/62">
+            <span className="mt-0.5 block text-[12.5px] text-nevo-near-black/68">
               {lineFor(row)}
             </span>
           </span>

@@ -56,7 +56,7 @@ export function SessionAnswers({
   const first = studentName.split(" ")[0] || studentName;
   return (
     <section aria-label="Answers">
-      <h3 className="mt-5 text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:mt-6 xl:text-[13px]">
+      <h3 className="mt-5 text-[12.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:mt-6 xl:text-[13px]">
         Answers
       </h3>
       <ul className="mt-3 flex list-none flex-col gap-0.5 p-0 xl:mt-3.5">
@@ -191,7 +191,7 @@ function AnswerRow({
                 "inline-flex h-10 items-center rounded-[10px] px-4 text-[13.5px] font-semibold",
                 ready
                   ? "cursor-pointer bg-nevo-navy text-nevo-cream transition-[filter] hover:brightness-110"
-                  : "cursor-default bg-nevo-navy/16 text-nevo-navy/50",
+                  : "cursor-default bg-nevo-navy/16 text-nevo-navy/85",
               )}
             >
               {saving ? "Saving\u2026" : "Save the mark"}

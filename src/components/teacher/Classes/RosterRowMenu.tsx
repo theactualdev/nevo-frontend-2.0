@@ -135,7 +135,7 @@ export function RosterRowMenu({
         </button>
       )}
       {deactivated && raised !== null && (
-        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium whitespace-nowrap text-nevo-near-black/55 xl:text-[13px]">
+        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-medium whitespace-nowrap text-nevo-near-black/68 xl:text-[13px]">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="hidden text-nevo-violet xl:inline">
             <circle cx="12" cy="12" r="9" />
             <path d="M12 8v4l3 2" />
@@ -293,7 +293,7 @@ export function AskAdminDialog({
         {/* C05's note box, in the frame's words. */}
         <label
           htmlFor="ask-admin-note"
-          className="mt-[22px] mb-2 block text-[12.5px] font-semibold text-nevo-near-black/60"
+          className="mt-[22px] mb-2 block text-[12.5px] font-semibold text-nevo-near-black/68"
         >
           Add a note (optional)
         </label>
@@ -303,7 +303,7 @@ export function AskAdminDialog({
           onChange={(e) => setNote(e.target.value)}
           maxLength={2000}
           placeholder="Anything that would help the admin"
-          className="box-border block min-h-[84px] w-full resize-none rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-3.5 py-3 text-[14.5px] leading-[1.5] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/42 focus:border-nevo-navy"
+          className="box-border block min-h-[84px] w-full resize-none rounded-[10px] border-[1.5px] border-nevo-near-black/16 bg-nevo-cream px-3.5 py-3 text-[14.5px] leading-[1.5] text-nevo-near-black outline-none transition-colors placeholder:text-nevo-near-black/68 focus:border-nevo-navy"
         />
         {problem && (
           <p
@@ -327,7 +327,7 @@ export function AskAdminDialog({
           <button
             type="button"
             onClick={onCancel}
-            className="cursor-pointer text-[15px] font-semibold text-nevo-near-black/60 transition-opacity hover:opacity-70"
+            className="cursor-pointer text-[15px] font-semibold text-nevo-near-black/68 transition-opacity hover:opacity-70"
           >
             Cancel
           </button>

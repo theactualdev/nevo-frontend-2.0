@@ -78,7 +78,7 @@ import { LearningSupportSection } from "./FlaggedConcerns";
  */
 
 const SECTION_H =
-  "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/55 uppercase xl:text-sm";
+  "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm";
 
 
 /** The support Nevo turned on, named the way the console talks about it. */
@@ -268,7 +268,7 @@ export function LiveStudentProfile({
               i < adaptations.length - 1 && "border-b border-nevo-near-black/7",
             )}
           >
-            <span className="w-[112px] shrink-0 pt-px text-[13px] text-nevo-near-black/55">
+            <span className="w-[112px] shrink-0 pt-px text-[13px] text-nevo-near-black/68">
               {new Date(entry.timestamp).toLocaleDateString("en-GB", {
                 day: "numeric",
                 month: "long",
@@ -301,7 +301,7 @@ export function LiveStudentProfile({
         {failedLine}
       </p>
     ) : read("adaptations") === "ready" ? (
-      <p className="mt-3 text-[14px] leading-[1.55] text-nevo-near-black/60">
+      <p className="mt-3 text-[14px] leading-[1.55] text-nevo-near-black/68">
         {`Nevo hasn’t changed anything in ${first}’s lessons yet.`}
       </p>
     ) : (
@@ -319,7 +319,7 @@ export function LiveStudentProfile({
         <PhoneRosterBar classId={classId} />
         <Link
           href={classHref ?? "/teacher/classes"}
-          className="inline-flex cursor-pointer items-center gap-[7px] text-[13.5px] text-nevo-near-black/60 transition-transform active:scale-[0.99] max-md:hidden xl:text-sm"
+          className="inline-flex cursor-pointer items-center gap-[7px] text-[13.5px] text-nevo-near-black/68 transition-transform active:scale-[0.99] max-md:hidden xl:text-sm"
         >
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-[17px]">
             <path d="M15 6l-6 6 6 6" />
@@ -356,7 +356,7 @@ export function LiveStudentProfile({
               {/* "{class} · {subjects}", where the class is known: a profile
                   opened from outside a class has no line rather than another. */}
               {className && (
-                <span className="mt-[3px] block text-sm text-nevo-near-black/60 xl:mt-[5px] xl:text-[14.5px]">
+                <span className="mt-[3px] block text-sm text-nevo-near-black/68 xl:mt-[5px] xl:text-[14.5px]">
                   {[className, subjectLine].filter(Boolean).join(" · ")}
                 </span>
               )}
@@ -364,7 +364,7 @@ export function LiveStudentProfile({
                   ruled on 15 Sep that Nevo copy carries no dashes anywhere, so
                   it reads straight. It appears only after a stored escalation. */}
               {shared && (
-                <span className="mt-1 block text-xs text-nevo-near-black/60">
+                <span className="mt-1 block text-xs text-nevo-near-black/68">
                   Shared with Learning Support today
                 </span>
               )}
@@ -439,7 +439,7 @@ export function LiveStudentProfile({
                   {/* Where the frame writes "This week:". The flag carries a
                       date and the route declares no window, so this says when
                       rather than implying a period nobody promised. */}
-                  <span className="w-[46px] shrink-0 text-nevo-near-black/55">
+                  <span className="w-[46px] shrink-0 text-nevo-near-black/70">
                     {new Date(n.generatedAt).toLocaleDateString("en-GB", {
                       day: "numeric",
                       month: "short",
@@ -450,7 +450,7 @@ export function LiveStudentProfile({
                     {/* No chip, no badge, no colour - the frame's own words
                         for this line. */}
                     {n.seen && (
-                      <span className="mt-1 block text-[13px] text-nevo-near-black/60 xl:text-[13.5px]">
+                      <span className="mt-1 block text-[13px] text-nevo-near-black/70 xl:text-[13.5px]">
                         {seenLine(n.seen)}
                       </span>
                     )}
@@ -599,7 +599,7 @@ export function LiveStudentProfile({
         {concepts.length > 0 && (
           <>
             <h3 className={cn(SECTION_H, "mt-[26px] xl:mt-9")}>Concept mastery</h3>
-            <p className="mt-2 text-[13.5px] leading-[1.5] text-nevo-near-black/60 xl:mt-[9px] xl:max-w-[660px] xl:text-sm xl:leading-[1.55]">
+            <p className="mt-2 text-[13.5px] leading-[1.5] text-nevo-near-black/68 xl:mt-[9px] xl:max-w-[660px] xl:text-sm xl:leading-[1.55]">
               How well each idea has landed, and how much the reading itself is
               shaping that.
             </p>
@@ -619,7 +619,7 @@ export function LiveStudentProfile({
         {accommodations && accommodations.activeAccommodations.length > 0 && (
           <>
             <h3 className={cn(SECTION_H, "mt-[26px] xl:mt-9")}>What Nevo is offering</h3>
-            <p className="mt-2 max-w-[62ch] text-[13px] leading-[1.5] text-nevo-near-black/60">
+            <p className="mt-2 max-w-[62ch] text-[13px] leading-[1.5] text-nevo-near-black/68">
               Support Nevo has turned on, and what it saw that led there.
             </p>
             <div className="mt-3.5 divide-y divide-nevo-near-black/7 overflow-hidden rounded-[12px] bg-nevo-cream-elevated shadow-elevation-1">
@@ -630,7 +630,7 @@ export function LiveStudentProfile({
                       {ACCOMMODATION_LABEL[sig.accommodation] ??
                         sig.accommodation}
                     </span>
-                    <span className="rounded-full bg-nevo-navy/9 px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-nevo-near-black/55">
+                    <span className="rounded-full bg-nevo-navy/9 px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-nevo-near-black/70">
                       {`across ${sig.lessonCount} ${sig.lessonCount === 1 ? "lesson" : "lessons"}`}
                     </span>
                   </div>
@@ -703,7 +703,7 @@ export function LiveStudentProfile({
                   onClick={() => setOpenSession(sn.sessionId)}
                   className="flex w-full cursor-pointer gap-[18px] px-[22px] py-[18px] text-left transition-[filter] hover:brightness-[0.985]"
                 >
-                  <span className="w-[62px] shrink-0 pt-0.5 text-[13px] text-nevo-near-black/55 xl:w-[70px] xl:text-[13.5px]">
+                  <span className="w-[62px] shrink-0 pt-0.5 text-[13px] text-nevo-near-black/68 xl:w-[70px] xl:text-[13.5px]">
                     {new Date(sn.occurredAt).toLocaleDateString("en-GB", {
                       day: "numeric",
                       month: "short",
@@ -735,7 +735,7 @@ export function LiveStudentProfile({
                     )}
                   </span>
                   {/* C08's chevron: the row opens the session (C08d). */}
-                  <span className="shrink-0 self-center text-nevo-near-black/40">
+                  <span className="shrink-0 self-center text-nevo-near-black/68">
                     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden className="xl:size-[18px]">
                       <path d="M9 6l6 6-6 6" />
                     </svg>
@@ -756,7 +756,7 @@ export function LiveStudentProfile({
         {realSessions.length === 0 && !sessionsLoading && !sessionsFailed && (
           <>
             <h3 className={cn(SECTION_H, "mt-8 xl:mt-9")}>Recent sessions</h3>
-            <p className="mt-3.5 text-[13px] leading-[1.6] text-nevo-near-black/50 xl:mt-4 xl:max-w-[560px]">
+            <p className="mt-3.5 text-[13px] leading-[1.6] text-nevo-near-black/68 xl:mt-4 xl:max-w-[560px]">
               {student.firstName
                 ? `No sessions yet - ${student.firstName} hasn${"’"}t started a lesson.`
                 : "No sessions yet."}
@@ -814,13 +814,13 @@ export function LiveStudentProfile({
               How Nevo has adapted for this student
             </h3>
             {adaptations.length > 0 && (
-              <p className="mt-2 max-w-[640px] text-[14px] leading-[1.55] text-nevo-near-black/60">
+              <p className="mt-2 max-w-[640px] text-[14px] leading-[1.55] text-nevo-near-black/68">
                 {`Here is what has changed for ${first}.`}
               </p>
             )}
             {adaptationRows(true)}
             {adaptations.length > 0 && (
-              <p className="mt-3.5 max-w-[640px] text-[13.5px] leading-[1.55] text-nevo-near-black/55">
+              <p className="mt-3.5 max-w-[640px] text-[13.5px] leading-[1.55] text-nevo-near-black/68">
                 You do not need to act on any of these. Nevo handles the
                 adaptations for you.
                 <span className="hidden xl:inline">

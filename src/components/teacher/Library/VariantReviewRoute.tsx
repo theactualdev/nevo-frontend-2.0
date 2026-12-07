@@ -119,7 +119,7 @@ export function VariantReviewRoute({
               ? "This lesson has no segment " + sectionIndex
               : "We couldn’t load this lesson"}
         </h1>
-        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/62">
+        <p className="mt-2 text-sm leading-[1.55] text-nevo-near-black/68">
           {missing
             ? "It may have been removed from your library."
             : outOfRange

@@ -184,7 +184,7 @@ export function ProcessingStages({
     <div className="w-full max-w-[560px]">
       {/* LU-01: "the lesson's own name sits at the top". A teacher who
           uploaded three things needs to know which one this is. */}
-      <p className="text-[13px] font-medium text-nevo-near-black/55">
+      <p className="text-[13px] font-medium text-nevo-near-black/68">
         {lessonName}
       </p>
       {/* The headline under it, as LU-01 draws it. A polite live region, so
@@ -213,7 +213,7 @@ export function ProcessingStages({
                   // any of it shouting.
                   i <= at
                     ? "font-medium text-nevo-near-black"
-                    : "text-nevo-near-black/40",
+                    : "text-nevo-near-black/68",
                 )}
               >
                 {s.label}

@@ -133,7 +133,7 @@ export function ParseProgress({
                     done && "bg-nevo-navy text-nevo-cream",
                     active &&
                       "bg-nevo-violet text-nevo-cream motion-safe:animate-nevo-stage-pulse",
-                    !done && !active && "bg-nevo-near-black/10 text-nevo-near-black/40",
+                    !done && !active && "bg-nevo-near-black/10 text-nevo-near-black/71",
                   )}
                 >
                   {done ? (
@@ -151,7 +151,7 @@ export function ParseProgress({
                       ? "font-semibold text-nevo-near-black"
                       : done
                         ? "font-medium text-nevo-near-black/72"
-                        : "font-medium text-nevo-near-black/40",
+                        : "font-medium text-nevo-near-black/70",
                   )}
                 >
                   {s.label}

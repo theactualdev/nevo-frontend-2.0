@@ -590,7 +590,7 @@ export function AskNevo() {
                         onClick={() => ask(chip)}
                         className="flex cursor-pointer items-center gap-2.5 rounded-[12px] border-[1.5px] border-nevo-violet/60 bg-nevo-violet/6 px-[15px] py-3 text-left text-[14px] leading-[1.35] text-nevo-navy transition-[transform,background-color] duration-[120ms] hover:bg-nevo-violet/14 active:scale-[0.98]"
                       >
-                        <span className="shrink-0 text-nevo-navy/55">→</span>
+                        <span className="shrink-0 text-nevo-navy/79">→</span>
                         {chip}
                       </button>
                     ))}
@@ -723,7 +723,7 @@ export function AskNevo() {
                           />
                         ))}
                       </div>
-                      <span className="mt-2 ml-1 text-[12.5px] text-nevo-near-black/55">
+                      <span className="mt-2 ml-1 text-[12.5px] text-nevo-near-black/68">
                         {"Nevo is thinking…"}
                       </span>
                     </div>
@@ -822,7 +822,7 @@ function HistoryList({
     // borrows the drawer's own voice rather than inventing a new one.
     return (
       <div className="flex min-h-[320px] flex-col items-center justify-center px-7 text-center">
-        <p className="max-w-[280px] text-[14.5px] leading-[1.6] text-nevo-near-black/60 text-pretty">
+        <p className="max-w-[280px] text-[14.5px] leading-[1.6] text-nevo-near-black/68 text-pretty">
           We couldn&rsquo;t load your past conversations just now. They
           haven&rsquo;t gone anywhere.
         </p>
@@ -853,7 +853,7 @@ function HistoryList({
   if (threads.length === 0) {
     return (
       <div className="flex min-h-[320px] items-center justify-center px-7 text-center">
-        <p className="max-w-[280px] text-[14.5px] leading-[1.6] text-nevo-near-black/60 text-pretty">
+        <p className="max-w-[280px] text-[14.5px] leading-[1.6] text-nevo-near-black/68 text-pretty">
           Your past conversations with Ask Nevo will appear here.
         </p>
       </div>
@@ -873,7 +873,7 @@ function HistoryList({
             <span className="block truncate text-[14px] leading-[1.4] text-nevo-near-black">
               {t.title}
             </span>
-            <span className="mt-[5px] block text-[12.5px] text-nevo-near-black/55">
+            <span className="mt-[5px] block text-[12.5px] text-nevo-near-black/68">
               {historyDate(t.lastMessageAt)}
             </span>
           </button>
@@ -906,7 +906,7 @@ function HistoryItem({
   if (failed) {
     return (
       <div className="flex min-h-[320px] items-center justify-center px-7 text-center">
-        <p className="max-w-[280px] text-[14.5px] leading-[1.6] text-nevo-near-black/60 text-pretty">
+        <p className="max-w-[280px] text-[14.5px] leading-[1.6] text-nevo-near-black/68 text-pretty">
           We couldn&rsquo;t open this conversation just now.
         </p>
       </div>
