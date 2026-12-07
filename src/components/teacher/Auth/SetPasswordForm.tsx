@@ -483,7 +483,7 @@ export function SetPasswordForm({
       <div className="flex w-full max-w-[440px] flex-col items-center px-6 text-center">
         <AuthWordmark />
         {shownSchool && (
-          <span className="text-[12.5px] font-semibold tracking-[0.14em] text-nevo-violet uppercase">
+          <span className="text-[12.5px] font-semibold tracking-[0.14em] text-nevo-violet-text uppercase">
             {shownSchool}
           </span>
         )}
@@ -508,7 +508,7 @@ export function SetPasswordForm({
     >
       <AuthWordmark />
       {shownSchool && (
-        <span className="text-center text-[12.5px] font-semibold tracking-[0.14em] text-nevo-violet uppercase">
+        <span className="text-center text-[12.5px] font-semibold tracking-[0.14em] text-nevo-violet-text uppercase">
           {shownSchool}
         </span>
       )}

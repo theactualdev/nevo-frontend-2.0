@@ -758,7 +758,7 @@ export function UploadWizard() {
       {/* Head - step line, progress, the question (C07c) */}
       <div className="shrink-0 border-b border-nevo-near-black/9 px-6 pt-[18px] pb-4 xl:px-8 xl:pt-[22px] xl:pb-5">
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-nevo-violet">
+          <span className="font-mono text-[11px] font-semibold tracking-[0.08em] whitespace-nowrap text-nevo-violet-text">
             STEP {stepNum} OF {stepTotal}
           </span>
           <div className="h-1 flex-1 rounded-full bg-nevo-near-black/10">
@@ -1003,7 +1003,7 @@ export function UploadWizard() {
                       <span className="mt-1 block text-[13.5px] leading-[1.5] text-nevo-near-black/68">
                         {s.sub}
                       </span>
-                      <span className="mt-[7px] block font-mono text-[11px] tracking-[0.02em] text-nevo-violet">
+                      <span className="mt-[7px] block font-mono text-[11px] tracking-[0.02em] text-nevo-violet-text">
                         {s.passes}
                       </span>
                     </span>

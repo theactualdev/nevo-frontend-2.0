@@ -242,7 +242,7 @@ export function ParseFallback({
             </div>
             <div className="mt-2.5 rounded-[12px] bg-nevo-cream-elevated px-[18px] py-4 shadow-[0_2px_10px_rgba(0,0,0,0.05)]">
               <div className="flex items-center gap-[11px]">
-                <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet">
+                <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet-text">
                   LESSON 1
                 </span>
                 <span className="min-w-0 flex-1 text-[15px] font-semibold text-nevo-near-black">
@@ -324,7 +324,7 @@ export function ParseFallback({
                   key={l.n}
                   className="flex items-center gap-[11px] rounded-[10px] bg-nevo-cream-elevated px-[15px] py-3"
                 >
-                  <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet">
+                  <span className="shrink-0 font-mono text-[10px] font-bold tracking-[0.1em] text-nevo-violet-text">
                     LESSON {l.n}
                   </span>
                   <span className="min-w-0 flex-1 text-sm font-semibold text-nevo-near-black">

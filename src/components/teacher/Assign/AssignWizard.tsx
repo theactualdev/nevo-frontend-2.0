@@ -1210,7 +1210,7 @@ export function AssignWizard({
                     )}
                     {byClass.map(([className, rows]) => (
                       <div key={className}>
-                        <div className="font-mono text-[10.5px] font-bold tracking-[0.1em] text-nevo-violet">
+                        <div className="font-mono text-[10.5px] font-bold tracking-[0.1em] text-nevo-violet-text">
                           {className.toUpperCase()}
                         </div>
                         <div className="mt-2 flex flex-col gap-2">

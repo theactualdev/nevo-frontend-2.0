@@ -66,6 +66,41 @@ describe("the contrast floor, in the teacher console", () => {
   });
 });
 
+/**
+ * Soft Violet (#9a9ccb) and Violet Light never carry words (handover section 4):
+ * words in the violet take Violet-Ink, `text-nevo-violet-text`, on the cream
+ * grounds, or cream at 0.63 on navy. Soft Violet stays only where it paints an
+ * icon: each of these wrappers sets currentColor for an svg's strokes, or is a
+ * labelled button whose only content is a dot.
+ */
+const SOFT_VIOLET_ICONS: Record<string, number> = {
+  "src/components/teacher/Classes/ClassesList.tsx": 1,
+  "src/components/teacher/Classes/RosterRowMenu.tsx": 1,
+  "src/components/teacher/Insights/InsightsView.tsx": 2,
+  "src/components/teacher/Insights/LiveClassInsights.tsx": 2,
+  "src/components/teacher/Library/LessonLibrary.tsx": 1,
+  "src/components/teacher/Shell/NotificationsPanel.tsx": 3,
+  "src/components/teacher/Upload/LiveStructureTree.tsx": 1,
+  "src/components/teacher/Upload/ParseFallback.tsx": 1,
+  "src/components/teacher/Upload/StructureTree.tsx": 1,
+};
+
+describe("Soft Violet, in the teacher console", () => {
+  it("draws no words in Soft Violet or Violet Light, only icons", () => {
+    // Any variant counts: a placeholder or hover colour is still words.
+    const pattern = /(?<![\w/-])text-nevo-violet(?:-light)?(?:\/\d+)?(?![\w/[-])/g;
+    const found: Record<string, number> = {};
+    for (const root of ROOTS) {
+      for (const file of sources(join(process.cwd(), root))) {
+        const count = [...readFileSync(file, "utf8").matchAll(pattern)].length;
+        if (count) found[relative(process.cwd(), file).split("\\").join("/")] = count;
+      }
+    }
+
+    expect(found).toEqual(SOFT_VIOLET_ICONS);
+  });
+});
+
 describe("High Contrast, over the floor's values", () => {
   it("strengthens every quiet near-black value the teacher console draws words in", () => {
     // High Contrast is an allowlist of exact class names: a value missing from

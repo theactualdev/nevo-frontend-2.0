@@ -141,7 +141,7 @@ export function TeacherPasswordReset({
     return (
       <div className="flex w-full max-w-[420px] flex-col items-center px-6 text-center xl:px-0">
         <AuthWordmark />
-        <span className="text-[12.5px] font-semibold tracking-[0.14em] text-nevo-violet uppercase">
+        <span className="text-[12.5px] font-semibold tracking-[0.14em] text-nevo-violet-text uppercase">
           Password reset
         </span>
         <h1 className="mt-3.5 text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-nevo-near-black max-md:text-[28px]">
@@ -239,7 +239,7 @@ export function TeacherPasswordReset({
       className="flex w-full max-w-[420px] flex-col items-center px-6 text-center xl:px-0"
     >
       <AuthWordmark />
-      <span className="text-[12.5px] font-semibold tracking-[0.14em] text-nevo-violet uppercase">
+      <span className="text-[12.5px] font-semibold tracking-[0.14em] text-nevo-violet-text uppercase">
         Password reset
       </span>
       <h1 className="mt-3.5 text-[30px] leading-[1.15] font-semibold tracking-[-0.02em] text-nevo-near-black max-md:text-[28px] xl:text-[32px]">

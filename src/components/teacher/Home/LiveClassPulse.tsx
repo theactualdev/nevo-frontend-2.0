@@ -34,7 +34,7 @@ export function LiveClassPulse({ pulse }: { pulse: ClassPulse }) {
   if (pulse.tiles.length === 0) return null;
   return (
     <section className="mt-[22px] rounded-[12px] bg-nevo-cream-elevated p-5 shadow-elevation-1 xl:p-6">
-      <h3 className="text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase">
+      <h3 className="text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text uppercase">
         {`${PULSE_LABEL} · ${pulse.className}`}
       </h3>
       <p className="mt-2 text-[13px] text-nevo-near-black/68">
@@ -47,7 +47,7 @@ export function LiveClassPulse({ pulse }: { pulse: ClassPulse }) {
             key={t.head}
             className="flex flex-row items-center gap-4 rounded-[12px] bg-nevo-cream-inset px-[18px] py-4 xl:flex-1 xl:flex-col xl:items-start xl:gap-0"
           >
-            <span className="w-[130px] shrink-0 text-[11px] font-bold tracking-[0.14em] text-nevo-violet uppercase xl:w-auto">
+            <span className="w-[130px] shrink-0 text-[11px] font-bold tracking-[0.14em] text-nevo-violet-text uppercase xl:w-auto">
               {t.head}
             </span>
             <span className="text-[20px] font-semibold text-nevo-navy xl:mt-2.5">

@@ -347,7 +347,7 @@ export function InsightsView() {
                       {/* Fixture text, rendered as given - never worked
                           out from the two tracks (rule 3). */}
                       {c.readingNote && (
-                        <div className="mt-[9px] text-[12.5px] text-nevo-violet xl:mt-2.5 xl:text-[13px]">
+                        <div className="mt-[9px] text-[12.5px] text-nevo-violet-text xl:mt-2.5 xl:text-[13px]">
                           {c.readingNote}
                         </div>
                       )}

@@ -262,7 +262,7 @@ export function TransferReview({
                 drawn too, since nothing the press accepts goes unseen. */}
             {set.others.map((row) => (
               <div key={row.key} className="mt-3.5 rounded-[10px] bg-nevo-cream px-[18px] py-4">
-                <span className={cn(PART_TAG, "text-nevo-violet")}>Also in this set</span>
+                <span className={cn(PART_TAG, "text-nevo-violet-text")}>Also in this set</span>
                 <p className="mt-2.5 text-[14.5px] leading-[1.55] text-nevo-near-black">{row.prompt}</p>
                 <ShowAnswer row={row} />
               </div>
@@ -399,7 +399,7 @@ function SetControls({
 function Application({ n, label, row }: { n: number; label: string; row: CheckRow }) {
   return (
     <div className="rounded-[10px] bg-nevo-cream px-[18px] py-4">
-      <span className={cn(PART_TAG, "text-nevo-violet")}>
+      <span className={cn(PART_TAG, "text-nevo-violet-text")}>
         <span
           aria-hidden
           className="flex size-[18px] items-center justify-center rounded-full bg-nevo-navy/12 text-[11px] text-nevo-navy"
