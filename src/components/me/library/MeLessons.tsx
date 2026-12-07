@@ -6,6 +6,7 @@ import { NevoKeyboard, useNevoKeyboardDock } from "@/components/shared";
 import { EmptyArt, TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
 import { isOpenableLesson, meLibraryApi, type MeLesson } from "@/lib/api/me/library";
 import { MeLessonPreview, timeLine } from "./MeLessonPreview";
+import { MeUploadEntry } from "./MeUploadEntry";
 
 /**
  * /ME'S LESSONS TAB, REDUCED (plan item 4; the Hub's ruling (c), 3 Dec 22:55Z).
@@ -95,6 +96,10 @@ export function MeLessons() {
   return (
     <div data-me-lessons={state} className={TAB_PAGE}>
       <h1 className={TAB_TITLE}>Lessons</h1>
+
+      {/* In every state: nothing to list is when the way in matters most.
+          Draws nothing until the upload's words are ruled. */}
+      <MeUploadEntry />
 
       {state === "list" && (
         <>

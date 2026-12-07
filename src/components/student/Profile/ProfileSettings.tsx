@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, ChevronRight, LogOut, MessageCircle } from "lucide-react";
 import { NevoKeyboard, Switch } from "@/components/shared";
@@ -64,25 +65,29 @@ export function ProfileSettings() {
 /** Where a /me learner signs in again: /me's own door, never the school's. */
 const ME_SIGN_IN = "/me/sign-in";
 
+/** Their plan, frame 56: the admin lane's /me/plan. */
+const ME_PLAN = "/me/plan";
+
 /**
  * PROFILE ON /ME, WAVE 1 (plan 2 Dec, student lane item 6).
  *
  * Frame 27 on /me draws "Your learning space", Accessibility, and under
  * Account the learner's look and name, Your plan, Change password, "Tell us
- * something" and Sign out. Sign out is the one row /me can keep its word on
- * today, so it is the one drawn:
+ * something" and Sign out. Your plan, which opens the admin lane's /me/plan
+ * (frame 56), and Sign out are the rows /me can keep its word on today, so
+ * they are the ones drawn:
  *
  *  - the look and name, Accessibility, Change password and "Tell us
  *    something" each need a route that answers a /me account 403
  *    `school_account_required` (`users/me`, `settings/me`,
  *    `auth/password/change`, `feedback`; `account_scope.py`, e074d67; ME-K1);
- *  - Your plan opens the admin lane's /me/plan, which is not built yet;
  *  - "Your learning space" says Nevo adjusts the lessons, which is not true
  *    while the adapt route is closed to /me.
  *
  * Each joins as its route opens (ME-D10). None is drawn disabled, and none
- * is reworded. The Sign out row is the frame's: no icon, and a chevron. With
- * nothing above it under Account, it has no rule above it either.
+ * is reworded. Both rows are the frame's: a label and a chevron, no icon.
+ * Your plan is first under Account, with the look and name not drawn, so it
+ * has no rule above it; the frame's rule sits between it and Sign out.
  */
 function MeProfileSettings() {
   const { signOut } = useAuth();
@@ -93,10 +98,20 @@ function MeProfileSettings() {
       <h1 className={PROFILE_HEADING}>Profile &amp; Settings</h1>
 
       <SectionHeading>Account</SectionHeading>
+      <Link
+        href={ME_PLAN}
+        className="flex w-full cursor-pointer items-center justify-between py-4"
+      >
+        <span className="text-[15px] text-nevo-near-black">Your plan</span>
+        <ChevronRight
+          className="size-5 text-nevo-near-black/40"
+          strokeWidth={2}
+        />
+      </Link>
       <button
         type="button"
         onClick={() => setSignOutOpen(true)}
-        className="flex w-full cursor-pointer items-center justify-between py-4 text-left"
+        className="flex w-full cursor-pointer items-center justify-between border-t border-nevo-near-black/8 py-4 text-left"
       >
         <span className="text-[15px] text-nevo-near-black">Sign out</span>
         <ChevronRight

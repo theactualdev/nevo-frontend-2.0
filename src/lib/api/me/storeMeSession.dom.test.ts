@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ACCOUNT_COOKIE, clearSession, getSession } from "@/lib/auth/session";
+import {
+  ACCOUNT_COOKIE,
+  clearSession,
+  getSession,
+  onSessionChange,
+} from "@/lib/auth/session";
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ api }));
@@ -11,6 +16,12 @@ import { storeMeSession } from "./account";
  * learner's role is "student", as a school child's is, so the account type
  * has to come from `GET /auth/me` and go into the session before the guard
  * can tell them apart.
+ *
+ * Asked before the session is stored, as the new token, so the session is
+ * stored once and says it is /me's from the start: stored first, it was a
+ * school student's until the answer came, and the root providers read that
+ * one's settings and notifications, which refuse a /me account (Hub, 5 Dec;
+ * `storeMeSession.quiet.dom.test.tsx`).
  */
 
 const LOGIN = {
@@ -36,15 +47,28 @@ beforeEach(() => {
 afterEach(() => clearSession());
 
 describe("storeMeSession", () => {
-  it("stores the token before asking, so the question carries it, then stores the account type with it", async () => {
-    let atAsk: unknown = null;
-    api.get.mockImplementation(async (path: string) => {
-      atAsk = getSession();
-      expect(path).toBe("/api/v1/auth/me");
-      return { userId: "u1", accountType: "individual", role: "student", emailVerified: true };
+  it("asks as the new token before storing anything, then stores the session once, with its account type", async () => {
+    let atAsk: unknown = "not asked";
+    let carried: unknown;
+    api.get.mockImplementation(
+      async (path: string, options?: { headers?: Record<string, string> }) => {
+        atAsk = getSession();
+        carried = options?.headers?.Authorization;
+        expect(path).toBe("/api/v1/auth/me");
+        return { userId: "u1", accountType: "individual", role: "student", emailVerified: true };
+      },
+    );
+    let stores = 0;
+    const off = onSessionChange(() => {
+      stores += 1;
     });
     const who = await storeMeSession(LOGIN);
-    expect(atAsk).toMatchObject({ token: "tok", userId: "u1" });
+    // The store announces a microtask later.
+    await Promise.resolve();
+    off();
+    expect(atAsk).toBeNull();
+    expect(carried).toBe("Bearer tok");
+    expect(stores).toBe(1);
     expect(who.accountType).toBe("individual");
     expect(getSession()).toMatchObject({
       token: "tok",

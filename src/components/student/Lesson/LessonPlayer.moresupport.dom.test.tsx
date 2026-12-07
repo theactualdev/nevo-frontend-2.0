@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LessonPlayer } from "./LessonPlayer";
 import { MORE_SUPPORT_LABEL } from "./CalculationSolver";
+import { LearnerRouteProvider } from "../learnerRoute";
 import { calculationFromVariant } from "@/lib/lessons/fromContent";
 import { clearSession, setSession } from "@/lib/auth/session";
 import type { CalculationVariant } from "@/lib/api/variants";
@@ -257,6 +258,25 @@ describe("More support on the calculation, held for the sitting", () => {
     await settle();
 
     expect(card()).not.toBeNull();
+    expect(saveSegmentChoice).not.toHaveBeenCalled();
+  });
+
+  it("on /me shows, and clears, for the visit with no write: the write is a school route", async () => {
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonPlayer lesson={lessonWith()} plan={null} live />
+      </LearnerRouteProvider>,
+    );
+
+    fireEvent.click(pill());
+    await settle();
+    expect(card()).not.toBeNull();
+    expect(pill()).toHaveAttribute("aria-pressed", "true");
+
+    fireEvent.click(pill());
+    await settle();
+    expect(card()).toBeNull();
+
     expect(saveSegmentChoice).not.toHaveBeenCalled();
   });
 

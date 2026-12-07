@@ -1436,6 +1436,14 @@ shows what they have that you do not.
 
 ### Handoffs currently waiting
 
+**From the /me session: `feat/me-quiet-providers`, 5 Dec. It touches `src/context/AccessibilityContext.tsx` and `src/context/NotificationContext.tsx`, the root providers every console sits under, and `src/lib/api/me/account.ts`'s `storeMeSession` (the admin lane's, on the Hub's word).**
+
+- Both providers leave a /me account alone: a session stored with `accountType: "individual"` (session-seam's). A session with no account type is a school's, as every session was before /me, so nothing changes for the school, staff included.
+- `AccessibilityProvider` keeps a /me learner's text size, contrast and motion on the device, as it does for staff: `settings/me` answers a /me account 403 `school_account_required` (e074d67), so it is neither read nor written, and no first screen is held for it. A hold opened for a session not yet known to be /me's is lifted the moment it is. The school's first-render hold (SCRUM-228) is unchanged.
+- `NotificationProvider` reads no feed for a /me account (`/api/notifications` answers it 403, and /me's shell draws no bell), and drops a read begun before the account type arrived.
+- `storeMeSession` asks `GET /auth/me` as the new token before it stores anything, then stores the session once, with its account type. Stored first, the session was a school student's until the answer came, and each provider sent one refused call on every /me sign-in. If the question fails, the token is still stored with no account type, as before, so the door's sign-out still ends it.
+- Tests: `AccessibilityContext.me.dom.test.tsx`, `NotificationContext.me.dom.test.tsx`, `storeMeSession.quiet.dom.test.tsx` (the real root providers under a /me sign-in: no settings or notifications call goes out) and `storeMeSession.dom.test.ts` (asked as the new token, stored once), plus the school's suites for both providers and their readers (context, student Shell, Profile and Lesson, teacher Profile, lib/auth, lib/api/me, components/me).
+
 **From the /me session: `feat/me-session-seam`, 3 Dec. It touches `src/lib/auth/session.ts` and `src/proxy.ts`.**
 
 - `StoredSession` gains `accountType?: "school" | "individual"`. Only /me's doors write it, from `GET /auth/me`. A refresh of the same account keeps it, as `method` is kept.

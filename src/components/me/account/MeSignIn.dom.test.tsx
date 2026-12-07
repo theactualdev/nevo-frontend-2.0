@@ -5,7 +5,7 @@ import { ApiError } from "@/lib/api/client";
 import { resetServerClock } from "@/lib/api/serverClock";
 import { clearSession, getSession } from "@/lib/auth/session";
 import { heldSignUp } from "./heldSignUp";
-import { MeSignIn } from "./MeSignIn";
+import { ME_SIGN_IN_COPY, MeSignIn } from "./MeSignIn";
 import { rememberedEmail, rememberEmail } from "./rememberedEmail";
 
 const { api, router } = vi.hoisted(() => ({
@@ -72,7 +72,7 @@ afterEach(() => {
 });
 
 describe("/me's Sign-in (frame 00)", () => {
-  it("draws the frame's form in its words, greets nobody, and offers both other doors", () => {
+  it("draws the frame's form in its words, greets nobody, and offers forgot-password - sign-up held, nothing in its place", () => {
     render(<MeSignIn />);
     expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toHaveValue("");
@@ -80,7 +80,11 @@ describe("/me's Sign-in (frame 00)", () => {
     expect(screen.getByRole("checkbox", { name: "Remember my email" })).not.toBeChecked();
     expect(screen.queryByRole("button", { name: "Forget this email" })).toBeNull();
     expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/me/forgot-password");
-    expect(screen.getByRole("link", { name: "Create an account" })).toHaveAttribute("href", "/me/signup");
+    // Held until sign-up can finish (ME_SIGN_UP_OPEN, Hub 6 Dec).
+    expect(screen.queryByRole("link", { name: ME_SIGN_IN_COPY.create })).toBeNull();
+    expect(screen.queryByText(ME_SIGN_IN_COPY.create)).toBeNull();
+    expect(document.querySelector('a[href="/me/signup"]')).toBeNull();
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/me/forgot-password"]);
     expect(screen.queryByText(/welcome/i)).toBeNull();
   });
 
