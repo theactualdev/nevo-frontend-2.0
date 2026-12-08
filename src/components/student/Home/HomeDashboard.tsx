@@ -15,12 +15,12 @@ import type { DashboardProgressRow, LearningWork } from "@/lib/api/students";
 import {
   isOpenableLesson,
   isPreparingLesson,
-  meLibraryApi,
   type MeLesson,
 } from "@/lib/api/me/library";
 import { useLearnerRoute, type LearnerRoute } from "@/components/student/learnerRoute";
 import { useMeAccountIfAny } from "@/components/me/app/MeAccount";
 import { MeLessonPreview, timeLine } from "@/components/me/library/MeLessonPreview";
+import { useMeLibraryLessons } from "@/components/me/library/useMeLibraryLessons";
 import {
   ME_UPLOAD_WORDS,
   said,
@@ -193,37 +193,22 @@ const FIRST_LESSON_LINE: Record<LearnerRoute, string> = {
 };
 
 /**
- * THE LEARNER'S OWN LESSONS, ON /ME ONLY: `GET /lessons`, through the
- * library's read (`meLibraryApi.lessons`), newest first. Never asked on the
- * school's route, where Today's lessons are what was set. Null until it
- * answers; a read that fails says nothing either way.
+ * THE LEARNER'S OWN LESSONS, ON /ME ONLY: `GET /lessons`, newest first,
+ * through the read the Lessons tab shares (`useMeLibraryLessons`), which reads
+ * again while any lesson is being prepared, so a "Being prepared" card turns
+ * into the lesson without Home reopening. Never asked on the school's route,
+ * where Today's lessons are what was set. Null until it answers; a first read
+ * that fails says nothing either way.
  */
 function useMeLessons(enabled: boolean): {
   lessons: MeLesson[] | null;
   failed: boolean;
 } {
-  const [state, setState] = useState<{
-    lessons: MeLesson[] | null;
-    failed: boolean;
-  }>({ lessons: null, failed: false });
-
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    meLibraryApi.lessons().then(
-      (lessons) => {
-        if (alive) setState({ lessons, failed: false });
-      },
-      () => {
-        if (alive) setState({ lessons: null, failed: true });
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [enabled]);
-
-  return enabled ? state : { lessons: null, failed: false };
+  const read = useMeLibraryLessons(enabled);
+  return {
+    lessons: read.kind === "read" ? read.lessons : null,
+    failed: read.kind === "unread",
+  };
 }
 
 /**

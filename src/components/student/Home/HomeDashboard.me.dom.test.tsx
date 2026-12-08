@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { HomeDashboard } from "./HomeDashboard";
 import { LearnerRouteProvider } from "@/components/student/learnerRoute";
 import { MeAccountProvider } from "@/components/me/app/MeAccount";
 import { uploadIsRuled, type MeUploadWords } from "@/components/me/library/uploadWords";
+import { POLL_MS } from "@/hooks/useStagedUpload";
 import type { MeWhoAmI } from "@/lib/api/me/account";
 import type { MeLesson } from "@/lib/api/me/library";
 import type { DashboardProgressRow, LearningWork } from "@/lib/api/students";
@@ -490,6 +491,34 @@ describe("Home on /me: a lesson still being prepared (Lydia, 8 Dec, M10)", () =>
       "DiffusionCARD",
     ]);
     expect(within(today).getByRole("button", { name: /Osmosis/ })).toBeTruthy();
+  });
+
+  it("becomes the lesson once it is prepared, without the page reopening", async () => {
+    // Home reads the list again on the upload's interval while anything is
+    // being prepared, so the card never says "Being prepared" of a lesson
+    // that is ready (an untrue state, Lydia, 4 Nov).
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+      calls.lessons
+        .mockResolvedValueOnce([lesson("lesson-c", "Photosynthesis", { status: "processing" })])
+        .mockResolvedValue([lesson("lesson-c", "Photosynthesis")]);
+      renderOnMe();
+
+      const before = await screen.findByRole("region", { name: "Today's lessons" });
+      expect(preparing(before)).toHaveLength(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+      });
+
+      const after = screen.getByRole("region", { name: "Today's lessons" });
+      expect(preparing(after)).toHaveLength(0);
+      expect(within(after).getByRole("button", { name: /Photosynthesis/ })).toBeTruthy();
+      expect(within(after).getByText("1 ready")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not open: there is nothing to open yet", async () => {
