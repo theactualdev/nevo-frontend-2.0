@@ -172,6 +172,43 @@ describe("progress locked", () => {
   });
 });
 
+describe("out of lessons while a payment confirms (M15)", () => {
+  it("says frame 56's heading and body, and goes back to the lessons", () => {
+    panel(limitPanelFor(CONFIRMING, vi.fn())!);
+
+    expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+      "Your payment is still being confirmed",
+    );
+    expect(drawn()!).toHaveTextContent(
+      "We have not had confirmation of your payment yet. This can take longer when the money " +
+        "comes by bank transfer. You do not need to pay again. Your lessons unlock as soon as " +
+        "the payment is confirmed.",
+    );
+    expect(screen.getByRole("link", { name: "Back to my lessons" })).toHaveAttribute(
+      "href",
+      "/me/lessons",
+    );
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+  });
+
+  it("invites no second payment and names no number", () => {
+    panel(limitPanelFor(CONFIRMING, vi.fn())!);
+
+    expect(screen.queryByRole("link", { name: /tiers|buy|choose/i })).not.toBeInTheDocument();
+    expect(drawn()!.textContent).not.toMatch(/\d|₦/);
+  });
+
+  it("is drawn with no usage on the refusal - it needs none", () => {
+    const bare = { ...CONFIRMING, usage: undefined } as UploadRefusal;
+    expect(limitPanelFor(bare, vi.fn())?.kind).toBe("confirming");
+  });
+
+  it("is the only panel with a heading", () => {
+    panel(limitPanelFor(FREE_USED, vi.fn())!);
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+  });
+});
+
 describe("which panel a refusal draws", () => {
   it("branches on the code and the offer, never the status", () => {
     const resend = vi.fn();
@@ -180,8 +217,8 @@ describe("which panel a refusal draws", () => {
     expect(limitPanelFor(CONSENT, resend)?.kind).toBe("consent");
   });
 
-  it("draws nothing while a payment is still confirming - no words yet (ME-C9)", () => {
-    expect(limitPanelFor(CONFIRMING, vi.fn())).toBeNull();
+  it("draws the confirming panel while a payment is still confirming (M15)", () => {
+    expect(limitPanelFor(CONFIRMING, vi.fn())?.kind).toBe("confirming");
   });
 
   it("draws nothing for a consent refusal with nobody named - 'We sent  a page' is untrue", () => {

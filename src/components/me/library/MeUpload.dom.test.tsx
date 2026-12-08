@@ -376,8 +376,15 @@ describe("refused", () => {
     expect(screen.getByRole("link", { name: "Get in touch" })).toHaveAttribute("href", "/me/enquiry");
   });
 
+  it("and, out of lessons while a payment confirms, back to the lessons (M15)", () => {
+    at({ kind: "refused", refusal: CONFIRMING });
+
+    expect(document.querySelector('[data-limit-panel="confirming"]')).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to my lessons" })).toHaveAttribute("href", "/me/lessons");
+    expect(screen.queryByRole("link", { name: "See the tiers" })).not.toBeInTheDocument();
+  });
+
   it.each([
-    ["a payment still confirming (ME-C9)", CONFIRMING],
     ["a consent refusal with nobody named", { code: "upload_consent_required", offer: "guardian_consent" } as UploadRefusal],
   ])("draws nothing for %s", (_, refusal) => {
     at({ kind: "refused", refusal });

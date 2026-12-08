@@ -1,15 +1,23 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@/lib/api/client";
 import type { MeTier } from "@/lib/api/me/tiers";
 
-const reads = vi.hoisted(() => ({ tiers: vi.fn(), subscription: vi.fn(), consent: vi.fn() }));
+const reads = vi.hoisted(() => ({
+  tiers: vi.fn(),
+  subscription: vi.fn(),
+  consent: vi.fn(),
+  resend: vi.fn(),
+}));
 vi.mock("@/lib/api/me/tiers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/me/tiers")>();
   return { ...actual, meTiersApi: { tiers: reads.tiers } };
 });
 vi.mock("@/lib/api/me/billing", () => ({ meBillingApi: { subscription: reads.subscription } }));
-vi.mock("@/lib/api/me/account", () => ({ meAccountApi: { consent: reads.consent } }));
+vi.mock("@/lib/api/me/account", () => ({
+  meAccountApi: { consent: reads.consent },
+  resendGuardianInvite: reads.resend,
+}));
 
 import { MeTiers, checkoutHref, tierCard } from "./MeTiers";
 
@@ -55,6 +63,7 @@ beforeEach(() => {
   reads.tiers.mockReset();
   reads.subscription.mockReset();
   reads.consent.mockReset();
+  reads.resend.mockReset().mockResolvedValue({});
 });
 
 describe("the three tiers, on the free one", () => {
@@ -159,22 +168,66 @@ describe("on a paid month", () => {
   });
 });
 
-/** ME-D9: undrawn, so what checkout would refuse is simply not offered. */
+/** What checkout would refuse is not offered; Lydia's words stand in (M13, 8 Dec). */
 describe("when checkout would refuse", () => {
-  it("buying switched off: no choose buttons, and not the line that says you can change", async () => {
+  it("buying switched off: no choose buttons, and Lydia's line in the place of 'you can change'", async () => {
     await open({ tiers: { ...TIERS, purchasable: false } });
 
     expect(screen.queryByRole("link", { name: /^Choose/ })).not.toBeInTheDocument();
     expect(page()).not.toHaveTextContent("You can change this whenever you like");
+    const line = screen.getByText("Plans are not available to buy right now.");
+    expect(line.previousElementSibling).toBe(screen.getByRole("heading", { level: 1 }));
+    expect(line).toHaveClass("text-nevo-near-black/72");
     expect(card("monthly_12")).toHaveTextContent("₦2,499");
     expect(within(card("free")).getByRole("button", { name: "You are on this one" })).toBeInTheDocument();
   });
 
-  it("a guardian's consent still holding uploads back: the same", async () => {
+  it("buying switched off, under 18 and waiting: the switched-off line only, no consent panel", async () => {
+    await open({ tiers: { ...TIERS, purchasable: false }, consent: WAITING });
+
+    expect(screen.getByText("Plans are not available to buy right now.")).toBeInTheDocument();
+    expect(document.querySelector("[data-limit-panel]")).toBeNull();
+  });
+
+  it("a guardian's consent still holding uploads back: frame 57's consent panel stands in for the buttons", async () => {
     await open({ consent: WAITING });
 
     expect(screen.queryByRole("link", { name: /^Choose/ })).not.toBeInTheDocument();
     expect(page()).not.toHaveTextContent("You can change this whenever you like");
+    expect(page()).not.toHaveTextContent("Plans are not available to buy right now.");
+    const panel = document.querySelector("[data-limit-panel='consent']") as HTMLElement;
+    expect(panel).toHaveTextContent(
+      "Uploading opens once your guardian agrees. We sent parent@example.com a page to read, and you can send it again from here.",
+    );
+    fireEvent.click(within(panel).getByRole("button", { name: "Send it again" }));
+    fireEvent.click(within(panel).getByRole("button", { name: "Send it again" }));
+    expect(reads.resend).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws no consent panel the guardian's page cannot be sent again from", async () => {
+    await open({ consent: { ...WAITING, guardianContact: null, actions: ["invite_guardian"] } });
+
+    expect(document.querySelector("[data-limit-panel]")).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Choose/ })).not.toBeInTheDocument();
+  });
+
+  it("draws no consent panel where the server offers no resend", async () => {
+    await open({ consent: { ...WAITING, actions: [] } });
+
+    expect(document.querySelector("[data-limit-panel]")).toBeNull();
+  });
+
+  it("draws no consent panel once uploads are no longer held back", async () => {
+    await open({ consent: { ...WAITING, blocked: [] } });
+
+    expect(document.querySelector("[data-limit-panel]")).toBeNull();
+    expect(screen.getAllByRole("link", { name: /^Choose/ })).toHaveLength(2);
+  });
+
+  it("draws no consent panel for an adult", async () => {
+    await open();
+
+    expect(document.querySelector("[data-limit-panel]")).toBeNull();
   });
 
   it("a payment still waiting on the bank: the same - never invite a second one", async () => {
@@ -190,6 +243,8 @@ describe("when checkout would refuse", () => {
 
     expect(screen.queryByRole("link", { name: /^Choose/ })).not.toBeInTheDocument();
     expect(page()).not.toHaveTextContent("You can change this whenever you like");
+    expect(page()).not.toHaveTextContent("Plans are not available");
+    expect(document.querySelector("[data-limit-panel]")).toBeNull();
   });
 
   it("consent granted: buying is open", async () => {
@@ -199,20 +254,37 @@ describe("when checkout would refuse", () => {
   });
 });
 
-/** ME-R5 is open: a sentence stating a number goes when the server's number moves. */
+/** M16 (Lydia, 8 Dec): every number the frame states is the server's, spelled. */
 describe("when the server's numbers move", () => {
-  it("drops the description whose count no longer matches, and keeps the card", async () => {
-    await open({ tiers: { ...TIERS, tiers: [FREE, { ...TWELVE, lessonsPerMonth: 15 }, TWENTY_FIVE] } });
+  it("spells the server's count in the description, and keeps the rest of it", async () => {
+    await open({ tiers: { ...TIERS, tiers: [{ ...FREE, lessonsPerMonth: 5 }, { ...TWELVE, lessonsPerMonth: 15 }, TWENTY_FIVE] } });
 
+    expect(card("free")).toHaveTextContent(
+      "Five lessons a month, so you can see how Nevo teaches you. Your mastery is tracked from your first lesson, and Standard shows it to you.",
+    );
     expect(card("monthly_12")).toHaveTextContent("15lessons a month");
-    expect(card("monthly_12")).not.toHaveTextContent("Twelve lessons a month");
+    expect(card("monthly_12")).toHaveTextContent(
+      "Fifteen lessons a month, and your progress across every concept you have worked on.",
+    );
+    expect(card("monthly_12")).not.toHaveTextContent("Twelve");
     expect(card("monthly_25")).toHaveTextContent("Twenty five lessons a month");
   });
 
-  it("drops 'More than twenty five' when the top tier is no longer 25, and keeps the way to get in touch", async () => {
+  it("drops a description whose count has no spelling, or is one, and keeps the card", async () => {
+    await open({ tiers: { ...TIERS, tiers: [{ ...FREE, lessonsPerMonth: 1 }, TWELVE, { ...TWENTY_FIVE, lessonsPerMonth: 120 }] } });
+
+    expect(card("free")).toHaveTextContent("1lessons a month");
+    expect(card("free")).not.toHaveTextContent("so you can see how Nevo teaches you");
+    expect(card("monthly_25")).toHaveTextContent("120lessons a month");
+    expect(card("monthly_25")).not.toHaveTextContent("everything you have ever studied");
+    expect(page()).not.toHaveTextContent("More than");
+  });
+
+  it("names the server's top allowance in the More card, and keeps the way to get in touch", async () => {
     await open({ tiers: { ...TIERS, tiers: [FREE, TWELVE, { ...TWENTY_FIVE, lessonsPerMonth: 30 }] } });
 
-    expect(page()).not.toHaveTextContent("More than twenty five");
+    expect(page()).toHaveTextContent("More than thirty lessons a month, or a group, a centre or a school.");
+    expect(page()).not.toHaveTextContent("twenty five");
     expect(screen.getByRole("link", { name: "Get in touch" })).toBeInTheDocument();
   });
 
@@ -227,6 +299,8 @@ describe("when the server's numbers move", () => {
 
     expect(card("monthly_40")).toBeNull();
     expect(page()).not.toHaveTextContent("monthly_40");
+    // Its allowance is still one the server sells, so More is above it.
+    expect(page()).toHaveTextContent("More than forty lessons a month");
   });
 });
 
