@@ -13,10 +13,13 @@ import { MeCalibration } from "./MeCalibration";
  * make falling short a mark.
  *
  * Only what the frame draws is shown. Nothing of it is shown when there is no
- * prediction, when no check question has been answered since it, or when one
- * was answered and no level was reached: that heading is not written yet
- * (ME-C8). The server says so with `reached` null, and a gap counted from
- * below Knowing, so it can be any of over by one, two or three.
+ * prediction, or when no check question has been answered since it.
+ *
+ * When one was answered and no level was reached, the heading is Lydia's "Not
+ * this time." over the comparison as drawn (M25, 8 Dec, §19): the expected
+ * chip alone, with no arrow and no empty second chip, then the frame's line
+ * for expecting more. The server says so with `reached` null, and a gap
+ * counted from below Knowing, so it can be any of over by one, two or three.
  *
  * Its one control is Back to Home (M33, Lydia, 8 Dec, §19): under the card
  * when there is one, and alone once the read has settled with nothing to
@@ -174,6 +177,76 @@ describe("58, what the learner expected against what they reached", () => {
   });
 });
 
+describe("58 when a question was answered and no level reached (M25, Lydia, 8 Dec, §19)", () => {
+  const unreached = (predicted: string, gap: string) =>
+    judged({ predicted, reached: null, answered: true, gap });
+
+  it.each([
+    ["knowing_and_understanding", "over_by_one", "Knowing"],
+    ["application", "over_by_two", "Application"],
+    ["analysis_and_evaluation", "over_by_three", "Analysis"],
+  ])(
+    "predicted %s, %s: Not this time., the expected chip, then the frame's line",
+    async (predicted, gap, word) => {
+      serve({ [PREDICTION]: unreached(predicted, gap) });
+      await settled("unreached");
+
+      expect(
+        screen.getByRole("heading", { level: 1, name: "Not this time." }),
+      ).toBeInTheDocument();
+      expect(screen.getByText("You expected", { selector: "span" })).toBeInTheDocument();
+      expect(screen.getByText(word, { selector: "span" }).className).toMatch(
+        /(^|\s)border-nevo-violet(\s|$)/,
+      );
+      expect(screen.getByText("You expected to go further on this one.")).toBeInTheDocument();
+    },
+  );
+
+  it("draws the expected chip alone: no arrow, and no empty second chip", async () => {
+    serve({ [PREDICTION]: unreached("application", "over_by_two") });
+    await settled("unreached");
+
+    const card = screen.getByRole("heading", { level: 1 }).parentElement!;
+    expect(screen.getAllByText(/^You (expected|reached)$/)).toHaveLength(1);
+    expect(screen.queryByText("You reached")).toBeNull();
+    expect(card.querySelector("svg")).toBeNull();
+  });
+
+  it("shows no score, percentage or figure of any kind", async () => {
+    serve({ [PREDICTION]: unreached("analysis_and_evaluation", "over_by_three") });
+    await settled("unreached");
+
+    expect(document.body.textContent).not.toMatch(/\d|%/);
+  });
+
+  it("is no louder and no quieter than the outcomes the frame draws", async () => {
+    const drawn: string[] = [];
+    for (const read of [judged(), unreached("application", "over_by_two")]) {
+      serve({ [PREDICTION]: read });
+      const view = render(<MeCalibration lessonId="lesson-1" />);
+      const heading = await screen.findByRole("heading", { level: 1 });
+      const card = heading.parentElement!;
+      drawn.push(
+        [card, heading, ...Array.from(card.children)].map((node) => node.className).join("|"),
+      );
+      view.unmount();
+      vi.unstubAllGlobals();
+    }
+
+    expect(new Set(drawn).size).toBe(1);
+  });
+
+  it("has Back to Home under it, as the others do (M33)", async () => {
+    serve({ [PREDICTION]: unreached("knowing_and_understanding", "over_by_one") });
+    await settled("unreached");
+
+    const card = screen.getByRole("heading", { level: 1 }).parentElement!;
+    const home = screen.getByRole("link", { name: "Back to Home" });
+    expect(screen.getAllByRole("link")).toEqual([home]);
+    expect(card.compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});
+
 describe("58 shows nothing but its way on when there is nothing it draws", () => {
   it("while the read is under way, not even the way on", () => {
     serve({});
@@ -201,19 +274,15 @@ describe("58 shows nothing but its way on when there is nothing it draws", () =>
   });
 
   it.each([
-    ["knowing_and_understanding", "over_by_one"],
-    ["application", "over_by_two"],
-    ["analysis_and_evaluation", "over_by_three"],
-  ])(
-    "when a question was answered and no level reached (predicted %s, %s): ME-C8 is unwritten",
-    async (predicted, gap) => {
-      serve({ [PREDICTION]: judged({ predicted, reached: null, answered: true, gap }) });
-      await settled("unshown:held");
+    ["no level reached, and a gap that is not over", { reached: null, gap: "matched" }],
+    ["a question answered, and no gap", { gap: null }],
+  ])("when the server sends what no frame draws: %s", async (_, over) => {
+    serve({ [PREDICTION]: judged(over) });
+    await settled("unshown:undrawn");
 
-      expect(screen.queryByRole("heading")).toBeNull();
-      onlyTheWayOn();
-    },
-  );
+    expect(screen.queryByRole("heading")).toBeNull();
+    onlyTheWayOn();
+  });
 
   it("when the read fails", async () => {
     serve({ [PREDICTION]: { __status: 500, body: { detail: "boom" } } });

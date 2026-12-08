@@ -11,9 +11,10 @@ export const metadata: Metadata = {
  * lesson's own address, but the shell draws it as a Progress page, as its
  * frame does (`meNav.ts`).
  *
- * Nothing links here yet: the way in from the lesson's summary is not drawn,
- * and a prediction needs the prompt, which is not drawn either (ME-D3). Both
- * are with Lydia.
+ * Nothing links here yet. `meCalibrationNext` says when the lesson's summary
+ * leads here (M32), and nothing calls it until Lydia words the summary's
+ * button for it (M42). A prediction also needs the prompt, which is not drawn
+ * (ME-D3).
  */
 export default async function MeCalibrationPage({
   params,
