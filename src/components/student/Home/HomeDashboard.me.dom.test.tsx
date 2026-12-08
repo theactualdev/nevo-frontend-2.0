@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { HomeDashboard } from "./HomeDashboard";
 import { LearnerRouteProvider } from "@/components/student/learnerRoute";
 import { MeAccountProvider } from "@/components/me/app/MeAccount";
-import type { MeUploadWords } from "@/components/me/library/uploadWords";
+import { uploadIsRuled, type MeUploadWords } from "@/components/me/library/uploadWords";
 import type { MeWhoAmI } from "@/lib/api/me/account";
 import type { MeLesson } from "@/lib/api/me/library";
 import type { DashboardProgressRow, LearningWork } from "@/lib/api/students";
@@ -26,10 +26,12 @@ import { clearSession, setSession } from "@/lib/auth/session";
  *    all answer a /me account 403 `school_account_required`, so none is asked.
  *
  * THE NEVER-STATE'S LINE WAITS FOR UPLOAD. It tells the learner to upload,
- * and until the upload's words are ruled there is no upload to go to
- * (`uploadWords`). So the first block renders the real, unruled words, which
- * is Home today. Everything after it renders Home as it is once upload has its
- * words, which is how the frame draws it.
+ * and while the upload's words are not ruled there is no upload to go to
+ * (`uploadIsRuled`). Lydia worded the upload on 8 Dec (M10), so the real
+ * words are ruled. The words here are fixtures, never the real ones, so each
+ * block says which Home it means: the first renders upload with no words (the
+ * hold, kept for a word ever withdrawn), and everything after it Home as the
+ * frame draws it, with upload worded.
  */
 
 const dashboard = vi.hoisted(() => ({ useStudentDashboard: vi.fn() }));
@@ -68,34 +70,67 @@ vi.mock("@/lib/api/users", async (orig) => {
   const actual = await orig<typeof import("@/lib/api/users")>();
   return { ...actual, usersApi: { ...actual.usersApi, me: calls.usersMe } };
 });
-/** Upload's words: the real ones (all held) while `ruled` is null. */
-const words = vi.hoisted(() => ({ ruled: null as MeUploadWords | null }));
+/**
+ * Upload's words, as each block sets them: fixtures, never the real ones, so
+ * no test's meaning moves when the real words change. Until a block sets
+ * them, upload has none.
+ */
+const words = vi.hoisted(() => {
+  /** Upload with no words at all: the hold. */
+  const none: MeUploadWords = {
+    entry: null,
+    heading: null,
+    choose: null,
+    types: null,
+    subject: null,
+    send: null,
+    preparing: null,
+    stages: {},
+    ready: null,
+    resumed: null,
+    card: null,
+    couldNotPrepare: null,
+    unreachable: null,
+    askAgain: null,
+    again: null,
+  };
+  return { none, current: none };
+});
 vi.mock("@/components/me/library/uploadWords", async (importOriginal) => {
   const real = await importOriginal<typeof import("@/components/me/library/uploadWords")>();
   return {
     ...real,
     get ME_UPLOAD_WORDS() {
-      return words.ruled ?? real.ME_UPLOAD_WORDS;
+      return words.current;
     },
   };
 });
 
-/** Stand-ins for the words the upload cannot work without, once ruled. */
+const UNRULED = words.none;
+
+/** Upload worded: a stand-in in every slot, so it is ruled whatever the rule asks. */
 const RULED: MeUploadWords = {
   entry: "ENTRY",
-  heading: null,
+  heading: "HEADING",
   choose: "CHOOSE",
-  types: null,
-  subject: null,
+  types: "TYPES",
+  subject: "SUBJECT",
   send: "SEND",
   preparing: "PREPARING",
-  stages: {},
-  ready: null,
-  open: "OPEN",
-  couldNotPrepare: null,
-  unreachable: null,
-  askAgain: null,
-  again: null,
+  stages: {
+    receiving_file: "RECEIVING",
+    reading_document: "READING",
+    finding_sections: "FINDING",
+    preparing_adaptations: "ADAPTING",
+    ready_to_assign: "PREPARED",
+  },
+  ready: "READY",
+  resumed: "RESUMED",
+  card: "CARD",
+  couldNotPrepare: "COULD_NOT_PREPARE",
+  unreachable: "UNREACHABLE",
+  askAgain: "ASK_AGAIN",
+  again: "AGAIN",
 };
 
 // The preview's Start navigates.
@@ -195,27 +230,34 @@ beforeEach(() => {
     role: "student",
   });
   window.localStorage.clear();
-  // Home as the frame draws it, which is how it stands once upload has its
-  // words. The first block below puts the real words back.
-  words.ruled = RULED;
+  // Home as the frame draws it, with upload worded. The first block below
+  // takes the words away.
+  words.current = RULED;
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   clearSession();
-  words.ruled = null;
+  words.current = UNRULED;
+});
+
+describe("the upload's words these tests stand in", () => {
+  it("are ruled when every slot is worded, and not when none is", () => {
+    expect(uploadIsRuled(RULED)).toBe(true);
+    expect(uploadIsRuled(UNRULED)).toBe(false);
+  });
 });
 
 describe("Home on /me while upload has no words (ME-D1, ME-C5)", () => {
   beforeEach(() => {
-    words.ruled = null;
+    words.current = UNRULED;
   });
 
   it("never: draws no line at all, so the learner is not told to upload with nowhere to upload", async () => {
-    // The upload's entry is not drawn and `/me/upload` is a 404 until its
-    // words are ruled. When they are, the line comes on with the entry, and
-    // this test changes with them.
+    // Upload is worded (M10), so this is the hold kept for a word ever
+    // withdrawn: while any word the upload needs is missing, its entry is not
+    // drawn and `/me/upload` is a 404, and the line goes with them.
     dashboard.useStudentDashboard.mockReturnValue(meDashboard());
     calls.lessons.mockResolvedValue([]);
     renderOnMe(<p>From the page</p>);
