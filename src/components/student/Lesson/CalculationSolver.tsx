@@ -753,10 +753,16 @@ export function CalculationSolver({
           setLevelHintClosed(false);
           return;
         }
-        // A confirmation waits for the child's "Next step" (17b step 1). On
-        // the last step there is no next step to wait for: the solution
-        // assembles. A step the server could not mark is never wrong.
-        if (step.input === "choice" && step.confirm && index !== lastIndex) {
+        // A confirmation waits for the child's "Next step" (17b step 1), on a
+        // right number as on a right pick (D149c; Lydia, 8 Dec, L138: a right
+        // answer is said the same way everywhere). On the last step there is
+        // no next step to wait for: the solution assembles. A step with no
+        // line goes straight on. One the server could not mark is never wrong.
+        if (
+          (step.input === "choice" || step.input === "number") &&
+          step.confirm &&
+          index !== lastIndex
+        ) {
           setPhase("confirmed");
           return;
         }
@@ -990,12 +996,26 @@ export function CalculationSolver({
 
       {/* RESPONSE - the one thing the child does, per step */}
       <div ref={response} className="mt-5">
-        {phase === "confirmed" && step.input === "choice" && (
+        {phase === "confirmed" &&
+          (step.input === "choice" || step.input === "number") && (
           <div className="flex flex-col gap-3.5 motion-safe:animate-nevo-reveal">
+            {/* The pick, or the number in the field's place (D149c's "just
+                right", L138), in the navy card with its tick. */}
             <div className="flex items-center justify-between rounded-[12px] border-2 border-nevo-navy bg-nevo-cream-elevated px-[18px] py-4 text-base font-semibold text-nevo-near-black shadow-elevation-1 sm:text-[18px]">
-              <span className={cn(readable)}>
-                {chosen != null ? step.options[chosen]?.label : null}
-              </span>
+              {step.input === "choice" ? (
+                <span className={cn(readable)}>
+                  {chosen != null ? step.options[chosen]?.label : null}
+                </span>
+              ) : (
+                <span className="flex items-baseline gap-1.5">
+                  <span className={cn("tabular-nums", readable)}>{typed}</span>
+                  {step.unit && (
+                    <span className={cn("font-medium", readable)}>
+                      {step.unit}
+                    </span>
+                  )}
+                </span>
+              )}
               <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-nevo-navy">
                 <Check
                   className="size-[13px] text-nevo-cream"
@@ -2135,8 +2155,8 @@ function workingCardFor(layout: CalcLayout | undefined): WorkingCardLayout | nul
  * do not shift"): it reads no mark at all.
  *
  * The line just accepted is tinted, the frame's "just right", and stays so
- * while the next step is asked - a number step goes straight on, so that is
- * where the child sees it.
+ * while the next step is asked - and while a right step's confirmation waits
+ * for "Next step", a number's as a pick's (L138).
  *
  * NOT DRAWN, BECAUSE NOTHING CARRIES IT:
  *  - the frame's notes beside a line ("take 3 from both sides") - no field

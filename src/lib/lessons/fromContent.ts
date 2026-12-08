@@ -1049,6 +1049,8 @@ function calcStepFor(
     }
     const unit = step.unit?.trim();
     const keys = keysFor(step);
+    // A right number is said as a right pick is (D149c; Lydia, 8 Dec, L138).
+    const confirm = step.confirmationText?.trim();
     return {
       ...base,
       input: "number",
@@ -1056,6 +1058,7 @@ function calcStepFor(
       ...(keys ? { keys } : {}),
       accepted,
       ...(unit ? { unit } : {}),
+      ...(confirm ? { confirm } : {}),
     };
   }
 
