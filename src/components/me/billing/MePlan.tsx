@@ -242,7 +242,7 @@ export function MePlan() {
             aria-hidden="true"
             className="block size-3 rounded-full bg-nevo-violet motion-safe:animate-nevo-dot-pulse"
           />
-          <h2 className="mt-3.5 text-[17px] font-semibold tracking-[-0.008em] text-nevo-near-black md:text-lg">
+          <h2 className="mt-3.5 text-[17px] leading-[normal] font-semibold tracking-[-0.008em] text-nevo-near-black md:text-lg">
             {ME_PLAN_COPY.pendingHeading}
           </h2>
           <p className="mt-2.5 text-[15px] leading-[1.68] text-pretty text-nevo-violet-text md:text-[15.5px]">
@@ -307,7 +307,7 @@ export function MePlanTwoMonths({
         className,
       )}
     >
-      <h2 className="text-[17px] font-semibold tracking-[-0.008em] text-nevo-near-black md:text-lg">
+      <h2 className="text-[17px] leading-[normal] font-semibold tracking-[-0.008em] text-nevo-near-black md:text-lg">
         {words.heading}
       </h2>
       <p className="mt-2.5 text-[15px] leading-[1.68] text-pretty text-nevo-violet-text md:text-[15.5px]">

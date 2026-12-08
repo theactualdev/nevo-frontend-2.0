@@ -42,9 +42,9 @@ export function MeBillingFrame({
   );
 }
 
-/** The frames' 23/26 heading. */
+/** The frames' 23/26 heading, on the font's own line as the frames leave it. */
 export const ME_BILLING_HEADING =
-  "text-[23px] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[26px]";
+  "text-[23px] leading-[normal] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[26px]";
 
 /** A body line under a heading: 16/17, the frames' rhythm (1.62 or 1.68). */
 export const ME_BILLING_LINE = "text-base text-pretty text-nevo-near-black/76 md:text-[17px]";

@@ -259,7 +259,7 @@ export function MeCheckout({ tier }: { tier: string | null }) {
       {phase.kind === "choose" ? (
         <>
           <h1 className={ME_BILLING_HEADING}>{ME_CHECKOUT_COPY.buyA(offer.name)}</h1>
-          <dl className="mt-6 w-full rounded-xl bg-nevo-cream-elevated px-5 py-[18px]">
+          <dl className="mt-6 w-full rounded-xl bg-nevo-cream-elevated px-5 py-[18px] leading-[normal]">
             <div className="flex items-baseline justify-between gap-4">
               <dt className="text-[13px] font-medium tracking-[0.02em] text-nevo-violet-text">
                 {ME_CHECKOUT_COPY.whatYouGet}
@@ -272,7 +272,7 @@ export function MeCheckout({ tier }: { tier: string | null }) {
               <dt className="text-[13px] font-medium tracking-[0.02em] text-nevo-violet-text">
                 {ME_CHECKOUT_COPY.whatItCosts}
               </dt>
-              <dd className="text-right text-2xl font-bold tracking-[-0.02em] text-nevo-near-black">
+              <dd className="text-right text-2xl leading-[normal] font-bold tracking-[-0.02em] text-nevo-near-black">
                 {offer.price}
               </dd>
             </div>

@@ -215,6 +215,27 @@ describe("/me's Sign-in (frame 00)", () => {
     expect(posted("/api/v1/auth/login/password")).toHaveLength(1);
   });
 
+  it("frame 00's measures (design check, 8 Dec): both headings on the font's own line, and the pause note centred as the column centres it", async () => {
+    const retryAt = new Date(Date.now() + 12 * 60_000 - 5_000).toISOString();
+    serve({ "/api/v1/auth/login/password": refuse(429, "too_many_attempts", { retryAt }) });
+    render(<MeSignIn />);
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toHaveClass("leading-[normal]");
+    fill();
+    press();
+    expect(await screen.findByRole("heading", { level: 1, name: "Let's pause here" })).toHaveClass("leading-[normal]");
+    const note = screen.getByText("You can try your password again in 12 minutes.");
+    expect(note).toHaveClass("text-center");
+    expect(note).not.toHaveClass("text-left");
+  });
+
+  it("a remembered address on a phone: the field keeps the frame's 18 at its end, since the way to forget it sits beneath (design check, 8 Dec)", () => {
+    rememberEmail("ada@example.com");
+    render(<MeSignIn />);
+    const field = screen.getByLabelText("Email").closest("label")?.parentElement;
+    expect(field).toHaveClass("pr-[18px]", "md:pr-2.5");
+    expect(field).not.toHaveClass("pr-2.5");
+  });
+
   it("an address never proven: a fresh code goes to it, and the code screen takes over", async () => {
     serve({
       "/api/v1/auth/login/password": refuse(403, "email_unverified"),

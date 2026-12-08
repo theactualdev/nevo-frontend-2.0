@@ -111,7 +111,7 @@ export function MeForgotPassword() {
               }}
               className="flex w-full flex-col items-center"
             >
-              <h1 className="text-[23px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
+              <h1 className="text-[23px] leading-[normal] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
                 {ME_FORGOT_COPY.heading}
               </h1>
               <Sub>{ME_FORGOT_COPY.sub}</Sub>
@@ -155,7 +155,7 @@ export function MeForgotPassword() {
                   />
                 </svg>
               </span>
-              <h1 className="mt-[26px] text-[23px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
+              <h1 className="mt-[26px] text-[23px] leading-[normal] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
                 {ME_FORGOT_COPY.sentHeading}
               </h1>
               <Sub>
