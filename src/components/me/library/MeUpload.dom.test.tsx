@@ -5,12 +5,13 @@ import type { MeUploadState } from "./useMeUpload";
 import type { MeUploadWords } from "./uploadWords";
 
 /**
- * /me's upload screen, the plumbing of the Hub's 5 Dec reduced build. The
- * mechanics are `useMeUpload`'s and tested there; it is stubbed here to stand
- * the screen in each of its states.
+ * /me's upload screen in Lydia's fallback (M10, 8 Dec). The mechanics are
+ * `useMeUpload`'s and tested there; it is stubbed here to stand the screen in
+ * each of its states.
  *
- * The words are test words (capitals, no digits), swapped in over the real
- * slots - which are all null, and under which the screen draws nothing.
+ * Most tests use test words (capitals, no digits) swapped in over the real
+ * slots, so each slot's absence can be proved; "Lydia's words" pins the real
+ * ones, and HELD - every slot null - pins the hold.
  */
 
 const hook = vi.hoisted(() => ({
@@ -26,6 +27,11 @@ vi.mock("./useMeUpload", () => ({
     resume: hook.resume,
     reset: hook.reset,
   }),
+}));
+
+const nav = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: nav.replace, push: vi.fn(), back: vi.fn() }),
 }));
 
 const account = vi.hoisted(() => ({ resend: vi.fn() }));
@@ -47,6 +53,15 @@ vi.mock("./uploadWords", async (importOriginal) => {
 
 import { ME_UPLOAD_ACCEPT, ME_UPLOAD_SUBJECT_MAX, MeUpload } from "./MeUpload";
 
+/** A line for every stage the server sends. */
+const STAGES = {
+  receiving_file: "RECEIVING",
+  reading_document: "READING",
+  finding_sections: "FINDING",
+  preparing_adaptations: "ADAPTING",
+  ready_to_assign: "READY STAGE",
+};
+
 /** Every slot worded. */
 const ALL: MeUploadWords = {
   entry: "ENTRY",
@@ -56,9 +71,10 @@ const ALL: MeUploadWords = {
   subject: "SUBJECT",
   send: "SEND",
   preparing: "PREPARING",
-  stages: { reading_document: "READING" },
+  stages: STAGES,
   ready: "READY",
-  open: "OPEN",
+  resumed: "RESUMED",
+  card: "CARD",
   couldNotPrepare: "COULD NOT",
   unreachable: "UNREACHABLE",
   askAgain: "ASK AGAIN",
@@ -73,14 +89,25 @@ const FLOW: MeUploadWords = {
   types: null,
   subject: null,
   send: "SEND",
-  preparing: "PREPARING",
-  stages: {},
-  ready: null,
-  open: "OPEN",
+  preparing: null,
+  stages: STAGES,
+  ready: "READY",
+  resumed: null,
+  card: null,
   couldNotPrepare: null,
   unreachable: null,
   askAgain: null,
   again: null,
+};
+
+/** The hold: every slot null. */
+const HELD: MeUploadWords = {
+  ...FLOW,
+  entry: null,
+  choose: null,
+  send: null,
+  stages: {},
+  ready: null,
 };
 
 const CONSENT: UploadRefusal = {
@@ -109,7 +136,7 @@ const CONFIRMING: UploadRefusal = {
 const EVERY_STATE: MeUploadState[] = [
   { kind: "idle" },
   { kind: "sending" },
-  { kind: "preparing", uploadId: "u-1", stage: "reading_document", reused: false },
+  { kind: "preparing", uploadId: "u-1", stage: "reading_document", reused: false, resumed: false },
   { kind: "opening", uploadId: "u-1" },
   { kind: "prepared", lessonId: "lesson-1" },
   { kind: "could-not-prepare" },
@@ -140,6 +167,7 @@ const noBlankControls = () => {
 };
 
 afterEach(() => {
+  nav.replace.mockReset();
   hook.state = { kind: "idle" };
   hook.send.mockReset();
   hook.resume.mockReset();
@@ -152,7 +180,7 @@ describe("while the words are held", () => {
   it.each(EVERY_STATE.map((s) => [s.kind, s] as const))(
     "draws nothing at all: %s",
     (_, state) => {
-      const { container } = at(state, null);
+      const { container } = at(state, HELD);
 
       expect(container).toBeEmptyDOMElement();
     },
@@ -250,24 +278,51 @@ describe("choosing a file", () => {
 });
 
 describe("while it is prepared", () => {
-  it("says the stage's own line where one is worded", () => {
-    at({ kind: "preparing", uploadId: "u-1", stage: "reading_document", reused: false });
+  it.each([
+    ["receiving_file", "RECEIVING"],
+    ["reading_document", "READING"],
+    ["finding_sections", "FINDING"],
+    ["preparing_adaptations", "ADAPTING"],
+    ["ready_to_assign", "READY STAGE"],
+  ] as const)("says the stage's own line: %s", (stage, line) => {
+    at({ kind: "preparing", uploadId: "u-1", stage, reused: false, resumed: false });
 
-    expect(screenOf()).toHaveTextContent("READING");
-    expect(screenOf()).not.toHaveTextContent("PREPARING");
+    expect(document.querySelector("[aria-live]")!.textContent).toBe(line);
   });
 
   it.each([
-    ["a stage with no line of its own", { kind: "preparing", uploadId: "u-1", stage: "finding_sections", reused: false }],
-    ["no stage yet", { kind: "preparing", uploadId: "u-1", stage: null, reused: true }],
-    ["the file still on its way", { kind: "sending" }],
-    ["the lesson being opened", { kind: "opening", uploadId: "u-1" }],
-  ] as [string, MeUploadState][])("says the one preparing line for %s", (_, state) => {
+    ["the file still on its way", { kind: "sending" }, "RECEIVING"],
+    ["an upload with no stage yet - the server's first", { kind: "preparing", uploadId: "u-1", stage: null, reused: true, resumed: false }, "RECEIVING"],
+    ["the lesson being opened", { kind: "opening", uploadId: "u-1" }, "READY"],
+  ] as [string, MeUploadState, string][])("says %s's line", (_, state, line) => {
     at(state);
 
-    expect(screenOf()).toHaveTextContent("PREPARING");
+    expect(document.querySelector("[aria-live]")!.textContent).toBe(line);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(picker()).toBeNull();
+  });
+
+  it("says the catch-all for a stage with no line of its own, and nothing without one", () => {
+    const { unmount } = at(
+      { kind: "preparing", uploadId: "u-1", stage: "structure", reused: false, resumed: false },
+    );
+    expect(document.querySelector("[aria-live]")!.textContent).toBe("PREPARING");
+    unmount();
+
+    at({ kind: "preparing", uploadId: "u-1", stage: "structure", reused: false, resumed: false }, FLOW);
+    expect(document.querySelector("[aria-live]")).toBeEmptyDOMElement();
+  });
+
+  it("says the resumed line, in place of the stage's, on coming back to an upload", () => {
+    at({ kind: "preparing", uploadId: "u-1", stage: "reading_document", reused: false, resumed: true });
+
+    expect(document.querySelector("[aria-live]")!.textContent).toBe("RESUMED");
+  });
+
+  it("says the stage's line on coming back while the resumed line is unworded", () => {
+    at({ kind: "preparing", uploadId: "u-1", stage: "reading_document", reused: false, resumed: true }, FLOW);
+
+    expect(document.querySelector("[aria-live]")!.textContent).toBe("READING");
   });
 
   it("is announced: the line sits in a region that is always on the page", () => {
@@ -277,7 +332,7 @@ describe("while it is prepared", () => {
     rerender(<MeUpload />);
 
     expect(document.querySelector("[aria-live]")).toBe(region);
-    expect(region).toHaveTextContent("PREPARING");
+    expect(region).toHaveTextContent("RECEIVING");
   });
 
   it("catches focus when Send leaves with the form, rather than drop it to the page", () => {
@@ -303,25 +358,36 @@ describe("while it is prepared", () => {
   });
 
   it("does not take focus when the screen first draws", () => {
-    at({ kind: "preparing", uploadId: "u-1", stage: null, reused: false });
+    at({ kind: "preparing", uploadId: "u-1", stage: null, reused: false, resumed: false });
 
     expect(document.body).toHaveFocus();
   });
 });
 
 describe("prepared", () => {
-  it("is a way into the lesson in the player, under the ready line", () => {
+  it("goes straight into the lesson in the player, in place of this screen, on the ready line", () => {
     at({ kind: "prepared", lessonId: "lesson 1" });
 
-    expect(screen.getByRole("link", { name: "OPEN" })).toHaveAttribute("href", "/me/lessons/lesson%201");
-    expect(screenOf()).toHaveTextContent("READY");
+    expect(nav.replace).toHaveBeenCalledTimes(1);
+    expect(nav.replace).toHaveBeenCalledWith("/me/lessons/lesson%201");
+    expect(document.querySelector("[aria-live]")!.textContent).toBe("READY");
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("draws no ready line while it is unworded", () => {
-    at({ kind: "prepared", lessonId: "lesson-1" }, FLOW);
+  it("goes nowhere until the lesson is prepared", () => {
+    const { rerender } = at({ kind: "opening", uploadId: "u-1" });
+    expect(nav.replace).not.toHaveBeenCalled();
 
-    expect(screenOf().textContent).toBe("OPEN");
-    expect(screenOf().querySelector("p")).toBeNull();
+    hook.state = { kind: "prepared", lessonId: "lesson-1" };
+    rerender(<MeUpload />);
+    expect(nav.replace).toHaveBeenCalledWith("/me/lessons/lesson-1");
+  });
+
+  it("goes nowhere while the words are held", () => {
+    at({ kind: "prepared", lessonId: "lesson-1" }, HELD);
+
+    expect(nav.replace).not.toHaveBeenCalled();
   });
 });
 
@@ -389,29 +455,72 @@ describe("refused", () => {
 });
 
 describe("when it goes wrong", () => {
-  it("could not be prepared: the line, and back to the file", () => {
-    at({ kind: "could-not-prepare" });
-    fireEvent.click(screen.getByRole("button", { name: "AGAIN" }));
+  /** Stand the screen at a failure with a file chosen and sent from it. */
+  const failedWith = (state: MeUploadState, with_: MeUploadWords = ALL) => {
+    const { rerender } = at({ kind: "idle" }, with_);
+    const file = choose();
+    fireEvent.change(screen.getByLabelText("SUBJECT"), { target: { value: "Biology" } });
+    hook.state = state;
+    rerender(<MeUpload />);
+    hook.send.mockClear();
+    return { file, rerender };
+  };
+  const buttons = () => screen.queryAllByRole("button").map((b) => b.textContent);
+
+  it("could not be prepared: the line, the same file again as the navy action, and another file", () => {
+    const { file } = failedWith({ kind: "could-not-prepare" });
 
     expect(screenOf()).toHaveTextContent("COULD NOT");
-    expect(hook.reset).toHaveBeenCalledTimes(1);
+    expect(buttons()).toEqual(["ASK AGAIN", "AGAIN"]);
+    expect(screen.getByRole("button", { name: "ASK AGAIN" })).toHaveClass("bg-nevo-navy");
+    expect(screen.getByRole("button", { name: "AGAIN" })).not.toHaveClass("bg-nevo-navy");
+    fireEvent.click(screen.getByRole("button", { name: "ASK AGAIN" }));
+
+    expect(hook.send).toHaveBeenCalledWith(file, "Biology");
+    expect(hook.reset).not.toHaveBeenCalled();
   });
 
-  it("could not reach Nevo with an upload to ask about: asks again about the same one", () => {
-    at({ kind: "unreachable", canResume: true });
+  it("could not be prepared with no file in hand - picked back up: only another file", () => {
+    at({ kind: "could-not-prepare" });
+
+    expect(buttons()).toEqual(["AGAIN"]);
+  });
+
+  it("another file: back to the control with nothing chosen", () => {
+    const { rerender } = failedWith({ kind: "could-not-prepare" });
+    fireEvent.click(screen.getByRole("button", { name: "AGAIN" }));
+    expect(hook.reset).toHaveBeenCalledTimes(1);
+
+    hook.state = { kind: "idle" };
+    rerender(<MeUpload />);
+    expect(document.querySelector("[data-me-upload-file]")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "SEND" }));
+    expect(hook.send).not.toHaveBeenCalled();
+    expect(picker()).toHaveAttribute("aria-invalid", "true");
+  });
+
+  it("could not reach Nevo with an upload to ask about: asks again about the same one, never sends it twice", () => {
+    failedWith({ kind: "unreachable", canResume: true });
     fireEvent.click(screen.getByRole("button", { name: "ASK AGAIN" }));
 
     expect(screenOf()).toHaveTextContent("UNREACHABLE");
     expect(hook.resume).toHaveBeenCalledTimes(1);
+    expect(hook.send).not.toHaveBeenCalled();
     expect(hook.reset).not.toHaveBeenCalled();
   });
 
-  it("could not reach Nevo before an upload existed: back to the file", () => {
-    at({ kind: "unreachable", canResume: false });
-    fireEvent.click(screen.getByRole("button", { name: "AGAIN" }));
+  it("could not reach Nevo before an upload existed: sends the same file again", () => {
+    const { file } = failedWith({ kind: "unreachable", canResume: false });
+    fireEvent.click(screen.getByRole("button", { name: "ASK AGAIN" }));
 
-    expect(hook.reset).toHaveBeenCalledTimes(1);
+    expect(hook.send).toHaveBeenCalledWith(file, "Biology");
     expect(hook.resume).not.toHaveBeenCalled();
+  });
+
+  it("could not reach Nevo, an upload to ask about and no file in hand: still asks about it", () => {
+    at({ kind: "unreachable", canResume: true });
+
+    expect(buttons()).toEqual(["ASK AGAIN", "AGAIN"]);
   });
 
   it("keeps the chosen file through the way back", () => {
@@ -438,7 +547,7 @@ describe("when it goes wrong", () => {
   });
 
   it("draws the line alone, with no blank button, while the way on is unworded", () => {
-    at({ kind: "could-not-prepare" }, { ...ALL, again: null });
+    at({ kind: "could-not-prepare" }, { ...ALL, again: null, askAgain: null });
 
     expect(screenOf()).toHaveTextContent("COULD NOT");
     expect(screen.queryByRole("button")).not.toBeInTheDocument();

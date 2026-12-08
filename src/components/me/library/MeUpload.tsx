@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { MeField } from "@/components/me/account/MeField";
 import { TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
 import { resendGuardianInvite } from "@/lib/api/me/account";
@@ -13,13 +13,13 @@ import { useMeUpload, type MeUploadState } from "./useMeUpload";
 import { ME_UPLOAD_WORDS, said, uploadIsRuled, type MeUploadWords } from "./uploadWords";
 
 /**
- * /ME'S UPLOAD SCREEN, THE PLUMBING ONLY (the Hub's rule-10 reduced build,
- * 5 Dec). ME-D1's fallback shape: one centred column with a file control and
- * the optional subject, one "being prepared" line, then into the player.
+ * /ME'S UPLOAD SCREEN, IN LYDIA'S FALLBACK (M10, 8 Dec): one centred column
+ * with a file control and the optional subject, one "being prepared" line,
+ * then straight into the lesson.
  *
- * Every word is a slot in `uploadWords`, all null until Lydia words them
- * (ME-D1, ME-C5), and a null slot draws nothing. Until the words the flow
- * needs are in, this draws nothing at all and its route is a 404.
+ * Every word is a slot in `uploadWords`, filled with Lydia's, and a null slot
+ * draws nothing. Until the words the flow needs are in, this draws nothing at
+ * all and its route is a 404.
  *
  * WHAT IS BUILT, against `useMeUpload` (check 42), which does the sending,
  * following, confirming and picking back up after a reload:
@@ -28,13 +28,18 @@ import { ME_UPLOAD_WORDS, said, uploadIsRuled, type MeUploadWords } from "./uplo
  *  - Send is never disabled (the Hub's 5 Dec ruling on undrawn states): with
  *    no file chosen it marks the file control and moves focus to it, saying
  *    nothing, since no line is ruled;
- *  - the preparing line, by stage where ME-C5 gives one;
- *  - prepared: a link into the lesson (the player's /me address);
+ *  - the preparing line, by stage; on coming back to an upload still being
+ *    prepared, Lydia's "Still being prepared. You can leave this page.";
+ *  - prepared: the ready line, and straight into the lesson (the player's
+ *    /me address), replacing this screen so Back does not return to it;
  *  - the two refusals into frame 57's panels as check 39 built them: consent,
  *    whose "Send it again" sends the guardian's link again, and allowance
- *    (upgrade or top tier). A payment still confirming (ME-C9) and a consent
- *    refusal with nobody named have no panel, so nothing is drawn for them;
- *  - could-not-prepare, could-not-reach, and the way back to the file.
+ *    (upgrade or top tier). A consent refusal with nobody named has no panel,
+ *    so nothing is drawn for it;
+ *  - after a failure, Lydia's two ways on: "Try this file again" - the same
+ *    upload asked about again where there is one, else the same file sent
+ *    again, and not offered when the file is no longer in hand - and "Choose
+ *    another file", back to the control with nothing chosen.
  *
  * NO NUMBER ON SCREEN. The 50 MB limit is the server's to enforce (it answers
  * 413), and is not said.
@@ -55,18 +60,29 @@ const PRIMARY = cn(BUTTON, "bg-nevo-navy text-nevo-cream hover:brightness-[0.985
 const QUIET = cn(BUTTON, "text-nevo-navy hover:bg-nevo-navy/6");
 const LINE = "m-0 text-[16px] leading-[1.6] text-pretty text-nevo-near-black md:text-[17px]";
 
-/** The line while it prepares: the stage's own where worded, else the one line. */
-function preparingLine(words: MeUploadWords, state: MeUploadState): string | null {
-  if (state.kind === "preparing" && state.stage) {
-    const own = words.stages[state.stage];
-    if (said(own)) return own;
-  }
-  return said(words.preparing) ? words.preparing : null;
+/**
+ * The line while it prepares. Coming back to an upload says the resumed line;
+ * otherwise the stage's own, and the file on its way - or an upload with no
+ * stage yet - is `receiving_file`'s, the server's first stage and its
+ * default. The lesson being opened says the ready line. A stage with no line
+ * says the catch-all, where there is one.
+ */
+export function preparingLine(words: MeUploadWords, state: MeUploadState): string | null {
+  const own =
+    state.kind === "opening"
+      ? [words.ready]
+      : state.kind === "sending"
+        ? [words.stages.receiving_file]
+        : state.kind === "preparing"
+          ? [state.resumed ? words.resumed : null, words.stages[state.stage ?? "receiving_file"]]
+          : [];
+  return [...own, words.preparing].find(said) ?? null;
 }
 
 export function MeUpload() {
   const words = ME_UPLOAD_WORDS;
   const { state, send, resume, reset } = useMeUpload();
+  const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
   const [subject, setSubject] = useState("");
   const [missing, setMissing] = useState(false);
@@ -106,6 +122,12 @@ export function MeUpload() {
       });
   }, []);
 
+  // Prepared: straight into the lesson, in place of this screen.
+  const preparedId = state.kind === "prepared" ? state.lessonId : null;
+  useEffect(() => {
+    if (preparedId && uploadIsRuled(words)) router.replace(lessonHref(preparedId, undefined, "me"));
+  }, [preparedId, router, words]);
+
   if (!uploadIsRuled(words)) return null;
 
   const onSend = () => {
@@ -115,6 +137,15 @@ export function MeUpload() {
       return;
     }
     send(file, said(words.subject) ? subject : undefined);
+  };
+
+  /** After a failure: the same file again, while it is still in hand. */
+  const sendAgain = file ? () => send(file, said(words.subject) ? subject : undefined) : null;
+  /** After a failure: back to the control, with nothing chosen. */
+  const chooseAnother = () => {
+    setFile(null);
+    setMissing(false);
+    reset();
   };
 
   const form = (
@@ -181,24 +212,29 @@ export function MeUpload() {
         return line ? <p className={LINE}>{line}</p> : null;
       }
       case "prepared":
-        return (
-          <div className="flex flex-col items-center gap-5">
-            {said(words.ready) && <p className={LINE}>{words.ready}</p>}
-            <Link href={lessonHref(state.lessonId, undefined, "me")} className={PRIMARY}>
-              {words.open}
-            </Link>
-          </div>
-        );
+        // On its way into the lesson.
+        return said(words.ready) ? <p className={LINE}>{words.ready}</p> : null;
       case "refused":
         return <Refusal refusal={state.refusal} onResend={resend} />;
       case "could-not-prepare":
-        return <Failure line={words.couldNotPrepare} action={words.again} onAction={reset} />;
-      case "unreachable":
-        return state.canResume ? (
-          <Failure line={words.unreachable} action={words.askAgain} onAction={resume} />
-        ) : (
-          <Failure line={words.unreachable} action={words.again} onAction={reset} />
+        return (
+          <Failure
+            line={words.couldNotPrepare}
+            again={sendAgain && { label: words.askAgain, run: sendAgain }}
+            another={{ label: words.again, run: chooseAnother }}
+          />
         );
+      case "unreachable": {
+        // An upload the server has: ask about it again, never send it twice.
+        const ask = state.canResume ? resume : sendAgain;
+        return (
+          <Failure
+            line={words.unreachable}
+            again={ask && { label: words.askAgain, run: ask }}
+            another={{ label: words.again, run: chooseAnother }}
+          />
+        );
+      }
       case "unshown":
         // A refusal or an ending no screen draws yet: nothing, never a guess.
         return null;
@@ -230,24 +266,43 @@ function Refusal({ refusal, onResend }: { refusal: UploadRefusal; onResend: () =
   return panel ? <LimitPanel {...panel} /> : null;
 }
 
-/** A line and the one way on from it; either is drawn only once worded. */
+interface WayOn {
+  label: string | null;
+  run: () => void;
+}
+
+/**
+ * A failure's line and Lydia's two ways on from it, each drawn only once
+ * worded: the same file again as the one navy action, choosing another as the
+ * quiet one under it.
+ */
 function Failure({
   line,
-  action,
-  onAction,
+  again,
+  another,
 }: {
   line: string | null;
-  action: string | null;
-  onAction: () => void;
+  again: WayOn | null;
+  another: WayOn;
 }) {
-  if (!said(line) && !said(action)) return null;
+  const ways = [again, another].filter((w): w is WayOn => !!w && said(w.label));
+  if (!said(line) && ways.length === 0) return null;
   return (
-    <div className="flex flex-col items-center gap-5">
+    <div className="flex w-full flex-col items-center gap-5">
       {said(line) && <p className={LINE}>{line}</p>}
-      {said(action) && (
-        <button type="button" onClick={onAction} className={QUIET}>
-          {action}
-        </button>
+      {ways.length > 0 && (
+        <div className="flex w-full max-w-[420px] flex-col items-stretch gap-1.5">
+          {ways.map((way) => (
+            <button
+              key={way.label}
+              type="button"
+              onClick={way.run}
+              className={way === again ? PRIMARY : QUIET}
+            >
+              {way.label}
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );

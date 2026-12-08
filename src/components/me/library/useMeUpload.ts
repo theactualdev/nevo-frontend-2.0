@@ -57,6 +57,8 @@ export type MeUploadState =
       stage: UploadStage | null;
       /** The server handed back an earlier upload of the same file. */
       reused: boolean;
+      /** Picked back up after the learner left and came back (Lydia's M10 line). */
+      resumed: boolean;
     }
   /** Ready, and being confirmed. */
   | { kind: "opening"; uploadId: string }
@@ -83,7 +85,13 @@ export interface MeUpload {
  */
 type Phase =
   | Exclude<MeUploadState, { kind: "preparing" } | { kind: "opening" }>
-  | { kind: "following"; uploadId: string; stage: UploadStage | null; reused: boolean }
+  | {
+      kind: "following";
+      uploadId: string;
+      stage: UploadStage | null;
+      reused: boolean;
+      resumed: boolean;
+    }
   /** The confirm failed: the upload is ready and still ours to confirm. */
   | { kind: "confirm-lost"; uploadId: string; reused: boolean };
 
@@ -119,6 +127,7 @@ export function useMeUpload(): MeUpload {
       uploadId: phase.uploadId,
       stage: stage ?? phase.stage,
       reused: phase.reused,
+      resumed: phase.resumed,
     };
   })();
 
@@ -129,9 +138,9 @@ export function useMeUpload(): MeUpload {
   }, [state.kind]);
 
   const follow = useCallback(
-    (id: string, from: UploadStage | null, reused: boolean) => {
+    (id: string, from: UploadStage | null, reused: boolean, resumed = false) => {
       confirmed.current = null;
-      setPhase({ kind: "following", uploadId: id, stage: from, reused });
+      setPhase({ kind: "following", uploadId: id, stage: from, reused, resumed });
       adopt(id);
     },
     [adopt],
@@ -201,7 +210,13 @@ export function useMeUpload(): MeUpload {
     if (phase.kind === "confirm-lost") {
       // Still ready on the server: following it again sends the confirm again.
       confirmed.current = null;
-      setPhase({ kind: "following", uploadId: phase.uploadId, stage: null, reused: phase.reused });
+      setPhase({
+        kind: "following",
+        uploadId: phase.uploadId,
+        stage: null,
+        reused: phase.reused,
+        resumed: false,
+      });
       return;
     }
     if (phase.kind === "following" && polled && failureKind === "request") askAgain();
@@ -225,7 +240,7 @@ export function useMeUpload(): MeUpload {
       .then((unsettled) => {
         const newest = unsettled[0];
         if (!here.current || !newest || now.current !== "idle") return;
-        follow(newest.id, newest.stage ?? null, false);
+        follow(newest.id, newest.stage ?? null, false, true);
       })
       .catch(() => {});
   }, [follow, here]);
