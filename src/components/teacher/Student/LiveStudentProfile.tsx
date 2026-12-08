@@ -81,12 +81,22 @@ const SECTION_H =
   "text-[13.5px] font-semibold tracking-[0.04em] text-nevo-near-black/68 uppercase xl:text-sm";
 
 
-/** The support Nevo turned on, named the way the console talks about it. */
+/**
+ * The support Nevo turned on, named the way the console talks about it. An
+ * engine key with no name here is not drawn at all: engine names are never
+ * rendered beside a child (Zero-Tag), so its row is the absent state (Hub,
+ * 8 Dec, the sibling of Admin's L147).
+ */
 const ACCOMMODATION_LABEL: Record<string, string> = {
   reading: "Reading support",
   attention: "Attention support",
   numerical: "Number support",
 };
+
+/** The name a support is offered under, or null for a key we do not name. */
+function accommodationLabel(key: string): string | null {
+  return Object.hasOwn(ACCOMMODATION_LABEL, key) ? ACCOMMODATION_LABEL[key] : null;
+}
 
 /** `LessonCompletionStatus`, in the frame's plain register. */
 const SESSION_NOTE: Record<string, string> = {
@@ -198,6 +208,19 @@ export function LiveStudentProfile({
 
   /** Absent means a fixture state, every read in. */
   const read = (key: keyof NonNullable<typeof reads>) => reads?.[key] ?? "ready";
+
+  /**
+   * What Nevo is offering: each support it turned on that the console names.
+   * A key it does not name is left out, and with none named the section is
+   * not drawn - never a heading over an empty card.
+   */
+  const offered =
+    accommodations && accommodations.activeAccommodations.length > 0
+      ? accommodations.signals.flatMap((sig) => {
+          const label = accommodationLabel(sig.accommodation);
+          return label ? [{ sig, label }] : [];
+        })
+      : [];
 
   const { student, openFlagCount } = profile;
   const name = [student.firstName, student.lastName]
@@ -616,19 +639,18 @@ export function LiveStudentProfile({
           </>
         )}
 
-        {accommodations && accommodations.activeAccommodations.length > 0 && (
+        {offered.length > 0 && (
           <>
             <h3 className={cn(SECTION_H, "mt-[26px] xl:mt-9")}>What Nevo is offering</h3>
             <p className="mt-2 max-w-[62ch] text-[13px] leading-[1.5] text-nevo-near-black/68">
               Support Nevo has turned on, and what it saw that led there.
             </p>
             <div className="mt-3.5 divide-y divide-nevo-near-black/7 overflow-hidden rounded-[12px] bg-nevo-cream-elevated shadow-elevation-1">
-              {accommodations.signals.map((sig) => (
+              {offered.map(({ sig, label }) => (
                 <div key={sig.accommodation} className="px-[22px] py-4">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="text-[15px] font-semibold text-nevo-near-black">
-                      {ACCOMMODATION_LABEL[sig.accommodation] ??
-                        sig.accommodation}
+                      {label}
                     </span>
                     <span className="rounded-full bg-nevo-navy/9 px-[9px] py-0.5 text-[11px] font-semibold whitespace-nowrap text-nevo-near-black/70">
                       {`across ${sig.lessonCount} ${sig.lessonCount === 1 ? "lesson" : "lessons"}`}
