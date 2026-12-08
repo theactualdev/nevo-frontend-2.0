@@ -9,7 +9,8 @@ import { GuardianConsentPage } from "./GuardianConsentPage";
 
 /**
  * FRAME 61, against the guardian routes as the backend answers them at
- * e074d67 (`src/nevo/api/guardian_consent.py`).
+ * 67f0a00 (`src/nevo/api/guardian_consent.py`), with Lydia's lines for the
+ * states the frame does not draw (8 Dec, M9).
  */
 
 const AWAITING = {
@@ -87,8 +88,51 @@ describe("the form", () => {
     expect(ticks()[1]).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByLabelText("Your name")).toHaveAttribute("aria-invalid", "true");
     expect(ticks()[0]).not.toHaveAttribute("aria-invalid");
-    // No words of our own: the error lines are not written yet (ME-C4).
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("says Lydia's two lines for what is missing, each under its own control and tied to it", async () => {
+    await open();
+    fireEvent.click(ticks()[0]);
+    fill("Your email", "folake@example.com");
+
+    fireEvent.click(screen.getByRole("button", { name: "Give consent" }));
+
+    const tickLine = screen.getByText("Tick both boxes to give consent.");
+    const nameLine = screen.getByText("Enter your name.");
+    // Under the ticks, and under the name - not at the foot of the form.
+    expect(ticks()[1].parentElement?.nextElementSibling).toBe(tickLine);
+    expect(screen.getByLabelText("Your name").closest("label")?.nextElementSibling).toBe(nameLine);
+    expect(ticks()[1]).toHaveAccessibleDescription("Tick both boxes to give consent.");
+    expect(ticks()[0]).toHaveAccessibleDescription("Tick both boxes to give consent.");
+    expect(screen.getByLabelText("Your name")).toHaveAccessibleDescription("Enter your name.");
+    expect(screen.getByLabelText("Your email")).not.toHaveAccessibleDescription();
+    expect(page().textContent?.match(/Tick both boxes|Enter your name/g)).toHaveLength(2);
+  });
+
+  it("takes each line away once its own thing is put right", async () => {
+    await open();
+    fireEvent.click(screen.getByRole("button", { name: "Give consent" }));
+    expect(screen.getByText("Tick both boxes to give consent.")).toBeInTheDocument();
+
+    fireEvent.click(ticks()[0]);
+    // One box is still unticked, so the line stays.
+    expect(screen.getByText("Tick both boxes to give consent.")).toBeInTheDocument();
+    fireEvent.click(ticks()[1]);
+    expect(screen.queryByText("Tick both boxes to give consent.")).not.toBeInTheDocument();
+    expect(ticks()[1]).not.toHaveAccessibleDescription();
+
+    expect(screen.getByText("Enter your name.")).toBeInTheDocument();
+    fill("Your name", "Folake Adebayo");
+    expect(screen.queryByText("Enter your name.")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Your name")).not.toHaveAccessibleDescription();
+  });
+
+  it("cannot take a name or relationship longer than the server keeps", async () => {
+    await open();
+
+    expect(screen.getByLabelText("Your name")).toHaveAttribute("maxLength", "255");
+    expect(screen.getByLabelText("Your relationship to Oyinkansola")).toHaveAttribute("maxLength", "80");
+    expect(screen.getByLabelText("Your email")).not.toHaveAttribute("maxLength");
   });
 
   it("sends both ticks as true, the guardian's name and email, and the relationship when given", async () => {
@@ -154,6 +198,62 @@ describe("given", () => {
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Thank you, that is done.");
   });
+
+  it("is what a link opened again after consenting shows (Lydia, M9)", async () => {
+    await open({ ...AWAITING, state: "consented" });
+
+    expect(page().dataset.guardianState).toBe("given");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Thank you, that is done.");
+    expect(page()).toHaveTextContent(
+      "Oyinkansola can now upload their own material and carry on with their studying.",
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("keeps only the heading for a consented link whose learner is gone", async () => {
+    await open({ ...AWAITING, state: "consented", learnerFirstName: null });
+
+    expect(page().dataset.guardianState).toBe("given");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Thank you, that is done.");
+    expect(page()).not.toHaveTextContent("can now upload");
+    expect(page()).not.toHaveTextContent("null");
+  });
+});
+
+describe("a link that cannot take consent", () => {
+  const nothingToPress = () => {
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Nevo" })).toBeInTheDocument();
+  };
+
+  it("says a replaced link was replaced, and who to ask for the new one", async () => {
+    await open({ ...AWAITING, state: "replaced" });
+
+    expect(page().dataset.guardianState).toBe("replaced");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "This link has been replaced by a newer one. Ask Oyinkansola to send it again.",
+    );
+    nothingToPress();
+  });
+
+  it("says a link the server does not know is no longer active", async () => {
+    await open(refused(404, { code: "guardian_link_invalid" }));
+
+    expect(page().dataset.guardianState).toBe("invalid");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "This link is no longer active.",
+    );
+    nothingToPress();
+  });
+
+  it("says nothing of the kind for a 404 that is not the link's", async () => {
+    await open(refused(404, { code: "not_found" }));
+
+    expect(page().dataset.guardianState).toBe("unshown:unread");
+    expect(page()).not.toHaveTextContent("no longer active");
+  });
 });
 
 /**
@@ -170,15 +270,18 @@ describe("what has no frame yet", () => {
   };
 
   it.each([
-    ["a link already consented to", { ...AWAITING, state: "consented" }, "unshown:consented"],
-    ["a replaced link", { ...AWAITING, state: "replaced" }, "unshown:replaced"],
+    [
+      "a replaced link whose learner is gone",
+      { ...AWAITING, state: "replaced", learnerFirstName: null },
+      "unshown:replaced",
+    ],
     ["a link whose learner is gone", { ...AWAITING, learnerFirstName: null }, "unshown:no-name"],
+    ["a link whose learner's name is blank", { ...AWAITING, learnerFirstName: "  " }, "unshown:no-name"],
     [
       "a link asking for a consent this page does not draw",
       { ...AWAITING, consentTypes: ["data_processing", "cross_border_transfer", "marketing"] },
       "unshown:unknown-consent",
     ],
-    ["no such link", refused(404, { code: "guardian_link_invalid" }), "unshown:invalid"],
     ["a read that failed", refused(503, { code: "unexpected_error" }), "unshown:unread"],
   ])("%s", async (_, answer, state) => {
     await open(answer);
@@ -201,10 +304,25 @@ describe("a send the server refuses", () => {
     });
   };
 
-  it("takes the form away from a link replaced while it was open", async () => {
+  it("takes the form away from a link replaced while it was open, and says so", async () => {
     await send(refused(410, { code: "guardian_link_replaced" }));
 
-    expect(page().dataset.guardianState).toBe("unshown:replaced");
+    expect(page().dataset.guardianState).toBe("replaced");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "This link has been replaced by a newer one. Ask Oyinkansola to send it again.",
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  // A plain resend overwrites the token (67f0a00), so the old link is unknown.
+  it("takes the form away from a link resent while it was open, and says so", async () => {
+    await send(refused(404, { code: "guardian_link_invalid" }));
+
+    expect(page().dataset.guardianState).toBe("invalid");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "This link is no longer active.",
+    );
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
   // The body e074d67's validation handler sends (`nevo/main.py`), not
@@ -223,6 +341,25 @@ describe("a send the server refuses", () => {
     expect(screen.getByLabelText("Your email")).toHaveFocus();
     expect(screen.getByLabelText("Your email")).toHaveAttribute("aria-invalid", "true");
     expect(page()).not.toHaveTextContent("valid email");
+    // Neither of Lydia's two lines is about the email.
+    expect(page()).not.toHaveTextContent("Enter your name.");
+    expect(page()).not.toHaveTextContent("Tick both boxes");
+  });
+
+  it("says the name line for a 422 on the name", async () => {
+    await send(invalid("body", "guardianName"));
+
+    expect(screen.getByLabelText("Your name")).toHaveFocus();
+    expect(screen.getByLabelText("Your name")).toHaveAccessibleDescription("Enter your name.");
+    expect(page()).not.toHaveTextContent("Tick both boxes");
+  });
+
+  it("says the tick line for a 422 on either consent", async () => {
+    await send(invalid("body", "crossBorderTransfer"));
+
+    expect(ticks()[1]).toHaveFocus();
+    expect(ticks()[1]).toHaveAccessibleDescription("Tick both boxes to give consent.");
+    expect(page()).not.toHaveTextContent("Enter your name.");
   });
 
   it("marks a field the server names by its snake-cased attribute", async () => {
@@ -239,5 +376,7 @@ describe("a send the server refuses", () => {
     expect(page().dataset.guardianState).toBe("form");
     expect(ticks()[0]).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("button", { name: "Give consent" })).toBeEnabled();
+    expect(page()).not.toHaveTextContent("no longer active");
+    expect(page()).not.toHaveTextContent("Enter your name.");
   });
 });
