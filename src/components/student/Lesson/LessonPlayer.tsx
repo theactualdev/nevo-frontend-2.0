@@ -177,6 +177,7 @@ import {
 import { ReadingPauseScreen } from "./ReadingPauseScreen";
 import { EndedState, RestState, ResumeState, ReviewDoneState } from "./PlayerStates";
 import { VisualSegment } from "./VisualSegment";
+import { QuantitiesOn } from "./Quantities";
 import type { MediaFailReason } from "./useMediaSource";
 
 // Finishing a lesson goes back to the lessons (frame: "Back to lessons");
@@ -415,7 +416,22 @@ function recommendationOf(
  * and system states. Slice 5 wires signal collection (`useSignals`) across every
  * interaction and publishes the session into `LessonContext`.
  */
-export function LessonPlayer({
+/**
+ * THE NUMERICAL ACCOMMODATION, ON BEFORE THE FIRST SCREEN (rule 6; Lydia,
+ * 8 Dec, L135): the plan's `accommodations.numerical` turns on the dots
+ * before each small number the server marked, for everything the player
+ * draws. Engine-owned: nothing in the player turns it on or off. See
+ * `Quantities`.
+ */
+export function LessonPlayer(props: Parameters<typeof LessonPlayerBody>[0]) {
+  return (
+    <QuantitiesOn.Provider value={Boolean(props.plan?.accommodations?.numerical)}>
+      <LessonPlayerBody {...props} />
+    </QuantitiesOn.Provider>
+  );
+}
+
+function LessonPlayerBody({
   lesson: given,
   plan,
   review = false,

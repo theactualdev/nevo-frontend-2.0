@@ -23,6 +23,7 @@ import type { TextContent } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { FOCUS_ON_SHAPE } from "./focusOnShape";
 import { READING_BODY, READING_INK } from "./readingSupport";
+import { Quantified, QuantitySource } from "./Quantities";
 
 /** A server reading chunk came on screen or was read past (SCRUM-234). */
 export type OnChunkSeen = (chunkId: string, action: ChunkAction) => void;
@@ -368,7 +369,17 @@ export function TextSegment({
         {content.heading}
       </h2>
 
-      {bodyBlock}
+      {/* The server's small numbers in the default body, for the numerical
+          accommodation's dots in whichever pieces of it are drawn (L135). */}
+      {content.numerals ? (
+        <QuantitySource.Provider
+          value={{ source: content.body.default, marks: content.numerals }}
+        >
+          {bodyBlock}
+        </QuantitySource.Provider>
+      ) : (
+        bodyBlock
+      )}
 
       {steps && steps.length > 0 && (
         <SlowerSteps key={steps.join("\u0000")} steps={steps} reading={reading} />
@@ -485,7 +496,7 @@ function Paragraphs({ text, className }: { text: string; className: string }) {
     <>
       {paragraphsOf(text).map((paragraph, i) => (
         <p key={i} className={cn(className, i > 0 && PARAGRAPH_GAP)}>
-          {paragraph}
+          <Quantified text={paragraph} />
         </p>
       ))}
     </>

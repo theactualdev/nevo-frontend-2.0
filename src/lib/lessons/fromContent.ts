@@ -30,6 +30,7 @@ import type { CheckpointScalar } from "@/lib/api/checkpoints";
 import { isStoredAnswer } from "./storedAnswer";
 import { chunksForBody } from "./chunk";
 import { chosenFrom } from "./segmentChoice";
+import { quantityMarks } from "./quantities";
 import { MODALITY, type Modality } from "@/lib/constants";
 import type {
   Assessment,
@@ -264,6 +265,8 @@ function textFor(segment: ContentSegment, lessonTitle: string): TextContent {
   const equations = equationsOf(variant?.equationCallouts);
   const readingChunks = chunksOf(segment.readingChunks, base);
   const readingGroups = groupsOf(segment.readingGroups, readingChunks);
+  // The server's small numbers in the body, for the dots (S47; L135).
+  const numerals = quantityMarks(segment.numerals);
   return {
     heading: segment.title ?? lessonTitle,
     body: {
@@ -284,6 +287,7 @@ function textFor(segment: ContentSegment, lessonTitle: string): TextContent {
     ...(equations ? { equations } : {}),
     ...(readingChunks ? { readingChunks } : {}),
     ...(readingGroups ? { readingGroups } : {}),
+    ...(numerals ? { numerals } : {}),
   };
 }
 
@@ -1003,9 +1007,11 @@ function calcStepFor(
       : "";
   const miniSteps = miniStepsFor(step, serverMarks);
   const layout = layoutFor(step);
+  const promptNumerals = quantityMarks(step.numerals);
   const base = {
     stepId: step.stepId,
     prompt: step.prompt,
+    ...(promptNumerals ? { promptNumerals } : {}),
     ...(layout ? { layout } : {}),
     hint: step.hint?.trim() ?? "",
     assembles: step.assembles?.trim() ?? "",

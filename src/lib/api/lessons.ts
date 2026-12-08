@@ -334,6 +334,11 @@ export interface LessonSegment extends SegmentVariants {
   readingChunks?: ReadingChunk[];
   /** Groups of those chunks for this child's delivery - see `ReadingGroup`. Not read. */
   readingGroups?: ReadingGroup[];
+  /**
+   * The numbers in `body`, for numerical support (S47, backend 934d0c7):
+   * value, text, offsets and `quantifiable`. Read by `quantityMarks` alone.
+   */
+  numerals?: unknown[];
   availableModalities: ContentModality[];
   /**
    * SCRUM-272 (Teslim's handoff §5, 21 Oct): the formats this section can

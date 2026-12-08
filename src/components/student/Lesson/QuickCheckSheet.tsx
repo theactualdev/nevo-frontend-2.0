@@ -22,6 +22,7 @@ import { cn } from "@/lib/utils";
 import { AnswerCheck, AnswerOption } from "./AnswerOption";
 import { READING_BODY, READING_HEADING } from "./readingSupport";
 import { SpokenPrompt } from "./SpokenPrompt";
+import { Quantified } from "./Quantities";
 import { TYPED_COPY, TypedWorkInCheck, type TypedWork } from "./TypedWorkInCheck";
 
 /** Whole milliseconds since a monotonic reading, or null without one. */
@@ -581,7 +582,7 @@ export function QuickCheckSheet({
             reading && READING_HEADING,
           )}
         >
-          {check.question}
+          <Quantified text={check.question} marks={check.questionNumerals} />
         </SheetTitle>
         {hint}
 
