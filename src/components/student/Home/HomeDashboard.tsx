@@ -535,13 +535,15 @@ export function HomeDashboard({
       : null;
   /*
    * ONE REVIEW OR SEVERAL (S51). Asked only where the engine puts a review
-   * first (`dueReview`), so the ordering stays the engine's. Several due in
-   * one subject is the frame's "several" card; one, several across subjects
-   * (not drawn: L112 e), or a read that failed is the one `nextWork` names.
-   * Held until the list answers, so the card lands once rather than turning
-   * from one into the other under the child.
+   * first (`dueReview`), so the ordering stays the engine's. Several due is
+   * the frame's "several" card: to the subject's page where they share one,
+   * and to the Progress tab where they span subjects (Lydia, 8 Dec, L137 b).
+   * One, or a read that failed, is the one `nextWork` names. Held until the
+   * list answers, so the card lands once rather than turning from one into
+   * the other under the child.
    */
   const dueList = useDueConcepts(signedIn && Boolean(dueReview));
+  const severalDue = (dueList.concepts?.length ?? 0) >= 2;
   const dueTogetherIn = sharedSubject(dueList.concepts);
   const dueListAnswered = dueList.concepts !== null || dueList.failed;
 
@@ -667,7 +669,7 @@ export function HomeDashboard({
           */}
           {dueReview &&
             dueListAnswered &&
-            (dueTogetherIn ? (
+            (severalDue ? (
               <ReviewsReadyCard subject={dueTogetherIn} />
             ) : (
               <ReviewCard review={dueReview} />

@@ -132,10 +132,12 @@ export function ReviewCard({
  * what's ready", and opens 23b, the subject page's due list - "the same place
  * Subject Detail sends them, so the learner reaches one screen from either".
  *
- * Due across subjects, Home keeps the one review `nextWork` names: where this
- * button would open then is not drawn (L112 e, raised).
+ * DUE ACROSS SUBJECTS (Lydia, 8 Dec, L137 b): the same card, and its button
+ * opens the Progress tab, where each subject opens its own due cards. No new
+ * screen, and no count anywhere. `subject` is null then: no one subject can
+ * be said, including where a due concept names none.
  */
-export function ReviewsReadyCard({ subject }: { subject: string }) {
+export function ReviewsReadyCard({ subject }: { subject: string | null }) {
   return (
     <section
       aria-labelledby="home-review"
@@ -153,7 +155,9 @@ export function ReviewsReadyCard({ subject }: { subject: string }) {
         </span>
       </div>
       <Link
-        href={`/student/progress/${subjectSlug(subject)}`}
+        href={
+          subject ? `/student/progress/${subjectSlug(subject)}` : "/student/progress"
+        }
         className="group mt-3.5 flex cursor-pointer flex-col items-stretch gap-3.5 rounded-xl bg-nevo-cream-elevated px-5 py-[18px] no-underline shadow-elevation-1 transition-transform active:scale-[0.99] sm:flex-row sm:items-center sm:gap-4"
       >
         <p className="min-w-0 flex-1 text-[14px] leading-[1.5] text-nevo-near-black/72">
