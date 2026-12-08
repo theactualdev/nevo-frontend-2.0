@@ -1,3 +1,4 @@
+import { ME_SUPPORT } from "@/lib/api/me/support";
 import type { UploadStage } from "@/lib/api/uploads";
 
 /**
@@ -19,11 +20,11 @@ import type { UploadStage } from "@/lib/api/uploads";
  *    what the server reads, so nothing needs saying.
  *  - `preparing`: every stage the server sends has its own line, so there is
  *    no catch-all. A stage name this file does not know says nothing.
- *  - `couldNotPrepare`: the approved sentence ends "send it to us and we will
- *    look at it", which needs a way to reach us on /me (M31). It keeps that
- *    clause and goes in through the /me lane's support switch, which
- *    resolves to support@nevolearning.com if Lydia confirms the inbox is
- *    read from the day /me opens - and comes out whole if not.
+ *  - `couldNotPrepare`, while the support switch is off. The approved
+ *    sentence ends "send it to us and we will look at it", so it is drawn
+ *    only while somebody reads support@nevolearning.com (`ME_SUPPORT`, the
+ *    /me lane's one switch for all five get-in-touch places; Lydia, M31,
+ *    her section 21), with the address under it - and comes out whole if not.
  *  - `unreachable`: not worded. The two actions say what can be done.
  *
  * "Ready to assign" is the teacher's word and never reaches a /me learner
@@ -70,6 +71,14 @@ export interface MeUploadWords {
   again: string | null;
 }
 
+/**
+ * The approved could-not-prepare sentence, whole (ME-C5, Teslim's /me spec,
+ * and the server's own `failureReason` for a /me learner). Drawn only with
+ * the support switch on, the address beneath it.
+ */
+export const COULD_NOT_PREPARE =
+  "Nevo could not prepare this one. Try uploading it again, and if it still does not work, send it to us and we will look at it.";
+
 export const ME_UPLOAD_WORDS: MeUploadWords = {
   entry: "Add a lesson",
   heading: "Add a lesson",
@@ -88,7 +97,7 @@ export const ME_UPLOAD_WORDS: MeUploadWords = {
   ready: "Your lesson is ready.",
   resumed: "Still being prepared. You can leave this page.",
   card: "Being prepared",
-  couldNotPrepare: null,
+  couldNotPrepare: ME_SUPPORT ? COULD_NOT_PREPARE : null,
   unreachable: null,
   askAgain: "Try this file again",
   again: "Choose another file",

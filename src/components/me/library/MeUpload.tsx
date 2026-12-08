@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { MeSupportAddress } from "@/components/me/app/MeSupportAddress";
 import { MeField } from "@/components/me/account/MeField";
 import { TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
 import { resendGuardianInvite } from "@/lib/api/me/account";
@@ -220,6 +221,7 @@ export function MeUpload() {
         return (
           <Failure
             line={words.couldNotPrepare}
+            reach
             again={sendAgain && { label: words.askAgain, run: sendAgain }}
             another={{ label: words.again, run: chooseAnother }}
           />
@@ -278,10 +280,16 @@ interface WayOn {
  */
 function Failure({
   line,
+  reach = false,
   again,
   another,
 }: {
   line: string | null;
+  /**
+   * The line asks the learner to send it to us: the address goes under it,
+   * on its own line at the line's size, as 28, 28b and 28d draw it.
+   */
+  reach?: boolean;
   again: WayOn | null;
   another: WayOn;
 }) {
@@ -289,7 +297,12 @@ function Failure({
   if (!said(line) && ways.length === 0) return null;
   return (
     <div className="flex w-full flex-col items-center gap-5">
-      {said(line) && <p className={LINE}>{line}</p>}
+      {said(line) && (
+        <div className="flex flex-col items-center gap-1">
+          <p className={LINE}>{line}</p>
+          {reach && <MeSupportAddress className="text-[16px] leading-[1.6] md:text-[17px]" />}
+        </div>
+      )}
       {ways.length > 0 && (
         <div className="flex w-full max-w-[420px] flex-col items-stretch gap-1.5">
           {ways.map((way) => (
