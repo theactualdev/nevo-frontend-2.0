@@ -41,7 +41,20 @@ export const ME_CHECKOUT_COPY = {
     "You can finish that one instead of starting over. If you start a new payment, the old one stays open, and paying on both would charge you twice.",
   finishThat: "Finish that payment",
   startNew: "Start a new payment",
+  /** Paystack unreachable: Lydia's words (8 Dec, her section 17 / M13). */
+  unreachable: "We cannot open the payment page right now. Try again in a few minutes.",
 } as const;
+
+/**
+ * Checkout could not start because the payment provider is not there: 503
+ * `payment_provider_unavailable` (not set up) or 502 (Paystack's own call
+ * failed). Nothing was paid and nothing was started.
+ */
+function providerDown(error: unknown): boolean {
+  if (!(error instanceof ApiError)) return false;
+  if (error.status === 502) return true;
+  return error.status === 503 && checkoutRefusal(error)?.code === "payment_provider_unavailable";
+}
 
 /**
  * Leaving for Paystack's page: a full page load, never a frame or a popup.
@@ -92,9 +105,12 @@ type Phase =
  *  - UNFINISHED on a 409 `payment_abandoned`: Finish that payment reopens
  *    the old page; Start a new payment sends `payAgain`, because the learner
  *    has been told what that costs.
- *  - 409 `upload_consent_required` goes to the guardian wait (ME-D9). Paystack
- *    unreachable (503) or refusing (502) is the house error screen, never
- *    the failed line - nothing was paid (ME-C11).
+ *  - 409 `upload_consent_required` goes to the guardian wait (ME-D9).
+ *  - PAYSTACK NOT THERE (`providerDown`): back where Pay was pressed - the
+ *    choosing step, or the unfinished one - with Lydia's line above the
+ *    button, which stays: a few minutes on, pressing it again is the way.
+ *    Never the failed line: nothing was paid (ME-C11, M13). Anything else
+ *    is the house error screen.
  */
 export function MeCheckout({ tier }: { tier: string | null }) {
   const router = useRouter();
@@ -102,7 +118,10 @@ export function MeCheckout({ tier }: { tier: string | null }) {
   const [offer, setOffer] = useState<Offer | null>(null);
   const [phase, setPhase] = useState<Phase>({ kind: "reading" });
   const [retrying, setRetrying] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
   const sending = useRef(false);
+  /** Where Pay was pressed, to go back to if the provider is not there. */
+  const pressedFrom = useRef<Phase>({ kind: "choose" });
 
   const load = useCallback(() => {
     void Promise.allSettled([meTiersApi.tiers(), meBillingApi.subscription()]).then(
@@ -162,7 +181,11 @@ export function MeCheckout({ tier }: { tier: string | null }) {
     (payAgain: boolean) => {
       if (!offer || sending.current) return;
       sending.current = true;
-      setPhase({ kind: "working" });
+      setUnreachable(false);
+      setPhase((from) => {
+        if (from.kind === "choose" || from.kind === "unfinished") pressedFrom.current = from;
+        return { kind: "working" };
+      });
       meBillingApi.checkout(offer.tier, payAgain).then(
         (started) => {
           if (!here.current) return;
@@ -188,6 +211,11 @@ export function MeCheckout({ tier }: { tier: string | null }) {
           }
           if (refusal?.code === "upload_consent_required") {
             router.replace(ME_WAITING);
+            return;
+          }
+          if (providerDown(error)) {
+            setPhase(pressedFrom.current);
+            setUnreachable(true);
             return;
           }
           // Not for sale, or buying switched off since the page opened.
@@ -249,7 +277,11 @@ export function MeCheckout({ tier }: { tier: string | null }) {
               </dd>
             </div>
           </dl>
-          <Button className="mt-[26px] h-13 w-full text-base" onClick={() => pay(false)}>
+          {unreachable ? <Unreachable className="mt-[22px]" /> : null}
+          <Button
+            className={cn("h-13 w-full text-base", unreachable ? "mt-4" : "mt-[26px]")}
+            onClick={() => pay(false)}
+          >
             {ME_CHECKOUT_COPY.pay(offer.price)}
           </Button>
           <p className="mt-4 text-sm leading-[1.6] text-pretty text-nevo-near-black/68">
@@ -288,8 +320,9 @@ export function MeCheckout({ tier }: { tier: string | null }) {
         <>
           <h1 className={ME_BILLING_HEADING}>{ME_CHECKOUT_COPY.unfinishedHeading}</h1>
           <p className={cn(ME_BILLING_LINE, "mt-4 leading-[1.68]")}>{ME_CHECKOUT_COPY.unfinished}</p>
+          {unreachable ? <Unreachable className="mt-5" /> : null}
           <Button
-            className="mt-6 h-13 w-full text-base"
+            className={cn("h-13 w-full text-base", unreachable ? "mt-4" : "mt-6")}
             onClick={() => {
               setPhase({ kind: "working" });
               mePaymentPage.open(phase.paymentUrl);
@@ -307,5 +340,20 @@ export function MeCheckout({ tier }: { tier: string | null }) {
         </>
       ) : null}
     </MeBillingFrame>
+  );
+}
+
+/** Lydia's M13 line, in the doors' violet note: a fact, never an error's red. */
+function Unreachable({ className }: { className: string }) {
+  return (
+    <p
+      role="alert"
+      className={cn(
+        "w-full rounded-[10px] bg-nevo-violet/14 px-4 py-3.5 text-left text-[14.5px] leading-[1.5] text-nevo-violet-text",
+        className,
+      )}
+    >
+      {ME_CHECKOUT_COPY.unreachable}
+    </p>
   );
 }

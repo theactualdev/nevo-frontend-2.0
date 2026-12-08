@@ -168,7 +168,7 @@ describe("/me's Your Nevo month (frame 56)", () => {
     expect(stub.calls.filter((c) => c === SUB)).toHaveLength(1);
   });
 
-  it("for a learner who never bought (ME-C12): the rows that have data, no line, no 'another' - and the tiers", async () => {
+  it("for a learner who never bought (ME-C12): the rows that have data, Lydia's Free line with the server's allowance (M14), no 'another' - and the tiers", async () => {
     serve(NEVER, { [USAGE]: usage("free", 1, 3) });
     render(<MePlan />);
     await screen.findByRole("heading", { name: "Your Nevo month" });
@@ -176,9 +176,21 @@ describe("/me's Your Nevo month (frame 56)", () => {
       ["What you have", "Free"],
       ["Used this month", "1 of 3"],
     ]);
+    expect(screen.getByText("You are on Free. 3 lessons a month, and it does not expire.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Buy another month" })).toBeNull();
     expect(screen.queryByText(/Nothing renews|Your month ended/)).toBeNull();
     expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+  });
+
+  it("never bought, and the free allowance did not come: no Free line - the number is the server's, never ours", async () => {
+    serve(NEVER, {
+      [USAGE]: usage("free", 1, 3),
+      [TIERS]: { ...TIER_LIST, tiers: TIER_LIST.tiers.filter((tier) => tier.key !== "free") },
+    });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(screen.queryByText(/You are on Free/)).toBeNull();
+    expect(screen.getByRole("link", { name: "See the tiers" })).toBeInTheDocument();
   });
 
   it("draws no row whose value did not come - an unknown tier, a failed usage read", async () => {
