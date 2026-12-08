@@ -1,29 +1,120 @@
 import Image from "next/image";
 
 /**
- * THE LOCKUP THE SPLASH LEAVES BEHIND (`Individual Learner/Nevo Lockup`,
- * mode "rest"; design f9c5a33, 4 Dec): the icon and the wordmark in the
- * brand's own proportions, measured off logo-combined-purple.png - the gap
- * 0.3488 of the icon's width, the wordmark 0.6353 of its height and 0.2412 of
- * it below its top. Icon 72 on a phone, 96 from 768. Both images are the
- * frame's own assets (`public/brand`), cropped from their 1080 squares as the
- * frame crops them: the icon's glyph at 452,475 and the wordmark's at 392,523.
+ * The pen's route (`Nevo Lockup`), in the icon's own 176 x 175 box: design
+ * read the artwork's alpha row by row and took the stroke centres from it.
+ * The order a hand writes an N - the bottom-left blob, up the left stroke,
+ * round the top-left loop, down the diagonal on the slant, round the
+ * bottom-right loop, up the right stroke into the top-right blob - as one
+ * continuous stroke, so the revealing edge sits across the stroke and the
+ * diagonal uncovers diagonally.
  */
-export function MeLockup() {
+export const ME_LOCKUP_PEN = [
+  "M 23 146",
+  "C 20 130 17 114 17 94",
+  "C 17 74 15 56 19 41",
+  "C 22 24 32 11 47 11",
+  "C 64 11 74 25 73 41",
+  "C 73 52 74 59 77 67",
+  "C 82 82 89 97 101 110",
+  "C 106 129 109 148 126 158",
+  "C 144 167 162 152 160 131",
+  "C 158 116 152 108 150 100",
+  "C 149 80 150 60 151 46",
+  "L 152 30",
+].join(" ");
+
+/** One write-on to a page (the splash's), so one mask id is enough. */
+const PEN_MASK = "me-lockup-pen-mask";
+
+/**
+ * The write-on, as `Nevo Lockup` mode "write" times it:
+ *  - the icon: three seconds on an ease that moves off quickly and settles;
+ *  - the wordmark: nine tenths of a second from 3.2s, out of the gap and
+ *    right into place, so it starts just before the icon lands.
+ * Reduced motion - the system's or the in-app setting - lands the finished
+ * lockup at once. The global rule only shortens durations, and these wait on
+ * delays, so they are switched off here outright.
+ */
+const WRITE_CSS = `
+@keyframes me-lockup-pen { to { stroke-dashoffset: 0; } }
+@keyframes me-lockup-word {
+  from { transform: translateX(calc(-100% - 3px)); }
+  to { transform: translateX(0); }
+}
+.me-lockup-pen {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: me-lockup-pen 3s cubic-bezier(0.17, 0.86, 0.26, 1) forwards;
+}
+.me-lockup-word {
+  transform: translateX(calc(-100% - 3px));
+  animation: me-lockup-word 0.9s cubic-bezier(0.22, 0.8, 0.28, 1) 3.2s both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-lockup-pen { animation: none; stroke-dashoffset: 0; }
+  .me-lockup-word { animation: none; transform: none; }
+}
+html[data-reduced-motion="true"] .me-lockup-pen { animation: none; stroke-dashoffset: 0; }
+html[data-reduced-motion="true"] .me-lockup-word { animation: none; transform: none; }
+`;
+
+/**
+ * THE LOCKUP THE SPLASH LEAVES BEHIND (`Individual Learner/Nevo Lockup`;
+ * design f9c5a33, 4 Dec): the icon and the wordmark in the brand's own
+ * proportions, measured off logo-combined-purple.png - the gap 0.3488 of the
+ * icon's width, the wordmark 0.6353 of its height and 0.2412 of it below its
+ * top. Icon 72 on a phone, 96 from 768. Both images are the frame's own
+ * assets (`public/brand`), cropped from their 1080 squares as the frame crops
+ * them: the icon's glyph at 452,475 and the wordmark's at 392,523.
+ *
+ * "rest" is the finished lockup (Sign in, sign-up). "write" is the splash's:
+ * the icon revealed along the pen's route through a mask - the mask's stroke
+ * is white because in a mask white means "show this pixel", a colour nobody
+ * sees (handover, 6 Dec: leave it) - and the wordmark out from behind it.
+ */
+export function MeLockup({ mode = "rest" }: { mode?: "rest" | "write" }) {
+  const writing = mode === "write";
   return (
     <div className="flex flex-none items-start gap-[25px] md:gap-[33px]">
+      {writing ? <style>{WRITE_CSS}</style> : null}
       <svg aria-hidden="true" viewBox="0 0 176 175" className="block size-[72px] flex-none md:size-24">
-        <image href="/brand/logo-icon-purple.png" x="-452" y="-475" width="1080" height="1080" />
+        {writing ? (
+          <defs>
+            <mask id={PEN_MASK} maskUnits="userSpaceOnUse" x="-24" y="-24" width="224" height="223">
+              <path
+                className="me-lockup-pen"
+                d={ME_LOCKUP_PEN}
+                pathLength={1}
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth={36}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </mask>
+          </defs>
+        ) : null}
+        <image
+          href="/brand/logo-icon-purple.png"
+          x="-452"
+          y="-475"
+          width="1080"
+          height="1080"
+          mask={writing ? `url(#${PEN_MASK})` : undefined}
+        />
       </svg>
       <div className="relative mt-[17px] h-[46px] w-[143px] flex-none overflow-hidden md:mt-[23px] md:h-[61px] md:w-[189px]">
-        <Image
-          src="/brand/logo-wordmark-purple.png"
-          alt="Nevo"
-          width={610}
-          height={610}
-          priority
-          className="absolute -top-[223px] -left-[167px] size-[460px] max-w-none md:-top-[295px] md:-left-[221px] md:size-[610px]"
-        />
+        <div className={writing ? "me-lockup-word relative size-full" : "relative size-full"}>
+          <Image
+            src="/brand/logo-wordmark-purple.png"
+            alt="Nevo"
+            width={610}
+            height={610}
+            priority
+            className="absolute -top-[223px] -left-[167px] size-[460px] max-w-none md:-top-[295px] md:-left-[221px] md:size-[610px]"
+          />
+        </div>
       </div>
     </div>
   );

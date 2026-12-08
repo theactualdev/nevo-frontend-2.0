@@ -1,0 +1,191 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { act, render, screen } from "@testing-library/react";
+import { ME_LOCKUP_PEN, MeLockup } from "./MeLockupDoor";
+import { ME_SPLASH_LANDED_MS, MeSplash } from "./MeSplash";
+
+/** Every rule the page's own style blocks carry, as one string. */
+const styles = () =>
+  Array.from(document.querySelectorAll("style"))
+    .map((s) => s.textContent ?? "")
+    .join("\n")
+    .replace(/\s+/g, " ");
+
+const dots = () => document.querySelector(".me-splash-dots");
+
+/** A splash still waiting on the next screen: the frame's own drawing. */
+const waiting = () => render(<MeSplash ready={false} onDone={() => {}} />);
+
+/** Reduced motion as the OS reports it (jsdom has no matchMedia of its own). */
+function osReducedMotion(on: boolean) {
+  vi.stubGlobal("matchMedia", (q: string) => ({
+    matches: on && q === "(prefers-reduced-motion: reduce)",
+    media: q,
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+}
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  delete document.documentElement.dataset.reducedMotion;
+});
+
+/**
+ * 62 Splash (`Nevo Splash Frame` on `Nevo Lockup` mode "write", design
+ * f9c5a33): the lockup writes itself, then three dots cycle. Its timings and
+ * the pen's route are the frame's; reduced motion lands it finished.
+ */
+describe("/me's splash, as drawn", () => {
+  it("reveals the icon along the pen's route, the N in the order a hand writes it", () => {
+    waiting();
+    const pen = document.querySelector("mask path.me-lockup-pen");
+    expect(pen).not.toBeNull();
+    expect(pen!.getAttribute("d")).toBe(ME_LOCKUP_PEN);
+    expect(ME_LOCKUP_PEN.startsWith("M 23 146")).toBe(true);
+    expect(ME_LOCKUP_PEN.endsWith("L 152 30")).toBe(true);
+    expect(pen!.getAttribute("pathLength")).toBe("1");
+    expect(pen!.getAttribute("stroke-width")).toBe("36");
+    const mask = pen!.closest("mask")!;
+    const icon = document.querySelector('svg image[href="/brand/logo-icon-purple.png"]')!;
+    expect(icon.getAttribute("mask")).toBe(`url(#${mask.id})`);
+  });
+
+  it("brings the wordmark out from behind the icon, and names nothing but Nevo", () => {
+    waiting();
+    const word = screen.getByAltText("Nevo");
+    expect(word.closest(".me-lockup-word")).not.toBeNull();
+    const main = screen.getByRole("main");
+    expect(main).toHaveAttribute("aria-busy", "true");
+    const words = Array.from(main.querySelectorAll("*"))
+      .filter((el) => el.tagName !== "STYLE")
+      .flatMap((el) => Array.from(el.childNodes))
+      .filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim() !== "");
+    expect(words).toEqual([]);
+  });
+
+  it("keeps the frame's timings: the icon 3s, the wordmark 0.9s from 3.2s, the dots up at 4.1s, a beat apart", () => {
+    waiting();
+    const css = styles();
+    expect(css).toContain("animation: me-lockup-pen 3s cubic-bezier(0.17, 0.86, 0.26, 1) forwards");
+    expect(css).toContain("animation: me-lockup-word 0.9s cubic-bezier(0.22, 0.8, 0.28, 1) 3.2s both");
+    expect(css).toContain("animation: me-splash-dots-in 0.35s ease 4.1s forwards");
+    expect(css).toContain("animation: me-splash-dot 1.35s ease-in-out 4.1s infinite");
+    expect(css).toContain(".me-splash-dot:nth-child(2) { animation-delay: 4.27s; }");
+    expect(css).toContain(".me-splash-dot:nth-child(3) { animation-delay: 4.44s; }");
+    expect(ME_SPLASH_LANDED_MS).toBe(4100);
+  });
+
+  it("draws three navy dots under the lockup while it waits, hidden from a screen reader", () => {
+    waiting();
+    const three = document.querySelectorAll(".me-splash-dots > .me-splash-dot");
+    expect(three).toHaveLength(3);
+    three.forEach((d) => expect(d).toHaveClass("bg-nevo-navy", "rounded-full"));
+    expect(dots()).toHaveAttribute("aria-hidden", "true");
+  });
+
+  it("lands the finished lockup with still dots under reduced motion, before anything moves - the system's or the in-app setting", () => {
+    waiting();
+    const css = styles();
+    for (const scope of ["@media (prefers-reduced-motion: reduce) {", 'html[data-reduced-motion="true"]']) {
+      expect(css).toContain(scope);
+    }
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.me-lockup-pen \{ animation: none; stroke-dashoffset: 0; \}/);
+    expect(css).toContain('html[data-reduced-motion="true"] .me-lockup-word { animation: none; transform: none; }');
+    expect(css).toContain('html[data-reduced-motion="true"] .me-splash-dots { animation: none; opacity: 1; }');
+    expect(css).toContain('html[data-reduced-motion="true"] .me-splash-dot { animation: none; opacity: 0.4; }');
+  });
+
+  it("sits on cream, at the lockup's own place down the screen", () => {
+    waiting();
+    expect(screen.getByRole("main")).toHaveClass("bg-nevo-cream", "h-[100dvh]");
+    const spacer = screen.getByRole("main").querySelector(":scope > div[aria-hidden]")!;
+    expect(spacer).toHaveClass("h-[34dvh]", "md:h-[35.5dvh]", "xl:h-[30dvh]");
+  });
+});
+
+/** The Hub's ruling 3 (6 Dec), from the frame: never cut short, never held. */
+describe("/me's splash hands off", () => {
+  it("at 4.1s when the next screen is already ready - never sooner, and with no dots", () => {
+    vi.useFakeTimers();
+    const onDone = vi.fn();
+    render(<MeSplash ready onDone={onDone} />);
+    expect(dots()).toBeNull();
+    act(() => vi.advanceTimersByTime(ME_SPLASH_LANDED_MS - 1));
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("the moment the next screen is ready after 4.1s, the dots up only until then", () => {
+    vi.useFakeTimers();
+    const onDone = vi.fn();
+    const { rerender } = render(<MeSplash ready={false} onDone={onDone} />);
+    act(() => vi.advanceTimersByTime(ME_SPLASH_LANDED_MS + 2000));
+    expect(onDone).not.toHaveBeenCalled();
+    expect(dots()).not.toBeNull();
+    rerender(<MeSplash ready onDone={onDone} />);
+    expect(onDone).toHaveBeenCalledTimes(1);
+    expect(dots()).toBeNull();
+  });
+
+  it("at 4.1s when the next screen got ready part-way through, the dots never drawn after that", () => {
+    vi.useFakeTimers();
+    const onDone = vi.fn();
+    const { rerender } = render(<MeSplash ready={false} onDone={onDone} />);
+    act(() => vi.advanceTimersByTime(1500));
+    rerender(<MeSplash ready onDone={onDone} />);
+    expect(dots()).toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(ME_SPLASH_LANDED_MS - 1500));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("once, however often the page draws it again", () => {
+    vi.useFakeTimers();
+    const onDone = vi.fn();
+    const { rerender } = render(<MeSplash ready onDone={onDone} />);
+    act(() => vi.advanceTimersByTime(ME_SPLASH_LANDED_MS));
+    rerender(<MeSplash ready onDone={() => onDone()} />);
+    rerender(<MeSplash ready onDone={() => onDone()} />);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["the system's reduced motion", () => osReducedMotion(true)],
+    ["the in-app setting", () => (document.documentElement.dataset.reducedMotion = "true")],
+  ])("as soon as the next screen is ready under %s - no 4.1s wait", (_, set) => {
+    set();
+    vi.useFakeTimers();
+    const onDone = vi.fn();
+    const { rerender } = render(<MeSplash ready={false} onDone={onDone} />);
+    act(() => vi.advanceTimersByTime(0));
+    expect(dots()).not.toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(300));
+    rerender(<MeSplash ready onDone={onDone} />);
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("plays in full when the system asks for no reduction", () => {
+    osReducedMotion(false);
+    vi.useFakeTimers();
+    const onDone = vi.fn();
+    render(<MeSplash ready onDone={onDone} />);
+    act(() => vi.advanceTimersByTime(ME_SPLASH_LANDED_MS - 1));
+    expect(onDone).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the lockup at rest (Sign in, sign-up)", () => {
+  it("is the finished lockup: no mask, no write-on", () => {
+    render(<MeLockup />);
+    expect(document.querySelector("mask")).toBeNull();
+    expect(document.querySelector("style")).toBeNull();
+    expect(document.querySelector(".me-lockup-word")).toBeNull();
+    expect(document.querySelector("svg image")!.getAttribute("mask")).toBeNull();
+    expect(screen.getByAltText("Nevo")).toBeInTheDocument();
+  });
+});
