@@ -18,12 +18,14 @@ import { cn } from "@/lib/utils";
  * So one tap sends `{suitable: true}` and nothing else, and there is no
  * materials or requirements form.
  *
- * BUILT REDUCED (Hub, 2 Dec), two of the frame's things left out:
- *  - "Saved to JSS 2A's class practicals". The mark is saved on the lesson
- *    SECTION, not against a class - one decision covers every class given
- *    the lesson - so naming one class would be untrue.
- *  - "See class practicals". There is no list screen to open, and L121 says
- *    no new screen.
+ * "SAVED TO JSS 2A'S CLASS PRACTICALS" NAMES EVERY CLASS (Lydia, L153, 8
+ * Dec). The mark is saved on the lesson SECTION, and each class the lesson is
+ * open to reads it as one of its practicals (S63 part 1), so the line is true
+ * for every one of them, and names them all. A lesson open to no class says
+ * nothing about where it is saved.
+ *
+ * LEFT OUT: "See class practicals". There is no list screen to open, and L121
+ * says no new screen.
  */
 
 /**
@@ -39,6 +41,21 @@ export function hasActivity(segment: Pick<LessonSegment, "interactiveVariant">):
 /** The frame's line under a marked section, word for word. */
 export const PRACTICAL_LINE =
   "Run it with the whole class, or let students do it on their own as usual.";
+
+/**
+ * Where a marked section is saved: the frame's "Saved to JSS 2A's class
+ * practicals", every class the lesson is open to named in it. Null for none.
+ */
+export function savedLine(classNames: readonly string[]): string | null {
+  const names = classNames.map((name) => name.trim()).filter(Boolean);
+  if (names.length === 0) return null;
+  const owners = names.map((name) => `${name}'s`);
+  const listed =
+    owners.length === 1
+      ? owners[0]
+      : `${owners.slice(0, -1).join(", ")} and ${owners[owners.length - 1]}`;
+  return `Saved to ${listed} class practicals`;
+}
 
 /** A mark or a removal that did not save. Nothing changed, so it says so. */
 export const PRACTICAL_FAILED = "That didn’t save, and nothing has changed. Try again in a moment.";
@@ -128,9 +145,20 @@ export function ClassPracticalTag({ popped }: { popped: boolean }) {
   );
 }
 
-/** Under the section: the mark, or what a mark allows and the way to take it off. */
-export function ClassPracticalControl({ practical }: { practical: ClassPracticalState }) {
+/**
+ * Under the section: the mark, or where it is saved, what a mark allows and
+ * the way to take it off.
+ */
+export function ClassPracticalControl({
+  practical,
+  classNames = [],
+}: {
+  practical: ClassPracticalState;
+  /** The classes the lesson is open to. */
+  classNames?: readonly string[];
+}) {
   const { marked, saving, failed, mark, remove } = practical;
+  const saved = savedLine(classNames);
   return (
     <div className="mt-3.5">
       {marked ? (
@@ -151,7 +179,19 @@ export function ClassPracticalControl({ practical }: { practical: ClassPractical
             >
               <path d="M20 6L9 17l-5-5" />
             </svg>
-            <p className="min-w-0 text-[13px] leading-[1.5] text-nevo-near-black/70">{PRACTICAL_LINE}</p>
+            <div className="min-w-0">
+              {saved && (
+                <p className="text-[13.5px] font-semibold text-nevo-near-black">{saved}</p>
+              )}
+              <p
+                className={cn(
+                  "text-[13px] leading-[1.5] text-nevo-near-black/70",
+                  saved && "mt-[3px]",
+                )}
+              >
+                {PRACTICAL_LINE}
+              </p>
+            </div>
           </div>
           <button
             type="button"
