@@ -2,13 +2,18 @@ import { api } from "../client";
 
 /**
  * /ME'S FORMS THAT TALK TO A PERSON: the enquiry (plan row 23) and the
- * waitlist (row 24; backend e074d67, `nevo/api/me_calibration.py`). Neither
- * makes an account, touches a tier, or needs a session - the server records
- * it and emails the team.
+ * waitlist (row 24; backend `nevo/api/me_calibration.py`, read at 67f0a00).
+ * Neither makes an account, touches a tier, or needs a session.
  *
  * Every send is answered 202 `{status: "accepted"}`, a repeat from the same
- * address included: the server drops repeats inside its window rather than
- * refusing them, so the form never learns whether this one was new.
+ * address included, so the form never learns whether this one was new. The
+ * server keeps the two differently:
+ *  - the enquiry is recorded and emails the team. A repeat from the same
+ *    address inside the server's window (`REPEAT_WINDOW`) is dropped rather
+ *    than refused;
+ *  - the waitlist keeps one row per address and emails nobody (backend
+ *    9b46d9f, live from 936600b on 7 Dec). An address already on it is
+ *    accepted and not added twice.
  */
 
 /** Who is asking. Frame 60 draws no choice; see `enquiryBody` in `FormSlot` (ME-K11). */
