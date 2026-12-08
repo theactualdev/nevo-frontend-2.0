@@ -269,6 +269,16 @@ describe("search", () => {
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect(card("Osmosis")).toBeInTheDocument();
   });
+
+  it("finding nothing, draws the frame's own figure: the one thinking, hand to chin", async () => {
+    await open();
+
+    fireEvent.change(screen.getByLabelText("Search lessons"), { target: { value: "zzz" } });
+
+    const art = tab().querySelector("[data-empty-art] img");
+    // next/image asks for it through its optimiser, by its own address.
+    expect(decodeURIComponent(art?.getAttribute("src") ?? "")).toContain("/illustrations/empty-search.png");
+  });
 });
 
 describe("the preview", () => {

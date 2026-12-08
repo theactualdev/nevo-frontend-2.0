@@ -110,6 +110,14 @@ describe("unlocked", () => {
     );
   });
 
+  it("draws 29's figure cropped to the figure, so it stands at 29's height rather than inside its margin", async () => {
+    await open();
+
+    const art = page().querySelector("[data-empty-art] img");
+    // next/image asks for it through its optimiser, by its own address.
+    expect(decodeURIComponent(art?.getAttribute("src") ?? "")).toContain("/illustrations/empty-progress-cut.png");
+  });
+
   it("with a level reached in the window and no concept: the timeline is held - nothing drawn, never the empty line", async () => {
     progress.mockResolvedValue({
       ...OPEN,

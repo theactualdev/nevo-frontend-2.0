@@ -145,7 +145,7 @@ export function GuardianConsentPage({ token }: { token: string }) {
       )}
     >
       <div className="flex w-full max-w-[420px] flex-col items-start md:max-w-[480px]">
-        <Wordmark size="corner" />
+        <Wordmark size="guardian" />
         {state.kind === "form" && (
           <ConsentForm token={token} name={state.name} onDone={setState} />
         )}
