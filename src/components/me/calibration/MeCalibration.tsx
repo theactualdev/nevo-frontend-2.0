@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/shared";
 import { meCalibrationApi } from "@/lib/api/me/calibration";
-import type { MeLevel } from "@/lib/api/me/progress";
+import { ME_LEVEL_NAMES } from "@/lib/api/me/progress";
 import { TAB_FILL } from "@/components/student/Shell/TabPage";
 import { cn } from "@/lib/utils";
 import {
@@ -78,16 +78,6 @@ function BackToHome({ className }: { className?: string }) {
   );
 }
 
-/**
- * The levels as 58 names them, in the frame's words. ME-R4 asks Lydia to
- * confirm them on /me, so they live here and nowhere else.
- */
-export const ME_LEVEL_WORDS: Record<MeLevel, string> = {
-  knowing_and_understanding: "Knowing",
-  application: "Application",
-  analysis_and_evaluation: "Analysis",
-};
-
 /** One level in the pair: its caption, then the level as a chip. */
 function Level({ caption, word, filled }: { caption: string; word: string; filled: boolean }) {
   return (
@@ -150,8 +140,9 @@ export function MeCalibration({ lessonId }: { lessonId: string }) {
 
   // The frame's card, or with no level reached, Lydia's heading over the
   // expected chip alone and the frame's line for expecting more (M25).
-  const expected = ME_LEVEL_WORDS[state.expected];
-  const reached = state.kind === "shown" ? ME_LEVEL_WORDS[state.reached] : null;
+  // The levels as /me names them everywhere, in 58's words (M23).
+  const expected = ME_LEVEL_NAMES[state.expected];
+  const reached = state.kind === "shown" ? ME_LEVEL_NAMES[state.reached] : null;
   return (
     <div
       data-me-calibration={state.kind === "shown" ? state.outcome : state.kind}
