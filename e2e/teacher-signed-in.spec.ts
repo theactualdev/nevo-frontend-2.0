@@ -477,16 +477,15 @@ test.describe("a signed-in teacher", () => {
     expect(await sampleMarks(page)).toEqual([]);
   });
 
-  test("never offers school SSO as though it worked", async ({ context }) => {
-    // Signed out, on the door. The control stays, but tapping it must explain
-    // rather than mime a handoff to a provider it cannot reach.
+  test("never offers school SSO, which is out of launch scope", async ({ context }) => {
+    // Signed out, on the door (Lydia, L152, 8 Dec): no school can be
+    // connected, so email and password is the one way in.
     await context.clearCookies();
     const fresh = await context.newPage();
     await fresh.goto("/auth/teacher");
-    await fresh.getByRole("button", { name: /Continue with school SSO/i }).click();
 
-    await expect(fresh.getByText(/isn't set up for Nevo yet/i)).toBeVisible();
-    await expect(fresh).toHaveURL(/\/auth\/teacher$/);
+    await expect(fresh.getByRole("button", { name: /^Sign in$/i })).toBeVisible();
+    await expect(fresh.getByRole("button", { name: /SSO/i })).toHaveCount(0);
     await fresh.close();
   });
 });

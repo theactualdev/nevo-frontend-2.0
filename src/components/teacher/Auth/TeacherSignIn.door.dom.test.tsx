@@ -101,13 +101,6 @@ describe("which field is at fault (T207)", () => {
     await screen.findByText(/couldn.t reach Nevo/);
     expect(passwordBox().className).not.toMatch(/border-nevo-violet/);
   });
-
-  it("does not mark it for school SSO, which never touched the password", () => {
-    render(<TeacherSignIn />);
-    fireEvent.click(screen.getByRole("button", { name: /Continue with school SSO/ }));
-
-    expect(passwordBox().className).not.toMatch(/border-nevo-violet/);
-  });
 });
 
 describe("a sign-in that answers after we gave up on it (T206)", () => {

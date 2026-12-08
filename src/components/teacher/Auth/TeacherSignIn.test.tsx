@@ -25,20 +25,6 @@ vi.mock("@/hooks", () => ({ useAuth: () => ({ signIn, status: "guest", user: nul
 
 import { TeacherSignIn } from "./TeacherSignIn";
 
-/**
- * The "Continue with school SSO" control.
- *
- * It used to hold a spinner reading "Taking you to Microsoft…" for 1.4 seconds
- * and then push to `/auth/teacher/sso-callback` with no provider, code or
- * state - precisely the shape that callback renders its ERROR phase for. So the
- * most prominent secondary control on the first screen a school sees mimed a
- * handoff to a named provider and then failed, every time.
- *
- * It cannot be wired from here: `POST /auth/sso/start` needs a `schoolSlug`
- * that nothing pre-auth yields, and nothing in the API creates an SSO
- * connection at all. So the property worth pinning is that this button NEVER
- * claims to be doing something it cannot do.
- */
 
 beforeEach(() => {
   push.mockReset();
@@ -47,68 +33,26 @@ beforeEach(() => {
   signIn.mockReset();
 });
 
-const clickSso = () =>
-  fireEvent.click(screen.getByRole("button", { name: /Continue with school SSO/i }));
+/**
+ * NO SCHOOL SSO AT LAUNCH (Lydia, L152, 8 Dec). No school can be connected,
+ * so the frame's "Continue with school SSO", and the "or" that set it apart
+ * from the password form, are not drawn: email and password is the one door.
+ */
+describe("school SSO", () => {
+  it("is not offered", () => {
+    render(<TeacherSignIn />);
 
-describe("the school SSO button", () => {
-  it("navigates nowhere, even after the delay the old hop used", () => {
-    // FAKE TIMERS MATTER HERE. The bug deferred its push by 1.4s, so a
-    // synchronous "push not called" assertion passes against the bug - it was
-    // true, just not yet. Checked by reintroducing the real thing: without
-    // advancing the clock this test stayed green while the hop was back.
-    vi.useFakeTimers();
-    try {
-      render(<TeacherSignIn />);
-      clickSso();
-      expect(push).not.toHaveBeenCalled();
-
-      vi.advanceTimersByTime(5000);
-      expect(push).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
+    expect(screen.queryByRole("button", { name: /SSO/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/SSO|school sign-in/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^or$/)).not.toBeInTheDocument();
   });
 
-  it("names no provider it has not actually reached", () => {
-    // "Taking you to Microsoft…" was invented copy for a handoff that never
-    // happened, on a screen where the school knows which provider they use.
+  it("leaves Sign in the form's one way in", () => {
     render(<TeacherSignIn />);
-    clickSso();
 
-    expect(screen.queryByText(/Microsoft/i)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Taking you to/i)).not.toBeInTheDocument();
-  });
-
-  it("says plainly that school sign-in is not set up", () => {
-    render(<TeacherSignIn />);
-    clickSso();
-
-    expect(screen.getByText(/School sign-in isn't set up for Nevo yet/i)).toBeInTheDocument();
-  });
-
-  it("is never a dead end - it points at the route that works", () => {
-    // A teacher who taps this still has to get into their console today.
-    render(<TeacherSignIn />);
-    clickSso();
-
-    expect(screen.getByText(/Use your email and password for now/i)).toBeInTheDocument();
-    expect(screen.getByText(/school admin can tell you when that changes/i)).toBeInTheDocument();
-  });
-
-  it("leaves the password form usable underneath", () => {
-    // The notice must not replace the screen: the thing it tells you to do
-    // has to still be there when you have read it.
-    render(<TeacherSignIn />);
-    clickSso();
-
-    expect(screen.getByRole("button", { name: /^Sign in$/i })).toBeInTheDocument();
-  });
-
-  it("does not attempt a sign-in", () => {
-    render(<TeacherSignIn />);
-    clickSso();
-
-    expect(loginPassword).not.toHaveBeenCalled();
+    const form = screen.getByRole("button", { name: /^Sign in$/i }).closest("form")!;
+    expect(form.querySelectorAll('button[type="submit"]')).toHaveLength(1);
+    expect(screen.queryByRole("link", { name: /SSO/i })).not.toBeInTheDocument();
   });
 });
 
