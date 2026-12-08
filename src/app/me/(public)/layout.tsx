@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { MeArrivalScript } from "@/components/me/account/MeWelcomeEntry";
+import { RotateLock } from "@/components/student/Shell/RotateLock";
 
 /**
  * /ME'S DOORS: Welcome, sign-up, the code screen, sign-in and forgot password
@@ -15,6 +16,14 @@ import { MeArrivalScript } from "@/components/me/account/MeWelcomeEntry";
  * Every door that loads marks its tab as having opened /me, before anything
  * paints: that is how Welcome knows whether this is the arrival the splash
  * plays for (M36, `meArrival.ts`).
+ *
+ * PORTRAIT ONLY, AS INSIDE (the Hub, 8 Dec, check 67): flow reference 30's
+ * "Portrait only (v1) · calm rotate prompt if held landscape" makes no
+ * exception for the doors, and the school's child doors carry the prompt
+ * (D65). Every door here is a learner's. The same lock as the signed-in pages
+ * (`(app)/layout.tsx`), `contents` so no door lays out differently. The
+ * arrival script stays first and outside it, so it still runs before anything
+ * paints, and the splash's handoff to Welcome is untouched.
  */
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -28,7 +37,7 @@ export default function MeDoorsLayout({
   return (
     <div className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black">
       <MeArrivalScript />
-      {children}
+      <RotateLock className="contents">{children}</RotateLock>
     </div>
   );
 }
