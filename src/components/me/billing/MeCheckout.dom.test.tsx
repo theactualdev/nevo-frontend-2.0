@@ -219,34 +219,78 @@ describe("/me checkout (frame 55), before Paystack's page", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/me/tiers"));
   });
 
-  it("Paystack unreachable (503) is the house error screen, never the failed line - nothing was paid - and Try again starts it again", async () => {
-    let up = false;
-    const down = meFetch({
+  it.each([
+    ["not set up (503 payment_provider_unavailable)", refused(503, { code: "payment_provider_unavailable" })],
+    ["refusing (502)", refused(502, { code: "paystack_error" })],
+  ])(
+    "Paystack %s: Lydia's line above Pay on the same step, never the failed line or the error screen - nothing was paid - and Pay again starts it (M13)",
+    async (_, down) => {
+      let up = false;
+      const sent: unknown[] = [];
+      const off = meFetch({ [TIERS]: TIER_LIST, [SUB]: FREE, [CHECKOUT]: down });
+      const on = meFetch({ [TIERS]: TIER_LIST, [SUB]: FREE, [CHECKOUT]: { __status: 201, body: STARTED } });
+      vi.stubGlobal(
+        "fetch",
+        vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+          if (init?.method === "POST") sent.push(JSON.parse(String(init.body)));
+          return (up ? on : off).fetch(input, init);
+        }),
+      );
+      render(<MeCheckout tier="monthly_12" />);
+      fireEvent.click(await screen.findByRole("button", { name: "Pay ₦2,499" }));
+      expect(await screen.findByRole("alert")).toHaveTextContent(ME_CHECKOUT_COPY.unreachable);
+      expect(screen.getByRole("heading", { level: 1, name: ME_CHECKOUT_COPY.buyA("Standard") })).toBeInTheDocument();
+      expect(screen.queryByText("Something went wrong")).toBeNull();
+      expect(screen.queryByText(/didn't go through/)).toBeNull();
+      expect(open).not.toHaveBeenCalled();
+      up = true;
+      fireEvent.click(screen.getByRole("button", { name: "Pay ₦2,499" }));
+      await waitFor(() => expect(open).toHaveBeenCalledWith(STARTED.authorizationUrl));
+      expect(sent).toEqual([
+        { tier: "monthly_12", payAgain: false },
+        { tier: "monthly_12", payAgain: false },
+      ]);
+    },
+  );
+
+  it("Paystack not there after Start a new payment: the unfinished step again, with the line, and Finish that payment still there (M13)", async () => {
+    let posted = 0;
+    const abandoned = meFetch({
       [TIERS]: TIER_LIST,
       [SUB]: FREE,
-      [CHECKOUT]: refused(503, { code: "payment_provider_unavailable" }),
+      [CHECKOUT]: refused(409, {
+        code: "payment_abandoned",
+        reference: "ref-old",
+        paymentUrl: "https://pay.example/old",
+      }),
     });
-    const good = meFetch({ [TIERS]: TIER_LIST, [SUB]: FREE, [CHECKOUT]: { __status: 201, body: STARTED } });
+    const down = meFetch({ [CHECKOUT]: refused(503, { code: "payment_provider_unavailable" }) });
     vi.stubGlobal(
       "fetch",
-      vi.fn((input: RequestInfo | URL, init?: RequestInit) => (up ? good : down).fetch(input, init)),
+      vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
+        if (init?.method !== "POST") return abandoned.fetch(input, init);
+        posted += 1;
+        return (posted === 1 ? abandoned : down).fetch(input, init);
+      }),
     );
     render(<MeCheckout tier="monthly_12" />);
     fireEvent.click(await screen.findByRole("button", { name: "Pay ₦2,499" }));
-    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
-    expect(screen.queryByText(/didn't go through/)).toBeNull();
-    expect(open).not.toHaveBeenCalled();
-    up = true;
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(open).toHaveBeenCalledWith(STARTED.authorizationUrl));
+    fireEvent.click(await screen.findByRole("button", { name: "Start a new payment" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(ME_CHECKOUT_COPY.unreachable);
+    expect(screen.getByRole("heading", { level: 1, name: ME_CHECKOUT_COPY.unfinishedHeading })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Finish that payment" }));
+    expect(open).toHaveBeenCalledWith("https://pay.example/old");
+    expect(posted).toBe(2);
   });
 
-  it("Go back from that screen returns to the choosing step without starting anything", async () => {
-    const { stub } = serve({ [CHECKOUT]: refused(502, { code: "paystack_error" }) });
+  it("any other refusal at Pay is still the house error screen, and Go back returns to the choosing step without the line", async () => {
+    const { stub } = serve({ [CHECKOUT]: { __status: 500, body: { detail: "boom" } } });
     render(<MeCheckout tier="monthly_12" />);
     fireEvent.click(await screen.findByRole("button", { name: "Pay ₦2,499" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Go back" }));
+    expect(await screen.findByText("Something went wrong")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Go back" }));
     expect(await screen.findByRole("button", { name: "Pay ₦2,499" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
     expect(posts(stub.calls)).toBe(1);
   });
 

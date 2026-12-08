@@ -30,6 +30,11 @@ export const ME_PLAN_COPY = {
     `Nothing renews on its own. Buy another month before ${date} and your lessons carry on without a break.`,
   lapsed: (date: string) =>
     `Your month ended on ${date}. Your lessons are all still here and you can keep opening them, and your progress comes back into view when you buy another month.`,
+  /**
+   * Never bought (ME-C12): Lydia's words (8 Dec, her section 17 / M14), the
+   * allowance the server's, like every allowance (M16).
+   */
+  free: (n: number) => `You are on Free. ${n} lessons a month, and it does not expire.`,
   buy: "Buy another month",
   tiers: "See the tiers",
   pendingHeading: "Your payment is still being confirmed",
@@ -82,9 +87,10 @@ const isCount = (n: unknown): n is number =>
  *  - PENDING (`pendingPayment`): the buy prompt is replaced in its own
  *    footprint by 56's panel - no second payment offered - and the read is
  *    repeated every ten seconds until the payment settles.
- *  - NEVER BOUGHT (Free, no dates) - ME-C12: the rows that have data, no
- *    line, and no "Buy another month", which says "another"; See the tiers
- *    stays.
+ *  - NEVER BOUGHT (Free, no dates) - ME-C12: the rows that have data,
+ *    Lydia's Free line with the free tier's allowance from `GET /me/tiers`
+ *    (no allowance read, no line), and no "Buy another month", which says
+ *    "another"; See the tiers stays.
  *  - TWO MONTHS (`doublePayment`): the panel under the plan, in Lydia's
  *    ruling-12 words (6 Dec), until "Got it" - which tells the server it was
  *    seen, so it does not come back.
@@ -196,7 +202,9 @@ export function MePlan() {
     ? ME_PLAN_COPY.running(ends)
     : lapsed
       ? ME_PLAN_COPY.lapsed(ended)
-      : null;
+      : sub.tier === "free" && isCount(allowance) && allowance > 0
+        ? ME_PLAN_COPY.free(allowance)
+        : null;
   const buyHref = running ? `/me/checkout?tier=${encodeURIComponent(sub.tier)}` : ME_TIERS;
 
   return (
