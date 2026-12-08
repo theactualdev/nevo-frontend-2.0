@@ -9,8 +9,10 @@ import { cn } from "@/lib/utils";
  * at all three sibling levels (lessons within the block, sections within a
  * lesson, segments within a section - the violet line shows where a drop
  * lands); Split starts a new lesson or section at a boundary; Merge folds a
- * node into the one before it; every title is editable; Remove keeps the
- * content for 7 days with an undo. A worth-a-glance dot marks a boundary
+ * node into the one before it; every title is editable. NO REMOVE (Lydia,
+ * L128 (a), 8 Dec): design drops it until the server's confirm deletes a
+ * section no lesson claims (S68) - a removed part would still reach children,
+ * and nothing keeps anything for 7 days. A worth-a-glance dot marks a boundary
  * we're less sure of - tap it for the plain reason, never a number. Accept
  * all opens the calm 102.5 confirmation. A full page with a pinned commit
  * bar, never a modal.
@@ -57,9 +59,6 @@ type Lesson = {
   revealText?: string;
   modules: Section[];
 };
-type Undo =
-  | { kind: "lesson"; index: number; item: Lesson; label: string }
-  | { kind: "module"; lessonId: number; index: number; item: Section; label: string };
 type Drag = { kind: "lesson" | "module" | "segment"; id: number; lessonId?: number; moduleId?: number };
 
 let sid = 200;
@@ -136,11 +135,6 @@ const MergeGlyph = (
     <path d="M7 4l5 5 5-5M12 9v11" />
   </svg>
 );
-const TrashGlyph = (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-    <path d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13" />
-  </svg>
-);
 const SplitGlyph = (
   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
     <path d="M8 3v18M3 8h10M3 16h10M21 8l-3 4 3 4" />
@@ -151,7 +145,6 @@ export function StructureTree() {
   const [blockTitle, setBlockTitle] = useState(FRESH.blockTitle);
   const [lessons, setLessons] = useState<Lesson[]>(FRESH.lessons);
   const [reveal, setReveal] = useState<Record<string, boolean>>({});
-  const [undo, setUndo] = useState<Undo | null>(null);
   const [phase, setPhase] = useState<"edit" | "confirm">("edit");
   const [allOpen, setAllOpen] = useState(false);
   const [over, setOver] = useState<string | null>(null);
@@ -250,38 +243,6 @@ export function StructureTree() {
     setLessons(s);
   };
 
-  const removeLesson = (id: number) => {
-    const s = clone();
-    const i = s.findIndex((x) => x.id === id);
-    if (i < 0) return;
-    setUndo({ kind: "lesson", index: i, item: s[i], label: s[i].title || `Lesson ${i + 1}` });
-    s.splice(i, 1);
-    setLessons(s);
-  };
-
-  const removeModule = (lid: number, mid: number) => {
-    const s = clone();
-    const L = s.find((x) => x.id === lid);
-    if (!L) return;
-    const i = L.modules.findIndex((x) => x.id === mid);
-    if (i < 0) return;
-    setUndo({ kind: "module", lessonId: lid, index: i, item: L.modules[i], label: L.modules[i].title || `Section ${i + 1}` });
-    L.modules.splice(i, 1);
-    setLessons(s);
-  };
-
-  const doUndo = () => {
-    if (!undo) return;
-    const s = clone();
-    if (undo.kind === "lesson") s.splice(undo.index, 0, undo.item);
-    else {
-      const L = s.find((x) => x.id === undo.lessonId);
-      if (L) L.modules.splice(undo.index, 0, undo.item);
-    }
-    setUndo(null);
-    setLessons(s);
-  };
-
   const splitModuleAfterSeg = (lid: number, mid: number, segId: number) => {
     const s = clone();
     const L = s.find((x) => x.id === lid);
@@ -347,27 +308,6 @@ export function StructureTree() {
 
       {/* Tree */}
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-[18px] xl:px-8 xl:py-[22px]">
-        {undo && (
-          <div className="mb-3.5 flex items-center gap-3 rounded-[10px] bg-nevo-violet/16 px-[15px] py-[11px]">
-            <span className="shrink-0 text-nevo-navy" aria-hidden>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 14L4 9l5-5" />
-                <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
-              </svg>
-            </span>
-            <span className="min-w-0 flex-1 text-[13px] leading-[1.5] text-nevo-near-black/78">
-              {`Removed '${undo.label}'. We've kept it for 7 days.`}
-            </span>
-            <button
-              type="button"
-              onClick={doUndo}
-              className="shrink-0 cursor-pointer text-[13px] font-semibold text-nevo-navy underline underline-offset-[3px]"
-            >
-              Undo
-            </button>
-          </div>
-        )}
-
         {/* Every tree on this page is the canonical fixture: `/api/content/parse`
             returns one lesson and a flat segment list, so nothing it sends back
             can fill a three-level block. Said plainly, because the card below
@@ -477,9 +417,6 @@ export function StructureTree() {
                           {MergeGlyph}
                         </button>
                       )}
-                      <button type="button" title="Remove lesson" onClick={() => removeLesson(les.id)} className={iconBtn}>
-                        {TrashGlyph}
-                      </button>
                     </div>
                   </div>
 
@@ -573,9 +510,6 @@ export function StructureTree() {
                                     {MergeGlyph}
                                   </button>
                                 )}
-                                <button type="button" title="Remove section" onClick={() => removeModule(les.id, mod.id)} className={iconBtn}>
-                                  {TrashGlyph}
-                                </button>
                               </div>
                             </div>
 
