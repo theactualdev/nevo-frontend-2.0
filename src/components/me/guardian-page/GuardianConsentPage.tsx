@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Wordmark } from "@/components/shared/BrandMarks";
 import { ApiError, apiErrorCode } from "@/lib/api/client";
 import { guardianApi, type GuardianLink } from "@/lib/api/me/guardian";
@@ -23,29 +23,60 @@ import { cn } from "@/lib/utils";
  * name from the link. Three states are drawn - form, ticked, given - and they
  * are the three this page shows.
  *
- * WHAT IS NOT DRAWN IS NOT SHOWN (rule 5; ME-C4 and ME-D5 ask Lydia for each):
- * a link already consented to, a replaced link, no such link, a link whose
- * learner is gone, a read that failed, and the form's own error lines. Each
- * renders the page with its mark and nothing else - never the form over a link
- * that cannot take it, and never words of our own. A press with something
- * missing moves focus to the first thing missing and marks it, which says
- * where without saying anything.
+ * THE STATES FRAME 61 DOES NOT DRAW, IN LYDIA'S WORDS (8 Dec, M9, her rulings
+ * section 14):
+ *  - a link opened again after consenting reuses the given state, "Thank you,
+ *    that is done.";
+ *  - a link replaced by a newer one: "This link has been replaced by a newer
+ *    one. Ask {learner} to send it again.";
+ *  - no such link: "This link is no longer active.";
+ *  - the form's two error lines, "Enter your name." under the name, and "Tick
+ *    both boxes to give consent." under the ticks.
+ *
+ * STILL NOT SHOWN, unworded (rule 5): a link whose learner is gone (no name
+ * to fill either line), a read that failed, a link asking for a consent this
+ * page does not draw, and an email the server refuses. Each renders the page
+ * with its mark and nothing else - never the form over a link that cannot
+ * take it. A press with something missing still moves focus to the first
+ * thing missing and marks it.
  */
 
 export type GuardianPageState =
   | { kind: "reading" }
   | { kind: "form"; name: string }
-  | { kind: "given"; name: string }
-  /** No frame and no words yet (ME-C4). */
-  | { kind: "unshown"; why: "consented" | "replaced" | "invalid" | "no-name" | "unread" | "unknown-consent" };
+  /** Given now, or before: the learner's name when the link still has one. */
+  | { kind: "given"; name: string | null }
+  | { kind: "replaced"; name: string }
+  | { kind: "invalid" }
+  /** No words for it yet. */
+  | { kind: "unshown"; why: "replaced" | "no-name" | "unread" | "unknown-consent" };
+
+/** Lydia's lines for the states frame 61 does not draw (8 Dec, M9). */
+export const GUARDIAN_LINES = {
+  replaced: (learner: string) =>
+    `This link has been replaced by a newer one. Ask ${learner} to send it again.`,
+  invalid: "This link is no longer active.",
+  nameEmpty: "Enter your name.",
+  tickMissing: "Tick both boxes to give consent.",
+} as const;
+
+/**
+ * The server's own limits (`GuardianConsentRequest`, 67f0a00). Held here so a
+ * name the server would refuse cannot be typed, and a 422 on the name can only
+ * mean an empty one - the one thing "Enter your name." says.
+ */
+const NAME_MAX = 255;
+const RELATIONSHIP_MAX = 80;
 
 /** The two consents this page asks for, as the server names them. */
 const ASKED = ["cross_border_transfer", "data_processing"];
 
 function fromLink(link: GuardianLink): GuardianPageState {
-  if (link.state === "consented") return { kind: "unshown", why: "consented" };
-  if (link.state === "replaced") return { kind: "unshown", why: "replaced" };
-  const name = link.learnerFirstName?.trim();
+  const name = link.learnerFirstName?.trim() || null;
+  if (link.state === "consented") return { kind: "given", name };
+  if (link.state === "replaced") {
+    return name ? { kind: "replaced", name } : { kind: "unshown", why: "replaced" };
+  }
   if (!name) return { kind: "unshown", why: "no-name" };
   // A server that asks for a consent this page does not draw is not answered
   // with the two it does.
@@ -97,7 +128,7 @@ export function GuardianConsentPage({ token }: { token: string }) {
         if (cancelled) return;
         const invalid =
           e instanceof ApiError && apiErrorCode(e.detail) === "guardian_link_invalid";
-        setState({ kind: "unshown", why: invalid ? "invalid" : "unread" });
+        setState(invalid ? { kind: "invalid" } : { kind: "unshown", why: "unread" });
       });
     return () => {
       cancelled = true;
@@ -119,12 +150,23 @@ export function GuardianConsentPage({ token }: { token: string }) {
           <ConsentForm token={token} name={state.name} onDone={setState} />
         )}
         {state.kind === "given" && <Given name={state.name} />}
+        {state.kind === "replaced" && <Gone line={GUARDIAN_LINES.replaced(state.name)} />}
+        {state.kind === "invalid" && <Gone line={GUARDIAN_LINES.invalid} />}
       </div>
     </main>
   );
 }
 
-function Given({ name }: { name: string }) {
+/** A link that cannot take consent: Lydia's line for why, and nothing to press. */
+function Gone({ line }: { line: string }) {
+  return (
+    <h1 className="mt-[26px] mb-0 text-[20px] leading-[1.4] font-semibold tracking-[-0.01em] text-pretty text-nevo-near-black md:text-[22px]">
+      {line}
+    </h1>
+  );
+}
+
+function Given({ name }: { name: string | null }) {
   return (
     <div className="flex w-full flex-col items-center">
       <span className="mt-10 flex size-14 animate-nevo-pop items-center justify-center rounded-full bg-nevo-navy">
@@ -135,9 +177,12 @@ function Given({ name }: { name: string }) {
       <h1 className="mt-[26px] mb-0 text-center text-[22px] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[25px]">
         Thank you, that is done.
       </h1>
-      <p className="mt-3 mb-0 max-w-[380px] text-center text-[16px] leading-[1.62] text-pretty text-nevo-near-black/74 md:text-[16.5px] xl:text-[17px]">
-        {`${name} can now upload their own material and carry on with their studying.`}
-      </p>
+      {/* The line needs the learner's name; a link whose learner is gone keeps the heading. */}
+      {name && (
+        <p className="mt-3 mb-0 max-w-[380px] text-center text-[16px] leading-[1.62] text-pretty text-nevo-near-black/74 md:text-[16.5px] xl:text-[17px]">
+          {`${name} can now upload their own material and carry on with their studying.`}
+        </p>
+      )}
     </div>
   );
 }
@@ -159,6 +204,10 @@ function ConsentForm({
   const [invalid, setInvalid] = useState<Field[]>([]);
   const sending = useRef(false);
   const here = useStillHere();
+  const tickLineId = useId();
+  const nameLineId = useId();
+  const tickMissing = invalid.includes("study") || invalid.includes("abroad");
+  const nameEmpty = invalid.includes("guardianName");
   const refs = {
     study: useRef<HTMLButtonElement>(null),
     abroad: useRef<HTMLButtonElement>(null),
@@ -200,8 +249,8 @@ function ConsentForm({
       .catch((e: unknown) => {
         if (!here.current) return;
         const code = e instanceof ApiError ? apiErrorCode(e.detail) : null;
-        if (code === "guardian_link_replaced") onDone({ kind: "unshown", why: "replaced" });
-        else if (code === "guardian_link_invalid") onDone({ kind: "unshown", why: "invalid" });
+        if (code === "guardian_link_replaced") onDone({ kind: "replaced", name });
+        else if (code === "guardian_link_invalid") onDone({ kind: "invalid" });
         else if (e instanceof ApiError && e.status === 422) mark(fieldsIn(e.detail));
         // Anything else leaves the form as it was, ready to press again. Its
         // line is not written yet (ME-C4).
@@ -223,6 +272,7 @@ function ConsentForm({
       role="checkbox"
       aria-checked={on}
       aria-invalid={invalid.includes(which) || undefined}
+      aria-describedby={tickMissing ? tickLineId : undefined}
       onClick={() => {
         set(!on);
         setInvalid((f) => f.filter((x) => x !== which));
@@ -255,7 +305,7 @@ function ConsentForm({
     label: string,
     value: string,
     set: (v: string) => void,
-    input: { type: string; autoComplete: string },
+    input: { type: string; autoComplete: string; maxLength?: number },
   ) => (
     <label
       className={cn(
@@ -268,8 +318,10 @@ function ConsentForm({
         ref={refs[which]}
         type={input.type}
         autoComplete={input.autoComplete}
+        maxLength={input.maxLength}
         value={value}
         aria-invalid={invalid.includes(which) || undefined}
+        aria-describedby={which === "guardianName" && nameEmpty ? nameLineId : undefined}
         onChange={(e) => {
           set(e.target.value);
           setInvalid((f) => f.filter((x) => x !== which));
@@ -296,9 +348,11 @@ function ConsentForm({
           "I agree to their material being sent outside Nigeria so that Nevo can prepare their lessons.",
         )}
       </div>
-      {field("guardianName", "Your name", guardianName, setGuardianName, { type: "text", autoComplete: "name" })}
+      {tickMissing && <ErrorLine id={tickLineId} line={GUARDIAN_LINES.tickMissing} />}
+      {field("guardianName", "Your name", guardianName, setGuardianName, { type: "text", autoComplete: "name", maxLength: NAME_MAX })}
+      {nameEmpty && <ErrorLine id={nameLineId} line={GUARDIAN_LINES.nameEmpty} />}
       {field("guardianContact", "Your email", guardianContact, setGuardianContact, { type: "email", autoComplete: "email" })}
-      {field("relationship", `Your relationship to ${name}`, relationship, setRelationship, { type: "text", autoComplete: "off" })}
+      {field("relationship", `Your relationship to ${name}`, relationship, setRelationship, { type: "text", autoComplete: "off", maxLength: RELATIONSHIP_MAX })}
       <button
         type="button"
         onClick={give}
@@ -310,5 +364,18 @@ function ConsentForm({
         Give consent
       </button>
     </>
+  );
+}
+
+/**
+ * One of the form's two error lines (Lydia, 8 Dec, M9). Violet-Ink at full
+ * opacity on cream, the house's colour for a field in error and never red, and
+ * tied to its control by `aria-describedby`, so the control says it too.
+ */
+function ErrorLine({ id, line }: { id: string; line: string }) {
+  return (
+    <p id={id} className="mt-2 mb-0 text-[14px] leading-[1.5] text-nevo-violet-text">
+      {line}
+    </p>
   );
 }
