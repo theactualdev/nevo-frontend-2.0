@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api/client";
+import type { MeDoorLines } from "./doorLines";
 import { heldSignUp } from "./heldSignUp";
 import { isUnder18, ME_SIGN_UP_COPY as COPY, MeSignUp } from "./MeSignUp";
 
@@ -13,6 +14,18 @@ vi.mock("next/navigation", () => ({ useRouter: () => router }));
 vi.mock("@/lib/api/me/account", () => ({
   meAccountApi: { register },
 }));
+
+/** The lines waiting on Lydia: the real, empty ones unless a test words them. */
+const door = vi.hoisted(() => ({ worded: null as MeDoorLines | null }));
+vi.mock("./doorLines", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./doorLines")>();
+  return {
+    ...real,
+    get ME_DOOR_LINES() {
+      return door.worded ?? real.ME_DOOR_LINES;
+    },
+  };
+});
 
 const LABELS = {
   firstName: COPY.firstName,
@@ -297,5 +310,91 @@ describe("/me's Registration (frame 50, on the splash's lockup; ruling 16's tick
     press();
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/me/verify"));
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+describe("the date of birth's three lines, waiting on Lydia (item 4)", () => {
+  /** Stand-ins for her lines, so a test can see where each one goes. */
+  const WORDED: MeDoorLines = {
+    dateOfBirthEmpty: "DOB EMPTY",
+    dateOfBirthNotPast: "DOB NOT PAST",
+    dateOfBirthOver120: "DOB OVER 120",
+    codePaused: null,
+    codeResent: null,
+    confirmFirst: null,
+  };
+  const ALL = ["DOB EMPTY", "DOB NOT PAST", "DOB OVER 120"];
+  /** The server's 422 for a date of birth, shaped as its handler shapes it (67f0a00). */
+  const refused = (message: string) =>
+    new ApiError(422, "x", {
+      detail: {
+        code: "validation_error",
+        message: "Request validation failed.",
+        errors: [{ type: "value_error", location: ["body", "dateOfBirth"], message }],
+      },
+    });
+  const NOT_PAST = "Value error, must be in the past";
+  const OVER_120 = "Value error, is not plausible";
+  const drawn = () => ALL.filter((l) => screen.queryByText(l));
+
+  afterEach(() => {
+    door.worded = null;
+  });
+
+  it.each([NOT_PAST, OVER_120])(
+    "until she words them, the server's %j marks the field and draws nothing in a line's place",
+    async (message) => {
+      register.mockRejectedValue(refused(message));
+      render(<MeSignUp />);
+      fill(ADULT);
+      tick();
+      press();
+      const dob = await screen.findByLabelText(COPY.dateOfBirth);
+      await waitFor(() => expect(dob).toHaveAttribute("aria-invalid", "true"));
+      expect(dob).not.toHaveAttribute("aria-describedby");
+      expect(lines()).toEqual([]);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(router.push).not.toHaveBeenCalled();
+    },
+  );
+
+  it("empty, once she words it: her line under the field, read with it, and nothing sent", () => {
+    door.worded = WORDED;
+    render(<MeSignUp />);
+    fill({ firstName: ADULT.firstName, email: ADULT.email, password: ADULT.password });
+    tick();
+    press();
+    expect(drawn()).toEqual(["DOB EMPTY"]);
+    expect(screen.getByLabelText(COPY.dateOfBirth)).toHaveAccessibleDescription("DOB EMPTY");
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [NOT_PAST, "DOB NOT PAST"],
+    [OVER_120, "DOB OVER 120"],
+  ])("the server's %j, once she words it: %s under the field", async (message, line) => {
+    door.worded = WORDED;
+    register.mockRejectedValue(refused(message));
+    render(<MeSignUp />);
+    fill(ADULT);
+    tick();
+    press();
+    expect(await screen.findByText(line)).toBeInTheDocument();
+    expect(drawn()).toEqual([line]);
+    expect(screen.getByLabelText(COPY.dateOfBirth)).toHaveAccessibleDescription(line);
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("a date of birth the server refuses in any other words: marked, and none of her lines guessed at", async () => {
+    door.worded = WORDED;
+    register.mockRejectedValue(refused("Input should be a valid date"));
+    render(<MeSignUp />);
+    fill(ADULT);
+    tick();
+    press();
+    const dob = await screen.findByLabelText(COPY.dateOfBirth);
+    await waitFor(() => expect(dob).toHaveAttribute("aria-invalid", "true"));
+    expect(drawn()).toEqual([]);
+    expect(dob).not.toHaveAttribute("aria-describedby");
   });
 });

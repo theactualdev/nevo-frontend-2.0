@@ -4,6 +4,7 @@ import { SIGN_IN_OURS_COPY } from "@/components/student/Auth/signInMoments";
 import { ApiError } from "@/lib/api/client";
 import { resetServerClock } from "@/lib/api/serverClock";
 import { clearSession, getSession } from "@/lib/auth/session";
+import type { MeDoorLines } from "./doorLines";
 import { heldSignUp, holdSignUp } from "./heldSignUp";
 import { MeVerify } from "./MeVerify";
 
@@ -17,6 +18,29 @@ vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<typeof import("@/lib/api/client")>()),
   api,
 }));
+
+/** The lines waiting on Lydia: the real, empty ones unless a test words them. */
+const door = vi.hoisted(() => ({ worded: null as MeDoorLines | null }));
+vi.mock("./doorLines", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./doorLines")>();
+  return {
+    ...real,
+    get ME_DOOR_LINES() {
+      return door.worded ?? real.ME_DOOR_LINES;
+    },
+  };
+});
+
+/** Stand-ins for her lines, so a test can see where each one goes. */
+const WORDED: MeDoorLines = {
+  dateOfBirthEmpty: null,
+  dateOfBirthNotPast: null,
+  dateOfBirthOver120: null,
+  codePaused: (left) => `PAUSED FOR ${left}`,
+  codeResent: "RESENT",
+  confirmFirst: "CONFIRM FIRST",
+};
+const SENT_LINE = "We sent a code to ada@example.com. It works for the next 30 minutes.";
 
 const LOGIN = {
   accessToken: "tok",
@@ -70,6 +94,7 @@ afterEach(() => {
   resetServerClock();
   window.sessionStorage.clear();
   clearSession();
+  door.worded = null;
 });
 
 describe("/me's Email verification (frame 51)", () => {
@@ -241,5 +266,107 @@ describe("/me's Email verification (frame 51)", () => {
     await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith("/me/onboarding"));
     expect(posted("/api/v1/auth/verify-email")).toHaveLength(1);
     expect(getSession()).toMatchObject({ accountType: "individual" });
+  });
+});
+
+describe("the code screen's three lines, waiting on Lydia (items 6 and 7)", () => {
+  const sendAgain = () => fireEvent.click(screen.getByRole("button", { name: "Send a new code" }));
+
+  it("the pause, once she words it: her line, with the time left by the server's retryAt", async () => {
+    door.worded = WORDED;
+    holdSignUp({ email: "ada@example.com" });
+    const retryAt = new Date(Date.now() + 10 * 60_000).toISOString();
+    serve({
+      "/api/v1/auth/verify-email": () => {
+        throw new ApiError(429, "x", { detail: { code: "too_many_attempts", retryAt } });
+      },
+    });
+    render(<MeVerify />);
+    type("123456");
+    press();
+    expect(await screen.findByText("PAUSED FOR 10 minutes")).toBeInTheDocument();
+    expect(codeBox()).toBeDisabled();
+  });
+
+  it("after Send a new code, until she words it: nothing said, and no countdown - the button is back as it was", async () => {
+    holdSignUp({ email: "ada@example.com" });
+    serve({ "/api/v1/auth/verify-email/resend": () => ({ status: "accepted" }) });
+    render(<MeVerify />);
+    sendAgain();
+    await vi.waitFor(() => expect(posted("/api/v1/auth/verify-email/resend")).toHaveLength(1));
+    await vi.waitFor(() =>
+      expect(screen.getByRole("button", { name: "Send a new code" })).toBeEnabled(),
+    );
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("after Send a new code, once she words it: her line, only after the press, and the button still the same", async () => {
+    door.worded = WORDED;
+    holdSignUp({ email: "ada@example.com" });
+    serve({ "/api/v1/auth/verify-email/resend": () => ({ status: "accepted" }) });
+    render(<MeVerify />);
+    expect(screen.queryByText("RESENT")).toBeNull();
+    sendAgain();
+    expect(await screen.findByRole("status")).toHaveTextContent("RESENT");
+    expect(screen.getByRole("button", { name: "Send a new code" })).toBeEnabled();
+  });
+
+  it("a press that could not send: the doors' own line, and never hers", async () => {
+    door.worded = WORDED;
+    holdSignUp({ email: "ada@example.com" });
+    serve({
+      "/api/v1/auth/verify-email/resend": () => {
+        throw new ApiError(0, "x");
+      },
+    });
+    render(<MeVerify />);
+    sendAgain();
+    expect(await screen.findByRole("alert")).toHaveTextContent(SIGN_IN_OURS_COPY);
+    expect(screen.queryByText("RESENT")).toBeNull();
+  });
+
+  it("her line goes once they press Continue again", async () => {
+    door.worded = WORDED;
+    holdSignUp({ email: "ada@example.com" });
+    serve({
+      "/api/v1/auth/verify-email/resend": () => ({ status: "accepted" }),
+      "/api/v1/auth/verify-email": () => {
+        throw new ApiError(400, "x", { detail: { code: "verification_code_invalid" } });
+      },
+    });
+    render(<MeVerify />);
+    sendAgain();
+    await screen.findByText("RESENT");
+    type("123456");
+    press();
+    await screen.findByText(/That code did not match/);
+    expect(screen.queryByText("RESENT")).toBeNull();
+  });
+
+  it("sent here by sign-in, once she words it: her line comes first, before where the code went", () => {
+    door.worded = WORDED;
+    holdSignUp({ email: "ada@example.com", fromSignIn: true });
+    render(<MeVerify />);
+    const first = screen.getByText("CONFIRM FIRST");
+    expect(
+      first.compareDocumentPosition(screen.getByText(SENT_LINE)) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Check your email" })).toBeInTheDocument();
+  });
+
+  it("sent here by sign-in, until she words it: the frame as drawn, and nothing in the line's place", () => {
+    holdSignUp({ email: "ada@example.com", fromSignIn: true });
+    render(<MeVerify />);
+    const sent = screen.getByText(SENT_LINE);
+    expect(screen.getByRole("heading", { level: 1 }).nextElementSibling).toBe(sent);
+  });
+
+  it("from sign-up, her sign-in line is never drawn", () => {
+    door.worded = WORDED;
+    holdSignUp({ email: "ada@example.com" });
+    render(<MeVerify />);
+    expect(screen.queryByText("CONFIRM FIRST")).toBeNull();
+    expect(screen.getByText(SENT_LINE)).toBeInTheDocument();
   });
 });

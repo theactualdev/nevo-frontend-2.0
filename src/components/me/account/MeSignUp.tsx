@@ -6,23 +6,24 @@ import { useId, useRef, useState } from "react";
 import { Button } from "@/components/shared";
 import { ApiError } from "@/lib/api/client";
 import { meAccountApi } from "@/lib/api/me/account";
+import { ME_SIGN_IN, ME_VERIFY } from "@/lib/api/me/doors";
+import { ME_DOOR_LINES } from "./doorLines";
 import { holdSignUp } from "./heldSignUp";
 import { MeDoorWorking } from "./MeDoorFrame";
 import { MeField } from "./MeField";
 import { MeLockupDoor } from "./MeLockupDoor";
-import { ME_SIGN_IN } from "./MeWelcome";
-
-/** 51, the code screen. */
-export const ME_VERIFY = "/me/verify";
 
 /**
  * Frame 50's words, and Lydia's ruling 16 (6 Dec) for the tick and the error
- * lines - verbatim. Two of her nine lines are not here:
- *  - "An account already exists with this email. Sign in instead." - HELD
- *    (rule 10): `POST /auth/register` answers the same 202 whether or not the
- *    address is taken, so nothing here can know. With Lydia and Teslim.
- *  - "The two passwords do not match." - HELD: frame 50 draws one password
- *    field, and the API takes one. With the Hub.
+ * lines - verbatim. Two of her nine lines are left out, as the 6 Dec asks
+ * suggest (items 2 and 3):
+ *  - "An account already exists with this email. Sign in instead." Rule 10:
+ *    `POST /auth/register` answers the same 202 whether or not the address is
+ *    taken, so nothing here can know. Emailing that address instead is
+ *    Teslim's; until then it gets no code.
+ *  - "The two passwords do not match." Frame 50 draws one password field, and
+ *    the API takes one.
+ * The date of birth's three lines wait on Lydia, in `doorLines` (item 4).
  */
 export const ME_SIGN_UP_COPY = {
   heading: "Create your account",
@@ -81,8 +82,8 @@ const ORDER: Checked[] = [...FIELDS, "acceptTerms"];
 
 /**
  * What is wrong with each field: a line, or null for a field marked with no
- * line - the date of birth, whose error words are not among ruling 16's nine
- * (HELD, with the Hub), and anything the server refuses that no line covers.
+ * line - a date-of-birth line still waiting on Lydia (`doorLines`), and
+ * anything the server refuses that no line covers.
  */
 type Problems = Map<Checked, string | null>;
 
@@ -96,33 +97,54 @@ function problemsIn(values: Record<Field, string>, ticked: boolean): Problems {
   else if (values.password.length < ME_PASSWORD_MIN) {
     found.set("password", ME_SIGN_UP_COPY.passwordShort);
   }
-  if (isUnder18(values.dateOfBirth, new Date()) === null) found.set("dateOfBirth", null);
+  if (isUnder18(values.dateOfBirth, new Date()) === null) {
+    // Empty is the one case seen here; a partial date reads as empty in a
+    // date field. The server judges every whole date.
+    found.set("dateOfBirth", values.dateOfBirth ? null : ME_DOOR_LINES.dateOfBirthEmpty);
+  }
   if (!ticked) found.set("acceptTerms", ME_SIGN_UP_COPY.termsUnticked);
   return found;
 }
 
-/** The fields a 422's list names, by the last part of each `location`. */
-function fieldsNamedIn(detail: unknown): Set<Checked> {
-  const named = new Set<Checked>();
+/**
+ * The fields a 422's list names, by the last part of each `location`, each
+ * with the server's own words for it ("" when it gave none).
+ */
+function fieldsNamedIn(detail: unknown): Map<Checked, string> {
+  const named = new Map<Checked, string>();
   const inner = detail && typeof detail === "object" ? (detail as { detail?: unknown }).detail : null;
   const errors = inner && typeof inner === "object" ? (inner as { errors?: unknown }).errors : null;
   if (!Array.isArray(errors)) return named;
   for (const e of errors) {
     const loc = (e as { location?: unknown })?.location;
     const last = Array.isArray(loc) ? loc[loc.length - 1] : null;
-    if (ORDER.includes(last as Checked)) named.add(last as Checked);
+    const said = (e as { message?: unknown })?.message;
+    if (ORDER.includes(last as Checked)) {
+      named.set(last as Checked, typeof said === "string" ? said : "");
+    }
   }
   return named;
 }
 
-/** A field the server refused, in the line that is true of it, if one is. */
-function serverLine(field: Checked, values: Record<Field, string>): string | null {
+/**
+ * A field the server refused, in the line that is true of it, if one is.
+ *
+ * The date of birth's two refusals share one type, `value_error`, and only the
+ * server's words tell them apart (67f0a00, `RegisterRequest._plausible`), so
+ * those words are read. Any others, and the field is marked with no line:
+ * nothing here guesses which of Lydia's lines is meant.
+ */
+function serverLine(field: Checked, values: Record<Field, string>, said: string): string | null {
   if (field === "email") return ME_SIGN_UP_COPY.emailMalformed;
   if (field === "acceptTerms") return ME_SIGN_UP_COPY.termsUnticked;
   if (field === "password" && values.password.length < ME_PASSWORD_MIN) {
     return ME_SIGN_UP_COPY.passwordShort;
   }
   if (field === "firstName" && !values.firstName.trim()) return ME_SIGN_UP_COPY.nameEmpty;
+  if (field === "dateOfBirth") {
+    if (said.includes("must be in the past")) return ME_DOOR_LINES.dateOfBirthNotPast;
+    if (said.includes("is not plausible")) return ME_DOOR_LINES.dateOfBirthOver120;
+  }
   return null;
 }
 
@@ -146,6 +168,8 @@ function serverLine(field: Checked, values: Record<Field, string>): string | nul
  *  - A field in error is marked as the house marks one - violet, never red -
  *    with its ruled line beneath (frame 50 draws no error state; the lines
  *    sit as sign-in's do). Nothing is sent, and the first one is focused.
+ *    The date of birth's lines wait on Lydia (`doorLines`): until each is
+ *    worded, the field is marked with nothing beneath it.
  *  - `register` answers 202 for every address, so the screen always goes on
  *    to the code and never says whether an address already has an account.
  *  - Working: the navy ring and "Setting up your account".
@@ -219,7 +243,7 @@ export function MeSignUp() {
       setWorking(false);
       const named = cause instanceof ApiError && cause.status === 422 ? fieldsNamedIn(cause.detail) : null;
       if (named?.size) {
-        show(new Map([...named].map((f) => [f, serverLine(f, values)])));
+        show(new Map([...named].map(([f, said]) => [f, serverLine(f, values, said)])));
         return;
       }
       setFailed(true);

@@ -8,10 +8,11 @@ import { useHydrated } from "@/hooks/useHydrated";
 import type { LoginResponse } from "@/lib/api/auth";
 import { ApiError } from "@/lib/api/client";
 import { meAccountApi, storeMeSession } from "@/lib/api/me/account";
+import { ME_SIGN_IN } from "@/lib/api/me/doors";
 import { cn } from "@/lib/utils";
+import { ME_DOOR_LINES } from "./doorLines";
 import { clearHeldSignUp, heldSignUp } from "./heldSignUp";
 import { MeDoorFrame, MeDoorWorking } from "./MeDoorFrame";
-import { ME_SIGN_IN } from "./MeWelcome";
 import { useServerPause } from "./useServerPause";
 
 /** 52, for an under-18: the guardian wait. */
@@ -23,27 +24,24 @@ export const ME_ONBOARDING = "/me/onboarding";
 const CODE_LENGTH = 6;
 
 /**
- * THE PAUSE LINE - HELD (ME-C2). Five wrong codes in 15 minutes and the
- * server refuses the next until `retryAt`. The screen counts down to it, but
- * nobody has worded what it says, so with no line the paused screen only
- * stops sending - and the branch stays held until Lydia's line lands here.
- * `left` is the shared "1 minute" / "5 minutes" (`pauseLength`), or null
- * when the server named no end.
- */
-export const VERIFY_PAUSE_LINE: ((left: string | null) => string) | null = null;
-
-/**
  * 51 EMAIL VERIFICATION (`Individual Learner/51 Email Verification`,
  * `Nevo Code Entry Frame`). Five strings, all approved; the 30 minutes is the
- * backend's `CODE_LIFETIME`.
+ * backend's `CODE_LIFETIME`. Three more lines wait on Lydia, in `doorLines`
+ * (items 6 and 7), and none is drawn until she words it:
  *
  *  - The code is DIGITS, on a numeric keypad, under six underline slots - a
  *    code, never PIN boxes (the frame's own rule). The frame's sample
  *    "4K9T2M" has letters; the server's code never does.
  *  - 400 (`verification_code_invalid`) is one message for a wrong code and a
  *    run-out one: the server does not say which.
+ *  - Five wrong codes in 15 minutes and the server refuses the next until
+ *    `retryAt`: nothing is sent until then, and the pause line, which counts
+ *    down to it, waits on Lydia.
  *  - "Send a new code" always gets a 202 and its limit is silent, so the
- *    button never counts down (ME-K9); what it says once sent is ME-C2's.
+ *    button never counts down (ME-K9, item 6). One line follows a press; it
+ *    waits on Lydia, and goes once Continue is pressed again.
+ *  - Sent here by sign-in, for an email never proven (`fromSignIn`): the
+ *    first line, saying why, waits on Lydia (ME-C3).
  *  - On 200: store the session with its account type, name the guardian if
  *    sign-up held one, then go where `GET /auth/me` says - a guardian needed
  *    goes to the wait (52), anyone else to the warm-up.
@@ -62,6 +60,8 @@ export function MeVerify() {
   const [failed, setFailed] = useState(false);
   const [working, setWorking] = useState(false);
   const [sending, setSending] = useState(false);
+  /** "Send a new code" went through: the line after a press (item 6). */
+  const [resent, setResent] = useState(false);
   /** The code went through but what followed did not: Continue finishes. */
   const [verified, setVerified] = useState<LoginResponse | null>(null);
   const pause = useServerPause();
@@ -92,6 +92,7 @@ export function MeVerify() {
       return;
     }
     setFailed(false);
+    setResent(false);
     setWorking(true);
     let login = verified;
     try {
@@ -118,11 +119,13 @@ export function MeVerify() {
     if (sending) return;
     setSending(true);
     setFailed(false);
+    setResent(false);
     try {
       await meAccountApi.resendCode(email);
       // The new code replaces the old: what was typed no longer applies.
       setCode("");
       setWrong(false);
+      setResent(true);
       input.current?.focus();
     } catch {
       setFailed(true);
@@ -139,8 +142,11 @@ export function MeVerify() {
     );
   }
 
-  const pauseLine =
-    pause.paused && VERIFY_PAUSE_LINE ? VERIFY_PAUSE_LINE(pause.left) : null;
+  // Each waits on Lydia (`doorLines`): null, and nothing is drawn.
+  const { codePaused, codeResent, confirmFirst } = ME_DOOR_LINES;
+  const pauseLine = pause.paused && codePaused ? codePaused(pause.left) : null;
+  const resentLine = resent ? codeResent : null;
+  const firstLine = held.fromSignIn ? confirmFirst : null;
 
   return (
     <MeDoorFrame>
@@ -148,6 +154,11 @@ export function MeVerify() {
         <h1 className="mb-2.5 text-[23px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
           Check your email
         </h1>
+        {firstLine ? (
+          <p className="mb-2 max-w-[400px] text-base leading-[1.6] text-nevo-near-black/72 md:text-[17px] xl:text-lg">
+            {firstLine}
+          </p>
+        ) : null}
         <p
           id={subId}
           className="max-w-[400px] text-base leading-[1.6] [overflow-wrap:anywhere] text-nevo-near-black/72 md:text-[17px] xl:text-lg"
@@ -208,6 +219,14 @@ export function MeVerify() {
             className="mt-[18px] max-w-[400px] text-[14.5px] leading-[1.55] text-nevo-violet-text"
           >
             {pauseLine}
+          </p>
+        ) : null}
+        {resentLine ? (
+          <p
+            role="status"
+            className="mt-[18px] max-w-[400px] text-[14.5px] leading-[1.55] text-nevo-near-black/72"
+          >
+            {resentLine}
           </p>
         ) : null}
         {failed ? (

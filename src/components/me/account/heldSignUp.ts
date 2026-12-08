@@ -14,6 +14,11 @@ const KEY = "nevo.me.signUp";
 export interface HeldSignUp {
   email: string;
   guardianContact?: string;
+  /**
+   * Sign-in sent them, for an email never proven, rather than sign-up: the
+   * code screen's first line says why they are there (ME-C3, `doorLines`).
+   */
+  fromSignIn?: true;
 }
 
 export function holdSignUp(held: HeldSignUp): void {
@@ -35,6 +40,7 @@ export function heldSignUp(): HeldSignUp | null {
       ...(typeof v.guardianContact === "string" && v.guardianContact
         ? { guardianContact: v.guardianContact }
         : {}),
+      ...(v.fromSignIn === true ? { fromSignIn: true as const } : {}),
     };
   } catch {
     return null;

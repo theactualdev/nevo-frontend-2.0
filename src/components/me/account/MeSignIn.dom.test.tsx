@@ -201,7 +201,8 @@ describe("/me's Sign-in (frame 00)", () => {
     press();
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/me/verify"));
     expect(posted("/api/v1/auth/verify-email/resend")).toEqual([{ email: "ada@example.com" }]);
-    expect(heldSignUp()).toEqual({ email: "ada@example.com" });
+    // Marked as sign-in's, so the code screen can say why they are there (ME-C3).
+    expect(heldSignUp()).toEqual({ email: "ada@example.com", fromSignIn: true });
   });
 
   it("an address never proven, when the fresh code cannot go: says so in the doors' own line and stays", async () => {

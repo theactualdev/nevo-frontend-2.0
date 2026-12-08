@@ -11,7 +11,7 @@ import { useHydrated } from "@/hooks/useHydrated";
 import { authApi } from "@/lib/api/auth";
 import { ApiError, apiErrorCode } from "@/lib/api/client";
 import { meAccountApi, storeMeSession } from "@/lib/api/me/account";
-import { ME_SIGN_UP, ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
+import { ME_SIGN_UP, ME_SIGN_UP_OPEN, ME_VERIFY } from "@/lib/api/me/doors";
 import { classifyLearnerLoginFailure } from "@/lib/auth/loginFailure";
 import { USER_ROLES } from "@/lib/constants/permissions";
 import { cn } from "@/lib/utils";
@@ -27,9 +27,6 @@ import { useServerPause } from "./useServerPause";
 export const ME_HOME = "/me/home";
 /** 00a, on /me. */
 export const ME_FORGOT_PASSWORD = "/me/forgot-password";
-/** 51, the code screen. */
-const VERIFY = "/me/verify";
-
 /** Frame 00's words for this route, verbatim. */
 export const ME_SIGN_IN_COPY = {
   heading: "Sign in",
@@ -64,8 +61,8 @@ type Door = "school" | "unrecognised" | "paused" | "closed";
  *    server's `retryAt`, and the minutes are the time left by its clock.
  *  - 403 `email_unverified`: the password was right and the address never
  *    proven, so a fresh code goes and the code screen takes over - its own
- *    approved line says where the code went. No words of this door's own
- *    yet (ME-C3).
+ *    approved line says where the code went, and the first line there,
+ *    saying why, waits on Lydia (ME-C3, `doorLines`).
  *  - A sign-in the server accepted, then: the session is stored with its
  *    account type. A /me learner goes where `next` asked, or Home. Anyone
  *    else is signed out again and meets D128 here: a school learner is
@@ -169,8 +166,8 @@ export function MeSignIn({ next }: { next?: string }) {
       ) {
         try {
           await meAccountApi.resendCode(address);
-          holdSignUp({ email: address });
-          router.push(VERIFY);
+          holdSignUp({ email: address, fromSignIn: true });
+          router.push(ME_VERIFY);
         } catch {
           setWorking(false);
           setError("ours");
