@@ -38,23 +38,18 @@ describe("/me's Home route", () => {
   });
 
   it("puts nothing above the lessons while the upload's words are held", () => {
-    render(<MeHomePage />);
-
-    expect(screen.getByTestId("home")).toBeEmptyDOMElement();
-  });
-
-  it("puts the upload entry above the lessons once they are ruled", () => {
     words.ruled = {
-      entry: "ENTRY",
+      entry: null,
       heading: null,
-      choose: "CHOOSE",
+      choose: null,
       types: null,
       subject: null,
-      send: "SEND",
-      preparing: "PREPARING",
+      send: null,
+      preparing: null,
       stages: {},
       ready: null,
-      open: "OPEN",
+      resumed: null,
+      card: null,
       couldNotPrepare: null,
       unreachable: null,
       askAgain: null,
@@ -62,6 +57,12 @@ describe("/me's Home route", () => {
     };
     render(<MeHomePage />);
 
-    expect(screen.getByRole("link", { name: "ENTRY" })).toHaveAttribute("href", "/me/upload");
+    expect(screen.getByTestId("home")).toBeEmptyDOMElement();
+  });
+
+  it("puts the upload entry above the lessons, in Lydia's words", () => {
+    render(<MeHomePage />);
+
+    expect(screen.getByRole("link", { name: "Add a lesson" })).toHaveAttribute("href", "/me/upload");
   });
 });

@@ -4,8 +4,8 @@ import type { MeUploadWords } from "./uploadWords";
 
 /**
  * The entry to /me's upload: absent while the words are held, and a way in
- * once they are. The real slots are the default here; `words.ruled` swaps in
- * test words to prove the absence is the hold's and not a broken component.
+ * in Lydia's words (M10, 8 Dec). The real slots are the default here;
+ * `words.ruled` swaps in others to prove the hold.
  */
 
 const words = vi.hoisted(() => ({ ruled: null as MeUploadWords | null }));
@@ -20,18 +20,20 @@ vi.mock("./uploadWords", async (importOriginal) => {
 });
 
 import { ME_UPLOAD_HREF, MeUploadEntry } from "./MeUploadEntry";
+import { ME_UPLOAD_WORDS } from "./uploadWords";
 
-const RULED: MeUploadWords = {
-  entry: "ENTRY",
+const HELD: MeUploadWords = {
+  entry: null,
   heading: null,
-  choose: "CHOOSE",
+  choose: null,
   types: null,
   subject: null,
-  send: "SEND",
-  preparing: "PREPARING",
+  send: null,
+  preparing: null,
   stages: {},
   ready: null,
-  open: "OPEN",
+  resumed: null,
+  card: null,
   couldNotPrepare: null,
   unreachable: null,
   askAgain: null,
@@ -44,23 +46,26 @@ afterEach(() => {
 
 describe("the upload entry", () => {
   it("draws nothing while the upload's words are held", () => {
+    words.ruled = HELD;
     const { container } = render(<MeUploadEntry />);
 
     expect(container).toBeEmptyDOMElement();
   });
 
   it("draws nothing while its own label is ruled but the flow behind it is not", () => {
-    words.ruled = { ...RULED, open: null };
+    words.ruled = {
+      ...ME_UPLOAD_WORDS,
+      stages: { ...ME_UPLOAD_WORDS.stages, finding_sections: null },
+    };
     const { container } = render(<MeUploadEntry />);
 
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("is a link to the upload, by its label, once the words are ruled", () => {
-    words.ruled = RULED;
+  it("is a link to the upload, by its label, in Lydia's words", () => {
     render(<MeUploadEntry />);
 
-    expect(screen.getByRole("link", { name: "ENTRY" })).toHaveAttribute("href", ME_UPLOAD_HREF);
+    expect(screen.getByRole("link", { name: "Add a lesson" })).toHaveAttribute("href", ME_UPLOAD_HREF);
     expect(ME_UPLOAD_HREF).toBe("/me/upload");
   });
 });

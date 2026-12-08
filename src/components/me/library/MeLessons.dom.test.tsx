@@ -23,7 +23,7 @@ vi.mock("./uploadWords", async (importOriginal) => {
   };
 });
 
-import { isOpenableLesson } from "@/lib/api/me/library";
+import { isOpenableLesson, isPreparingLesson } from "@/lib/api/me/library";
 import type { MeUploadWords } from "./uploadWords";
 import { MeLessons } from "./MeLessons";
 import { timeLine } from "./MeLessonPreview";
@@ -61,6 +61,25 @@ const open = async (rows: unknown = [lesson()]) => {
 
 const card = (title: string) => screen.getByRole("button", { name: new RegExp(title) });
 
+/** The hold: every one of the upload's slots null. */
+const HELD: MeUploadWords = {
+  entry: null,
+  heading: null,
+  choose: null,
+  types: null,
+  subject: null,
+  send: null,
+  preparing: null,
+  stages: {},
+  ready: null,
+  resumed: null,
+  card: null,
+  couldNotPrepare: null,
+  unreachable: null,
+  askAgain: null,
+  again: null,
+};
+
 beforeEach(() => {
   lessons.mockReset();
   router.push.mockReset();
@@ -68,10 +87,10 @@ beforeEach(() => {
 });
 
 /**
- * THE UPLOAD ENTRY (the Hub's 5 Dec hold): nothing on the tab while the
- * upload's words wait for Lydia, in any state - and the way in, under the
- * heading, once they are ruled. "Nothing to show" below pins the empty states
- * to the heading alone as well.
+ * THE UPLOAD ENTRY: nothing on the tab while the upload's words are held, in
+ * any state - and the way in, under the heading, in Lydia's words (M10, 8
+ * Dec). "Nothing to show" below pins the empty states to the heading and the
+ * way in, and nothing else.
  */
 describe("the upload entry", () => {
   const entry = () => document.querySelector('a[href="/me/upload"]');
@@ -81,12 +100,14 @@ describe("the upload entry", () => {
     ["no lessons", []],
     ["a list that cannot be read", new ApiError(503, "HTTP 503")],
   ])("is not drawn on %s while the words are held", async (_, rows) => {
+    words.ruled = HELD;
     await open(rows);
 
     expect(entry()).toBeNull();
   });
 
-  it("is not drawn while the list is still being read", () => {
+  it("is not drawn while the list is still being read and the words are held", () => {
+    words.ruled = HELD;
     lessons.mockReturnValue(new Promise(() => {}));
     render(<MeLessons />);
 
@@ -97,26 +118,11 @@ describe("the upload entry", () => {
   it.each([
     ["a list", [lesson()]],
     ["no lessons", []],
-  ])("is the way in on %s once the words are ruled", async (_, rows) => {
-    words.ruled = {
-      entry: "ENTRY",
-      heading: null,
-      choose: "CHOOSE",
-      types: null,
-      subject: null,
-      send: "SEND",
-      preparing: "PREPARING",
-      stages: {},
-      ready: null,
-      open: "OPEN",
-      couldNotPrepare: null,
-      unreachable: null,
-      askAgain: null,
-      again: null,
-    };
+    ["a list that cannot be read", new ApiError(503, "HTTP 503")],
+  ])("is the way in on %s, in Lydia's words", async (_, rows) => {
     await open(rows);
 
-    expect(screen.getByRole("link", { name: "ENTRY" })).toBe(entry());
+    expect(screen.getByRole("link", { name: "Add a lesson" })).toBe(entry());
   });
 });
 
@@ -159,23 +165,62 @@ describe("the list", () => {
     expect(document.querySelector("[aria-pressed]")).toBeNull();
   });
 
-  it.each([
-    ["being prepared", "pending"],
-    ["still being prepared", "processing"],
-    ["that could not be prepared", "failed"],
-  ])("leaves out a lesson %s until ME-D11 draws it", async (_, status) => {
+  it("leaves out a lesson that could not be prepared until ME-D11 draws it", async () => {
     await open([
       lesson(),
       lesson({
         id: "l-2",
         title: "Photosynthesis",
-        status,
-        failureReason: status === "failed" ? "Nevo could not prepare this one." : null,
+        status: "failed",
+        failureReason: "Nevo could not prepare this one.",
       }),
     ]);
 
     expect(screen.queryByText("Photosynthesis")).not.toBeInTheDocument();
     expect(tab()).not.toHaveTextContent("could not prepare");
+    expect(card("Osmosis")).toBeInTheDocument();
+  });
+});
+
+describe("a lesson still being prepared (M10)", () => {
+  const preparing = () => document.querySelector("[data-lesson-preparing]") as HTMLElement;
+
+  it.each(["pending", "processing"])(
+    "is its card, saying Lydia's 'Being prepared' in place of its time: %s",
+    async (status) => {
+      await open([lesson(), lesson({ id: "l-2", title: "Photosynthesis", status })]);
+
+      expect(preparing()).toHaveTextContent("Photosynthesis");
+      expect(preparing()).toHaveTextContent("Being prepared");
+      expect(preparing()).not.toHaveTextContent(/min|part/);
+      expect(card("Osmosis")).toBeInTheDocument();
+    },
+  );
+
+  it("does not open: there is nothing to open yet", async () => {
+    await open([lesson({ id: "l-2", title: "Photosynthesis", status: "processing" })]);
+
+    expect(preparing().tagName).not.toBe("BUTTON");
+    expect(preparing().closest("button, a")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Photosynthesis/ })).not.toBeInTheDocument();
+    fireEvent.click(preparing());
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("is a list on its own, searchable like any other", async () => {
+    await open([lesson({ id: "l-2", title: "Photosynthesis", status: "pending" })]);
+
+    expect(tab().dataset.meLessons).toBe("list");
+    fireEvent.change(screen.getByLabelText("Search lessons"), { target: { value: "osm" } });
+    expect(preparing()).toBeNull();
+  });
+
+  it("is left out while its word is held", async () => {
+    words.ruled = HELD;
+    await open([lesson(), lesson({ id: "l-2", title: "Photosynthesis", status: "pending" })]);
+
+    expect(screen.queryByText("Photosynthesis")).not.toBeInTheDocument();
     expect(card("Osmosis")).toBeInTheDocument();
   });
 });
@@ -249,11 +294,11 @@ describe("the preview", () => {
   });
 });
 
-/** The heading and nothing under it: no line of ours, and not the school's. */
+/** The heading and the way in, and nothing else: no line of ours, and not the school's. */
 describe("nothing to show", () => {
   const onlyTheHeading = () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Lessons");
-    expect(tab().textContent).toBe("Lessons");
+    expect(tab().textContent).toBe("LessonsAdd a lesson");
     expect(screen.queryByLabelText("Search lessons")).not.toBeInTheDocument();
   };
 
@@ -264,8 +309,8 @@ describe("nothing to show", () => {
     onlyTheHeading();
   });
 
-  it("only lessons still being prepared", async () => {
-    await open([lesson({ status: "processing" })]);
+  it("only lessons that could not be prepared", async () => {
+    await open([lesson({ status: "failed" })]);
 
     expect(tab().dataset.meLessons).toBe("none");
     onlyTheHeading();
@@ -286,6 +331,16 @@ describe("isOpenableLesson", () => {
     expect(isOpenableLesson({ status: "pending" })).toBe(false);
     expect(isOpenableLesson({ status: "processing" })).toBe(false);
     expect(isOpenableLesson({ status: "failed" })).toBe(false);
+  });
+});
+
+describe("isPreparingLesson", () => {
+  it("is the two states before a lesson is prepared, and nothing else", () => {
+    expect(isPreparingLesson({ status: "pending" })).toBe(true);
+    expect(isPreparingLesson({ status: "processing" })).toBe(true);
+    expect(isPreparingLesson({ status: "completed" })).toBe(false);
+    expect(isPreparingLesson({ status: "completed_with_review" })).toBe(false);
+    expect(isPreparingLesson({ status: "failed" })).toBe(false);
   });
 });
 

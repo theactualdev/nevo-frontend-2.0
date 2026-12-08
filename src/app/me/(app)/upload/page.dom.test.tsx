@@ -3,8 +3,9 @@ import { render, screen } from "@testing-library/react";
 import type { MeUploadWords } from "@/components/me/library/uploadWords";
 
 /**
- * /me/upload is not there until the upload's words are ruled: an address typed
- * by hand finds a 404, never a screen with nothing on it.
+ * /me/upload is not there while the upload's words are held: an address typed
+ * by hand finds a 404, never a screen with nothing on it. Lydia worded it on
+ * 8 Dec (M10), so the real words open it.
  */
 
 const nav = vi.hoisted(() => ({
@@ -29,17 +30,19 @@ vi.mock("@/components/me/library/uploadWords", async (importOriginal) => {
 
 import MeUploadPage, { generateMetadata } from "./page";
 
-const RULED: MeUploadWords = {
-  entry: "ENTRY",
+/** The hold: every slot null. */
+const HELD: MeUploadWords = {
+  entry: null,
   heading: null,
-  choose: "CHOOSE",
+  choose: null,
   types: null,
   subject: null,
-  send: "SEND",
-  preparing: "PREPARING",
+  send: null,
+  preparing: null,
   stages: {},
   ready: null,
-  open: "OPEN",
+  resumed: null,
+  card: null,
   couldNotPrepare: null,
   unreachable: null,
   askAgain: null,
@@ -53,26 +56,25 @@ afterEach(() => {
 
 describe("/me/upload", () => {
   it("is a 404 while the upload's words are held", () => {
+    words.ruled = HELD;
     // The page as the server calls it: a function, so it is called once.
     expect(() => MeUploadPage()).toThrow("404");
     expect(nav.notFound).toHaveBeenCalledTimes(1);
   });
 
   it("names no tab title while the heading is unworded", () => {
+    words.ruled = HELD;
     expect(generateMetadata()).toEqual({});
   });
 
-  it("draws the upload once the words are ruled", () => {
-    words.ruled = RULED;
+  it("draws the upload in Lydia's words", () => {
     render(<MeUploadPage />);
 
     expect(nav.notFound).not.toHaveBeenCalled();
     expect(screen.getByTestId("upload")).toBeInTheDocument();
   });
 
-  it("takes its tab title from the heading once it is worded", () => {
-    words.ruled = { ...RULED, heading: "HEADING" };
-
-    expect(generateMetadata()).toEqual({ title: "HEADING - Nevo" });
+  it("takes its tab title from the heading: Lydia's 'Add a lesson'", () => {
+    expect(generateMetadata()).toEqual({ title: "Add a lesson - Nevo" });
   });
 });
