@@ -149,7 +149,8 @@ export function MeCalibration({ lessonId }: { lessonId: string }) {
       className={cn(TAB_FILL, PAGE)}
     >
       <div className={COLUMN}>
-        <div className="flex w-full flex-col items-start rounded-xl bg-nevo-cream-elevated px-[22px] py-[26px] shadow-elevation-1 md:px-[30px] md:py-8">
+        {/* 12, the frame's corner: the theme's `rounded-xl` is 14. */}
+        <div className="flex w-full flex-col items-start rounded-[12px] bg-nevo-cream-elevated px-[22px] py-[26px] shadow-elevation-1 md:px-[30px] md:py-8">
           <h1 className="text-[21px] leading-[1.35] font-semibold tracking-[-0.012em] text-pretty text-nevo-near-black md:text-[25px] xl:text-[27px]">
             {reached === null ? NOT_THIS_TIME : `You expected ${expected}. You reached ${reached}.`}
           </h1>

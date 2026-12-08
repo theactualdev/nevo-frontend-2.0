@@ -128,13 +128,15 @@ export function MeShell({ children }: { children: React.ReactNode }) {
           <header
             className={`flex ${BAR_HEIGHT} shrink-0 items-center justify-between px-5 md:hidden`}
           >
+            {/* 15, so its letters stand 14 as the frames' do: the file
+                carries a clear edge around them, 336 by 108 of 344 by 116. */}
             <Image
               src="/brand/nevo-wordmark.png"
               alt="Nevo"
               width={344}
               height={116}
               priority
-              className="h-[14px] w-auto"
+              className="h-[15px] w-auto"
             />
             {top === "brand" && (
               <Link

@@ -120,6 +120,24 @@ describe("a /me account that is closed (28d)", () => {
     expect(screen.queryByRole("button")).toBeNull();
   });
 
+  it("draws the ring as 28d does: 60, 72 and 76 across, its border outside that", () => {
+    render(<AccountClosedScreen route="me" />);
+
+    // jsdom lays nothing out, so the size is asserted where it lives. 28d's
+    // ring sets its width and height with no box-sizing, so its 2px border
+    // is drawn outside them, 64, 76 and 80 in all, as 58's chips are.
+    const ring = document.querySelector("span.rounded-full");
+    expect(ring?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining([
+        "box-content",
+        "border-2",
+        "size-[60px]",
+        "sm:size-[72px]",
+        "lg:size-[76px]",
+      ]),
+    );
+  });
+
   it("keeps the school's lines on the school's route", () => {
     render(<AccountClosedScreen toPicker={{ href: "/auth/login" }} />);
 

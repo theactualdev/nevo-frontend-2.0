@@ -238,6 +238,18 @@ describe("the top bar, on a phone", () => {
     },
   );
 
+  it("draws the wordmark at the frames' scale: 15 high, so its letters stand 14", () => {
+    renderAt("/me/home");
+
+    // jsdom lays nothing out, so the height is asserted where it lives.
+    // nevo-wordmark.png carries a clear edge around its letters (336 by 108
+    // of 344 by 116), so 15 draws them 14 high, as the frames' 44 by 14
+    // window on the wordmark does (Nevo Home Frame, Nevo Calibration Frame).
+    const mark = within(topBar()!).getByAltText("Nevo");
+    expect(mark.className.split(/\s+/)).toContain("h-[15px]");
+    expect(mark.className.split(/\s+/)).not.toContain("h-[14px]");
+  });
+
   it("is a Back control alone on Profile", () => {
     renderAt("/me/profile");
 
