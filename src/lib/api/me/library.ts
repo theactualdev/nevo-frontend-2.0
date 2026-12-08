@@ -117,3 +117,8 @@ export const meLibraryApi = {
 export function isOpenableLesson(lesson: Pick<MeLesson, "status">): boolean {
   return lesson.status === "completed" || lesson.status === "completed_with_review";
 }
+
+/** Still being prepared: drawn as a card that cannot be opened yet (Lydia, M10). */
+export function isPreparingLesson(lesson: Pick<MeLesson, "status">): boolean {
+  return lesson.status === "pending" || lesson.status === "processing";
+}
