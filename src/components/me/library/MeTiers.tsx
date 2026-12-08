@@ -1,12 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
-import { meAccountApi } from "@/lib/api/me/account";
+import { meAccountApi, resendGuardianInvite, type MeConsent } from "@/lib/api/me/account";
 import { meBillingApi } from "@/lib/api/me/billing";
-import { meTiersApi, naira, tierName, type MeTier, type MeTiers } from "@/lib/api/me/tiers";
+import {
+  meTiersApi,
+  naira,
+  tierName,
+  topAllowance,
+  type MeTier,
+  type MeTiers,
+} from "@/lib/api/me/tiers";
+import { countWords, countWordsOpening } from "@/lib/countWords";
 import { cn } from "@/lib/utils";
+import { LimitPanel } from "./LimitPanel";
 
 /**
  * /me/tiers - frame 54, "How many lessons a month?" (plan item 7).
@@ -18,19 +27,27 @@ import { cn } from "@/lib/utils";
  * so there is no renewal control of any kind.
  *
  * THE WORDS ARE THE FRAME'S, verbatim, and several of them state a number
- * ("Twelve lessons a month", "More than twenty five"). ME-R5 asks whether
- * those may be filled from the server; until it is ruled, a sentence is drawn
- * only while the server's number is still the one it states. If Teslim moves
- * an allowance, the sentence goes rather than saying something untrue.
+ * ("Twelve lessons a month", "More than twenty five"). Each is the server's
+ * number, spelled the frame's way (`countWords`; Lydia, M16, 8 Dec: "every
+ * number filled from what the server sends"). A count with no spelling has
+ * no sentence (rule 5).
+ *
+ * "Ninety days of history" is the one number the server does not send: the
+ * window is `ROLLING_WINDOW` in `nevo/me/mastery.py` (90 days at 67f0a00),
+ * on no response. Raised for Teslim to send (M16).
+ *
+ * WHERE CHECKOUT WOULD REFUSE, NO CHOOSE BUTTON - a button that cannot buy is
+ * an untrue state (Lydia, 4 Nov) - and the line under the heading ("You can
+ * change this whenever you like") goes with them, untrue then. In its place
+ * (Lydia, M13, 8 Dec):
+ *  - buying switched off (`purchasable: false`, the server's own switch,
+ *    `ME_BILLING_ENABLED`): "Plans are not available to buy right now.";
+ *  - a guardian's consent holding uploads back: frame 57's consent panel,
+ *    with its resend, standing in for the buttons;
+ *  - a payment still waiting on the bank: nothing yet, never a second
+ *    invitation to pay.
  *
  * NOT DRAWN, AND WHY:
- *  - A choose button while buying is switched off (`purchasable: false`),
- *    while a guardian's consent holds uploads back, or while a payment is
- *    still waiting on the bank - checkout refuses all three, and a button
- *    that cannot buy is an untrue state (Lydia, 4 Nov). ME-D9 draws none of
- *    them, and ME-C11 asks Lydia what stands in the buttons' place; until
- *    then nothing does, and the line under the heading ("You can change this
- *    whenever you like") goes with them, untrue then.
  *  - A button on the Free card unless the learner is on it. The frame labels
  *    it "You are on this one" on every board, which is untrue on a paid month;
  *    and there is nothing to buy - checkout takes only the paid tiers. Raised.
@@ -41,26 +58,25 @@ import { cn } from "@/lib/utils";
  */
 
 /**
- * The frame's words for each tier, with the number each sentence states.
+ * The frame's words for each tier, given the server's count already spelled.
  * The name is `tierName`'s, so the two can never disagree.
  */
-const TIER_WORDS: Record<string, { lessons: number; desc: string }> = {
-  free: {
-    lessons: 3,
-    desc: "Three lessons a month, so you can see how Nevo teaches you. Your mastery is tracked from your first lesson, and Standard shows it to you.",
-  },
-  monthly_12: {
-    lessons: 12,
-    desc: "Twelve lessons a month, and your progress across every concept you have worked on. Ninety days of history, so you can see how a subject has moved.",
-  },
-  monthly_25: {
-    lessons: 25,
-    desc: "Twenty five lessons a month, and everything you have ever studied. Your whole history, with nothing dropping off.",
-  },
+const TIER_WORDS: Partial<Record<string, (lessons: string) => string>> = {
+  free: (n) =>
+    `${n} lessons a month, so you can see how Nevo teaches you. Your mastery is tracked from your first lesson, and Standard shows it to you.`,
+  monthly_12: (n) =>
+    `${n} lessons a month, and your progress across every concept you have worked on. Ninety days of history, so you can see how a subject has moved.`,
+  monthly_25: (n) =>
+    `${n} lessons a month, and everything you have ever studied. Your whole history, with nothing dropping off.`,
 };
 
-/** "More than twenty five lessons a month" is true while the top tier allows 25. */
-const MORE_ABOVE = 25;
+/** Lydia's words for this page (8 Dec). */
+export const TIERS_LINES = {
+  /** M13: buying switched off on the server. */
+  switchedOff: "Plans are not available to buy right now.",
+  /** M16: frame 54's More card, over the server's top allowance. */
+  more: (top: string) => `More than ${top} lessons a month, or a group, a centre or a school.`,
+} as const;
 
 const isCount = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
 
@@ -91,6 +107,8 @@ export function tierCard(tier: MeTier, heldKey: string, canBuy: boolean): TierCa
   else price = naira(tier.priceNaira);
   if (!price) return null;
   const words = TIER_WORDS[tier.key];
+  // Every one of the frame's sentences is plural: "One lessons a month" is not drawn.
+  const spelled = tier.lessonsPerMonth > 1 ? countWordsOpening(tier.lessonsPerMonth) : null;
   const held = tier.key === heldKey;
   return {
     key: tier.key,
@@ -98,7 +116,7 @@ export function tierCard(tier: MeTier, heldKey: string, canBuy: boolean): TierCa
     price,
     per: free ? null : "a month",
     lessons: tier.lessonsPerMonth,
-    desc: words && words.lessons === tier.lessonsPerMonth ? words.desc : null,
+    desc: words && spelled ? words(spelled) : null,
     held,
     action: held ? "held" : !free && canBuy ? "choose" : null,
   };
@@ -112,7 +130,20 @@ export function checkoutHref(key: string): string {
 type TiersState =
   | { kind: "reading" }
   | { kind: "unread" }
-  | { kind: "ready"; tiers: MeTiers; heldKey: string; canBuy: boolean };
+  | {
+      kind: "ready";
+      tiers: MeTiers;
+      heldKey: string;
+      canBuy: boolean;
+      /** Where the guardian's page went, while their consent holds uploads back. */
+      awaitingGuardian: string | null;
+    };
+
+/** The guardian's address while their consent holds uploads back and can be sent again. */
+export function awaitingGuardianOf(consent: MeConsent): string | null {
+  if (!consent.blocked.includes("upload") || !consent.actions.includes("resend_invite")) return null;
+  return consent.guardianContact?.trim() || null;
+}
 
 export function MeTiers() {
   const [state, setState] = useState<TiersState>({ kind: "reading" });
@@ -133,6 +164,7 @@ export function MeTiers() {
             tiers.purchasable === true &&
             !consent.blocked.includes("upload") &&
             !subscription.pendingPayment,
+          awaitingGuardian: awaitingGuardianOf(consent),
         });
       },
       () => {
@@ -144,12 +176,29 @@ export function MeTiers() {
     };
   }, []);
 
+  /**
+   * Frame 57's consent panel, as upload has it: what became of the send has
+   * no line yet (ME-C10), so nothing is said either way, and a second press
+   * while one is on its way sends nothing more.
+   */
+  const resending = useRef(false);
+  const resend = useCallback(() => {
+    if (resending.current) return;
+    resending.current = true;
+    resendGuardianInvite()
+      .catch(() => {})
+      .finally(() => {
+        resending.current = false;
+      });
+  }, []);
+
   const cards =
     state.kind === "ready"
       ? state.tiers.tiers.flatMap((tier) => tierCard(tier, state.heldKey, state.canBuy) ?? [])
       : [];
   const shown = state.kind !== "ready" ? state.kind : cards.length > 0 ? "ready" : "none";
-  const top = Math.max(...cards.map((card) => card.lessons));
+  const top = state.kind === "ready" ? countWords(topAllowance(state.tiers)) : null;
+  const switchedOff = state.kind === "ready" && state.tiers.purchasable !== true;
 
   return (
     <div data-me-tiers={shown} className="flex min-h-full flex-col">
@@ -171,10 +220,20 @@ export function MeTiers() {
             <h1 className="text-[23px] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[27px]">
               How many lessons a month?
             </h1>
-            {state.canBuy && (
+            {(state.canBuy || switchedOff) && (
               <p className="mt-2.5 max-w-[520px] text-[15px] leading-[1.6] text-nevo-near-black/72 md:text-base">
-                You can change this whenever you like, and nothing renews on its own.
+                {switchedOff
+                  ? TIERS_LINES.switchedOff
+                  : "You can change this whenever you like, and nothing renews on its own."}
               </p>
+            )}
+            {!switchedOff && state.awaitingGuardian && (
+              <LimitPanel
+                kind="consent"
+                guardianContact={state.awaitingGuardian}
+                onResend={resend}
+                className="mt-[18px]"
+              />
             )}
 
             <div className="mt-[30px] flex w-full flex-col items-stretch gap-3.5 xl:flex-row xl:gap-[18px]">
@@ -189,9 +248,9 @@ export function MeTiers() {
                   <h2 className="text-[15px] font-semibold tracking-[0.01em] text-nevo-violet-text">
                     More
                   </h2>
-                  {top === MORE_ABOVE && (
+                  {top && (
                     <p className="mt-2.5 text-base leading-[1.5] font-medium text-pretty text-nevo-near-black md:text-[17px]">
-                      More than twenty five lessons a month, or a group, a centre or a school.
+                      {TIERS_LINES.more(top)}
                     </p>
                   )}
                   <p className="mt-2 text-[14.5px] leading-[1.62] text-pretty text-nevo-near-black/74">

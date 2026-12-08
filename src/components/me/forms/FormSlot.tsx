@@ -16,7 +16,9 @@ import {
   type MeEnquiry,
   type MeWaitlistEntry,
 } from "@/lib/api/me/forms";
+import { meTiersApi, topAllowance, type MeTiers } from "@/lib/api/me/tiers";
 import { invalidFields } from "@/lib/api/me/validation";
+import { countWords } from "@/lib/countWords";
 import { cn } from "@/lib/utils";
 
 /**
@@ -56,10 +58,40 @@ export function FormSlot({ screen }: { screen: FormSlotScreen }) {
  * The enquiry is inside the signed-in route, so its address starts as the
  * account's own. The waitlist is public and outside /me: it never reaches for
  * an account, which is why the read is here and not in `Slot`.
+ *
+ * Its line names the server's top allowance, spelled the frame's way ("twenty
+ * five"; Lydia, M16, 8 Dec), so the screen waits for the tiers before it draws:
+ * a line landing after the form would push the fields down under the
+ * learner's finger. A read that fails draws the form without the line (rule
+ * 5) - the way to reach us stays open.
  */
 function AccountEnquiry() {
   const account = useMeAccount();
-  return <Slot screen="enquiry" email={account.email ?? ""} />;
+  const [line, setLine] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    meTiersApi.tiers().then(
+      (tiers) => {
+        if (live) setLine(enquiryLine(tiers));
+      },
+      () => {
+        if (live) setLine(null);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  if (line === undefined) return null;
+  return <Slot screen="enquiry" email={account.email ?? ""} line={line} />;
+}
+
+/** Frame 60's line, over the server's top allowance; null when it has no spelling. */
+export function enquiryLine(tiers: MeTiers): string | null {
+  const top = countWords(topAllowance(tiers));
+  return top
+    ? `If you need more than ${top} lessons a month, or you teach a group, a centre or a school, tell us what you are working on and we will find a way.`
+    : null;
 }
 
 export type FormSlotScreen = "waitlist" | "enquiry";
@@ -81,7 +113,8 @@ interface SlotField {
 
 interface SlotScreen {
   head: string;
-  line: string;
+  /** The line under the heading. The enquiry's is the server's (`enquiryLine`). */
+  line?: string;
   /** The second line, where the frame draws one. */
   line2?: string;
   fields: SlotField[];
@@ -126,8 +159,6 @@ const SCREENS: Record<FormSlotScreen, SlotScreen> = {
   },
   enquiry: {
     head: "Tell us what you need",
-    // Names twenty five because the frame does; it is not read from the tiers.
-    line: "If you need more than twenty five lessons a month, or you teach a group, a centre or a school, tell us what you are working on and we will find a way.",
     fields: [
       { field: "name", label: "Your name", autoComplete: "name", maxLength: ME_ENQUIRY_NAME_MAX },
       EMAIL,
@@ -159,8 +190,18 @@ const FOOT = "mt-4 max-w-[420px] text-sm leading-[1.6] text-nevo-near-black/68";
 /** The house's shape of an address, as every sign-in and invite form has it. */
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function Slot({ screen, email: startEmail }: { screen: FormSlotScreen; email: string }) {
+function Slot({
+  screen,
+  email: startEmail,
+  line: drawnLine,
+}: {
+  screen: FormSlotScreen;
+  email: string;
+  /** Overrides the screen's line; null draws none. */
+  line?: string | null;
+}) {
   const words = SCREENS[screen];
+  const line = drawnLine === undefined ? (words.line ?? null) : drawnLine;
   const router = useRouter();
   const [values, setValues] = useState<Values>({ name: "", email: startEmail, note: "" });
   const [invalid, setInvalid] = useState<Field[]>([]);
@@ -254,7 +295,7 @@ function Slot({ screen, email: startEmail }: { screen: FormSlotScreen; email: st
             className="flex w-full flex-col items-center"
           >
             <h1 className={HEAD}>{words.head}</h1>
-            <p className={LINE}>{words.line}</p>
+            {line && <p className={LINE}>{line}</p>}
             {words.line2 && <p className={cn(LINE, "mt-[9px]")}>{words.line2}</p>}
             {words.fields.map((d) =>
               d.tall ? (

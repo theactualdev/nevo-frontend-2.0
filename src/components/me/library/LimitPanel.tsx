@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { ME_PLAN_COPY } from "@/components/me/billing/MePlan";
 import { lagosDate } from "@/lib/dates";
 import type { RefusalUpgrade, RefusalUsage, UploadRefusal } from "@/lib/api/me/library";
 import { naira, tierName } from "@/lib/api/me/tiers";
 import { cn } from "@/lib/utils";
 
 /**
- * FRAME 57: four places where Nevo cannot do the thing yet.
+ * FRAME 57: four places where Nevo cannot do the thing yet, and a fifth
+ * Lydia added on 8 Dec (M15).
  *
  * Every one is a rule, not a fault, so every one is drawn the same way: a
  * violet-tinted panel inside the surface, with one route onward - pressable,
@@ -28,27 +30,34 @@ import { cn } from "@/lib/utils";
  * - "25" on the top tier and "₦2,499" on locked progress are filled from the
  *   server's own figures, which read the same today and stay true if they
  *   change (ME-R5).
- * - A payment still confirming has no panel yet (ME-C9): `limitPanelFor`
- *   gives nothing for it, and nor does a consent refusal with nobody named.
+ * - OUT OF LESSONS WHILE A PAYMENT CONFIRMS (M15, ME-C9): frame 56's own
+ *   heading and body, the same words Your plan draws (`ME_PLAN_COPY`), and
+ *   Lydia's action, "Back to my lessons". The server offers nothing to buy,
+ *   so nothing here invites a second payment.
+ * - A consent refusal with nobody named draws nothing: "We sent  a page" is
+ *   untrue.
  */
 
 export type LimitPanelProps =
   | { kind: "allowance"; usage: RefusalUsage; upgradeTo: RefusalUpgrade }
   | { kind: "top"; usage: RefusalUsage }
   | { kind: "consent"; guardianContact: string; onResend: () => void }
-  | { kind: "progress"; priceNaira: number };
+  | { kind: "progress"; priceNaira: number }
+  | { kind: "confirming" };
 
 export const LIMIT_ACTIONS = {
   allowance: "See the tiers",
   top: "Get in touch",
   consent: "Send it again",
   progress: "See what's included",
+  confirming: "Back to my lessons",
 } as const;
 
 const ROUTE_ONWARD = {
   allowance: "/me/tiers",
   top: "/me/enquiry",
   progress: "/me/tiers",
+  confirming: "/me/lessons",
 } as const;
 
 /** A count of lessons the server sent: a whole number, never a blank or a fraction. */
@@ -94,6 +103,8 @@ export function limitLine(props: LimitPanelProps): string | null {
         "reached on each concept, and how it has moved over the last 90 days."
       );
     }
+    case "confirming":
+      return ME_PLAN_COPY.pending;
   }
 }
 
@@ -110,7 +121,10 @@ export function limitPanelFor(
       ? { kind: "consent", guardianContact: refusal.guardianContact, onResend }
       : null;
   }
-  if (refusal.code !== "upload_allowance_exhausted" || !refusal.usage) return null;
+  if (refusal.code !== "upload_allowance_exhausted") return null;
+  // Nothing on this panel needs the usage: it says no number.
+  if (refusal.offer === "payment_confirming") return { kind: "confirming" };
+  if (!refusal.usage) return null;
   if (refusal.offer === "upgrade" && refusal.upgradeTo) {
     return { kind: "allowance", usage: refusal.usage, upgradeTo: refusal.upgradeTo };
   }
@@ -137,6 +151,11 @@ export function LimitPanel(props: LimitPanelProps & { className?: string }) {
         className,
       )}
     >
+      {kind === "confirming" && (
+        <h2 className="mt-0 mb-2.5 text-[17px] font-semibold tracking-[-0.008em] text-pretty text-nevo-near-black md:text-[18px]">
+          {ME_PLAN_COPY.pendingHeading}
+        </h2>
+      )}
       <p className="m-0 text-[16px] leading-[1.68] text-pretty text-nevo-violet-text md:text-[17px] xl:text-[18px]">
         {line}
       </p>

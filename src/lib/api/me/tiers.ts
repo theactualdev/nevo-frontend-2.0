@@ -44,6 +44,18 @@ export const meTiersApi = {
   tiers: () => api.get<MeTiers>("/api/v1/me/tiers"),
 };
 
+/**
+ * The most lessons a month any tier allows, as the server sends them - named
+ * here or not - or null when none is a whole number. "More than" this is what
+ * Tiers' More card and the enquiry promise to talk about.
+ */
+export function topAllowance(tiers: MeTiers | null | undefined): number | null {
+  const counts = (tiers?.tiers ?? [])
+    .map((tier) => tier.lessonsPerMonth)
+    .filter((n) => Number.isInteger(n) && n >= 0);
+  return counts.length ? Math.max(...counts) : null;
+}
+
 /** The price of the tier with this key, as the server sends it; null for none. */
 export function priceOf(tiers: MeTiers | null | undefined, key: string | null | undefined) {
   if (!key) return null;
