@@ -89,7 +89,7 @@ export function MeShell({ children }: { children: React.ReactNode }) {
 
   const activeHref = meActiveHref(pathname);
   const top = mePhoneTop(pathname);
-  const name = account.firstName?.trim() ?? "";
+  const name = railNameOf(account.firstName, account.lastName);
 
   return (
     <div
@@ -143,7 +143,8 @@ export function MeShell({ children }: { children: React.ReactNode }) {
               <Link
                 href={ME_PROFILE_HREF}
                 aria-label="Profile"
-                className="flex size-10 cursor-pointer rounded-full transition-[filter] hover:brightness-110"
+                // Nevo Home Frame's nevo-press (the Hub, 8 Dec).
+                className="flex size-10 cursor-pointer rounded-full [transition:transform_120ms_ease-out,filter_150ms_ease] hover:brightness-[0.985] active:scale-[0.98]"
               >
                 <StudentAvatar className="size-full" />
               </Link>
@@ -164,6 +165,17 @@ export function MeShell({ children }: { children: React.ReactNode }) {
       </div>
     </div>
   );
+}
+
+/**
+ * The open rail's name, as Nevo Sidebar Rail draws it: the first name and
+ * the last initial, "Ada K." (the Hub, 8 Dec). The first name alone when
+ * there is no last name, and nothing when there is no first name.
+ */
+function railNameOf(first?: string | null, last?: string | null): string {
+  const given = first?.trim() ?? "";
+  const initial = Array.from(last?.trim() ?? "")[0]?.toUpperCase();
+  return given && initial ? `${given} ${initial}.` : given;
 }
 
 function initialsOf(first?: string | null, last?: string | null): string {
