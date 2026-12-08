@@ -127,6 +127,27 @@ describe("/me's Email verification (frame 51)", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
+  it("sets its heading as sign-up's does: 1.2, not the page's 1.5", () => {
+    holdSignUp({ email: "ada@example.com" });
+    render(<MeVerify />);
+    // jsdom lays nothing out, so the line-height is asserted where it lives.
+    // Nevo Code Entry Frame's heading sets none (Inter's normal, about 1.21),
+    // as Nevo Registration Frame's does, and sign-up's h1 draws that as 1.2.
+    const heading = screen.getByRole("heading", { level: 1, name: "Check your email" });
+    expect(heading.className.split(/\s+/)).toContain("leading-[1.2]");
+  });
+
+  it("draws each code slot at the frame's whole-pixel height: 48, 53 and 58", () => {
+    holdSignUp({ email: "ada@example.com" });
+    render(<MeVerify />);
+    // The frame rounds its slot, Math.round(slot * 1.25), where ours kept the
+    // half pixel (47.5, 52.5 and 57.5).
+    const slot = codeBox().parentElement?.querySelector("span[aria-hidden='true']");
+    const classes = slot?.className.split(/\s+/) ?? [];
+    expect(classes).toEqual(expect.arrayContaining(["h-12", "md:h-[53px]", "xl:h-[58px]"]));
+    expect(classes.filter((c) => c.includes(".5px"))).toEqual([]);
+  });
+
   it("takes digits only, six at most", () => {
     holdSignUp({ email: "ada@example.com" });
     render(<MeVerify />);
