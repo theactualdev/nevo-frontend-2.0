@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { MeArrivalScript } from "@/components/me/account/MeWelcomeEntry";
 
 /**
  * /ME'S DOORS: Welcome, sign-up, the code screen, sign-in and forgot password
@@ -10,6 +11,10 @@ import type { Metadata } from "next";
  * (about 3 Jan) lifts this line and nothing else - robots.ts leaves /me
  * crawlable on purpose, because a crawler barred from a page never reads its
  * noindex and can list the bare address anyway.
+ *
+ * Every door that loads marks its tab as having opened /me, before anything
+ * paints: that is how Welcome knows whether this is the arrival the splash
+ * plays for (M36, `meArrival.ts`).
  */
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -22,6 +27,7 @@ export default function MeDoorsLayout({
 }>) {
   return (
     <div className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black">
+      <MeArrivalScript />
       {children}
     </div>
   );
