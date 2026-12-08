@@ -15,6 +15,10 @@ import { ParentShell } from "./ParentConsent";
  * without using the link up or making an account, then goes on to the data
  * page; the next open, with `declinedAt` set, asks again in the same words -
  * nothing new is said.
+ *
+ * NOT "Nevo cannot work without this" (L156, Lydia 8 Dec, §25): withdrawing
+ * this consent does not stop access - the server keeps it - so the sentence
+ * that said otherwise is gone.
  */
 export function CrossBorderRequest({
   sending = false,
@@ -46,8 +50,7 @@ export function CrossBorderRequest({
       </h1>
       <p className="m-0 mt-[11px] text-[15px] leading-[1.6] text-pretty text-nevo-near-black/68">
         Nevo runs on computers in Ireland, Germany and the United Kingdom, so your child&rsquo;s
-        lessons, answers and progress are stored and processed there. Nevo cannot work without
-        this.
+        lessons, answers and progress are stored and processed there.
       </p>
       <div className="mt-8 flex flex-col gap-3">
         <button

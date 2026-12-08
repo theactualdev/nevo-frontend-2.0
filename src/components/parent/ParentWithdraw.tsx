@@ -8,19 +8,21 @@ import { TryAgain } from "./TryAgain";
 import {
   BODY,
   CARD,
+  CONFIRM_ROW,
   Footer,
   H3,
+  KEEP_ACTIVE,
   NOTE,
-  PRIMARY,
   QUIET,
   RESTORE_LINE,
   Shell,
+  WITHDRAW_NAVY,
   withdrawalSentence,
 } from "./ParentDataManagement";
 
 /**
  * THE WITHDRAW LINK'S PAGE (L40 / T20; Lydia 25 Nov and 2 Dec, L133): a link
- * that withdraws one consent - seven days, single use, recorded against that
+ * that withdraws one consent - 30 days, single use, recorded against that
  * consent - on GET/POST /consents/withdraw-links/{token} only. The consent
  * link's own rights route withdraws with no check on who gave the consent
  * (S89, open), so this page never touches it.
@@ -28,18 +30,21 @@ import {
  * NO FRAME DRAWS IT, so every word is one D01c already says, in Lydia's
  * copy-pass and 9 Nov wording:
  *  - usable: D01c's Withdraw card ("Withdraw Consent", her line for before
- *    withdrawing, "Keep active" / "Withdraw consent").
+ *    withdrawing, "Keep Active" plain and "Withdraw Consent" navy, L158).
  *  - withdrawn here: D01c's suspended card ("{child}'s account is suspended",
  *    the dated line, her restore line) with the emailed link's Sign in route
  *    and no Restore (Lydia, 9 Nov, item 7: restore stays signed-in only).
  *  - used, expired, already withdrawn, or unknown: "This link is no longer
  *    active" and "Contact your child's school." - true in all four; any more
  *    would need words no frame has (L157).
- *  - a consent that doesn't stop access (camera, offline_storage,
- *    cross_border_transfer): no words name it, before or after. Its withdrawn
- *    card says nothing about restoring - the account offers no Restore for
- *    those (D01c draws it only for a suspended child) - so it draws only its
- *    heading until Lydia gives the words (L156, held with L108).
+ *  - cross_border_transfer (L156, Lydia 8 Dec, §25): withdrawing it does not
+ *    stop access, so her one line before ("This covers lesson material being
+ *    processed outside Nigeria. Withdrawing it does not stop {first} using
+ *    Nevo.") and one after ("Withdrawn. {first} can carry on using Nevo.").
+ *  - camera and offline_storage, which don't stop access either: no words
+ *    name them, before or after, and the withdrawn card draws only its
+ *    heading - the account offers no Restore for them (D01c draws it only for
+ *    a suspended child).
  *
  * REDUCED (S77): the read carries no school name or contact and no
  * `parentAccountReady`, so the footer names no school, and the restore line
@@ -55,6 +60,8 @@ type Phase =
 
 /** The server's word for a child it has no name for. */
 const NO_NAME = "your child";
+
+const CROSS_BORDER = "cross_border_transfer";
 
 /**
  * As D01c does it: the name as the server sends it mid-sentence, and only a
@@ -167,9 +174,13 @@ export function ParentWithdraw({ token }: { token: string }) {
             </>
           ) : (
             /* A consent that doesn't stop access: the account offers no
-               Restore for it, so no restore line and no route there - only the
-               heading until Lydia words it (L156). */
-            <h1 className={H3}>Withdraw Consent</h1>
+               Restore for it, so no restore line and no route there. */
+            <>
+              <h1 className={H3}>Withdraw Consent</h1>
+              {phase.link.consentType === CROSS_BORDER ? (
+                <p className={BODY}>{`Withdrawn. ${childLead} can carry on using Nevo.`}</p>
+              ) : null}
+            </>
           )}
         </div>
         <Footer school={null} />
@@ -187,15 +198,27 @@ export function ParentWithdraw({ token }: { token: string }) {
           <p className={BODY}>
             {`This will suspend ${child}’s access straight away. You can restore it yourself later from your account.`}
           </p>
+        ) : phase.link.consentType === CROSS_BORDER ? (
+          <p className={BODY}>
+            {`This covers lesson material being processed outside Nigeria. Withdrawing it does not stop ${child} using Nevo.`}
+          </p>
         ) : null}
-        {/* "Keep active" changes nothing: it leaves for the parent's home
-            (L157). Which button is navy waits on Lydia (L158). */}
-        <Link href="/parent-portal" className={`${PRIMARY} block text-center`}>
-          Keep active
-        </Link>
-        <button type="button" className={QUIET} disabled={sending} onClick={() => void withdraw()}>
-          {sending ? "Withdrawing…" : "Withdraw consent"}
-        </button>
+        {/* "Keep Active" changes nothing: it leaves for the parent's home
+            (L157). The frame's buttons (L158): Keep Active plain text,
+            Withdraw Consent navy. */}
+        <div className={CONFIRM_ROW}>
+          <Link href="/parent-portal" className={KEEP_ACTIVE}>
+            Keep Active
+          </Link>
+          <button
+            type="button"
+            className={WITHDRAW_NAVY}
+            disabled={sending}
+            onClick={() => void withdraw()}
+          >
+            {sending ? "Withdrawing…" : "Withdraw Consent"}
+          </button>
+        </div>
         {sendFailed ? (
           <p role="alert" className={NOTE}>
             We couldn&rsquo;t send that just now. Nothing has changed - please try again in a moment.

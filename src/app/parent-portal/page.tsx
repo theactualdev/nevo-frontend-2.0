@@ -13,7 +13,7 @@ import { ParentHome } from "@/components/parent/ParentHome";
  * Never indexed: everything below it is one family's data.
  */
 export const metadata: Metadata = {
-  title: "How your child is growing - Nevo",
+  title: "Home - Nevo",
   robots: { index: false, follow: false },
 };
 

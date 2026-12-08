@@ -171,7 +171,8 @@ export function ParentMyData() {
       account={{
         active: read.child.status === "active",
         classNames: classesOf(read.child),
-        lessonsOpen: read.child.lessonsOpen === true,
+        lessonsOpen:
+          typeof read.child.lessonsOpen === "boolean" ? read.child.lessonsOpen : null,
       }}
     />
   );

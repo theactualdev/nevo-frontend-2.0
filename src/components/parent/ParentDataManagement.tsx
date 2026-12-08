@@ -60,6 +60,19 @@ export const QUIET =
   "mt-2.5 w-full rounded-[10px] border border-nevo-navy/25 px-5 py-3 text-[15px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/5 cursor-pointer disabled:cursor-not-allowed disabled:opacity-45";
 
 /*
+ * D01c'S WITHDRAW CONFIRMATION (L158, Lydia 8 Dec, §25): the frame's - one
+ * row ending right, "Keep Active" as plain text and "Withdraw Consent" the
+ * navy button. Withdrawing should be as easy as giving it, and the parent
+ * has already chosen Withdraw once. The data page and the withdraw link's
+ * page both use these, so the two can't drift apart again.
+ */
+export const CONFIRM_ROW = "mt-4 flex flex-wrap justify-end gap-2.5";
+export const KEEP_ACTIVE =
+  "rounded-[10px] px-[18px] py-[11px] text-[13.5px] font-medium text-nevo-near-black transition-colors hover:bg-nevo-cream-elevated cursor-pointer disabled:cursor-not-allowed disabled:opacity-45";
+export const WITHDRAW_NAVY =
+  "rounded-[10px] bg-nevo-navy px-[18px] py-[11px] text-[13.5px] font-medium text-nevo-cream transition-transform active:scale-[0.99] cursor-pointer disabled:cursor-not-allowed disabled:opacity-45";
+
+/*
  * D01c'S THREE ACTION CARDS (frames QA, 1 Dec): Request, Object and Withdraw
  * are bordered cards - radius 12, padding 16, no shadow (`cardStyle`; the
  * Withdraw card's border is navy-tinted, `cardWithdrawStyle`) - each led by a
@@ -693,7 +706,7 @@ export function ParentDataManagement({
           * a chevron, the whole card opening on a tap. It carried a button of
           * its own as well, which the frame never drew. Same disclosure as the
           * objection card above - closed, the title is the button; open, it
-          * is a heading again and "Withdraw consent" is only the one that acts.
+          * is a heading again and "Withdraw Consent" is only the one that acts.
           */}
         <ActionHead
           icon="shieldOff"
@@ -714,22 +727,25 @@ export function ParentDataManagement({
               This will suspend {child}&rsquo;s access straight away. You can restore it
               yourself later from your account.
             </p>
-            <button
-              type="button"
-              className={PRIMARY}
-              disabled={phase === "sending"}
-              onClick={() => setConfirming(false)}
-            >
-              Keep active
-            </button>
-            <button
-              type="button"
-              className={QUIET}
-              disabled={phase === "sending"}
-              onClick={() => void exercise("withdraw_consent")}
-            >
-              {phase === "sending" ? "Withdrawing…" : "Withdraw consent"}
-            </button>
+            {/* L158: the frame's, Keep Active plain and Withdraw Consent navy. */}
+            <div className={CONFIRM_ROW}>
+              <button
+                type="button"
+                className={KEEP_ACTIVE}
+                disabled={phase === "sending"}
+                onClick={() => setConfirming(false)}
+              >
+                Keep Active
+              </button>
+              <button
+                type="button"
+                className={WITHDRAW_NAVY}
+                disabled={phase === "sending"}
+                onClick={() => void exercise("withdraw_consent")}
+              >
+                {phase === "sending" ? "Withdrawing…" : "Withdraw Consent"}
+              </button>
+            </div>
           </>
         )}
       </div>
@@ -1025,21 +1041,25 @@ export interface AccountFacts {
   /** The child's account is active (`status: "active"`). */
   active: boolean;
   classNames: string[];
-  lessonsOpen: boolean;
+  /** S12's `lessonsOpen`, or null when the read did not send it. */
+  lessonsOpen: boolean | null;
 }
 
 /**
  * D01g's "Her account" card - the child by name, never a pronoun - for every
- * guardian (Lydia, L130; S12 live 3 Dec). Each row draws only in the state the
- * frame gives words for: Account "Active", the Class, Lessons "Open". A child
- * whose account isn't active, or whose lessons aren't open, has no frame words
- * for that row, so the row is absent rather than worded here (raised).
+ * guardian (Lydia, L130; S12 live 3 Dec). The frame's words are Account
+ * "Active", the Class, Lessons "Open". Otherwise (L154, Lydia 8 Dec) Account
+ * says "Not active" and Lessons "Not open": both stay true whatever the reason
+ * - invited, deactivated, or consent not yet confirmed - so neither names one.
+ * Lessons draws nothing when the read did not say.
  */
 function AccountCard({ child, facts }: { child: string; facts: AccountFacts }) {
   const rows: { label: string; value: string }[] = [];
-  if (facts.active) rows.push({ label: "Account", value: "Active" });
+  rows.push({ label: "Account", value: facts.active ? "Active" : "Not active" });
   if (facts.classNames.length > 0) rows.push({ label: "Class", value: facts.classNames.join(", ") });
-  if (facts.lessonsOpen) rows.push({ label: "Lessons", value: "Open" });
+  if (facts.lessonsOpen !== null) {
+    rows.push({ label: "Lessons", value: facts.lessonsOpen ? "Open" : "Not open" });
+  }
   if (rows.length === 0) return null;
   return (
     <section

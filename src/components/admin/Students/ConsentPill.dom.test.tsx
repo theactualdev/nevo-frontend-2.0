@@ -132,7 +132,15 @@ describe("consentDetailLine", () => {
     it("a request sent by email says so", () => {
       expect(
         consentDetailLine(at("pending", { timestamp: "2026-07-05T09:00:00Z", channel: "email" })),
-      ).toBe("Requested on 5 July 2026 by email.");
+      ).toBe("Request sent on 5 July 2026, by email.");
+    });
+
+    it("L127 (b): a request by a channel no frame names ends at the date, with no reassurance after it", () => {
+      const line = consentDetailLine(
+        at("pending", { timestamp: "2026-07-05T09:00:00Z", channel: "sms" }),
+      );
+      expect(line).toBe("Request sent on 5 July 2026.");
+      expect(line).not.toMatch(/first few days|No response yet/);
     });
   });
 });

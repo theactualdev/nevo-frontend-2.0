@@ -44,7 +44,7 @@ describe("a usable withdraw link", () => {
         "This will suspend Amara’s access straight away. You can restore it yourself later from your account.",
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Keep active" })).toHaveAttribute("href", "/parent-portal");
+    expect(screen.getByRole("link", { name: "Keep Active" })).toHaveAttribute("href", "/parent-portal");
     expect(api.read).toHaveBeenCalledWith(TOKEN);
     expect(api.withdraw).not.toHaveBeenCalled();
   });
@@ -53,7 +53,7 @@ describe("a usable withdraw link", () => {
     api.read.mockResolvedValue(link());
     api.withdraw.mockResolvedValue(link({ state: "used", usedAt: "2026-12-03T21:30:00Z", requestId: "r-1" }));
     render(<ParentWithdraw token={TOKEN} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Withdraw consent" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw Consent" }));
     expect(await screen.findByRole("heading", { name: "Amara’s account is suspended" })).toBeInTheDocument();
     expect(api.withdraw).toHaveBeenCalledWith(TOKEN);
     expect(document.body.textContent).toMatch(/You withdrew consent on 3 December 2026\. Amara can no longer access Nevo\./);
@@ -67,9 +67,9 @@ describe("a usable withdraw link", () => {
     api.read.mockResolvedValue(link());
     api.withdraw.mockRejectedValue(new ApiError(503, "down"));
     render(<ParentWithdraw token={TOKEN} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Withdraw consent" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw Consent" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/Nothing has changed/);
-    expect(screen.getByRole("button", { name: "Withdraw consent" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Withdraw Consent" })).toBeInTheDocument();
   });
 
   it("used or withdrawn meanwhile: reads the link again and says what is true", async () => {
@@ -77,7 +77,7 @@ describe("a usable withdraw link", () => {
     api.read.mockResolvedValue(link({ state: "already_withdrawn" }));
     api.withdraw.mockRejectedValue(new ApiError(409, "Conflict", { detail: { code: "consent_already_withdrawn" } }));
     render(<ParentWithdraw token={TOKEN} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Withdraw consent" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw Consent" }));
     expect(await screen.findByRole("heading", { name: "This link is no longer active" })).toBeInTheDocument();
     expect(api.read).toHaveBeenCalledTimes(2);
   });
@@ -90,7 +90,7 @@ describe("a link that can't be used", () => {
       render(<ParentWithdraw token={TOKEN} />);
       expect(await screen.findByRole("heading", { name: "This link is no longer active" })).toBeInTheDocument();
       expect(screen.getByText("Contact your child’s school.")).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Withdraw consent" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Withdraw Consent" })).toBeNull();
       // No promise the school can't keep (Lydia, 4 Nov).
       expect(document.body.textContent).not.toMatch(/fresh|send you a new/i);
     });
@@ -119,6 +119,45 @@ describe("a consent that doesn't stop access", () => {
     expect(document.body.textContent).not.toMatch(/suspend/i);
   });
 
+  // L156 (Lydia, 8 Dec, §25): cross-border gets one line before and one after.
+  it("cross-border says what it covers, and that withdrawing doesn't stop the child", async () => {
+    api.read.mockResolvedValue(link({ consentType: "cross_border_transfer", stopsAccess: false }));
+    render(<ParentWithdraw token={TOKEN} />);
+    expect(
+      await screen.findByText(
+        "This covers lesson material being processed outside Nigeria. Withdrawing it does not stop Amara using Nevo.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("cross-border, once withdrawn, says the child can carry on", async () => {
+    api.read.mockResolvedValue(link({ consentType: "cross_border_transfer", stopsAccess: false }));
+    api.withdraw.mockResolvedValue(
+      link({ consentType: "cross_border_transfer", stopsAccess: false, state: "used", usedAt: "2026-12-03T21:30:00Z" }),
+    );
+    render(<ParentWithdraw token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw Consent" }));
+    expect(await screen.findByText("Withdrawn. Amara can carry on using Nevo.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/restore|suspend/i);
+  });
+
+  it("cross-border with no name reads 'your child' mid-sentence and 'Your child' to start one", async () => {
+    const xb = { consentType: "cross_border_transfer" as const, stopsAccess: false, studentFirstName: null };
+    api.read.mockResolvedValue(link(xb));
+    api.withdraw.mockResolvedValue(link({ ...xb, state: "used", usedAt: "2026-12-03T21:30:00Z" }));
+    render(<ParentWithdraw token={TOKEN} />);
+    expect(await screen.findByText(/does not stop your child using Nevo\./)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw Consent" }));
+    expect(await screen.findByText("Withdrawn. Your child can carry on using Nevo.")).toBeInTheDocument();
+  });
+
+  it("camera and offline storage get neither cross-border line", async () => {
+    api.read.mockResolvedValue(link({ consentType: "camera", stopsAccess: false }));
+    render(<ParentWithdraw token={TOKEN} />);
+    await screen.findByRole("heading", { name: "Withdraw Consent" });
+    expect(document.body.textContent).not.toMatch(/outside Nigeria|carry on using/);
+  });
+
   /*
    * Lydia, 4 Nov: untrue is worse than missing. The account offers no Restore
    * for a consent that doesn't stop access (D01c draws it only for a suspended
@@ -130,9 +169,9 @@ describe("a consent that doesn't stop access", () => {
       link({ consentType: "camera", stopsAccess: false, state: "used", usedAt: "2026-12-03T21:30:00Z" }),
     );
     render(<ParentWithdraw token={TOKEN} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Withdraw consent" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw Consent" }));
     await waitFor(() => expect(api.withdraw).toHaveBeenCalledWith(TOKEN));
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Withdraw consent" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Withdraw Consent" })).toBeNull());
     expect(document.body.textContent).not.toMatch(/restore|suspend/i);
     expect(screen.queryByRole("link", { name: "Sign in" })).toBeNull();
   });
@@ -158,8 +197,24 @@ describe("a child the server sends no name for", () => {
     api.read.mockResolvedValue(link({ studentFirstName: null }));
     api.withdraw.mockResolvedValue(link({ studentFirstName: null, state: "used", usedAt: "2026-12-03T21:30:00Z" }));
     render(<ParentWithdraw token={TOKEN} />);
-    fireEvent.click(await screen.findByRole("button", { name: "Withdraw consent" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Withdraw Consent" }));
     expect(await screen.findByRole("heading", { name: "Your child’s account is suspended" })).toBeInTheDocument();
     expect(document.body.textContent).toMatch(/You withdrew consent on 3 December 2026\. Your child can no longer access Nevo\./);
+  });
+});
+
+/*
+ * L158 (Lydia, 8 Dec, §25): the frame's buttons. "Withdraw Consent" is the
+ * navy one and "Keep Active" plain text, Keep Active first in the row.
+ */
+describe("the confirmation's buttons (L158)", () => {
+  it("Withdraw Consent is navy, Keep Active is plain text and comes first", async () => {
+    api.read.mockResolvedValue(link());
+    render(<ParentWithdraw token={TOKEN} />);
+    const withdraw = await screen.findByRole("button", { name: "Withdraw Consent" });
+    const keep = screen.getByRole("link", { name: "Keep Active" });
+    expect(withdraw.className).toMatch(/\bbg-nevo-navy\b/);
+    expect(keep.className).not.toMatch(/\bbg-nevo-navy\b|\bborder\b/);
+    expect(keep.compareDocumentPosition(withdraw) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

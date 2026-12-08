@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, waitFor } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
 import { StudentDetailView } from "./StudentDetailView";
@@ -21,6 +21,8 @@ import { StudentDetailView } from "./StudentDetailView";
 const parentLinks = vi.fn();
 let admission: string | null = "BGA/2026/014";
 let consentStatus: "confirmed" | "pending" | "not_sent" | "withdrawn" = "confirmed";
+let status = "active";
+let addedByName: string | null = null;
 
 vi.mock("@/lib/api/students", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/students")>();
@@ -35,7 +37,8 @@ vi.mock("@/lib/api/students", async (importOriginal) => {
         loginIdentifier: "amara.o",
         admissionNumber: admission,
         email: null,
-        status: "active",
+        status,
+        addedByName,
         ageBand: "11-14",
         classIds: [],
         firstUse: false,
@@ -161,5 +164,54 @@ describe("StudentDetailView's guardian card says only what is true", () => {
     expect(nodes).toContain("Amara can’t start until a parent or guardian gives permission. ");
     expect(nodes.some((n) => n.startsWith("How Amara is getting on isn’t shown here."))).toBe(true);
     consentStatus = "confirmed";
+  });
+});
+
+/**
+ * L149 (Lydia, 8 Dec): D07c's "Added by" on a removed child's record is the
+ * person the server names, and nothing when it names nobody (children added
+ * before 1 Dec). D07b, the live record, draws no such row.
+ */
+describe("D07c's Added by (L149)", () => {
+  afterEach(() => {
+    status = "active";
+    addedByName = null;
+  });
+
+  it("names the person who added a removed child", async () => {
+    status = "deactivated";
+    addedByName = "Grace Bello";
+    parentLinks.mockResolvedValue([]);
+    const { container } = render(<StudentDetailView studentId="s1" />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Added by Grace Bello/));
+  });
+
+  it("says nothing when the record names nobody", async () => {
+    status = "deactivated";
+    addedByName = null;
+    parentLinks.mockResolvedValue([]);
+    const { container } = render(<StudentDetailView studentId="s1" />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Username/));
+    expect(visibleText(container)).not.toMatch(/Added by|Enrolled by hand/);
+  });
+
+  it("draws no Added by on a live record", async () => {
+    addedByName = "Grace Bello";
+    parentLinks.mockResolvedValue([]);
+    const { container } = render(<StudentDetailView studentId="s1" />);
+    await waitFor(() => expect(visibleText(container)).toMatch(/Username/));
+    expect(visibleText(container)).not.toMatch(/Added by/);
+  });
+});
+
+/** L127 (a), Lydia 8 Dec: removal says until when, not "whenever you need to". */
+describe("removing a child says how long they can come back (L127)", () => {
+  it("says within 180 days", async () => {
+    parentLinks.mockResolvedValue([]);
+    const { container } = render(<StudentDetailView studentId="s1" />);
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(/You can bring them back within 180 days\./),
+    );
+    expect(visibleText(container)).not.toMatch(/whenever you need to/);
   });
 });

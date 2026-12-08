@@ -331,9 +331,9 @@ export function BillingView() {
                     panel,
                     (amount) => formatMoney(amount, subscription.pricing.currency),
                     longDate,
-                  )}{" "}
-                  Our bank details are below, and our billing team can help if
-                  something needs sorting out.
+                  )}
+                  {/* L146's siblings (Lydia, 8 Dec): there is no billing team. */}
+                  {account ? " Our bank details are below." : null}
                 </p>
                 {account ? (
                   <dl className="m-0 mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-[13.5px]">
@@ -355,8 +355,7 @@ export function BillingView() {
                      do not have must never be approximated on the one panel a
                      school would pay against. */
                   <p className="m-0 mt-3 text-[13px] leading-[1.5] text-nevo-near-black/68">
-                    We couldn&rsquo;t load our bank details just now &ndash;
-                    our billing team has them.
+                    We couldn&rsquo;t load our bank details just now.
                   </p>
                 )}
                 {/*

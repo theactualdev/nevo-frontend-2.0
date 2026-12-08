@@ -177,18 +177,23 @@ export function PlanOptions({
               </p>
               {!isCurrent ? (
                 <div className="mt-auto pt-4">
-                  <p className="m-0 text-[13px] leading-[1.5] text-nevo-near-black/68">
-                    Switching is arranged with our billing team.
-                  </p>
+                  {/*
+                    * L146 (Lydia, 8 Dec): there is no billing team and no
+                    * queue - the ask goes as a feedback note. So the line
+                    * after asking is hers, and "Switching is arranged with
+                    * our billing team" went with it, under her 4 Nov rule
+                    * (an untrue line goes, siblings included). The button
+                    * already says it's an ask.
+                    */}
                   {asked === "sent" ? (
                     <p
                       role="status"
-                      className="m-0 mt-3 flex items-center gap-2 text-[13.5px] font-semibold text-nevo-navy"
+                      className="m-0 flex items-center gap-2 text-[13.5px] font-semibold text-nevo-navy"
                     >
                       <span className="flex size-[20px] flex-none items-center justify-center rounded-full bg-nevo-navy text-nevo-cream">
                         <CheckIcon size={11} />
                       </span>
-                      Asked. Our billing team will be in touch.
+                      Asked. We have your request.
                     </p>
                   ) : (
                     <>
@@ -196,7 +201,7 @@ export function PlanOptions({
                         type="button"
                         onClick={() => ask(plan)}
                         disabled={asked === "sending"}
-                        className="mt-3 h-[42px] cursor-pointer rounded-[10px] border-[1.5px] border-nevo-navy/30 px-4 text-[13.5px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/[0.05] disabled:cursor-wait disabled:opacity-55"
+                        className="h-[42px] cursor-pointer rounded-[10px] border-[1.5px] border-nevo-navy/30 px-4 text-[13.5px] font-semibold text-nevo-navy transition-colors hover:bg-nevo-navy/[0.05] disabled:cursor-wait disabled:opacity-55"
                       >
                         {asked === "sending" ? "Asking…" : `Ask to switch to ${plan.name}`}
                       </button>

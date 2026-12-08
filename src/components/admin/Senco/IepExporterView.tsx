@@ -13,9 +13,11 @@ import { ApiError, apiErrorCode, apiErrorMessage, incidentId } from "@/lib/api/c
 import { IncidentLine } from "@/components/teacher/Upload/ParseFallback";
 import { studentsApi, type AdminStudentRow, type ParentLink } from "@/lib/api/students";
 import { classesApi } from "@/lib/api/classes";
+import { readAcademic, schoolApi } from "@/lib/api/school";
 import { longDate } from "@/lib/dates";
 import { applyMark, type Mark } from "./draftMarks";
 import { StaffNotes } from "./StaffNotes";
+import { currentHalfTermSpan, currentTermSpan, monthSpan } from "../Adaptations/logWindow";
 import { cn } from "@/lib/utils";
 import { ReadFailed } from "../ReadFailed";
 import { NoAccess, failureKind } from "../NoAccess";
@@ -176,6 +178,35 @@ function iso(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** The school's half-term and term as Settings has them today, or null. */
+type Periods = {
+  halfTerm: { from: string; to: string } | null;
+  term: { name: string; from: string; to: string } | null;
+};
+type PeriodKind = "half-term" | "term" | "custom";
+
+/**
+ * L123's options (Lydia, 8 Dec): "This half-term · {dates}" when Settings
+ * has the half-term, "This term · {name}" when it has the term, and "Custom
+ * range…" always. A choice Settings can't fill isn't offered.
+ */
+function periodOptions(found: Periods): { value: PeriodKind; label: string }[] {
+  return [
+    ...(found.halfTerm
+      ? [
+          {
+            value: "half-term" as const,
+            label: `This half-term · ${monthSpan(found.halfTerm.from, found.halfTerm.to)}`,
+          },
+        ]
+      : []),
+    ...(found.term
+      ? [{ value: "term" as const, label: found.term.name ? `This term · ${found.term.name}` : "This term" }]
+      : []),
+    { value: "custom", label: "Custom range…" },
+  ];
+}
+
 export function IepExporterView({
   initialStudentId = "",
   back = null,
@@ -194,6 +225,16 @@ export function IepExporterView({
   const [studentsLoading, setStudentsLoading] = useState(true);
   const [periodStart, setPeriodStart] = useState("");
   const [periodEnd, setPeriodEnd] = useState("");
+  /**
+   * D08's "Reporting period" (L123, Lydia 8 Dec): the school's half-term or
+   * term from Settings, or a custom range in the two date fields. Null until
+   * the calendar has answered; a calendar that can't be read leaves only the
+   * custom range, never a window of ours called the school's.
+   */
+  const [calendar, setCalendar] = useState<Periods | null>(null);
+  const [period, setPeriod] = useState<PeriodKind>("custom");
+  /** Once the admin has chosen, the calendar answering late changes nothing. */
+  const periodChosen = useRef(false);
   const [draft, setDraft] = useState<IepExport | null>(null);
   /**
    * D08's meta table names the learner's class (backlog 98). The student list
@@ -280,8 +321,9 @@ export function IepExporterView({
   const [savedAt, setSavedAt] = useState(false);
   const mounted = useStillHere(); // A read that answers after this has gone sets nothing (check 21).
 
-  // The clock is read in an effect, never during render. Default period is the
-  // last four months, which is about a Nigerian half-term.
+  // The clock is read in an effect, never during render. The custom range's
+  // two fields start on the last four months - a starting point to change,
+  // never named as the school's half-term or term.
   //
   // Scheduled rather than set synchronously in the effect body: the house
   // pattern (react-hooks/set-state-in-effect), same as PermissionContext.
@@ -290,11 +332,54 @@ export function IepExporterView({
       const end = new Date();
       const start = new Date();
       start.setMonth(start.getMonth() - 4);
-      setPeriodEnd(iso(end));
-      setPeriodStart(iso(start));
+      setPeriodEnd((now) => now || iso(end));
+      setPeriodStart((now) => now || iso(start));
     }, 0);
     return () => clearTimeout(t);
   }, []);
+
+  /*
+   * The school's half-term and term (L123), read for the period alone: its
+   * failure costs those two choices, never the exporter. The first that
+   * exists is chosen - D08 draws "This half-term" selected - unless the admin
+   * has already chosen.
+   */
+  useEffect(() => {
+    schoolApi
+      .get()
+      .then((school) => {
+        if (!mounted.current) return;
+        const terms = readAcademic(school).terms ?? [];
+        const now = Date.now();
+        const found: Periods = {
+          halfTerm: currentHalfTermSpan(terms, now),
+          term: currentTermSpan(terms, now),
+        };
+        setCalendar(found);
+        if (periodChosen.current) return;
+        const first = found.halfTerm ? "half-term" : found.term ? "term" : null;
+        if (!first) return;
+        const span = first === "half-term" ? found.halfTerm! : found.term!;
+        setPeriod(first);
+        setPeriodStart(span.from);
+        setPeriodEnd(span.to);
+      })
+      .catch(() => {
+        if (mounted.current) setCalendar({ halfTerm: null, term: null });
+      });
+  }, [mounted]);
+
+  const choosePeriod = (kind: string) => {
+    periodChosen.current = true;
+    const next = kind as PeriodKind;
+    setPeriod(next);
+    const span =
+      next === "half-term" ? calendar?.halfTerm : next === "term" ? calendar?.term : null;
+    if (span) {
+      setPeriodStart(span.from);
+      setPeriodEnd(span.to);
+    }
+  };
 
   /*
    * A failed ROSTER read is not a school with no students - and this one was
@@ -635,32 +720,49 @@ export function IepExporterView({
                     />
                   </div>
 
-                  <div className="flex gap-4 max-xl:flex-col">
-                    <div className="flex-1">
-                      <label htmlFor="iep-from" className={LABEL}>
-                        Reporting period from
+                  {calendar && (calendar.halfTerm || calendar.term) ? (
+                    <div>
+                      <label htmlFor="iep-period" className={LABEL}>
+                        Reporting period
                       </label>
-                      <input
-                        id="iep-from"
-                        type="date"
-                        value={periodStart}
-                        onChange={(e) => setPeriodStart(e.target.value)}
-                        className={FIELD}
+                      <NevoSelect
+                        id="iep-period"
+                        value={period}
+                        onValueChange={choosePeriod}
+                        options={periodOptions(calendar)}
+                        triggerClassName={FIELD}
                       />
                     </div>
-                    <div className="flex-1">
-                      <label htmlFor="iep-to" className={LABEL}>
-                        to
-                      </label>
-                      <input
-                        id="iep-to"
-                        type="date"
-                        value={periodEnd}
-                        onChange={(e) => setPeriodEnd(e.target.value)}
-                        className={FIELD}
-                      />
+                  ) : null}
+
+                  {period === "custom" ? (
+                    <div className="flex gap-4 max-xl:flex-col">
+                      <div className="flex-1">
+                        <label htmlFor="iep-from" className={LABEL}>
+                          Reporting period from
+                        </label>
+                        <input
+                          id="iep-from"
+                          type="date"
+                          value={periodStart}
+                          onChange={(e) => setPeriodStart(e.target.value)}
+                          className={FIELD}
+                        />
+                      </div>
+                      <div className="flex-1">
+                        <label htmlFor="iep-to" className={LABEL}>
+                          to
+                        </label>
+                        <input
+                          id="iep-to"
+                          type="date"
+                          value={periodEnd}
+                          onChange={(e) => setPeriodEnd(e.target.value)}
+                          className={FIELD}
+                        />
+                      </div>
                     </div>
-                  </div>
+                  ) : null}
 
                   <p className="m-0 text-[13px] leading-[1.55] text-nevo-near-black/68">
                     The draft covers engagement, pacing and working memory,
@@ -1036,14 +1138,21 @@ export function IepExporterView({
         {denied ? <NoAccess className="mt-6" what="the IEP exporter" /> : null}
         {phase === "failed" && !denied ? (
           <div className={cn(CARD, "mt-6 px-[26px] py-7")}>
+            {/*
+              * L159 (Lydia, 8 Dec): the bulk-import pattern - what didn't
+              * happen, then "Try again" - with no "We're on it" (her §7: no
+              * one is told of an IEP export failing). A share that may have
+              * reached them can't say it didn't, so it keeps the plain
+              * heading and its own line.
+              */}
             <h3 className="text-[17px] font-semibold text-nevo-near-black">
-              Something went wrong. We&rsquo;re on it.
+              {shareFailed ? "Something went wrong." : "That didn’t go through. Try again."}
             </h3>
             <p className="mt-2 max-w-[52ch] text-sm leading-[1.55] text-nevo-near-black/68">
               {shareFailed
                 ? "Anything you had written is still here. We couldn’t confirm whether the share reached them, so check their account before sending it again."
                 : (serverLine ??
-                  "Nothing has been shared, and anything you had written is still here. Please give it another try.")}
+                  "Nothing has been shared, and anything you had written is still here.")}
             </p>
             <IncidentLine id={incident} />
             {/*

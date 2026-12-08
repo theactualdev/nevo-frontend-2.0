@@ -109,8 +109,7 @@ export function MoveStudentSheet({
         ) : phase === "failed" ? (
           <>
             <FailureLine>
-              That didn&rsquo;t go through, and nothing has changed. We&rsquo;re
-              on it.
+              That didn&rsquo;t go through, and nothing has changed. Try again.
             </FailureLine>
             <button type="button" onClick={move} className={PRIMARY_BTN}>
               Try again

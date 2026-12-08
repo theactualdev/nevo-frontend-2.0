@@ -3,9 +3,9 @@ import type { ConsentType } from "./consents";
 
 /**
  * L40 / T20 (Lydia, 25 Nov; backend e074d67, live 3 Dec): a link that
- * withdraws one consent - seven days, single use, recorded against the
- * consent it belongs to. Lydia, 2 Dec (L133): it goes in the consent email
- * and is on the parent's page.
+ * withdraws one consent - 30 days (the consent link's own lifetime), single
+ * use, recorded against the consent it belongs to. Lydia, 2 Dec (L133): it
+ * goes in the consent email and is on the parent's page.
  *
  * This is the ONLY route the withdraw page uses. The consent link's own
  * rights route (`POST /parent/{token}/rights`) withdraws with no check on
@@ -19,7 +19,7 @@ export interface WithdrawLink {
   studentFirstName: string | null;
   /** True when withdrawing this consent stops the child using Nevo. */
   stopsAccess: boolean;
-  /** used: see `usedAt`; expired: seven days; already_withdrawn: some other way first. */
+  /** used: see `usedAt`; expired: 30 days on; already_withdrawn: some other way first. */
   state: WithdrawLinkState;
   expiresAt: string;
   usedAt: string | null;

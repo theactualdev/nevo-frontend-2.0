@@ -3,15 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useStillHere } from "@/hooks/useStillHere";
-import {
-  classesApi,
-  type AdminClass,
-  type LearnerObservation,
-} from "@/lib/api/classes";
-import {
-  OBSERVATION_COPY,
-  observationCountWithin,
-} from "@/lib/constants/observations";
+import { classesApi, type AdminClass } from "@/lib/api/classes";
 import {
   conversationEvidenceApi,
   studentsApi,
@@ -74,37 +66,17 @@ import { lookOfChild } from "@/lib/profile/rosterLook";
  * button that fails. The IEP exporter is the supported way to get something
  * shareable out of this data, and this screen links to it.
  *
- * ENGAGEMENT PATTERNS HAS A SOURCE, AND THIS SAID IT HAD NONE. It read
- * "D8b's ENGAGEMENT PATTERNS section has no dedicated source". There is no
- * per-STUDENT route, which is what made that easy to believe, but
- * `ClassStudentResponse.observations` on `GET /api/v1/classes/{id}/students`
- * is `{pattern, count}` over a closed five-value enum (completed_lessons,
- * revisited_content, steadier_pace, tried_another_format, no_recent_pattern).
- * It is typed as `LearnerObservation` in `lib/api/classes.ts` and ClassDetail
- * already reads it. This screen resolves the learner's class below, so the row
- * is one `classesApi.classStudents(cls.id)` away.
- *
- * BUILT NOW, from that call. The five patterns are phrased once, in
- * `lib/constants/observations.ts`, where the Zero-Tag reasoning for each
- * sits beside it - these say what HAPPENED and must never harden into a trait.
- *
- * `frontendSignals` stays as the fallback, because it is a different thing: a
- * list of signal NAMES off the accommodations read, which is all this section
- * had before. It shows when the roster read gives us nothing, and it is
- * labelled as the weaker source rather than mixed in with the observations as
- * though they were the same kind of statement.
+ * NO ENGAGEMENT PATTERNS (L147, Lydia 8 Dec, §25): "Drop the section. A
+ * format preference held against a named child is out under rule 1." She was
+ * offered behaviour-only lines instead and chose the drop, so D08b's section
+ * is not drawn in any form - not the roster's observations, which filled it
+ * from 25 Nov, and not the accommodation record's signal names, which put
+ * "Attention accommodation active" beside a named child, the category-noun
+ * shape the accommodations section below already refuses. The class roster
+ * is still read, for the child's look alone.
  */
 
 type Phase = "loading" | "ready" | "failed" | "denied";
-
-/** Readable names for the accommodation and signal enums. */
-function humanise(value: string): string {
-  return value
-    .replace(/_/g, " ")
-    .replace(/([a-z])([A-Z])/g, "$1 $2")
-    .toLowerCase()
-    .replace(/^./, (c) => c.toUpperCase());
-}
 
 /**
  * What a section shows when its OWN read did not answer.
@@ -180,29 +152,10 @@ export function LearnerProfileView({
   );
   const [mastery, setMastery] = useState<ConceptMasteryRow[]>([]);
   const [adaptations, setAdaptations] = useState<StudentAdaptation[]>([]);
-  /*
-   * IN FLIGHT IS NOT THE SAME AS ANSWERED. The roster read starts only once
-   * the learner's class is known, so this is its own three-state rather than
-   * an array that is empty for both "not asked yet" and "nothing to report".
-   */
-  const [observations, setObservations] = useState<LearnerObservation[] | null>(
-    null,
-  );
-  /** The window they cover, as the roster row declares it (S22), or none. */
-  const [observationWindowDays, setObservationWindowDays] = useState<number | null>(null);
   /** S25: lessons finished, all time - D08b's "Profile built from {n} lessons". */
   const [builtFrom, setBuiltFrom] = useState<number | null>(null);
   /** The child's look, from the same class roster read (see `ChildAvatar`). */
   const [look, setLook] = useState<AvatarLook | null>(null);
-  /*
-   * "refused" is the server's 403 (`class_students_forbidden`, S14, 25 Nov):
-   * this viewer may not read class rosters at all - an admin with neither
-   * roster nor SENCO access nor a Learning Support grant. No retry can change
-   * that, so it is not said as a failure; see `noticedLeftOut`.
-   */
-  const [observationsPhase, setObservationsPhase] = useState<
-    "idle" | "ready" | "failed" | "refused"
-  >("idle");
   /*
    * A read that FAILED is not a child with nothing on their record.
    *
@@ -325,13 +278,10 @@ export function LearnerProfileView({
   }, [load]);
 
   /*
-   * The observations live on the CLASS roster, not on any per-student route,
+   * The child's look lives on the CLASS roster, not on any per-student route,
    * so this cannot join the fan-out above: it has to wait until the learner
-   * and the class list have both arrived and the class is known.
-   *
-   * A learner with no class is not a failure and not an empty result - it is a
-   * question we cannot ask. `observationsPhase` stays "idle" and the section
-   * falls back rather than reporting that Nevo has noticed nothing.
+   * and the class list have both arrived and the class is known. A refused or
+   * failed read leaves the avatar on its default, and says nothing.
    */
   const rosterClassId = student
     ? (classes.find((c) => student.classIds.includes(c.id))?.id ?? null)
@@ -345,14 +295,9 @@ export function LearnerProfileView({
       .then((rows) => {
         if (!live) return;
         const mine = rows.find((r) => r.studentId === studentId);
-        setObservations(mine?.observations ?? []);
-        setObservationWindowDays(mine?.observationWindowDays ?? null);
         setLook(mine ? lookOfChild(mine) : null);
-        setObservationsPhase("ready");
       })
-      .catch((err: unknown) => {
-        if (live) setObservationsPhase(failureKind(err) === "denied" ? "refused" : "failed");
-      });
+      .catch(() => undefined);
     return () => {
       live = false;
     };
@@ -415,24 +360,7 @@ export function LearnerProfileView({
    */
   const firstName = student.firstName?.trim() || name;
   const cls = classes.find((c) => student.classIds.includes(c.id));
-  /*
-   * Derived, not stored: setting a "loading" phase inside the effect that
-   * starts the fetch is a synchronous setState in an effect. A learner in a
-   * class whose roster read has not answered yet is exactly `idle`.
-   */
-  const observationsLoading =
-    Boolean(rosterClassId) && observationsPhase === "idle";
   const active = accommodations?.activeAccommodations ?? [];
-  const signals = accommodations?.frontendSignals ?? [];
-  /*
-   * REFUSED, AND NOTHING ELSE TO SAY: the section is left out (Hub, 25 Nov).
-   * "Nothing consistent enough to describe yet" would answer a question this
-   * viewer was never allowed to ask, and "couldn't read the class roster just
-   * now" offers a wait that ends nowhere. The accommodation record's signals,
-   * or its own failure, still draw the section as before.
-   */
-  const noticedLeftOut =
-    observationsPhase === "refused" && !failed.accommodations && signals.length === 0;
 
   return (
     <Wrapper>
@@ -492,8 +420,7 @@ export function LearnerProfileView({
            *
            * The subject of every sentence is Nevo. See
            * `lib/constants/accommodations.ts`, which carries the reasoning per
-           * value, the same way `observations.ts` does for the roster patterns
-           * on this same screen.
+           * value.
            */
           <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
             {active.map((a) => {
@@ -586,91 +513,6 @@ export function LearnerProfileView({
           </div>
         </>
       ) : null}
-
-      {noticedLeftOut ? null : (
-        <>
-          <SectionLabel>What Nevo has noticed</SectionLabel>
-          <div className={cn(CARD, "mt-2.5 px-6 py-[22px]")}>
-            {observationsLoading ? (
-              <div className="h-[72px] animate-pulse rounded-[10px] bg-nevo-navy/[0.05]" />
-            ) : observationsPhase === "ready" &&
-              observations &&
-              observations.length > 0 ? (
-              <ul className="m-0 flex list-none flex-col gap-4 p-0">
-                {observations.map((o) => {
-                  const copy = OBSERVATION_COPY[o.pattern];
-                  // A pattern the enum gained since this shipped is skipped rather
-                  // than rendered as its raw key - `revisited_content` on a SENCo
-                  // screen reads as a judgement nobody wrote.
-                  if (!copy) return null;
-                  // The count only with the window the row declares (S22).
-                  const times = observationCountWithin(
-                    o.pattern,
-                    o.count,
-                    observationWindowDays,
-                  );
-                  return (
-                    <li key={o.pattern} className="flex items-start gap-2.5">
-                      <span
-                        aria-hidden="true"
-                        className="mt-[7px] size-[6px] flex-none rounded-full bg-nevo-violet"
-                      />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="text-[12.5px] font-semibold tracking-[0.05em] text-nevo-near-black/68 uppercase">
-                          {copy.title}
-                        </span>
-                        <span className="mt-1 text-sm leading-[1.55] text-nevo-near-black/78">
-                          {copy.body(firstName)}
-                        </span>
-                        {times && (
-                          <span className="mt-1 text-[13px] text-nevo-near-black/68">
-                            {times}
-                          </span>
-                        )}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : failed.accommodations && observationsPhase !== "ready" ? (
-              <ReadFailed
-                firstName={firstName}
-                what="signals"
-                onRetry={load}
-                denied={denied.accommodations}
-              />
-            ) : signals.length > 0 ? (
-              <>
-                {/* The weaker source, and labelled as one. These are signal NAMES
-                    off the accommodations read, not the roster's observations. */}
-                <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-                  {signals.map((s) => (
-                    <li
-                      key={s}
-                      className="flex items-start gap-2.5 text-sm leading-[1.55] text-nevo-near-black/78"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mt-[7px] size-[6px] flex-none rounded-full bg-nevo-violet"
-                      />
-                      {humanise(s)}
-                    </li>
-                  ))}
-                </ul>
-                <p className="m-0 mt-3 text-[13px] text-nevo-near-black/68">
-                  These are the signals on {firstName}&rsquo;s accommodation record.
-                </p>
-              </>
-            ) : (
-              <p className="m-0 text-sm text-nevo-near-black/68">
-                {observationsPhase === "failed"
-                  ? `We couldn't read ${firstName}'s class roster just now, so what Nevo has noticed isn't here. Nothing about their record has changed.`
-                  : `Nothing consistent enough to describe yet. This fills in as ${firstName} works through more lessons.`}
-              </p>
-            )}
-          </div>
-        </>
-      )}
 
       <SectionLabel>Concept mastery · dual-track</SectionLabel>
       <div className={cn(CARD, "mt-2.5")}>

@@ -323,10 +323,10 @@ export function InvitationsView() {
         if (via === "reissue") {
           // A refusal is the server's answer, and trying again won't change
           // it - in Lydia's words (see `reissueCopy`).
-          say(reissueRefusal(err) ?? "That didn't reissue. We're on it - try again in a moment.");
+          say(reissueRefusal(err) ?? "That didn't reissue. Try again.");
           return;
         }
-        say("That didn't resend. We're on it - try again in a moment.");
+        say("That didn't resend. Try again.");
       })
       .finally(() => setBusy(null));
   };
@@ -371,7 +371,7 @@ export function InvitationsView() {
         setConfirmRevoke(null);
         say(`${invite.name ?? invite.email ?? "That invite"}'s link no longer works`);
       })
-      .catch(() => say("That didn't revoke. We're on it - try again in a moment."))
+      .catch(() => say("That didn't revoke. Try again."))
       .finally(() => setBusy(null));
   };
 

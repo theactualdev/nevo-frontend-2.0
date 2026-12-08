@@ -218,6 +218,13 @@ describe("a refusal the server explains", () => {
     invite.mockRejectedValue(new ApiError(503, "down"));
     const { container } = render(<AdminTeamView />);
     await sendInvite(container);
-    await waitFor(() => expect(visibleText(container)).toMatch(/we.re on it/));
+    // L159 (Lydia, 8 Dec): what didn't happen, then "Try again" - and
+    // nobody claimed to be acting on it (her section 7).
+    await waitFor(() =>
+      expect(visibleText(container)).toMatch(
+        /That didn.t send\. What you typed and the access you chose are still here\. Try again\./,
+      ),
+    );
+    expect(visibleText(container)).not.toMatch(/we.re on it/i);
   });
 });

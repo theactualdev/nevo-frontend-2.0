@@ -348,7 +348,7 @@ export function SignUpStep({
         <div className="mt-6 rounded-[10px] bg-nevo-violet/[0.18] px-4 py-3.5">
           <p className="m-0 text-[13.5px] leading-[1.55] text-nevo-navy">
             That didn&rsquo;t go through, and nothing has been created yet.
-            We&rsquo;re on it - everything you typed is still here.
+            Everything you typed is still here. Try again.
           </p>
         </div>
       ) : null}
