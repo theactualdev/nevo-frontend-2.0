@@ -12,6 +12,7 @@ import type {
   Modality,
   ScaffoldLevel,
 } from "@/lib/constants";
+import type { QuantityMark } from "@/lib/lessons/quantities";
 
 // ── Per-modality content ────────────────────────────────────────────────────
 
@@ -64,6 +65,12 @@ export interface TextContent {
    * never reads through them.
    */
   readingChunks?: { id: string; text: string }[];
+  /**
+   * The server's small numbers in `body.default` (S47), with where they sit,
+   * for the numerical accommodation's dots (L135). A reshape has none: the
+   * server marked the default body only. Absent where it marked none.
+   */
+  numerals?: QuantityMark[];
   /**
    * The server's groups over those chunks, for this child's delivery
    * (`content_parsing/chunks.reading_groups`; Lydia, 19 Nov, L7): read under
@@ -177,6 +184,11 @@ export interface QuickCheck {
    */
   id?: string;
   question: string;
+  /**
+   * The server's small numbers in `question` (S47), for the numerical
+   * accommodation's dots (L135). Absent where it marked none.
+   */
+  questionNumerals?: QuantityMark[];
   options: AnswerChoice[];
   /**
    * The option the lesson's key names. ABSENT ON A CHECK READ ONLINE, where
@@ -338,6 +350,8 @@ interface CalcStepBase {
   /** The wire's `stepId` - what `calculation_step_response` names. */
   stepId: string;
   prompt: string;
+  /** The server's small numbers in `prompt` (S47), for the dots (L135). */
+  promptNumerals?: QuantityMark[];
   /**
    * S50. Absent where the wire sent none, or one this app does not know:
    * then the step is drawn as it was before layouts.
@@ -846,12 +860,11 @@ export interface AdaptationPlan {
    * - `attention` chunks a multi-sentence body into tap-to-continue parts with
    *   a calm pause between, dims secondary chrome to 30%, and enriches the
    *   module boundary with recap/preview blocks.
-   * - `numerical` CHANGES NOTHING. This previously claimed it "is carried by
-   *   the calc solver's picture-first rendering"; `CalculationSolver` takes no
-   *   such prop and renders identically either way. It is read by nothing in
-   *   the student app, while the teacher's screen lists it as active support.
-   *   Raised with design - either it gates something or it should stop being
-   *   presented to staff as a provision.
+   * - `numerical` draws dots just before each small number the server marks
+   *   (S47) in a section's text and in check and step prompts, "a quantity
+   *   before the numeral" (Lydia, 8 Dec, L135 a) - see `Quantities`. Until
+   *   then it changed nothing, while the teacher's screen listed it as
+   *   active support.
    */
   accommodations?: {
     attention?: boolean;

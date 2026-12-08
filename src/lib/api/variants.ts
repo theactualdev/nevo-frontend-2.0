@@ -307,6 +307,8 @@ export interface CalculationStep {
   stepId: string;
   stepNumber: number;
   prompt: string;
+  /** The numbers in `prompt`, for numerical support (S47). See `quantityMarks`. */
+  numerals?: unknown[];
   expectedInput: CalculationStepInput;
   hint: string;
   confirmationText: string;

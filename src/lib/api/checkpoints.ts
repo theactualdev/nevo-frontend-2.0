@@ -1,4 +1,5 @@
 import type { QuickCheck } from "@/lib/types/lesson";
+import { quantityMarks } from "@/lib/lessons/quantities";
 
 /**
  * Comprehension checkpoints - the questions a lesson can ask mid-flow.
@@ -35,6 +36,8 @@ export interface ComprehensionCheckpoint {
   conceptId: string | null;
   conceptName: string | null;
   prompt: string;
+  /** The numbers in `prompt`, for numerical support (S47). See `quantityMarks`. */
+  numerals?: unknown[];
   answerType: CheckpointAnswerType;
   options: CheckpointOption[];
   /** NULL MEANS UNMARKABLE, never "no answer matched". */
@@ -219,9 +222,12 @@ export function toQuickCheck(
   const promptAudio =
     checkpoint.format === "spoken" ? checkpoint.promptAudioUrl?.trim() : null;
 
+  const questionNumerals = quantityMarks(checkpoint.numerals);
   return {
     id: checkpoint.id,
     question: checkpoint.prompt,
+    // The server's small numbers in it, for the numerical accommodation (L135).
+    ...(questionNumerals ? { questionNumerals } : {}),
     options: checkpoint.options.map((o) => ({
       id: String(o.value),
       label: o.label,

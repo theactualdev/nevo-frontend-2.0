@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { NO_SOUND, PressedLine } from "./PressedLine";
 import { READING_BODY, READING_HEADING, READING_INK } from "./readingSupport";
 import { revealIn, scrollerOf, type Stretch } from "./revealStep";
+import { Quantified } from "./Quantities";
 import { useMediaSource, type MediaFailReason } from "./useMediaSource";
 
 /** One committed step, as the answer the server marks takes it. */
@@ -1112,7 +1113,7 @@ export function CalculationSolver({
                   reading && READING_HEADING,
                 )}
               >
-                {step.prompt}
+                <Quantified text={step.prompt} marks={step.promptNumerals} />
               </p>
             )}
             {/*
