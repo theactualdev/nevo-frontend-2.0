@@ -24,6 +24,22 @@ function stillFromTheStart() {
 }
 
 /**
+ * How long until the lockup lands, read off the write-on itself. The CSS
+ * starts it at the first paint, and on a slow phone the page can hydrate
+ * seconds after that - counting 4.1s from hydration would hold a finished
+ * lockup on screen for those seconds. The wordmark's clock is the one to
+ * read: its 3.2s wait counts, it ends at 4.1s exactly, and once ended it
+ * holds there. (The pen's stops at its 3s.) Where the browser can't say (no
+ * Web Animations), the whole 4.1s from now.
+ */
+function untilLanded(splash: HTMLElement | null): number {
+  const played = splash?.querySelector(".me-lockup-word")?.getAnimations?.()[0]?.currentTime;
+  return typeof played === "number"
+    ? Math.max(0, ME_SPLASH_LANDED_MS - played)
+    : ME_SPLASH_LANDED_MS;
+}
+
+/**
  * The loading dots (`Nevo Splash Frame`): invisible until the wordmark has
  * landed, then up in 0.35s and cycling with no fixed length - each a beat
  * behind the last - for as long as the next screen takes. Reduced motion
@@ -60,16 +76,20 @@ html[data-reduced-motion="true"] .me-splash-dot { animation: none; opacity: 0.4;
  * screen isn't ready, and only for as long as it isn't. Under reduced motion
  * it starts finished, still dots and all, and hands off as soon as `ready`.
  *
- * Cold start only, never on resume. Where it mounts, and whether a signed-out
- * learner goes on to Welcome or Sign in, are Lydia's (her item 36), so
- * nothing draws it yet: it rides with its mount.
+ * WHERE AND WHEN (Lydia, 8 Dec, M36): on Welcome, for someone arriving at
+ * /me itself the first time /me opens in their tab; links to Sign in or a
+ * lesson go straight through. `MeWelcomeEntry` mounts it on that rule.
  */
 export function MeSplash({ ready, onDone }: { ready: boolean; onDone: () => void }) {
   const [landed, setLanded] = useState(false);
   const handedOff = useRef(false);
+  const splash = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setLanded(true), stillFromTheStart() ? 0 : ME_SPLASH_LANDED_MS);
+    const t = window.setTimeout(
+      () => setLanded(true),
+      stillFromTheStart() ? 0 : untilLanded(splash.current),
+    );
     return () => window.clearTimeout(t);
   }, []);
 
@@ -81,6 +101,7 @@ export function MeSplash({ ready, onDone }: { ready: boolean; onDone: () => void
 
   return (
     <main
+      ref={splash}
       aria-busy="true"
       className="flex h-[100dvh] w-full flex-col items-center overflow-hidden bg-nevo-cream"
     >

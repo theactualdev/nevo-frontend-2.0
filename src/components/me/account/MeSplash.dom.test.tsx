@@ -141,6 +141,38 @@ describe("/me's splash hands off", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 
+  it("4.1s into the write-on, not 4.1s after the page woke: a page that hydrated late hands off when the lockup lands", () => {
+    // The CSS starts the write-on at first paint; here the page hydrated 1.5s in.
+    const getAnimations = vi.fn(() => [{ currentTime: 1500 }] as unknown as Animation[]);
+    Object.defineProperty(Element.prototype, "getAnimations", { value: getAnimations, configurable: true });
+    try {
+      vi.useFakeTimers();
+      const onDone = vi.fn();
+      render(<MeSplash ready onDone={onDone} />);
+      expect(getAnimations.mock.contexts[0]).toHaveClass("me-lockup-word");
+      act(() => vi.advanceTimersByTime(ME_SPLASH_LANDED_MS - 1500 - 1));
+      expect(onDone).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1));
+      expect(onDone).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (Element.prototype as { getAnimations?: unknown }).getAnimations;
+    }
+  });
+
+  it("at once when the page hydrated after the lockup had already landed", () => {
+    const getAnimations = () => [{ currentTime: ME_SPLASH_LANDED_MS }] as unknown as Animation[];
+    Object.defineProperty(Element.prototype, "getAnimations", { value: getAnimations, configurable: true });
+    try {
+      vi.useFakeTimers();
+      const onDone = vi.fn();
+      render(<MeSplash ready onDone={onDone} />);
+      act(() => vi.advanceTimersByTime(0));
+      expect(onDone).toHaveBeenCalledTimes(1);
+    } finally {
+      delete (Element.prototype as { getAnimations?: unknown }).getAnimations;
+    }
+  });
+
   it("once, however often the page draws it again", () => {
     vi.useFakeTimers();
     const onDone = vi.fn();
