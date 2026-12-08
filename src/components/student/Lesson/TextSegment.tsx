@@ -318,6 +318,10 @@ export function TextSegment({
       onReadProgress={onReadProgress}
       onChunkSeen={onChunkSeen}
       onPause={onReadingPause}
+      // 37c's rest between groups too, under the accommodation alone (Lydia,
+      // 8 Dec, L141): a child reading by groups because the engine asked for
+      // a pause somewhere goes straight on between the others, as before.
+      onRest={attention ? onReadingRest : undefined}
     />
   ) : groups ? (
     // One group is the whole reading, read as one part (17e: "The whole
@@ -764,6 +768,13 @@ function useChunkViews(
  * group. After the last group there is no tap: the pause there is the
  * player's, on Next. See `ReadingPauseScreen`.
  *
+ * 37C'S REST BETWEEN THE OTHERS (Lydia, 8 Dec, L141). Under the attention
+ * accommodation, tapping on from a group the server did not mark brings the
+ * player's rest, as it does between parts (`onRest`), and the child comes
+ * back on the next group. Before, the groups replaced the rest, and every
+ * lesson the server sends has groups, so the accommodation showed only in a
+ * lesson without them. A marked group keeps 17e's pause, the engine's own.
+ *
  * Read progress is the groups shown, as the chunk flow's is its parts - the
  * player keeps Next back while groups are left (37c). Every chunk in a group
  * reports as itself: `entered` as it shows, `passed` when the child taps on.
@@ -777,6 +788,7 @@ function GroupedBody({
   onReadProgress,
   onChunkSeen,
   onPause,
+  onRest,
 }: {
   chunks: readonly { id: string; text: string }[];
   groups: readonly { id: string; chunkIds: string[]; pauseAfter: boolean }[];
@@ -787,6 +799,8 @@ function GroupedBody({
   onChunkSeen?: OnChunkSeen;
   /** The pause after a `pauseAfter` group, coming back at `resumeAt`. */
   onPause?: (resumeAt: number) => void;
+  /** The player's rest after any other group (37c, L141), back at `resumeAt`. */
+  onRest?: (resumeAt: number) => void;
 }) {
   const total = groups.length;
   const [part, setPart] = useState(() =>
@@ -836,6 +850,7 @@ function GroupedBody({
           onClick={() => {
             group.chunkIds.forEach((id) => markPassed(id));
             if (group.pauseAfter && onPause) onPause(part + 1);
+            else if (onRest) onRest(part + 1);
             else setPart((p) => p + 1);
           }}
           className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy/8 px-5 text-[14px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/12 active:scale-[0.99]"
