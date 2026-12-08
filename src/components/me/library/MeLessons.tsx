@@ -1,18 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { BookOpen, Calculator, Leaf, Search, type LucideIcon } from "lucide-react";
 import { NevoKeyboard, useNevoKeyboardDock } from "@/components/shared";
 import { EmptyArt, TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
-import {
-  isOpenableLesson,
-  isPreparingLesson,
-  meLibraryApi,
-  type MeLesson,
-} from "@/lib/api/me/library";
+import { isOpenableLesson, isPreparingLesson, type MeLesson } from "@/lib/api/me/library";
 import { MeLessonPreview, timeLine } from "./MeLessonPreview";
 import { MeUploadEntry } from "./MeUploadEntry";
 import { ME_UPLOAD_WORDS, said } from "./uploadWords";
+import { useMeLibraryLessons } from "./useMeLibraryLessons";
 
 /**
  * /ME'S LESSONS TAB, REDUCED (plan item 4; the Hub's ruling (c), 3 Dec 22:55Z).
@@ -34,8 +30,10 @@ import { ME_UPLOAD_WORDS, said } from "./uploadWords";
  *
  * A LESSON STILL BEING PREPARED is its card with Lydia's "Being prepared" in
  * place of its time (M10, 8 Dec), and does not open: there is nothing to
- * open yet. LEFT OUT UNTIL DRAWN (ME-D11): a lesson that could not be
- * prepared. Missing is better than untrue.
+ * open yet. The list is read again while one is (`useMeLibraryLessons`, which
+ * Home shares), so the card becomes the lesson without the tab reopening.
+ * LEFT OUT UNTIL DRAWN (ME-D11): a lesson that could not be prepared. Missing
+ * is better than untrue.
  *
  * NO EMPTY LINE YET. 29's /me "Lessons (No lessons)" still carries the
  * school's "Your lessons will show up here soon", which is not true on /me:
@@ -62,28 +60,15 @@ type ListState =
   | { kind: "ready"; lessons: MeLesson[] };
 
 export function MeLessons() {
-  const [list, setList] = useState<ListState>({ kind: "reading" });
+  const read = useMeLibraryLessons();
+  const list = useMemo<ListState>(
+    () => (read.kind === "read" ? { kind: "ready", lessons: read.lessons.filter(isListed) } : read),
+    [read],
+  );
   const [query, setQuery] = useState("");
   const [preview, setPreview] = useState<MeLesson | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const kb = useNevoKeyboardDock();
-
-  useEffect(() => {
-    let cancelled = false;
-    meLibraryApi
-      .lessons()
-      .then((rows) => {
-        if (!cancelled) {
-          setList({ kind: "ready", lessons: rows.filter(isListed) });
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setList({ kind: "unread" });
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const groups = useMemo(() => {
     if (list.kind !== "ready") return [];

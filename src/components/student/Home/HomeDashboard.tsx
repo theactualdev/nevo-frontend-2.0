@@ -12,11 +12,20 @@ import type { LucideIcon } from "lucide-react";
 import { SampleRegion } from "@/components/shared/SampleRegion";
 import { useHydrated } from "@/hooks/useHydrated";
 import type { DashboardProgressRow, LearningWork } from "@/lib/api/students";
-import { isOpenableLesson, meLibraryApi, type MeLesson } from "@/lib/api/me/library";
+import {
+  isOpenableLesson,
+  isPreparingLesson,
+  type MeLesson,
+} from "@/lib/api/me/library";
 import { useLearnerRoute, type LearnerRoute } from "@/components/student/learnerRoute";
 import { useMeAccountIfAny } from "@/components/me/app/MeAccount";
 import { MeLessonPreview, timeLine } from "@/components/me/library/MeLessonPreview";
-import { ME_UPLOAD_WORDS, uploadIsRuled } from "@/components/me/library/uploadWords";
+import { useMeLibraryLessons } from "@/components/me/library/useMeLibraryLessons";
+import {
+  ME_UPLOAD_WORDS,
+  said,
+  uploadIsRuled,
+} from "@/components/me/library/uploadWords";
 import { useDisplayName } from "@/components/student/Shell/useDisplayName";
 import { TAB_FILL } from "@/components/student/Shell/TabPage";
 import { cn } from "@/lib/utils";
@@ -67,6 +76,12 @@ interface TodayLesson {
   lesson: LessonSummary;
   /** On /me, the learner's own lesson, which /me's preview opens. */
   me?: MeLesson;
+  /**
+   * On /me, a lesson still being prepared: Lydia's word for its card (M10),
+   * drawn where the time goes. Its card does not open, since there is nothing
+   * to open yet, and it is not counted as ready.
+   */
+  preparing?: string;
 }
 
 // ── Signed-out fixtures ─────────────────────────────────────────────────────
@@ -178,47 +193,35 @@ const FIRST_LESSON_LINE: Record<LearnerRoute, string> = {
 };
 
 /**
- * THE LEARNER'S OWN LESSONS, ON /ME ONLY: `GET /lessons`, through the
- * library's read (`meLibraryApi.lessons`), newest first. Never asked on the
- * school's route, where Today's lessons are what was set. Null until it
- * answers; a read that fails says nothing either way.
+ * THE LEARNER'S OWN LESSONS, ON /ME ONLY: `GET /lessons`, newest first,
+ * through the read the Lessons tab shares (`useMeLibraryLessons`), which reads
+ * again while any lesson is being prepared, so a "Being prepared" card turns
+ * into the lesson without Home reopening. Never asked on the school's route,
+ * where Today's lessons are what was set. Null until it answers; a first read
+ * that fails says nothing either way.
  */
 function useMeLessons(enabled: boolean): {
   lessons: MeLesson[] | null;
   failed: boolean;
 } {
-  const [state, setState] = useState<{
-    lessons: MeLesson[] | null;
-    failed: boolean;
-  }>({ lessons: null, failed: false });
-
-  useEffect(() => {
-    if (!enabled) return;
-    let alive = true;
-    meLibraryApi.lessons().then(
-      (lessons) => {
-        if (alive) setState({ lessons, failed: false });
-      },
-      () => {
-        if (alive) setState({ lessons: null, failed: true });
-      },
-    );
-    return () => {
-      alive = false;
-    };
-  }, [enabled]);
-
-  return enabled ? state : { lessons: null, failed: false };
+  const read = useMeLibraryLessons(enabled);
+  return {
+    lessons: read.kind === "read" ? read.lessons : null,
+    failed: read.kind === "unread",
+  };
 }
 
 /**
- * TODAY'S LESSONS ON /ME: the learner's own lessons that are ready to open
- * and certainly not started (frame 19's outstanding state, which on the
- * school's route is work set and not started).
+ * TODAY'S LESSONS ON /ME: the learner's own lessons that are ready to open,
+ * or still being prepared, and certainly not started (frame 19's outstanding
+ * state, which on the school's route is work set and not started).
  *
  * Ready is the library's rule (`isOpenableLesson`), so Home and the Lessons
- * tab never disagree about a lesson. One still being prepared, or one that
- * could not be, stays off until ME-D11 draws its card.
+ * tab never disagree about a lesson. ONE STILL BEING PREPARED is listed as the
+ * tab lists it (Lydia, 8 Dec, M10): its card says her "Being prepared" where
+ * the time goes and does not open, and it is not counted ready. While that
+ * card has no word it stays off (`preparingLine`). One that could not be
+ * prepared stays off until ME-D11 draws it.
  *
  * NOT STARTED IS ONLY WHAT IS KNOWN. /me's `GET /lessons` says nothing of the
  * learner's progress, and the dashboard carries their most recent progress
@@ -226,8 +229,9 @@ function useMeLessons(enabled: boolean): {
  * oldest of those rows, with none, cannot have been started: a row of its
  * would be newer than that one, and listed. A lesson made before it might
  * have a row the dashboard leaves out, so it is left off rather than offered
- * as new. Missing is better than untrue (Lydia, 4 Nov). The fuller list waits
- * on the learner's own progress per lesson, which is asked of Teslim.
+ * as new. Missing is better than untrue (Lydia, 4 Nov). A lesson still being
+ * prepared is held to the same rule. The fuller list waits on the learner's
+ * own progress per lesson, which is asked of Teslim.
  */
 function meToday(
   lessons: readonly MeLesson[],
@@ -239,13 +243,18 @@ function meToday(
     return earliest === null || at < earliest ? at : earliest;
   }, null);
   return lessons
-    .filter((lesson) => isOpenableLesson(lesson) && !latest.has(lesson.id))
+    .filter(
+      (lesson) =>
+        (isOpenableLesson(lesson) || preparingLine(lesson) !== null) &&
+        !latest.has(lesson.id),
+    )
     .filter(
       (lesson) => oldest === null || Date.parse(lesson.createdAt) > oldest,
     )
     .map((lesson) => {
       const subject = lesson.subject?.trim();
       const description = lesson.description?.trim();
+      const preparing = preparingLine(lesson);
       return {
         key: lesson.id,
         icon: BookOpen,
@@ -259,8 +268,20 @@ function meToday(
           ...(description ? { description } : {}),
         },
         me: lesson,
+        ...(preparing !== null ? { preparing } : {}),
       };
     });
+}
+
+/**
+ * Lydia's word for the card of a lesson still being prepared (M10, "Being
+ * prepared"), as the Lessons tab draws it. Null for any other lesson, and
+ * while the card has no word, so the lesson stays off rather than drawing a
+ * card with nothing where the time goes.
+ */
+function preparingLine(lesson: MeLesson): string | null {
+  const card = ME_UPLOAD_WORDS.card;
+  return isPreparingLesson(lesson) && said(card) ? card : null;
 }
 
 /**
@@ -504,6 +525,12 @@ export function HomeDashboard({
     }
   }
   const nothingSet = signedIn && Boolean(live) && !everSet;
+  /*
+   * READY IS WHAT CAN BE OPENED. A /me lesson still being prepared is on the
+   * list but not in its count. With none ready there is no count at all: the
+   * nothing-state (rule 5), not a "0 ready" over cards that say why.
+   */
+  const ready = today.filter((item) => item.preparing === undefined).length;
 
   /*
    * A DUE REVIEW, FIRST, AND NEVER IN THE WAY (SCRUM-75; Lydia, 28 Oct): "Home,
@@ -720,9 +747,11 @@ export function HomeDashboard({
                 >
                   Today&apos;s lessons
                 </h2>
-                <span className="text-[13px] text-nevo-near-black/68">
-                  {today.length} ready
-                </span>
+                {ready > 0 && (
+                  <span className="text-[13px] text-nevo-near-black/68">
+                    {ready} ready
+                  </span>
+                )}
               </div>
 
               {/* 2-up grid on mobile, 3-up from tablet. Never a horizontal
@@ -934,9 +963,20 @@ function firstLessonLine(route: LearnerRoute): string | null {
 }
 
 /**
+ * The card's box. A column, not a button's centred box: in a row stretched to
+ * a taller neighbour, the tint band slid down off the top of a shorter card.
+ */
+const TODAY_CARD =
+  "flex flex-col overflow-hidden rounded-[12px] bg-nevo-cream-elevated text-left shadow-elevation-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500";
+
+/**
  * One of Today's lessons — icon header, title, time estimate. Opens the lesson
  * preview, as the flow reference and IA draw it: a lesson not yet started gets
  * the calm look before committing, the same as from the Lessons tab.
+ *
+ * A /ME LESSON STILL BEING PREPARED is the same card with Lydia's word where
+ * the time goes, and not pressable: there is nothing to open yet. The Lessons
+ * tab draws it the same way (M10).
  */
 function TodayCard({
   item,
@@ -954,15 +994,9 @@ function TodayCard({
     "bg-nevo-violet/12",
     "bg-nevo-violet/[0.22]",
   ];
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      // A column, not a button's centred box: in a row stretched to a taller
-      // neighbour, the tint band slid down off the top of a shorter card.
-      className="flex cursor-pointer flex-col overflow-hidden rounded-[12px] bg-nevo-cream-elevated text-left shadow-elevation-1 transition-transform active:scale-[0.98] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500"
-      style={{ animationDelay: `${180 + index * 60}ms` }}
-    >
+  const style = { animationDelay: `${180 + index * 60}ms` };
+  const inside = (
+    <>
       <div
         className={`flex h-[88px] items-center justify-center text-nevo-navy ${tints[index % tints.length]}`}
       >
@@ -973,9 +1007,29 @@ function TodayCard({
           {item.lesson.title}
         </p>
         <p className="mt-1.5 text-[13px] text-nevo-near-black/68">
-          {item.lesson.timeEstimate}
+          {item.preparing ?? item.lesson.timeEstimate}
         </p>
       </div>
+    </>
+  );
+  if (item.preparing !== undefined) {
+    return (
+      <div data-lesson-preparing="" className={TODAY_CARD} style={style}>
+        {inside}
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={cn(
+        TODAY_CARD,
+        "cursor-pointer transition-transform active:scale-[0.98]",
+      )}
+      style={style}
+    >
+      {inside}
     </button>
   );
 }

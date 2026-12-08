@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { HomeDashboard } from "./HomeDashboard";
 import { LearnerRouteProvider } from "@/components/student/learnerRoute";
 import { MeAccountProvider } from "@/components/me/app/MeAccount";
 import { uploadIsRuled, type MeUploadWords } from "@/components/me/library/uploadWords";
+import { POLL_MS } from "@/hooks/useStagedUpload";
 import type { MeWhoAmI } from "@/lib/api/me/account";
 import type { MeLesson } from "@/lib/api/me/library";
 import type { DashboardProgressRow, LearningWork } from "@/lib/api/students";
@@ -349,7 +350,7 @@ describe("Home on /me: its four states", () => {
     expect(screen.queryByText(NEVER_LINE)).toBeNull();
   });
 
-  it("outstanding: ready lessons not yet started are Today's lessons; preparing and failed ones stay off", async () => {
+  it("outstanding: ready lessons not yet started are Today's lessons, and only they count as ready; failed ones stay off", async () => {
     dashboard.useStudentDashboard.mockReturnValue(meDashboard());
     calls.lessons.mockResolvedValue([
       lesson("lesson-b", "Osmosis"),
@@ -361,12 +362,13 @@ describe("Home on /me: its four states", () => {
     renderOnMe();
 
     const today = await screen.findByRole("region", { name: "Today's lessons" });
+    // Two can be opened. The two still being prepared are on the list too
+    // (below), and not counted: they are not ready.
     expect(within(today).getByText("2 ready")).toBeTruthy();
     expect(within(today).getByRole("button", { name: /Osmosis/ })).toBeTruthy();
     expect(within(today).getByRole("button", { name: /Enzymes/ })).toBeTruthy();
-    for (const absent of ["Photosynthesis", "Respiration", "Diffusion"]) {
-      expect(screen.queryByText(absent)).toBeNull();
-    }
+    // One that could not be prepared stays off until ME-D11 draws it.
+    expect(screen.queryByText("Respiration")).toBeNull();
     expect(screen.queryByText(NEVER_LINE)).toBeNull();
   });
 
@@ -450,16 +452,6 @@ describe("Home on /me: only what is known", () => {
     expect(screen.queryByRole("region", { name: "Today's lessons" })).toBeNull();
   });
 
-  it("says nothing when the only lessons are still being prepared (ME-D11 draws that card)", async () => {
-    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
-    calls.lessons.mockResolvedValue([lesson("lesson-c", "Photosynthesis", { status: "processing" })]);
-    renderOnMe();
-    await settled();
-
-    expect(screen.queryByText(NEVER_LINE)).toBeNull();
-    expect(screen.queryByRole("region", { name: "Today's lessons" })).toBeNull();
-  });
-
   it("keeps the learner's name when the dashboard cannot be read", async () => {
     dashboard.useStudentDashboard.mockReturnValue({
       data: null,
@@ -473,5 +465,124 @@ describe("Home on /me: only what is known", () => {
     expect(await screen.findByText(/couldn.t load your lessons/i)).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Welcome back, Tolu");
     expect(calls.warmUp).not.toHaveBeenCalled();
+  });
+});
+
+describe("Home on /me: a lesson still being prepared (Lydia, 8 Dec, M10)", () => {
+  /** The cards Today's lessons draws for lessons still being prepared. */
+  const preparing = (today: HTMLElement) => [
+    ...today.querySelectorAll<HTMLElement>("[data-lesson-preparing]"),
+  ];
+
+  it("is its card in Today's lessons, with the card's word where the time goes", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-c", "Photosynthesis", { status: "processing" }),
+      lesson("lesson-f", "Diffusion", { status: "pending" }),
+      lesson("lesson-b", "Osmosis"),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    // The title and the card's word, in the server's order, and no time: the
+    // fixture's "About 12 min" is not the lesson's until it is prepared.
+    expect(preparing(today).map((card) => card.textContent)).toEqual([
+      "PhotosynthesisCARD",
+      "DiffusionCARD",
+    ]);
+    expect(within(today).getByRole("button", { name: /Osmosis/ })).toBeTruthy();
+  });
+
+  it("becomes the lesson once it is prepared, without the page reopening", async () => {
+    // Home reads the list again on the upload's interval while anything is
+    // being prepared, so the card never says "Being prepared" of a lesson
+    // that is ready (an untrue state, Lydia, 4 Nov).
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+      calls.lessons
+        .mockResolvedValueOnce([lesson("lesson-c", "Photosynthesis", { status: "processing" })])
+        .mockResolvedValue([lesson("lesson-c", "Photosynthesis")]);
+      renderOnMe();
+
+      const before = await screen.findByRole("region", { name: "Today's lessons" });
+      expect(preparing(before)).toHaveLength(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+      });
+
+      const after = screen.getByRole("region", { name: "Today's lessons" });
+      expect(preparing(after)).toHaveLength(0);
+      expect(within(after).getByRole("button", { name: /Photosynthesis/ })).toBeTruthy();
+      expect(within(after).getByText("1 ready")).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("does not open: there is nothing to open yet", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([lesson("lesson-c", "Photosynthesis", { status: "processing" })]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).queryByRole("button")).toBeNull();
+    expect(within(today).queryByRole("link")).toBeNull();
+    fireEvent.click(within(today).getByText("Photosynthesis"));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("alone: no count, since nothing is ready, and no never line, since it is a lesson", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([lesson("lesson-c", "Photosynthesis", { status: "processing" })]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(preparing(today)).toHaveLength(1);
+    expect(within(today).queryByText(/ready/)).toBeNull();
+    expect(screen.queryByText(NEVER_LINE)).toBeNull();
+  });
+
+  it("is listed only when it is certainly not started, as a ready one is", async () => {
+    dashboard.useStudentDashboard.mockReturnValue(
+      meDashboard([row("lesson-a", "Cell Biology", { updatedAt: "2026-12-03T10:00:00Z" })]),
+    );
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-new", "New Notes", { status: "processing", createdAt: "2026-12-03T12:00:00Z" }),
+      lesson("lesson-old", "Old Notes", { status: "processing", createdAt: "2026-11-20T09:00:00Z" }),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).getByText("New Notes")).toBeTruthy();
+    expect(screen.queryByText("Old Notes")).toBeNull();
+  });
+
+  it("stays off while its card has no word, and Home says nothing in its place", async () => {
+    words.current = { ...RULED, card: null };
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([lesson("lesson-c", "Photosynthesis", { status: "processing" })]);
+    renderOnMe();
+    await settled();
+
+    expect(screen.queryByText("Photosynthesis")).toBeNull();
+    expect(screen.queryByText(NEVER_LINE)).toBeNull();
+    expect(screen.queryByRole("region", { name: "Today's lessons" })).toBeNull();
+  });
+
+  it("stays off beside a ready one while its card has no word, and is not counted", async () => {
+    words.current = { ...RULED, card: null };
+    dashboard.useStudentDashboard.mockReturnValue(meDashboard());
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-c", "Photosynthesis", { status: "processing" }),
+      lesson("lesson-b", "Osmosis"),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).getByText("1 ready")).toBeTruthy();
+    expect(screen.queryByText("Photosynthesis")).toBeNull();
   });
 });

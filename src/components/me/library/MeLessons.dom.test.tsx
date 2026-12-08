@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { ApiError } from "@/lib/api/client";
 
 const { lessons } = vi.hoisted(() => ({ lessons: vi.fn() }));
@@ -24,6 +24,7 @@ vi.mock("./uploadWords", async (importOriginal) => {
 });
 
 import { isOpenableLesson, isPreparingLesson } from "@/lib/api/me/library";
+import { POLL_MS } from "@/hooks/useStagedUpload";
 import type { MeUploadWords } from "./uploadWords";
 import { MeLessons } from "./MeLessons";
 import { timeLine } from "./MeLessonPreview";
@@ -206,6 +207,29 @@ describe("a lesson still being prepared (M10)", () => {
     fireEvent.click(preparing());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("becomes the lesson once it is prepared, without the page reopening", async () => {
+    // The tab reads the list again on the upload's interval while anything is
+    // being prepared (`useMeLibraryLessons`), so the card never says "Being
+    // prepared" of a lesson that is ready (an untrue state, Lydia, 4 Nov).
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      lessons
+        .mockResolvedValueOnce([lesson({ id: "l-2", title: "Photosynthesis", status: "processing" })])
+        .mockResolvedValue([lesson({ id: "l-2", title: "Photosynthesis" })]);
+      render(<MeLessons />);
+      await waitFor(() => expect(preparing()).not.toBeNull());
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(POLL_MS);
+      });
+
+      expect(preparing()).toBeNull();
+      expect(card("Photosynthesis")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("is a list on its own, searchable like any other", async () => {

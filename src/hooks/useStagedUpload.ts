@@ -27,7 +27,12 @@ import { getToken } from "@/lib/auth/session";
  * string and nothing could be mapped onto the designed steps.
  */
 
-const POLL_MS = 2000;
+/**
+ * How often a preparation is asked about. /me's lesson list reads again on
+ * the same interval while a lesson is being prepared (`useMeLibraryLessons`),
+ * so the number lives here, once.
+ */
+export const POLL_MS = 2000;
 /** Long enough to say "this is taking a while", never to give up. */
 const SLOW_AFTER_MS = 30_000;
 /**
