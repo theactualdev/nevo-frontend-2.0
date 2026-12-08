@@ -63,15 +63,16 @@ beforeEach(() => {
 });
 
 describe("Home, with flags the teacher has marked as seen", () => {
-  it("says they've marked everything as seen, not that nothing needs them", () => {
+  it("says only the calm card's true part, not that nothing needs them (L122 (d))", () => {
     h.flags.mockReturnValue(flagsRead([flag("1", true), flag("2", true)]));
-    render(<TeacherHome />);
+    const { container } = render(<TeacherHome />);
 
-    expect(
-      screen.getByRole("heading", { name: "You’ve marked everything waiting for you as seen" }),
-    ).toBeInTheDocument();
+    const line = container.querySelector("[data-all-seen]");
+    expect(line?.textContent).toBe("We’ll let you know the moment something’s worth a look.");
+    expect(line?.parentElement?.querySelector("h3")).toBeNull();
     expect(screen.queryByText("Nothing needs you right now")).toBeNull();
     expect(screen.queryByText(/moving along at their own pace/)).toBeNull();
+    expect(screen.queryByText(/marked everything|still on each child/)).toBeNull();
   });
 
   it("drops 'everything else is running smoothly' while flags marked as seen are still open", () => {
