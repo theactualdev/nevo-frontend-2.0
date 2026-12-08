@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { SIGN_IN_OURS_COPY } from "@/components/student/Auth/signInMoments";
 import { ApiError } from "@/lib/api/client";
 import { resetServerClock } from "@/lib/api/serverClock";
@@ -14,6 +14,17 @@ const { api, router } = vi.hoisted(() => ({
 }));
 
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
+/** Sign-up's switch as built, unless a test shuts it. */
+const door = vi.hoisted(() => ({ shut: false }));
+vi.mock("@/lib/api/me/doors", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/api/me/doors")>();
+  return {
+    ...real,
+    get ME_SIGN_UP_OPEN() {
+      return door.shut ? false : real.ME_SIGN_UP_OPEN;
+    },
+  };
+});
 vi.mock("@/lib/api/client", async (original) => ({
   ...(await original<typeof import("@/lib/api/client")>()),
   api,
@@ -65,6 +76,7 @@ beforeEach(() => {
   clearSession();
 });
 afterEach(() => {
+  door.shut = false;
   resetServerClock();
   window.localStorage.clear();
   window.sessionStorage.clear();
@@ -72,7 +84,7 @@ afterEach(() => {
 });
 
 describe("/me's Sign-in (frame 00)", () => {
-  it("draws the frame's form in its words, greets nobody, and offers forgot-password - sign-up held, nothing in its place", () => {
+  it("draws the frame's form in its words, greets nobody, and offers forgot-password, then sign-up (open, Lydia 8 Dec; M35)", () => {
     render(<MeSignIn />);
     expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).toBeInTheDocument();
     expect(screen.getByLabelText("Email")).toHaveValue("");
@@ -80,12 +92,24 @@ describe("/me's Sign-in (frame 00)", () => {
     expect(screen.getByRole("checkbox", { name: "Remember my email" })).not.toBeChecked();
     expect(screen.queryByRole("button", { name: "Forget this email" })).toBeNull();
     expect(screen.getByRole("link", { name: "Forgot password?" })).toHaveAttribute("href", "/me/forgot-password");
-    // Held until sign-up can finish (ME_SIGN_UP_OPEN, Hub 6 Dec).
+    expect(screen.getByRole("link", { name: "Don't have an account? Sign up" })).toHaveAttribute(
+      "href",
+      "/me/signup",
+    );
+    expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual([
+      "/me/forgot-password",
+      "/me/signup",
+    ]);
+    expect(screen.queryByText(/welcome/i)).toBeNull();
+  });
+
+  it("with sign-up shut, draws no way to it and nothing in its place", () => {
+    door.shut = true;
+    render(<MeSignIn />);
     expect(screen.queryByText(ME_SIGN_IN_COPY.noAccount, { exact: false })).toBeNull();
     expect(screen.queryByText(ME_SIGN_IN_COPY.signUp)).toBeNull();
     expect(document.querySelector('a[href="/me/signup"]')).toBeNull();
     expect(screen.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/me/forgot-password"]);
-    expect(screen.queryByText(/welcome/i)).toBeNull();
   });
 
   it("shows a remembered address, ticked, with the way to forget it - which empties the field and the device", () => {
@@ -201,7 +225,8 @@ describe("/me's Sign-in (frame 00)", () => {
     press();
     await vi.waitFor(() => expect(router.push).toHaveBeenCalledWith("/me/verify"));
     expect(posted("/api/v1/auth/verify-email/resend")).toEqual([{ email: "ada@example.com" }]);
-    expect(heldSignUp()).toEqual({ email: "ada@example.com" });
+    // Marked as sign-in's, so the code screen can say why they are there (ME-C3).
+    expect(heldSignUp()).toEqual({ email: "ada@example.com", fromSignIn: true });
   });
 
   it("an address never proven, when the fresh code cannot go: says so in the doors' own line and stays", async () => {
@@ -268,7 +293,7 @@ describe("/me's Sign-in (frame 00)", () => {
     expect((screen.getByLabelText("Password") as HTMLInputElement).value).toBe("");
   });
 
-  it("a closed account: 28d's heading and first line, and no way back in", async () => {
+  it("a closed account: 28d's heading, first line and a new account, and no way back in", async () => {
     serve({ "/api/v1/auth/login/password": refuse(401, "account_closed") });
     render(<MeSignIn />);
     fill();
@@ -280,10 +305,13 @@ describe("/me's Sign-in (frame 00)", () => {
     expect(
       screen.getByText("This account is closed, so there's nothing more to do here."),
     ).toBeInTheDocument();
-    // Its question and its way out are held (Lydia's item 31, and sign-up in
-    // no check yet): nothing is drawn for either.
+    // Its question is held (Lydia's item 31): nothing is drawn for it. Its
+    // way out came on with sign-up (Lydia, 8 Dec; M35).
     expect(document.body.textContent).not.toMatch(/get in touch|look into it/i);
-    expect(screen.queryByRole("link", { name: "Create a new account" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Create a new account" })).toHaveAttribute(
+      "href",
+      "/me/signup",
+    );
     expect(document.body.textContent).not.toMatch(/teacher|school|someone else/i);
     expect(screen.queryByRole("button", { name: /sign in|continue/i })).toBeNull();
     expect(getSession()).toBeNull();

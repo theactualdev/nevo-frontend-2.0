@@ -11,6 +11,7 @@ import { useHydrated } from "@/hooks/useHydrated";
 import { authApi } from "@/lib/api/auth";
 import { ApiError, apiErrorCode } from "@/lib/api/client";
 import { meAccountApi, storeMeSession } from "@/lib/api/me/account";
+import { ME_SIGN_UP, ME_SIGN_UP_OPEN, ME_VERIFY } from "@/lib/api/me/doors";
 import { classifyLearnerLoginFailure } from "@/lib/auth/loginFailure";
 import { USER_ROLES } from "@/lib/constants/permissions";
 import { cn } from "@/lib/utils";
@@ -18,7 +19,6 @@ import { holdSignUp } from "./heldSignUp";
 import { MeDoorWorking } from "./MeDoorFrame";
 import { MeField } from "./MeField";
 import { MeLockupDoor } from "./MeLockupDoor";
-import { ME_SIGN_UP, ME_SIGN_UP_OPEN } from "./MeWelcome";
 import { MeWrongDoor } from "./MeWrongDoor";
 import { forgetEmail, rememberedEmail, rememberEmail } from "./rememberedEmail";
 import { useServerPause } from "./useServerPause";
@@ -27,9 +27,6 @@ import { useServerPause } from "./useServerPause";
 export const ME_HOME = "/me/home";
 /** 00a, on /me. */
 export const ME_FORGOT_PASSWORD = "/me/forgot-password";
-/** 51, the code screen. */
-const VERIFY = "/me/verify";
-
 /** Frame 00's words for this route, verbatim. */
 export const ME_SIGN_IN_COPY = {
   heading: "Sign in",
@@ -64,8 +61,8 @@ type Door = "school" | "unrecognised" | "paused" | "closed";
  *    server's `retryAt`, and the minutes are the time left by its clock.
  *  - 403 `email_unverified`: the password was right and the address never
  *    proven, so a fresh code goes and the code screen takes over - its own
- *    approved line says where the code went. No words of this door's own
- *    yet (ME-C3).
+ *    approved line says where the code went, and Lydia's first line there
+ *    says why (ME-C3, `doorLines`).
  *  - A sign-in the server accepted, then: the session is stored with its
  *    account type. A /me learner goes where `next` asked, or Home. Anyone
  *    else is signed out again and meets D128 here: a school learner is
@@ -169,8 +166,8 @@ export function MeSignIn({ next }: { next?: string }) {
       ) {
         try {
           await meAccountApi.resendCode(address);
-          holdSignUp({ email: address });
-          router.push(VERIFY);
+          holdSignUp({ email: address, fromSignIn: true });
+          router.push(ME_VERIFY);
         } catch {
           setWorking(false);
           setError("ours");
@@ -327,7 +324,7 @@ export function MeSignIn({ next }: { next?: string }) {
         <Button asChild variant="ghost" className="mt-2.5 h-11 px-4 text-[15px] font-medium">
           <Link href={ME_FORGOT_PASSWORD}>{ME_SIGN_IN_COPY.forgot}</Link>
         </Button>
-        {/* Held until sign-up can finish (ME_SIGN_UP_OPEN): nothing in its place. */}
+        {/* While sign-up is open (ME_SIGN_UP_OPEN); shut, nothing in its place. */}
         {ME_SIGN_UP_OPEN ? (
           <div className="mt-5 flex justify-center">
             <Link

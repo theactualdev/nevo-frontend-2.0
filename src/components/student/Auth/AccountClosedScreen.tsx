@@ -21,17 +21,15 @@ export const ACCOUNT_CLOSED_COPY = {
  * the learner's own, so the way out is a new account, which D209 makes a real
  * control so the screen is not a dead end.
  *
- * BOTH HELD, so for now 28d on /me is its heading and first line, and
- * nothing is drawn for either:
- *  - the question, "If you want this account back, get in touch and we will
- *    look into it.", until Lydia names where it goes (her item 31). "We will
- *    look into it" says someone will act, which has to be confirmed first. It
- *    is a null slot, so one edit turns it on;
- *  - the way out, until a sign-up can finish. It leads to /me/signup, so it
- *    is drawn by Admin's `ME_SIGN_UP_OPEN`, beside that door in `doors.ts`,
- *    the switch for Welcome's and Sign-in's "Create an account": all three
- *    come on together, in the change that ships sign-up and the code screen
- *    (Hub, 7 Dec).
+ *  - The question, "If you want this account back, get in touch and we will
+ *    look into it.", is HELD until Lydia names where it goes (her item 31),
+ *    and nothing is drawn in its place. "We will look into it" says someone
+ *    will act, which has to be confirmed first. It is a null slot, so one
+ *    edit turns it on.
+ *  - The way out leads to /me/signup, so it is drawn by `ME_SIGN_UP_OPEN`,
+ *    beside that door in `doors.ts`, the switch for Welcome's and Sign-in's
+ *    "Create an account": all three came on together with sign-up (Lydia,
+ *    8 Dec; M35).
  */
 export const ME_ACCOUNT_CLOSED_COPY: { ask: string | null; newAccount: string } = {
   ask: null,

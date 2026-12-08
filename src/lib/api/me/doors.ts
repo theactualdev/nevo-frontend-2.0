@@ -27,24 +27,25 @@ const ME_ROOT = "/me";
 export const ME_SIGN_IN = "/me/sign-in";
 /** /me's sign-up: 28d's way out on /me, a new account (D209). */
 export const ME_SIGN_UP = "/me/signup";
+/** 51, the code screen: where sign-up goes, and sign-in for an unproven email. */
+export const ME_VERIFY = "/me/verify";
 
 /**
- * Whether anything links to sign-up: Welcome's and Sign-in's "Create an
- * account", and 28d's "Create a new account". Admin's switch, kept beside the
- * door it opens (Hub, 7 Dec). This module is plain, so the sign-in door, which
- * draws 28d on the server, reads its value. From a "use client" module it
+ * Whether sign-up is open: Welcome's and Sign-in's "Create an account", 28d's
+ * "Create a new account", and the sign-up and code pages themselves, which
+ * are a 404 while it is false. Admin's switch, kept beside the door it opens
+ * (Hub, 7 Dec). This module is plain, so the pages and the sign-in door,
+ * which draw on the server, read its value. From a "use client" module they
  * would read a client reference, which is truthy.
  *
- * Not yet (Hub, 6 Dec): sign-up ships together with the code screen
- * (/me/verify, ME-C2), and until both are in, a sign-up can't finish. With
- * registration off, the server's 404 answers after everything has been typed.
- * With it on, the 202 lands on a missing page. Either is an untrue state. So
- * Welcome's "Create an account", Sign-in's and 28d's are not drawn, and
- * nothing stands in for them. Where they lead while registration is off -
- * nowhere, or the waitlist - is Lydia's (ME-R7). This switches on in the same
- * change that ships sign-up.
+ * Open since Lydia's six lines came in (8 Dec, her §10: "Sign-up can go live
+ * for testing on these"; `doorLines`). Registration was already on at the
+ * server (7 Dec), so the pages and the links open together, and sign-in's
+ * unproven email reaches the code page. Shut, nothing is drawn in the links'
+ * place (her M35). The adult onboarding words are hers before launch (M1);
+ * the school's stand for testing.
  */
-export const ME_SIGN_UP_OPEN = false;
+export const ME_SIGN_UP_OPEN = true;
 
 const ME_ONBOARDING = "/me/onboarding";
 
@@ -53,7 +54,7 @@ const ME_ONBOARDING = "/me/onboarding";
  * route guard's in `proxy.ts`; nobody is sent back to one of these after
  * signing in, since the guard would only turn them round to Home.
  */
-const ME_DOORS = [ME_ROOT, ME_SIGN_UP, "/me/verify", ME_SIGN_IN, "/me/forgot-password"];
+const ME_DOORS = [ME_ROOT, ME_SIGN_UP, ME_VERIFY, ME_SIGN_IN, "/me/forgot-password"];
 
 /** The bare path of a page address: no query, no fragment, no trailing slash. */
 function barePath(page: string): string {

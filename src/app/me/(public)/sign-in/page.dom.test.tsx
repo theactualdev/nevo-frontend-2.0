@@ -20,10 +20,10 @@ vi.mock("@/components/me/account/MeSignIn", () => ({
 }));
 
 /**
- * What a held line would say (Lydia's item 31, and sign-up in no check yet):
- * none of it is drawn on /me. See `SystemScreens.me.dom.test.tsx`.
+ * What a held line would say (Lydia's item 31): none of it is drawn on /me.
+ * See `SystemScreens.me.dom.test.tsx`.
  */
-const HELD = /get in touch|look into it|create a new account/i;
+const HELD = /get in touch|look into it/i;
 
 const searchParams = (q: { reason?: string; next?: string }) => Promise.resolve(q);
 const doorFor = async (q: { reason?: string; next?: string }) =>
@@ -85,7 +85,7 @@ describe("/me's sign-in, when a session has ended", () => {
     expect(document.body.textContent).not.toMatch(HELD);
   });
 
-  it("is 28d's heading and first line for a closed account, with no way back in", async () => {
+  it("is 28d's heading, first line and a new account for a closed account, with no way back in", async () => {
     await doorFor({ reason: "account_closed" });
 
     expect(
@@ -94,7 +94,10 @@ describe("/me's sign-in, when a session has ended", () => {
     expect(
       screen.getByText("This account is closed, so there's nothing more to do here."),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("link")).toBeNull();
+    // Its way out came on with sign-up (Lydia, 8 Dec; M35); none back in.
+    expect(screen.getAllByRole("link").map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Create a new account", "/me/signup"],
+    ]);
     expect(document.body.textContent).not.toMatch(HELD);
   });
 
