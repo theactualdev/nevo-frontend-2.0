@@ -247,8 +247,7 @@ export function DpaStep({
 
       {phase === "failed" ? (
         <p className="mt-5 rounded-[10px] bg-nevo-violet/[0.18] px-4 py-3.5 text-[13.5px] leading-[1.55] text-nevo-navy">
-          That didn&rsquo;t record, so nothing has been agreed yet. We&rsquo;re
-          on it - try again in a moment.
+          That didn&rsquo;t record, so nothing has been agreed yet. Try again.
         </p>
       ) : null}
 

@@ -129,9 +129,8 @@ describe("an invited teacher's page", () => {
     show();
     fireEvent.click(await screen.findByRole("button", { name: "Resend" }));
 
-    expect(
-      await screen.findByText("That didn't resend. We're on it - try again in a moment."),
-    ).toBeInTheDocument();
+    // L159 (Lydia, 8 Dec): what didn't happen, then "Try again".
+    expect(await screen.findByText("That didn't resend. Try again.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Resend" })).not.toBeDisabled();
   });
 

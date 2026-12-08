@@ -99,7 +99,7 @@ export function InviteActions({
         }
         setResent(`Invite resent to ${updated.email ?? inviteeName(updated)}`);
       })
-      .catch(() => setSaid("That didn't resend. We're on it - try again in a moment."))
+      .catch(() => setSaid("That didn't resend. Try again."))
       .finally(() => setBusy(false));
   };
 
@@ -114,7 +114,7 @@ export function InviteActions({
         setInvite(null);
         setSaid(`${inv.name ?? inv.email ?? "That invite"}'s link no longer works`);
       })
-      .catch(() => setSaid("That didn't revoke. We're on it - try again in a moment."))
+      .catch(() => setSaid("That didn't revoke. Try again."))
       .finally(() => setBusy(false));
   };
 

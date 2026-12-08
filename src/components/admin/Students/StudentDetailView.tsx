@@ -77,8 +77,8 @@ import { ChildAvatar, useChildLook } from "../Roster/ChildAvatar";
  * record's `enrolledAt` - in the header and the enrolment card, as D07b puts
  * it - and, per guardian, the relationship they gave, "Primary contact" and
  * when they were last active, matched to `parent-links` by its id. The
- * record's `addedByName` and `removedAt` have no place in D07b and are not
- * drawn.
+ * record's `addedByName` is D07c's "Added by" on a removed child's record
+ * (L149), and nothing on D07b; `removedAt` is not drawn.
  */
 
 /** `gone`: the student's own read answered 404 - D28, never a retry. */
@@ -492,6 +492,13 @@ export function StudentDetailView({
             }
           />
           )}
+          {/* L149 (Lydia, 8 Dec): D07c's "Added by" is the person the record
+              names, and nothing when it names nobody - children added before
+              1 Dec 2026 (S31). Not how they were added: the frame's
+              "Enrolled by hand" is a method the read does not carry. */}
+          {deactivated && student.addedByName?.trim() ? (
+            <Field label="Added by" value={student.addedByName.trim()} />
+          ) : null}
           <Field label="Age band" value={student.ageBand ?? "Not set"} />
           {held && !deactivated && holdKind === "differs" && longDate(schoolDob) ? (
             <Field label="Date of birth" value={longDate(schoolDob)} />
@@ -1035,7 +1042,8 @@ export function StudentDetailView({
                 Remove {firstName} from the school
               </button>
               <p className="mt-1.5 max-w-[420px] text-[13px] leading-[1.5] text-nevo-near-black/68">
-                Everything they have built is kept, and you can bring them back.
+                {/* L127 (a), Lydia 8 Dec: the 180-day deletion makes "whenever" untrue. */}
+                Everything they have built is kept. You can bring them back within 180 days.
               </p>
             </div>
           </div>
@@ -1115,8 +1123,8 @@ export function StudentDetailView({
         >
           <p className="m-0 text-[14.5px] leading-[1.6] text-nevo-near-black/72">
             {firstName} will stop having access, and their seat frees up.
-            Everything they have built is kept, and you can bring them back
-            whenever you need to.
+            Everything they have built is kept. You can bring them back within
+            180 days.
           </p>
           {deactivateFailed ? (
             <WriteFailed

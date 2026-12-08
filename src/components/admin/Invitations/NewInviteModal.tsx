@@ -249,7 +249,7 @@ export function NewInviteModal({
       })
       .catch((err: unknown) => {
         setReissueFailed(
-          reissueRefusal(err) ?? "That didn't reissue. We're on it - try again in a moment.",
+          reissueRefusal(err) ?? "That didn't reissue. Try again.",
         );
       })
       .finally(() => setReissuing(false));

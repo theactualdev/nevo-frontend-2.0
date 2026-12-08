@@ -114,14 +114,15 @@ describe("the plans", () => {
     expect(screen.queryByRole("button", { name: /Per term/ })).toBeNull();
   });
 
-  it("asks the billing team rather than switching anything", async () => {
+  it("asks rather than switching anything, in Lydia's L146 words - no billing team", async () => {
     render(<PlanOptions current="annual" vatRate="7.50" />);
     fireEvent.click(await screen.findByRole("button", { name: "Ask to switch to Per term" }));
     await waitFor(() =>
       expect(screen.getByRole("status")).toHaveTextContent(
-        "Asked. Our billing team will be in touch.",
+        "Asked. We have your request.",
       ),
     );
+    expect(document.body.textContent).not.toMatch(/billing team/i);
     expect(submit).toHaveBeenCalledWith({
       type: "plan_change",
       note: "Requesting a switch to the Per term plan.",

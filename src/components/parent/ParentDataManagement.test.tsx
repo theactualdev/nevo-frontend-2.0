@@ -334,7 +334,7 @@ describe("withdrawing consent", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Withdraw consent$/i }));
 
     expect(exerciseRight).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: /Keep active/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Keep Active" })).toBeInTheDocument();
   });
 
   it("is D01c's row: the title opens it, with no second button beside it", () => {
@@ -347,10 +347,21 @@ describe("withdrawing consent", () => {
     // Open, the title is a heading again; the only button by the name acts.
     expect(screen.getByRole("heading", { name: "Withdraw Consent" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Withdraw consent/i })).toHaveLength(1);
-    expect(screen.queryByRole("button", { name: "Withdraw Consent" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Withdraw Consent" })).not.toHaveAttribute("aria-expanded");
 
-    fireEvent.click(screen.getByRole("button", { name: /Keep active/i }));
-    expect(screen.getByRole("button", { name: "Withdraw Consent" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Keep Active" }));
+    expect(screen.getByRole("button", { name: "Withdraw Consent" })).toHaveAttribute("aria-expanded", "false");
+  });
+
+  // L158 (Lydia, 8 Dec, §25): the frame's - Withdraw Consent navy, Keep Active plain, Keep Active first.
+  it("confirms with Withdraw Consent navy and Keep Active as plain text", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw Consent" }));
+    const withdraw = screen.getByRole("button", { name: "Withdraw Consent" });
+    const keep = screen.getByRole("button", { name: "Keep Active" });
+    expect(withdraw.className).toMatch(/\bbg-nevo-navy\b/);
+    expect(keep.className).not.toMatch(/\bbg-nevo-navy\b|\bborder\b/);
+    expect(keep.compareDocumentPosition(withdraw) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("sends withdraw_consent only after confirming", async () => {

@@ -101,8 +101,8 @@ export function EraseRecordModal({
         ) : phase === "failed" ? (
           <>
             <FailureLine>
-              That didn&rsquo;t complete, and the record is untouched.
-              We&rsquo;re on it.
+              That didn&rsquo;t complete, and the record is untouched. Try
+              again.
             </FailureLine>
             <button type="button" onClick={erase} className={PRIMARY_BTN}>
               Try again

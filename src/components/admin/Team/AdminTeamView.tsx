@@ -687,7 +687,10 @@ function TeamList({
                 <span className="flex size-[22px] flex-none items-center justify-center rounded-full bg-nevo-navy text-nevo-cream motion-safe:animate-nevo-pop">
                   <CheckIcon size={12} />
                 </span>
-                Asked. We&rsquo;ll be in touch, usually the same day.
+                {/* L146's sibling (Lydia, 8 Dec) and §7: this ask reaches Nevo
+                    as a feedback note, with no queue and nobody named to
+                    answer it, so nothing says someone will be in touch. */}
+                Asked. We have your request.
               </p>
             ) : (
               <>
@@ -704,7 +707,7 @@ function TeamList({
                 <span className="text-[13px] text-nevo-near-black/68">
                   {requested === "failed"
                     ? `That didn’t send. Nothing has changed — try again, or email ${supportEmail}.`
-                    : "Added at no charge, usually the same day. Admin accounts are always free."}
+                    : "Added at no charge. Admin accounts are always free."}
                 </span>
               </>
             )}
@@ -882,7 +885,7 @@ function InvitePanel({
          * four scopes they had just ticked are still there. They are.
          */
         setError(
-          "That didn't send, and we're on it. What you typed and the access you chose are still here - try again in a moment.",
+          "That didn't send. What you typed and the access you chose are still here. Try again.",
         );
       });
   };

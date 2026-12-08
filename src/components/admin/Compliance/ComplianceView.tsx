@@ -348,14 +348,16 @@ export function ComplianceView({ back = null }: { back?: Back | null } = {}) {
                           </span>
                           {/* D22's two chips: `settled` (navy) for a state the
                               page can stand behind, `glance` (violet) for one
-                              it can't verify here. The glance text is the
-                              readable violet, not the frame's #6d6fa6. */}
+                              it can't verify here. The glance chip is L160's
+                              pair (Lydia, 8 Dec): Violet-Ink at full opacity
+                              on Cream Panel, 4.60:1 - on the violet tint it
+                              measured 4.28:1 against this card. */}
                           <span
                             className={cn(
                               "inline-flex items-center gap-[7px] rounded-full px-3 py-[5px] text-[11.5px] font-semibold whitespace-nowrap",
                               verified
                                 ? "bg-nevo-navy/12 text-nevo-navy"
-                                : "bg-nevo-violet/22 text-nevo-violet-text",
+                                : "bg-nevo-cream-inset text-nevo-violet-text",
                             )}
                           >
                             <span aria-hidden className="size-1.5 flex-none rounded-full bg-current opacity-90" />

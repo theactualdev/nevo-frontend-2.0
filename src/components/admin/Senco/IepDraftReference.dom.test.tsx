@@ -52,7 +52,9 @@ async function draft() {
   const view = render(<IepExporterView initialStudentId="s1" />);
   await waitFor(() => expect(screen.getByRole("button", { name: "Generate draft" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "Generate draft" }));
-  await waitFor(() => expect(visibleText(view.container)).toMatch(/Something went wrong/));
+  // L159 (Lydia, 8 Dec): what didn't happen, then "Try again".
+  await waitFor(() => expect(visibleText(view.container)).toMatch(/That didn.t go through\. Try again\./));
+  expect(visibleText(view.container)).not.toMatch(/Something went wrong|on it/i);
   return view.container;
 }
 
@@ -87,7 +89,7 @@ describe("a draft the server failed to write", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: "Generate draft" })).toBeEnabled());
     fireEvent.click(screen.getByRole("button", { name: "Generate draft" }));
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
-    await waitFor(() => expect(visibleText(container)).toMatch(/Something went wrong/));
+    await waitFor(() => expect(visibleText(container)).toMatch(/That didn.t go through\. Try again\./));
     expect(visibleText(container)).not.toMatch(/Reference/);
   });
 });

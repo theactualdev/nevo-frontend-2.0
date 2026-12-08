@@ -6,12 +6,12 @@ import type { Accommodations } from "@/lib/api/students";
 import { LearnerProfileView } from "./LearnerProfileView";
 
 /**
- * TO-DO 12 (Hub, 25 Nov), after S14 went live in v43 (608b880):
- * `GET /api/v1/classes/{id}/students` now admits an admin with roster or SENCO
- * access or a Learning Support grant, and answers everyone else
- * 403 `class_students_forbidden`. For them "What Nevo has noticed" said "We
- * couldn't read Amara's class roster just now" - a wait no retry ends. A
- * refusal draws the nothing-state; a failure is still said.
+ * L147 (Lydia, 8 Dec, §25): D08b's engagement patterns section is dropped -
+ * "A format preference held against a named child is out under rule 1." She
+ * was offered behaviour-only lines and chose the drop, so "What Nevo has
+ * noticed" is drawn in no state: not from the roster's observations, not from
+ * the accommodation record's signal names, and not as a failure or an empty
+ * line. The roster is still read, for the child's look.
  */
 
 const h = vi.hoisted(() => ({ roster: vi.fn(), accommodations: vi.fn() }));
@@ -134,60 +134,65 @@ beforeEach(() => {
   h.accommodations.mockReset().mockResolvedValue(withSignals([]));
 });
 
-describe("What Nevo has noticed, for an admin the roster route refuses", () => {
-  it("is left out - no failure line, no Try again, no claim that Nevo found nothing", async () => {
-    const { container } = render(<LearnerProfileView studentId="s1" />);
-    await screen.findByText("Concept mastery · dual-track");
-    await waitFor(() => expect(h.roster).toHaveBeenCalledWith("c1"));
+/** Settled: the last section has drawn and the roster has been asked. */
+async function settled(container: HTMLElement) {
+  await screen.findByText("Concept mastery · dual-track");
+  await waitFor(() => expect(h.roster).toHaveBeenCalledWith("c1"));
+  return visibleText(container);
+}
 
-    await waitFor(() => expect(visibleText(container)).not.toMatch(/What Nevo has noticed/i));
-    expect(visibleText(container)).not.toMatch(/class roster/i);
-    expect(visibleText(container)).not.toMatch(/couldn.t read/i);
-    expect(visibleText(container)).not.toMatch(/Nothing consistent enough to describe/);
+const NONE_OF_IT = [
+  /What Nevo has noticed/i,
+  /engagement pattern/i,
+  /class roster/i,
+  /Nothing consistent enough to describe/,
+  /accommodation active/i,
+  /signals on/i,
+];
+
+describe("L147: no engagement patterns on a learner's profile (D08b)", () => {
+  it("draws none of the roster's observations, even with a window and a count", async () => {
+    h.roster.mockResolvedValue([
+      {
+        ...onRoster([
+          { pattern: "completed_lessons", count: 6 },
+          { pattern: "tried_another_format", count: 2 },
+        ]),
+        observationWindowDays: 30,
+      },
+    ]);
+    const { container } = render(<LearnerProfileView studentId="s1" />);
+    const text = await settled(container);
+
+    for (const re of NONE_OF_IT) expect(text).not.toMatch(re);
+    expect(text).not.toMatch(/finishing lessons|more than one way|Tried another format/i);
+    expect(text).not.toMatch(/6 lessons in the last 30 days/);
+  });
+
+  it("draws none of the accommodation record's signal names", async () => {
+    h.accommodations.mockResolvedValue(
+      withSignals(["attention_accommodation_active", "reading_accommodation_active"]),
+    );
+    const { container } = render(<LearnerProfileView studentId="s1" />);
+    const text = await settled(container);
+
+    for (const re of NONE_OF_IT) expect(text).not.toMatch(re);
+  });
+
+  it("says nothing when the roster route refuses this admin", async () => {
+    const { container } = render(<LearnerProfileView studentId="s1" />);
+    const text = await settled(container);
+
+    for (const re of NONE_OF_IT) expect(text).not.toMatch(re);
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
   });
 
-  it("still draws the accommodation record's signals, labelled as what they are", async () => {
-    h.accommodations.mockResolvedValue(withSignals(["pacingRequests"]));
-    const { container } = render(<LearnerProfileView studentId="s1" />);
-
-    await waitFor(() =>
-      // `visibleText` keeps the gap between the name's and the "'s" text nodes.
-      expect(visibleText(container)).toMatch(/These are the signals on Amara ?.s accommodation record\./),
-    );
-    expect(visibleText(container)).toMatch(/What Nevo has noticed/i);
-    expect(visibleText(container)).not.toMatch(/class roster/i);
-  });
-});
-
-describe("What Nevo has noticed, otherwise", () => {
-  it("fills from the roster for an admin the route admits", async () => {
-    h.roster.mockResolvedValue([onRoster([{ pattern: "completed_lessons", count: 6 }])]);
-    const { container } = render(<LearnerProfileView studentId="s1" />);
-
-    await waitFor(() =>
-      expect(visibleText(container)).toMatch(/Amara has been finishing lessons rather than leaving them open\./),
-    );
-    // The row declares no window, so no count (S22).
-    expect(visibleText(container)).not.toMatch(/6 lessons/);
-  });
-
-  // S22 (backend b9142de): with the row's declared window, the count is said with it.
-  it("says the count with the window the roster row declares", async () => {
-    h.roster.mockResolvedValue([
-      { ...onRoster([{ pattern: "completed_lessons", count: 6 }]), observationWindowDays: 30 },
-    ]);
-    const { container } = render(<LearnerProfileView studentId="s1" />);
-
-    await waitFor(() => expect(visibleText(container)).toMatch(/6 lessons in the last 30 days/));
-  });
-
-  it("still says a read that FAILED, which a retry can mend", async () => {
+  it("says nothing when the roster read fails - it only carried the look", async () => {
     h.roster.mockRejectedValue(new ApiError(500, "down"));
     const { container } = render(<LearnerProfileView studentId="s1" />);
+    const text = await settled(container);
 
-    await waitFor(() =>
-      expect(visibleText(container)).toMatch(/couldn.t read Amara.s class roster just now/),
-    );
+    for (const re of NONE_OF_IT) expect(text).not.toMatch(re);
+    expect(text).not.toMatch(/couldn.t read/i);
   });
 });

@@ -14,10 +14,17 @@ describe("the cross-border request (L108)", () => {
       screen.getByRole("heading", { name: "Can Nevo keep your child’s work outside Nigeria?" }),
     ).toBeInTheDocument();
     expect(document.body.textContent).toMatch(
-      /Nevo runs on computers in Ireland, Germany and the United Kingdom, so your child’s lessons, answers and progress are stored and processed there\. Nevo cannot work without this\./,
+      /Nevo runs on computers in Ireland, Germany and the United Kingdom, so your child’s lessons, answers and progress are stored and processed there\./,
     );
     expect(screen.getByRole("button", { name: "I agree" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Not now" })).toBeInTheDocument();
+  });
+
+  // L156 (Lydia, 8 Dec, §25): withdrawing it doesn't stop access, so the page
+  // no longer says Nevo can't work without it.
+  it("never says Nevo cannot work without it", () => {
+    render(<CrossBorderRequest onAgree={vi.fn()} onNotNow={vi.fn()} />);
+    expect(document.body.textContent).not.toMatch(/cannot work without/i);
   });
 
   it("tells the caller which was pressed, and nothing else", () => {

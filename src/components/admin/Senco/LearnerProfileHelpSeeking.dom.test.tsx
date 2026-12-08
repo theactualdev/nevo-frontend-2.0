@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, waitFor } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { visibleText } from "@/test/visibleText";
 import { ApiError } from "@/lib/api/client";
 import { LearnerProfileView } from "./LearnerProfileView";
@@ -142,7 +142,7 @@ describe("Help-seeking on a learner's profile (D08b)", () => {
     evidence.mockResolvedValue(ev({ privacy: "withheld_below_minimum", interactionCount: 0, categories: {} }));
     const { container } = render(<LearnerProfileView studentId="s1" />);
     await waitFor(() => expect(evidence).toHaveBeenCalled());
-    await waitFor(() => expect(visibleText(container)).toMatch(/What Nevo has noticed/i));
+    await screen.findByText("Concept mastery · dual-track");
     expect(container.querySelector("[data-help-seeking]")).toBeNull();
     expect(visibleText(container)).not.toMatch(/Help-seeking|asked Nevo for help/i);
   });

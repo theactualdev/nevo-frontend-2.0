@@ -109,7 +109,9 @@ describe("the control", () => {
     await openAtAllowance();
     press();
 
-    expect(await screen.findByText(/Asked\./i)).toBeInTheDocument();
+    // L146's words (Lydia, 8 Dec); §7: no promise that someone will be in touch.
+    expect(await screen.findByText("Asked. We have your request.")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/in touch|same day/i);
     expect(
       screen.queryByRole("button", { name: /Request another account/i }),
     ).not.toBeInTheDocument();

@@ -163,7 +163,7 @@ export function TeachersView() {
       })
       .catch(() => {
         settle(t.id);
-        say("That didn't resend. We're on it - try again in a moment.");
+        say("That didn't resend. Try again.");
       });
   };
 

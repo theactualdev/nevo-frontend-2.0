@@ -235,7 +235,11 @@ export function consentDetailLine(consent: StudentConsent): string | null {
     return "Consent has been withdrawn.";
   }
   if (consent.status === "pending") {
-    return when ? `Requested on ${when}${via}.` : "A request has been sent.";
+    // L127 (b), Lydia 8 Dec: "Request sent to {parent} on {date}, by email.",
+    // with no "first few days" reassurance after it. `actorName` here is the
+    // staff member who sent it, not the parent, so the name waits on S67.
+    if (!when) return "A request has been sent.";
+    return `Request sent on ${when}${via ? `,${via}` : ""}.`;
   }
   return null;
 }
