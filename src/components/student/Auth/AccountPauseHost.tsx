@@ -7,6 +7,7 @@ import {
   onAccountPause,
   registerPauseHost,
 } from "@/lib/auth/accountPause";
+import { MeSupportAddress } from "@/components/me/app/MeSupportAddress";
 import { ME_SIGN_IN } from "@/lib/api/me/doors";
 import { clearSession } from "@/lib/auth/session";
 import { useLearnerRoute } from "../learnerRoute";
@@ -141,6 +142,9 @@ export function AccountPauseHost() {
                   {ACCOUNT_PAUSED_LINE[route]}
                 </DialogPrimitive.Description>
               )}
+              {route === "me" && ACCOUNT_PAUSED_LINE.me ? (
+                <MeSupportAddress className="mt-1.5 text-[15px] sm:text-base" />
+              ) : null}
               <button
                 type="button"
                 onClick={() => {
