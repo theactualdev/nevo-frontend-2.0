@@ -257,6 +257,26 @@ describe("on /me", () => {
     expect(document.body.textContent).toContain("How a leaf makes food");
   });
 
+  it("with somebody reading support@nevolearning.com: the card's line, then the address (M30, M31)", async () => {
+    vi.doMock("@/lib/api/me/support", async (importOriginal) => ({
+      ...(await importOriginal<typeof import("@/lib/api/me/support")>()),
+      ME_SUPPORT: { email: "support@nevolearning.com", href: "mailto:support@nevolearning.com" },
+    }));
+    try {
+      const { pause } = await onMe();
+      act(() => pause.announceAccountPause());
+
+      const dialog = screen.getByRole("dialog", { name: "Your Nevo account is on pause." });
+      const line = within(dialog).getByText("If you have questions, get in touch with us.");
+      const address = within(dialog).getByRole("link", { name: "support@nevolearning.com" });
+      expect(address).toHaveAttribute("href", "mailto:support@nevolearning.com");
+      expect(line.compareDocumentPosition(address) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(dialog).toHaveAccessibleDescription("If you have questions, get in touch with us.");
+    } finally {
+      vi.doUnmock("@/lib/api/me/support");
+    }
+  });
+
   it("settles on Okay into the pause screen in /me's words, its way back /me's sign-in", async () => {
     const { pause } = await onMe();
     act(() => pause.announceAccountPause());

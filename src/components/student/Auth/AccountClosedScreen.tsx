@@ -2,6 +2,8 @@ import { ME_SIGN_UP_OPEN } from "@/components/me/account/MeWelcome";
 import { Wordmark } from "@/components/shared/BrandMarks";
 import { ME_SIGN_UP } from "@/lib/api/me/doors";
 import { cn } from "@/lib/utils";
+import { MeSupportAddress } from "@/components/me/app/MeSupportAddress";
+import { ME_SUPPORT } from "@/lib/api/me/support";
 import { type PauseWayBack, WAY_BACK } from "./AccountOnPauseScreen";
 
 /** 28d's `ctaStyle`: 24px down, a pixel under the body - 15, then 17. */
@@ -37,7 +39,12 @@ export const ACCOUNT_CLOSED_COPY = {
  *    (AccountClosedScreen.signUpOpen checks).
  */
 export const ME_ACCOUNT_CLOSED_COPY: { ask: string | null; newAccount: string } = {
-  ask: null,
+  // While somebody reads support@nevolearning.com (Lydia, 8 Dec, §21): the
+  // one switch for all five get-in-touch lines (`ME_SUPPORT`), with the
+  // address after it.
+  ask: ME_SUPPORT
+    ? "If you want this account back, get in touch and we will look into it."
+    : null,
   newAccount: "Create a new account",
 };
 
@@ -185,6 +192,9 @@ function MeAccountClosedView({ className }: { className?: string }) {
             {ME_ACCOUNT_CLOSED_COPY.ask}
           </p>
         )}
+        {ME_ACCOUNT_CLOSED_COPY.ask ? (
+          <MeSupportAddress className="mt-1.5 text-[15px] sm:text-[17px]" />
+        ) : null}
         {ME_SIGN_UP_OPEN ? (
           <a href={ME_SIGN_UP} className={ME_NEW_ACCOUNT}>
             {ME_ACCOUNT_CLOSED_COPY.newAccount}

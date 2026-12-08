@@ -1,4 +1,6 @@
+import { MeSupportAddress } from "@/components/me/app/MeSupportAddress";
 import { Wordmark } from "@/components/shared/BrandMarks";
+import { ME_SUPPORT } from "@/lib/api/me/support";
 import { cn } from "@/lib/utils";
 import type { LearnerRoute } from "../learnerRoute";
 
@@ -56,13 +58,15 @@ export const ACCOUNT_PAUSED_HEADING = "Your Nevo account is on pause.";
  * reused", so it would say the same: "If you have questions, get in touch
  * with us."
  *
- * HELD ON /me until Lydia names where it goes (her item 31): there is no
- * "tell us" line without a route. A null slot, so one edit turns it on, and
- * until then nothing is drawn in its place, on the card or on the screen.
+ * ON /me it resolves to support@nevolearning.com while somebody reads it
+ * (Lydia, 8 Dec, §21), so it is drawn by the one switch for all five such
+ * lines (`ME_SUPPORT`), with the address after it, on the card and on the
+ * screen. Off, nothing is drawn in its place: no "tell us" line without a
+ * route.
  */
 export const ACCOUNT_PAUSED_LINE: Record<LearnerRoute, string | null> = {
   school: "If you have questions, talk to your teacher.",
-  me: null,
+  me: ME_SUPPORT ? "If you have questions, get in touch with us." : null,
 };
 
 /** 28b's pause bars, as the frame draws them. Decorative: the words say it. */
@@ -154,6 +158,9 @@ export function AccountOnPauseView({
           {ACCOUNT_PAUSED_LINE[route]}
         </p>
       )}
+      {route === "me" && ACCOUNT_PAUSED_LINE.me ? (
+        <MeSupportAddress className="mt-2 text-[17px] sm:text-lg lg:text-[19px]" />
+      ) : null}
 
       {back &&
         ("href" in back ? (

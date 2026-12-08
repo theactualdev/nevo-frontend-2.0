@@ -141,20 +141,6 @@ export function mePhoneTop(pathname: string): MePhoneTop {
 }
 
 /**
- * How tall a phone's top bar is. The frames disagree, and each is matched
- * (the Hub, 6 Dec): 56 on Progress and the pages under it, the pages after a
- * lesson and Profile's pages (Nevo Progress, Subject Detail, Post-Lesson and
- * Profile Frames); 60 on Home, Lessons, Waiting and 58 (Nevo Home, Lessons,
- * Guardian Waiting and Calibration Frames), and on any page no frame has
- * measured yet.
- */
-export function mePhoneTopHeight(pathname: string): 56 | 60 {
-  if (mePhoneTop(pathname) === "back") return 56;
-  if (within(pathname, ME_PROGRESS) || isMePostLesson(pathname)) return 56;
-  return 60;
-}
-
-/**
  * Where the Back control on Profile's pages leads: from a page under Profile,
  * up to Profile; from Profile, to the page it was opened from, or Home when it
  * was the first page opened. Not the browser's history: Your plan's back row

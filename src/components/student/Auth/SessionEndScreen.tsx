@@ -2,7 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/shared";
 import { CombinedMark, Wordmark } from "@/components/shared/BrandMarks";
+import { MeSupportAddress } from "@/components/me/app/MeSupportAddress";
 import { ME_SIGN_IN } from "@/lib/api/me/doors";
+import { ME_SUPPORT } from "@/lib/api/me/support";
 import { withNext } from "@/lib/auth/nextPath";
 import type { SessionEndReason } from "@/lib/auth/sessionEndReason";
 import { cn } from "@/lib/utils";
@@ -43,9 +45,11 @@ import type { LearnerRoute } from "../learnerRoute";
  *
  * ON /me (plan, wave 2, item 9) the screens are the same and so are their
  * words, but for one: the Individual Learner board 28 tells a learner signed
- * in elsewhere to get in touch with us, since /me has no teacher. That line is
- * HELD until Lydia names where it goes (her item 31), and nothing is drawn in
- * its place. Every way in is /me's sign-in. A prop rather than
+ * in elsewhere to get in touch with us, since /me has no teacher. That line
+ * resolves to support@nevolearning.com while somebody reads it (Lydia, 8 Dec,
+ * §21), so it is drawn by the one switch for all five such lines
+ * (`ME_SUPPORT`), with the address after it; off, nothing is drawn in its
+ * place. Every way in is /me's sign-in. A prop rather than
  * `useLearnerRoute`, because the doors draw these on the server.
  */
 
@@ -81,9 +85,12 @@ const COPY: Record<Shown, { heading: string; body: string; action: string }> =
  */
 const ME_COPY: Record<Shown, { heading: string; body: string | null; action: string }> = {
   ...COPY,
-  // HELD (Lydia's item 31): "If that wasn't you, get in touch with us." waits
-  // until she names where it goes. No "tell us" line without a route.
-  replaced: { ...COPY.replaced, body: null },
+  // Board 28's line, while somebody reads support@nevolearning.com
+  // (`ME_SUPPORT`). No "tell us" line without a route.
+  replaced: {
+    ...COPY.replaced,
+    body: ME_SUPPORT ? "If that wasn't you, get in touch with us." : null,
+  },
 };
 
 /** Each learner route's own sign-in. */
@@ -160,6 +167,9 @@ export function SessionEndScreen({
           {body}
         </p>
       )}
+      {route === "me" && variant === "replaced" && body ? (
+        <MeSupportAddress className="mt-1.5 text-[15px] sm:text-base" />
+      ) : null}
       <Button asChild className="mt-8 w-full max-w-[290px] text-base sm:mt-9 sm:max-w-[340px]">
         <Link href={signIn}>{action}</Link>
       </Button>
