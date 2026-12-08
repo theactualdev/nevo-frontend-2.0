@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 /**
- * /me/signup is not there until sign-up opens (`ME_SIGN_UP_OPEN`). Registration
- * is on at the server, so a page anyone could type would open sign-up before
- * Lydia's words are in; an address typed by hand finds a 404 instead.
+ * /me/signup is there only while sign-up is open (`ME_SIGN_UP_OPEN`).
+ * Registration is on at the server, so the page is what shuts sign-up: shut,
+ * an address typed by hand finds a 404.
  */
 
 const nav = vi.hoisted(() => ({

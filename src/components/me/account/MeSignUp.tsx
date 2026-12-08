@@ -15,15 +15,16 @@ import { MeLockupDoor } from "./MeLockupDoor";
 
 /**
  * Frame 50's words, and Lydia's ruling 16 (6 Dec) for the tick and the error
- * lines - verbatim. Two of her nine lines are left out, as the 6 Dec asks
- * suggest (items 2 and 3):
+ * lines - verbatim. Two of her nine lines are retired (8 Dec, §11):
  *  - "An account already exists with this email. Sign in instead." Rule 10:
  *    `POST /auth/register` answers the same 202 whether or not the address is
  *    taken, so nothing here can know. Emailing that address instead is
- *    Teslim's; until then it gets no code.
+ *    Teslim's (ME-K21); until then it gets no code.
  *  - "The two passwords do not match." Frame 50 draws one password field, and
  *    the API takes one.
- * The date of birth's three lines wait on Lydia, in `doorLines` (item 4).
+ * Her 8 Dec words: the date of birth's three lines (§10, in `doorLines`), the
+ * failure line, which is frame 50's (§12), and the guardian field's two
+ * (§23, M34).
  */
 export const ME_SIGN_UP_COPY = {
   heading: "Create your account",
@@ -52,7 +53,9 @@ export const ME_SIGN_UP_COPY = {
   passwordEmpty: "Choose a password.",
   passwordShort: "Use at least 8 characters.",
   termsUnticked: "Tick the box to continue.",
-  ours: "Something went wrong on our end. Try again.",
+  guardianMalformed: "Enter an email address.",
+  guardianIsYou: "Use a parent or guardian's address, not your own.",
+  ours: "Something went wrong setting up your account. What you typed is still here, so try again.",
 } as const;
 
 /** The API's floor (`RegisterRequest`, min_length=8) and Lydia's: length, nothing else. */
@@ -76,18 +79,34 @@ export function isUnder18(dateOfBirth: string, today: Date): boolean | null {
 }
 
 type Field = "firstName" | "email" | "password" | "dateOfBirth";
-type Checked = Field | "acceptTerms";
+type Checked = Field | "guardianContact" | "acceptTerms";
 const FIELDS: Field[] = ["firstName", "email", "password", "dateOfBirth"];
-const ORDER: Checked[] = [...FIELDS, "acceptTerms"];
+const ORDER: Checked[] = [...FIELDS, "guardianContact", "acceptTerms"];
 
 /**
  * What is wrong with each field: a line, or null for a field marked with no
- * line - a date-of-birth line still waiting on Lydia (`doorLines`), and
- * anything the server refuses that no line covers.
+ * line - one set to null in `doorLines`, and anything the server refuses that
+ * no line covers.
  */
 type Problems = Map<Checked, string | null>;
 
-function problemsIn(values: Record<Field, string>, ticked: boolean): Problems {
+/**
+ * The guardian's address (her §23, M34). It may be left empty, but what is
+ * typed must be an address, and not the learner's own. The server refuses
+ * both when it sends the invite after the code (67f0a00: `EmailStr`, and
+ * `guardian_contact_is_learner`, which compares the two trimmed and
+ * casefolded), so each is caught here, where it can still be changed.
+ */
+function guardianProblem(guardian: string, email: string): string | null {
+  const address = guardian.trim();
+  if (!address) return null;
+  if (!LOOKS_COMPLETE.test(address)) return ME_SIGN_UP_COPY.guardianMalformed;
+  if (address.toLowerCase() === email.trim().toLowerCase()) return ME_SIGN_UP_COPY.guardianIsYou;
+  return null;
+}
+
+/** `guardian` is what was typed for the guardian, or "" when the field is not shown. */
+function problemsIn(values: Record<Field, string>, guardian: string, ticked: boolean): Problems {
   const found: Problems = new Map();
   if (!values.firstName.trim()) found.set("firstName", ME_SIGN_UP_COPY.nameEmpty);
   const email = values.email.trim();
@@ -102,6 +121,8 @@ function problemsIn(values: Record<Field, string>, ticked: boolean): Problems {
     // date field. The server judges every whole date.
     found.set("dateOfBirth", values.dateOfBirth ? null : ME_DOOR_LINES.dateOfBirthEmpty);
   }
+  const guardianLine = guardianProblem(guardian, values.email);
+  if (guardianLine) found.set("guardianContact", guardianLine);
   if (!ticked) found.set("acceptTerms", ME_SIGN_UP_COPY.termsUnticked);
   return found;
 }
@@ -154,9 +175,11 @@ function serverLine(field: Checked, values: Record<Field, string>, said: string)
  * account. The frame's words, and ruling 16's tick and lines.
  *
  *  - The guardian field appears inline, with its note, as one violet group,
- *    the moment the declared date of birth is under 18. It never blocks:
- *    Create account stays pressable with it empty, because consent gates
- *    uploading and nothing else.
+ *    the moment the declared date of birth is under 18. Empty, it never
+ *    blocks: Create account stays pressable, because consent gates uploading
+ *    and nothing else. Typed in, it must be an address and not the learner's
+ *    own (her §23, M34), each with her line beneath it. Changing their own
+ *    address takes the own-address line away, as it may no longer be true.
  *  - The guardian's address is held by the app and NEVER sent with
  *    `register`, which takes none (`heldSignUp`): `POST /me/guardian-invite`
  *    needs the session the code makes.
@@ -168,14 +191,13 @@ function serverLine(field: Checked, values: Record<Field, string>, said: string)
  *  - A field in error is marked as the house marks one - violet, never red -
  *    with its ruled line beneath (frame 50 draws no error state; the lines
  *    sit as sign-in's do). Nothing is sent, and the first one is focused.
- *    The date of birth's lines wait on Lydia (`doorLines`): until each is
- *    worded, the field is marked with nothing beneath it.
+ *    The date of birth's lines are hers (`doorLines`).
  *  - `register` answers 202 for every address, so the screen always goes on
  *    to the code and never says whether an address already has an account.
  *  - Working: the navy ring and "Setting up your account".
  *  - Anything else the server answers - down, unreachable, sign-up switched
- *    off (404) - is ruling 16's line; what was typed stays and Create account
- *    stays pressable.
+ *    off (404) - is frame 50's line (her §12), which says what was typed
+ *    stays; it does, and Create account stays pressable.
  */
 export function MeSignUp() {
   const router = useRouter();
@@ -194,9 +216,10 @@ export function MeSignUp() {
   const [working, setWorking] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const clear = (field: Checked) =>
+  /** Take a field's line away: any line, or only `only` when it is given. */
+  const clear = (field: Checked, only?: string) =>
     setProblems((p) => {
-      if (!p.has(field)) return p;
+      if (!p.has(field) || (only !== undefined && p.get(field) !== only)) return p;
       const next = new Map(p);
       next.delete(field);
       return next;
@@ -205,6 +228,7 @@ export function MeSignUp() {
   const set = (field: Field, value: string) => {
     setValues((v) => ({ ...v, [field]: value }));
     clear(field);
+    if (field === "email") clear("guardianContact", ME_SIGN_UP_COPY.guardianIsYou);
     if (field === "dateOfBirth") setUnder(isUnder18(value, new Date()));
   };
 
@@ -221,7 +245,7 @@ export function MeSignUp() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFailed(false);
-    const found = problemsIn(values, ticked);
+    const found = problemsIn(values, under ? guardian : "", ticked);
     if (found.size) {
       show(found);
       return;
@@ -309,8 +333,14 @@ export function MeSignUp() {
               autoComplete="off"
               inputMode="email"
               value={guardian}
-              onChange={(e) => setGuardian(e.target.value)}
+              invalid={problems.has("guardianContact")}
+              aria-describedby={described("guardianContact")}
+              onChange={(e) => {
+                setGuardian(e.target.value);
+                clear("guardianContact");
+              }}
             />
+            {line("guardianContact")}
             <p className="mx-0.5 mt-3 mb-0.5 text-left text-[13.5px] leading-[1.6] text-nevo-violet-text">
               {ME_SIGN_UP_COPY.guardianNote}
             </p>

@@ -15,7 +15,7 @@ vi.mock("@/lib/api/me/account", () => ({
   meAccountApi: { register },
 }));
 
-/** The lines waiting on Lydia: the real, empty ones unless a test words them. */
+/** Lydia's lines as built, unless a test sets them to null. */
 const door = vi.hoisted(() => ({ worded: null as MeDoorLines | null }));
 vi.mock("./doorLines", async (importOriginal) => {
   const real = await importOriginal<typeof import("./doorLines")>();
@@ -52,6 +52,16 @@ const ADULT = {
 const UNDER = { ...ADULT, dateOfBirth: "2012-04-02" };
 const TERMS_LINE = "I have read and agree to Nevo's Terms of Service and Privacy Policy.";
 
+/** Lydia's words of 8 Dec, verbatim: §10's three, §12's (frame 50's) and §23's two (M34). */
+const HERS = {
+  dobEmpty: "Enter your date of birth.",
+  dobNotPast: "Enter a date in the past.",
+  dobOver120: "That date gives an age over 120. Check the year.",
+  failure: "Something went wrong setting up your account. What you typed is still here, so try again.",
+  guardianMalformed: "Enter an email address.",
+  guardianIsYou: "Use a parent or guardian's address, not your own.",
+} as const;
+
 const tick = () => fireEvent.click(screen.getByRole("checkbox"));
 const press = () => fireEvent.click(screen.getByRole("button", { name: COPY.create }));
 /** Every ruled line on the page, in order. */
@@ -62,8 +72,13 @@ const lines = () =>
     COPY.emailMalformed,
     COPY.passwordEmpty,
     COPY.passwordShort,
+    HERS.dobEmpty,
+    HERS.dobNotPast,
+    HERS.dobOver120,
+    HERS.guardianMalformed,
+    HERS.guardianIsYou,
     COPY.termsUnticked,
-    COPY.ours,
+    HERS.failure,
   ].filter((l) => screen.queryByText(l));
 
 beforeEach(() => {
@@ -131,17 +146,23 @@ describe("/me's Registration (frame 50, on the splash's lockup; ruling 16's tick
     expect(screen.queryByLabelText(COPY.guardian)).toBeNull();
   });
 
-  it("an empty form: each ruled line under its field, the date of birth marked with none (HELD), nothing sent, the first field focused", async () => {
+  it("an empty form: each ruled line under its field, Lydia's for the date of birth, nothing sent, the first field focused", async () => {
     render(<MeSignUp />);
     press();
-    expect(lines()).toEqual([COPY.nameEmpty, COPY.emailEmpty, COPY.passwordEmpty, COPY.termsUnticked]);
+    expect(lines()).toEqual([
+      COPY.nameEmpty,
+      COPY.emailEmpty,
+      COPY.passwordEmpty,
+      HERS.dobEmpty,
+      COPY.termsUnticked,
+    ]);
     expect(screen.getByLabelText(COPY.firstName)).toHaveAccessibleDescription(COPY.nameEmpty);
     expect(screen.getByLabelText(COPY.email)).toHaveAccessibleDescription(COPY.emailEmpty);
     expect(screen.getByLabelText(COPY.password)).toHaveAccessibleDescription(COPY.passwordEmpty);
     expect(screen.getByRole("checkbox")).toHaveAccessibleDescription(COPY.termsUnticked);
     const dob = screen.getByLabelText(COPY.dateOfBirth);
     expect(dob).toHaveAttribute("aria-invalid", "true");
-    expect(dob).not.toHaveAttribute("aria-describedby");
+    expect(dob).toHaveAccessibleDescription(HERS.dobEmpty);
     expect(screen.queryByRole("alert")).toBeNull();
     expect(register).not.toHaveBeenCalled();
     await waitFor(() => expect(screen.getByLabelText(COPY.firstName)).toHaveFocus());
@@ -180,7 +201,7 @@ describe("/me's Registration (frame 50, on the splash's lockup; ruling 16's tick
     render(<MeSignUp />);
     press();
     fill({ email: "a" });
-    expect(lines()).toEqual([COPY.nameEmpty, COPY.passwordEmpty, COPY.termsUnticked]);
+    expect(lines()).toEqual([COPY.nameEmpty, COPY.passwordEmpty, HERS.dobEmpty, COPY.termsUnticked]);
   });
 
   it("an adult: sends what the API takes and nothing else, holds the address for the code, and goes to it", async () => {
@@ -284,14 +305,14 @@ describe("/me's Registration (frame 50, on the splash's lockup; ruling 16's tick
     ["down", new ApiError(500, "x")],
     ["sign-up switched off on the server", new ApiError(404, "Not Found")],
     ["a 422 that names nothing here", new ApiError(422, "x", { detail: { errors: [] } })],
-  ])("%s: ruling 16's line, what was typed kept, Create account still there", async (_, error) => {
+  ])("%s: frame 50's line (Lydia, 8 Dec), what was typed kept, Create account still there", async (_, error) => {
     register.mockRejectedValue(error);
     render(<MeSignUp />);
     fill(UNDER);
     fill({ guardian: "parent@example.com" });
     tick();
     press();
-    expect(await screen.findByRole("alert")).toHaveTextContent(COPY.ours);
+    expect(await screen.findByRole("alert")).toHaveTextContent(HERS.failure);
     expect(screen.getByLabelText(COPY.email)).toHaveValue(ADULT.email);
     expect(screen.getByLabelText(COPY.guardian)).toHaveValue("parent@example.com");
     expect(screen.getByRole("checkbox")).toBeChecked();
@@ -313,17 +334,17 @@ describe("/me's Registration (frame 50, on the splash's lockup; ruling 16's tick
   });
 });
 
-describe("the date of birth's three lines, waiting on Lydia (item 4)", () => {
-  /** Stand-ins for her lines, so a test can see where each one goes. */
-  const WORDED: MeDoorLines = {
-    dateOfBirthEmpty: "DOB EMPTY",
-    dateOfBirthNotPast: "DOB NOT PAST",
-    dateOfBirthOver120: "DOB OVER 120",
+describe("the date of birth's three lines, Lydia's (8 Dec, §10)", () => {
+  /** Every line set to null: the slot's nothing-state. */
+  const NULLED: MeDoorLines = {
+    dateOfBirthEmpty: null,
+    dateOfBirthNotPast: null,
+    dateOfBirthOver120: null,
     codePaused: null,
     codeResent: null,
     confirmFirst: null,
   };
-  const ALL = ["DOB EMPTY", "DOB NOT PAST", "DOB OVER 120"];
+  const ALL = [HERS.dobEmpty, HERS.dobNotPast, HERS.dobOver120];
   /** The server's 422 for a date of birth, shaped as its handler shapes it (67f0a00). */
   const refused = (message: string) =>
     new ApiError(422, "x", {
@@ -342,8 +363,9 @@ describe("the date of birth's three lines, waiting on Lydia (item 4)", () => {
   });
 
   it.each([NOT_PAST, OVER_120])(
-    "until she words them, the server's %j marks the field and draws nothing in a line's place",
+    "a line set to null draws nothing: the server's %j marks the field, with nothing in the line's place",
     async (message) => {
+      door.worded = NULLED;
       register.mockRejectedValue(refused(message));
       render(<MeSignUp />);
       fill(ADULT);
@@ -358,22 +380,20 @@ describe("the date of birth's three lines, waiting on Lydia (item 4)", () => {
     },
   );
 
-  it("empty, once she words it: her line under the field, read with it, and nothing sent", () => {
-    door.worded = WORDED;
+  it("empty: her line under the field, read with it, and nothing sent", () => {
     render(<MeSignUp />);
     fill({ firstName: ADULT.firstName, email: ADULT.email, password: ADULT.password });
     tick();
     press();
-    expect(drawn()).toEqual(["DOB EMPTY"]);
-    expect(screen.getByLabelText(COPY.dateOfBirth)).toHaveAccessibleDescription("DOB EMPTY");
+    expect(drawn()).toEqual([HERS.dobEmpty]);
+    expect(screen.getByLabelText(COPY.dateOfBirth)).toHaveAccessibleDescription(HERS.dobEmpty);
     expect(register).not.toHaveBeenCalled();
   });
 
   it.each([
-    [NOT_PAST, "DOB NOT PAST"],
-    [OVER_120, "DOB OVER 120"],
-  ])("the server's %j, once she words it: %s under the field", async (message, line) => {
-    door.worded = WORDED;
+    [NOT_PAST, HERS.dobNotPast],
+    [OVER_120, HERS.dobOver120],
+  ])("the server's %j: %j under the field", async (message, line) => {
     register.mockRejectedValue(refused(message));
     render(<MeSignUp />);
     fill(ADULT);
@@ -386,7 +406,6 @@ describe("the date of birth's three lines, waiting on Lydia (item 4)", () => {
   });
 
   it("a date of birth the server refuses in any other words: marked, and none of her lines guessed at", async () => {
-    door.worded = WORDED;
     register.mockRejectedValue(refused("Input should be a valid date"));
     render(<MeSignUp />);
     fill(ADULT);
@@ -396,5 +415,76 @@ describe("the date of birth's three lines, waiting on Lydia (item 4)", () => {
     await waitFor(() => expect(dob).toHaveAttribute("aria-invalid", "true"));
     expect(drawn()).toEqual([]);
     expect(dob).not.toHaveAttribute("aria-describedby");
+  });
+});
+
+describe("an under-18's guardian address (M34, Lydia 8 Dec, §23)", () => {
+  const guardianBox = () => screen.getByLabelText(COPY.guardian);
+
+  it("one that is not an email address: her line under it, read with it, nothing sent, and it is focused", async () => {
+    render(<MeSignUp />);
+    fill(UNDER);
+    fill({ guardian: "my mum" });
+    tick();
+    press();
+    expect(lines()).toEqual([HERS.guardianMalformed]);
+    expect(guardianBox()).toHaveAttribute("aria-invalid", "true");
+    expect(guardianBox()).toHaveAccessibleDescription(HERS.guardianMalformed);
+    expect(register).not.toHaveBeenCalled();
+    await waitFor(() => expect(guardianBox()).toHaveFocus());
+  });
+
+  it("their own address: her line, and nothing sent - matched as the server matches it, trimmed and in any case", () => {
+    render(<MeSignUp />);
+    fill(UNDER);
+    fill({ guardian: "  ADA@Example.com " });
+    tick();
+    press();
+    expect(lines()).toEqual([HERS.guardianIsYou]);
+    expect(guardianBox()).toHaveAccessibleDescription(HERS.guardianIsYou);
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it("typing in it takes its line away", () => {
+    render(<MeSignUp />);
+    fill(UNDER);
+    fill({ guardian: "my mum" });
+    tick();
+    press();
+    fill({ guardian: "my mum@" });
+    expect(lines()).toEqual([]);
+    expect(guardianBox()).not.toHaveAttribute("aria-invalid");
+  });
+
+  it("changing their own address takes the own-address line away, as it may no longer be true", () => {
+    render(<MeSignUp />);
+    fill(UNDER);
+    fill({ guardian: ADULT.email });
+    tick();
+    press();
+    expect(lines()).toEqual([HERS.guardianIsYou]);
+    fill({ email: "ada.okafor@example.com" });
+    expect(lines()).toEqual([]);
+  });
+
+  it("changing their own address leaves the not-an-address line, which is still true", () => {
+    render(<MeSignUp />);
+    fill(UNDER);
+    fill({ guardian: "my mum" });
+    tick();
+    press();
+    fill({ email: "ada.okafor@example.com" });
+    expect(lines()).toEqual([HERS.guardianMalformed]);
+  });
+
+  it("never holds up an adult over what was typed there before the date of birth changed", async () => {
+    render(<MeSignUp />);
+    fill(UNDER);
+    fill({ guardian: "my mum", dateOfBirth: ADULT.dateOfBirth });
+    tick();
+    press();
+    await waitFor(() => expect(router.push).toHaveBeenCalledWith("/me/verify"));
+    expect(lines()).toEqual([]);
+    expect(heldSignUp()).toEqual({ email: ADULT.email });
   });
 });

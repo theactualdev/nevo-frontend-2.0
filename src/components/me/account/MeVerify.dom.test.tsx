@@ -19,7 +19,7 @@ vi.mock("@/lib/api/client", async (original) => ({
   api,
 }));
 
-/** The lines waiting on Lydia: the real, empty ones unless a test words them. */
+/** Lydia's lines as built, unless a test sets them to null. */
 const door = vi.hoisted(() => ({ worded: null as MeDoorLines | null }));
 vi.mock("./doorLines", async (importOriginal) => {
   const real = await importOriginal<typeof import("./doorLines")>();
@@ -31,15 +31,21 @@ vi.mock("./doorLines", async (importOriginal) => {
   };
 });
 
-/** Stand-ins for her lines, so a test can see where each one goes. */
-const WORDED: MeDoorLines = {
+/** Every line set to null: the slot's nothing-state. */
+const NULLED: MeDoorLines = {
   dateOfBirthEmpty: null,
   dateOfBirthNotPast: null,
   dateOfBirthOver120: null,
-  codePaused: (left) => `PAUSED FOR ${left}`,
-  codeResent: "RESENT",
-  confirmFirst: "CONFIRM FIRST",
+  codePaused: null,
+  codeResent: null,
+  confirmFirst: null,
 };
+/** Lydia's words of 8 Dec (§10), verbatim. */
+const HERS = {
+  paused: (time: string) => `Too many wrong codes. Try again in ${time}.`,
+  resent: "Check your email. If nothing arrives, wait a moment and press it again.",
+  confirmFirst: "Confirm your email to continue. We have sent you a new code.",
+} as const;
 const SENT_LINE = "We sent a code to ada@example.com. It works for the next 30 minutes.";
 
 const LOGIN = {
@@ -221,7 +227,7 @@ describe("/me's Email verification (frame 51)", () => {
     expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it("HELD on ME-C2: paused by the server, it sends nothing until retryAt - and says nothing, as no line is written", async () => {
+  it("paused by the server: sends nothing until retryAt, and says so in her line, with the time the server left", async () => {
     holdSignUp({ email: "ada@example.com" });
     const retryAt = new Date(Date.now() + 10 * 60_000).toISOString();
     serve({
@@ -232,12 +238,28 @@ describe("/me's Email verification (frame 51)", () => {
     render(<MeVerify />);
     type("123456");
     press();
-    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled());
+    expect(await screen.findByText(HERS.paused("10 minutes"))).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
     expect(codeBox()).toBeDisabled();
     expect(screen.queryByText(/That code did not match/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     fireEvent.submit(codeBox().closest("form")!);
     expect(posted("/api/v1/auth/verify-email")).toHaveLength(1);
+  });
+
+  it("paused with no end named: nothing in the line's place, as on sign-in - her line needs the time", async () => {
+    holdSignUp({ email: "ada@example.com" });
+    serve({
+      "/api/v1/auth/verify-email": () => {
+        throw new ApiError(429, "x", { detail: { code: "too_many_attempts" } });
+      },
+    });
+    render(<MeVerify />);
+    type("123456");
+    press();
+    await vi.waitFor(() => expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled());
+    expect(screen.queryByText(/Too many wrong codes/)).toBeNull();
+    expect(screen.queryByText(/null/)).toBeNull();
   });
 
   it("sends a new code to the same address, and clears the old one", async () => {
@@ -269,11 +291,11 @@ describe("/me's Email verification (frame 51)", () => {
   });
 });
 
-describe("the code screen's three lines, waiting on Lydia (items 6 and 7)", () => {
+describe("the code screen's three lines, Lydia's (8 Dec, §10)", () => {
   const sendAgain = () => fireEvent.click(screen.getByRole("button", { name: "Send a new code" }));
 
-  it("the pause, once she words it: her line, with the time left by the server's retryAt", async () => {
-    door.worded = WORDED;
+  it("the pause, a line set to null: nothing said, and still nothing sent until retryAt", async () => {
+    door.worded = NULLED;
     holdSignUp({ email: "ada@example.com" });
     const retryAt = new Date(Date.now() + 10 * 60_000).toISOString();
     serve({
@@ -284,11 +306,12 @@ describe("the code screen's three lines, waiting on Lydia (items 6 and 7)", () =
     render(<MeVerify />);
     type("123456");
     press();
-    expect(await screen.findByText("PAUSED FOR 10 minutes")).toBeInTheDocument();
-    expect(codeBox()).toBeDisabled();
+    await vi.waitFor(() => expect(codeBox()).toBeDisabled());
+    expect(screen.queryByText(/Too many wrong codes/)).toBeNull();
   });
 
-  it("after Send a new code, until she words it: nothing said, and no countdown - the button is back as it was", async () => {
+  it("after Send a new code, a line set to null: nothing said, and no countdown - the button is back as it was", async () => {
+    door.worded = NULLED;
     holdSignUp({ email: "ada@example.com" });
     serve({ "/api/v1/auth/verify-email/resend": () => ({ status: "accepted" }) });
     render(<MeVerify />);
@@ -301,19 +324,17 @@ describe("the code screen's three lines, waiting on Lydia (items 6 and 7)", () =
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("after Send a new code, once she words it: her line, only after the press, and the button still the same", async () => {
-    door.worded = WORDED;
+  it("after Send a new code: her line, only after the press, and the button still the same", async () => {
     holdSignUp({ email: "ada@example.com" });
     serve({ "/api/v1/auth/verify-email/resend": () => ({ status: "accepted" }) });
     render(<MeVerify />);
-    expect(screen.queryByText("RESENT")).toBeNull();
+    expect(screen.queryByText(HERS.resent)).toBeNull();
     sendAgain();
-    expect(await screen.findByRole("status")).toHaveTextContent("RESENT");
+    expect(await screen.findByRole("status")).toHaveTextContent(HERS.resent);
     expect(screen.getByRole("button", { name: "Send a new code" })).toBeEnabled();
   });
 
   it("a press that could not send: the doors' own line, and never hers", async () => {
-    door.worded = WORDED;
     holdSignUp({ email: "ada@example.com" });
     serve({
       "/api/v1/auth/verify-email/resend": () => {
@@ -323,11 +344,10 @@ describe("the code screen's three lines, waiting on Lydia (items 6 and 7)", () =
     render(<MeVerify />);
     sendAgain();
     expect(await screen.findByRole("alert")).toHaveTextContent(SIGN_IN_OURS_COPY);
-    expect(screen.queryByText("RESENT")).toBeNull();
+    expect(screen.queryByText(HERS.resent)).toBeNull();
   });
 
   it("her line goes once they press Continue again", async () => {
-    door.worded = WORDED;
     holdSignUp({ email: "ada@example.com" });
     serve({
       "/api/v1/auth/verify-email/resend": () => ({ status: "accepted" }),
@@ -337,25 +357,25 @@ describe("the code screen's three lines, waiting on Lydia (items 6 and 7)", () =
     });
     render(<MeVerify />);
     sendAgain();
-    await screen.findByText("RESENT");
+    await screen.findByText(HERS.resent);
     type("123456");
     press();
     await screen.findByText(/That code did not match/);
-    expect(screen.queryByText("RESENT")).toBeNull();
+    expect(screen.queryByText(HERS.resent)).toBeNull();
   });
 
-  it("sent here by sign-in, once she words it: her line comes first, before where the code went", () => {
-    door.worded = WORDED;
+  it("sent here by sign-in: her line comes first, before where the code went", () => {
     holdSignUp({ email: "ada@example.com", fromSignIn: true });
     render(<MeVerify />);
-    const first = screen.getByText("CONFIRM FIRST");
+    const first = screen.getByText(HERS.confirmFirst);
     expect(
       first.compareDocumentPosition(screen.getByText(SENT_LINE)) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(screen.getByRole("heading", { level: 1, name: "Check your email" })).toBeInTheDocument();
   });
 
-  it("sent here by sign-in, until she words it: the frame as drawn, and nothing in the line's place", () => {
+  it("sent here by sign-in, a line set to null: the frame as drawn, and nothing in the line's place", () => {
+    door.worded = NULLED;
     holdSignUp({ email: "ada@example.com", fromSignIn: true });
     render(<MeVerify />);
     const sent = screen.getByText(SENT_LINE);
@@ -363,10 +383,9 @@ describe("the code screen's three lines, waiting on Lydia (items 6 and 7)", () =
   });
 
   it("from sign-up, her sign-in line is never drawn", () => {
-    door.worded = WORDED;
     holdSignUp({ email: "ada@example.com" });
     render(<MeVerify />);
-    expect(screen.queryByText("CONFIRM FIRST")).toBeNull();
+    expect(screen.queryByText(HERS.confirmFirst)).toBeNull();
     expect(screen.getByText(SENT_LINE)).toBeInTheDocument();
   });
 });

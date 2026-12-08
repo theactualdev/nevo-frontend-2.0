@@ -24,9 +24,9 @@ import { pauseLength } from "@/components/student/Auth/ThrottledPause";
  * minutes fast would otherwise say the pause is over while the server still
  * refuses, and the learner would be told to try again into a refusal.
  *
- * The words around `left` are each screen's own. Only sign-in has them (frame
- * 00); the code screen's and the waiting screen's wait on Lydia (ME-C2,
- * ME-C10).
+ * The words around `left` are each screen's own: sign-in's are frame 00's,
+ * the code screen's Lydia's (8 Dec, ME-C2), and the waiting screen's its own
+ * (ME-C10).
  */
 
 /** Is this refusal the server's pause? Read on any status, as the doors do. */

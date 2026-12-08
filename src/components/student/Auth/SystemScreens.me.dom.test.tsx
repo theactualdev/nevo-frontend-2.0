@@ -17,16 +17,16 @@ import { AccountClosedScreen } from "./AccountClosedScreen";
  * without a route (her 10 Nov rule), and "we will look into it" says someone
  * will act, which has to be confirmed first. Each is a null slot in its copy
  * map, so one edit turns it on, and until then nothing is drawn in its place.
- * 28d's "Create a new account" waits too, on Admin's ME_SIGN_UP_OPEN, with
- * Welcome's and Sign-in's: it leads to /me/signup, and a sign-up can't finish
- * until the code screen ships with it. So 28d on /me is its heading and first
- * line (AccountClosedScreen.signUpOpen draws it with the switch on).
+ * 28d's "Create a new account" came on with sign-up (Lydia, 8 Dec; M35), on
+ * the switch that draws Welcome's and Sign-in's, so 28d on /me is its heading,
+ * its first line and that way out (AccountClosedScreen.signUpShut draws it
+ * with the switch off).
  */
 
 const text = () => document.body.textContent ?? "";
 
 /** What a held line would say. None of it is drawn on /me. */
-const HELD = /get in touch|look into it|create a new account/i;
+const HELD = /get in touch|look into it/i;
 
 describe("a /me session that has ended", () => {
   it("is 28a when it was ended for them, and signs in again at /me's door", () => {
@@ -94,19 +94,21 @@ describe("a /me account on pause", () => {
 });
 
 describe("a /me account that is closed (28d)", () => {
-  it("is its heading and first line only: the question and the way out are held", () => {
-    // Sign-up is not open yet. When Admin turns it on, 28d offers a new
-    // account (AccountClosedScreen.signUpOpen) and this test changes with it.
-    expect(ME_SIGN_UP_OPEN).toBe(false);
+  it("is its heading, its first line and a new account straight under it: the question still held", () => {
+    // Sign-up is open (Lydia, 8 Dec; M35), so 28d offers a new account.
+    expect(ME_SIGN_UP_OPEN).toBe(true);
     render(<AccountClosedScreen route="me" />);
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Your account is closed" }),
     ).toBeInTheDocument();
     const line = screen.getByText("This account is closed, so there's nothing more to do here.");
-    // Nothing is drawn after it.
-    expect(line.nextElementSibling).toBeNull();
-    expect(screen.queryByRole("link")).toBeNull();
+    const newAccount = screen.getByRole("link", { name: "Create a new account" });
+    expect(newAccount).toHaveAttribute("href", "/me/signup");
+    // The question is still held (item 31), so nothing is drawn between them,
+    expect(line.nextElementSibling).toBe(newAccount);
+    // and a new account is the only way on: there is none back in to this one.
+    expect(screen.getAllByRole("link")).toEqual([newAccount]);
     expect(text()).not.toMatch(HELD);
     expect(text()).not.toMatch(/teacher|school|someone else using this device/i);
   });

@@ -4,10 +4,10 @@ import { MeSignUp } from "@/components/me/account/MeSignUp";
 import { ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
 
 /**
- * /me/signup: 50 Registration. NOT THERE until sign-up opens
- * (`ME_SIGN_UP_OPEN`). Registration is on at the server, so the page itself
- * is what keeps sign-up shut: an address typed by hand finds a 404, never a
- * form that would go through before Lydia's words are in.
+ * /me/signup: 50 Registration, while sign-up is open (`ME_SIGN_UP_OPEN`).
+ * Registration is on at the server, so the page itself is what shuts
+ * sign-up: shut, an address typed by hand finds a 404, never a form that
+ * would go through.
  */
 export function generateMetadata(): Metadata {
   // Frame 50's heading.

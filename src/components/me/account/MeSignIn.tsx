@@ -61,8 +61,8 @@ type Door = "school" | "unrecognised" | "paused" | "closed";
  *    server's `retryAt`, and the minutes are the time left by its clock.
  *  - 403 `email_unverified`: the password was right and the address never
  *    proven, so a fresh code goes and the code screen takes over - its own
- *    approved line says where the code went, and the first line there,
- *    saying why, waits on Lydia (ME-C3, `doorLines`).
+ *    approved line says where the code went, and Lydia's first line there
+ *    says why (ME-C3, `doorLines`).
  *  - A sign-in the server accepted, then: the session is stored with its
  *    account type. A /me learner goes where `next` asked, or Home. Anyone
  *    else is signed out again and meets D128 here: a school learner is
@@ -324,7 +324,7 @@ export function MeSignIn({ next }: { next?: string }) {
         <Button asChild variant="ghost" className="mt-2.5 h-11 px-4 text-[15px] font-medium">
           <Link href={ME_FORGOT_PASSWORD}>{ME_SIGN_IN_COPY.forgot}</Link>
         </Button>
-        {/* Held until sign-up can finish (ME_SIGN_UP_OPEN): nothing in its place. */}
+        {/* While sign-up is open (ME_SIGN_UP_OPEN); shut, nothing in its place. */}
         {ME_SIGN_UP_OPEN ? (
           <div className="mt-5 flex justify-center">
             <Link

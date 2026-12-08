@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
 /**
- * /me/verify opens with sign-up, on the same switch (`ME_SIGN_UP_OPEN`): it is
- * the second half of signing up, and its own lines wait on Lydia too. Until
- * then an address typed by hand finds a 404.
+ * /me/verify opens and shuts with sign-up, on the same switch
+ * (`ME_SIGN_UP_OPEN`): it is the second half of signing up. Shut, an address
+ * typed by hand finds a 404.
  */
 
 const nav = vi.hoisted(() => ({

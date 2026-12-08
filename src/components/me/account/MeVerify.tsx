@@ -26,8 +26,8 @@ const CODE_LENGTH = 6;
 /**
  * 51 EMAIL VERIFICATION (`Individual Learner/51 Email Verification`,
  * `Nevo Code Entry Frame`). Five strings, all approved; the 30 minutes is the
- * backend's `CODE_LIFETIME`. Three more lines wait on Lydia, in `doorLines`
- * (items 6 and 7), and none is drawn until she words it:
+ * backend's `CODE_LIFETIME`. Three more lines are Lydia's (8 Dec, §10), in
+ * `doorLines`:
  *
  *  - The code is DIGITS, on a numeric keypad, under six underline slots - a
  *    code, never PIN boxes (the frame's own rule). The frame's sample
@@ -35,13 +35,14 @@ const CODE_LENGTH = 6;
  *  - 400 (`verification_code_invalid`) is one message for a wrong code and a
  *    run-out one: the server does not say which.
  *  - Five wrong codes in 15 minutes and the server refuses the next until
- *    `retryAt`: nothing is sent until then, and the pause line, which counts
- *    down to it, waits on Lydia.
+ *    `retryAt`: nothing is sent until then, and her pause line counts down
+ *    to it. With no end named there is no time to give, so nothing is said,
+ *    as on sign-in.
  *  - "Send a new code" always gets a 202 and its limit is silent, so the
- *    button never counts down (ME-K9, item 6). One line follows a press; it
- *    waits on Lydia, and goes once Continue is pressed again.
- *  - Sent here by sign-in, for an email never proven (`fromSignIn`): the
- *    first line, saying why, waits on Lydia (ME-C3).
+ *    button never counts down (ME-K9). Her line follows a press, and goes
+ *    once Continue is pressed again.
+ *  - Sent here by sign-in, for an email never proven (`fromSignIn`): her
+ *    first line says why (ME-C3).
  *  - On 200: store the session with its account type, name the guardian if
  *    sign-up held one, then go where `GET /auth/me` says - a guardian needed
  *    goes to the wait (52), anyone else to the warm-up.
@@ -142,9 +143,9 @@ export function MeVerify() {
     );
   }
 
-  // Each waits on Lydia (`doorLines`): null, and nothing is drawn.
+  // Lydia's (`doorLines`). A line set to null draws nothing.
   const { codePaused, codeResent, confirmFirst } = ME_DOOR_LINES;
-  const pauseLine = pause.paused && codePaused ? codePaused(pause.left) : null;
+  const pauseLine = pause.paused && codePaused && pause.left ? codePaused(pause.left) : null;
   const resentLine = resent ? codeResent : null;
   const firstLine = held.fromSignIn ? confirmFirst : null;
 

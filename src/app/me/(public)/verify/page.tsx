@@ -4,10 +4,9 @@ import { MeVerify } from "@/components/me/account/MeVerify";
 import { ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
 
 /**
- * /me/verify: 51 Email verification. It opens with sign-up, on the same
- * switch (`ME_SIGN_UP_OPEN`): it is the second half of signing up, and three
- * of its own lines wait on Lydia. Until then an address typed by hand finds
- * a 404.
+ * /me/verify: 51 Email verification. It opens and shuts with sign-up, on the
+ * same switch (`ME_SIGN_UP_OPEN`): it is the second half of signing up. Shut,
+ * an address typed by hand finds a 404.
  */
 export function generateMetadata(): Metadata {
   // Frame 51's heading.

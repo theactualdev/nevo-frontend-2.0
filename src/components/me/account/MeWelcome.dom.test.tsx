@@ -1,12 +1,27 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen, within } from "@testing-library/react";
-import { ME_SIGN_UP_OPEN } from "@/lib/api/me/doors";
 import { MeWelcome } from "./MeWelcome";
+
+/** Sign-up's switch as built, unless a test shuts it. */
+const door = vi.hoisted(() => ({ shut: false }));
+vi.mock("@/lib/api/me/doors", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/lib/api/me/doors")>();
+  return {
+    ...real,
+    get ME_SIGN_UP_OPEN() {
+      return door.shut ? false : real.ME_SIGN_UP_OPEN;
+    },
+  };
+});
+
+afterEach(() => {
+  door.shut = false;
+});
 
 /**
  * 01 Welcome on /me: what Nevo is, and two doors - creating an account first,
- * signing in second (the first held until sign-up can finish). No school,
- * code or teacher anywhere: nobody here was handed a code or invited.
+ * signing in second. No school, code or teacher anywhere: nobody here was
+ * handed a code or invited.
  */
 describe("/me's Welcome", () => {
   it("says what Nevo is, in the frame's words", () => {
@@ -21,11 +36,19 @@ describe("/me's Welcome", () => {
     ).toBeInTheDocument();
   });
 
-  it("draws no way to sign-up while it is held, and nothing in its place - only Sign in, as the frame draws it", () => {
-    // Sign-up ships with the code screen (ME-C2); until then a sign-up can't
-    // finish, so its door is not drawn (Hub, 6 Dec; Lydia's ME-R7 for where
-    // it leads meanwhile).
-    expect(ME_SIGN_UP_OPEN).toBe(false);
+  it("offers Create an account first, the one navy button, then Sign in: sign-up is open (Lydia, 8 Dec; M35)", () => {
+    render(<MeWelcome />);
+    const links = within(screen.getByRole("main")).getAllByRole("link");
+    expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([
+      ["Create an account", "/me/signup"],
+      ["Sign in", "/me/sign-in"],
+    ]);
+    expect(links[0]).toHaveClass("bg-nevo-navy");
+    expect(links[1]).not.toHaveClass("bg-nevo-navy");
+  });
+
+  it("with sign-up shut, draws no way to it and nothing in its place - only Sign in", () => {
+    door.shut = true;
     render(<MeWelcome />);
     const links = within(screen.getByRole("main")).getAllByRole("link");
     expect(links.map((l) => [l.textContent, l.getAttribute("href")])).toEqual([

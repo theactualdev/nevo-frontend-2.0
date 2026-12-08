@@ -221,11 +221,11 @@ describe("a closed account that lands while a child is reading", () => {
  *
  * HELD (Lydia's item 31): the card's and the screen's "If you have questions,
  * get in touch with us." and 28d's "If you want this account back, get in
- * touch and we will look into it.", until she names where they go; and 28d's
- * "Create a new account", until sign-up rides a check. Nothing is drawn for
- * any of them.
+ * touch and we will look into it.", until she names where they go. Nothing is
+ * drawn for any of them. 28d's "Create a new account" came on with sign-up
+ * (Lydia, 8 Dec; M35).
  */
-const HELD = /get in touch|look into it|create a new account/i;
+const HELD = /get in touch|look into it/i;
 
 describe("on /me", () => {
   async function onMe() {
@@ -275,7 +275,7 @@ describe("on /me", () => {
     expect(document.body.textContent).not.toMatch(/teacher/i);
   });
 
-  it("covers the page with 28d's heading and first line when the account is closed", async () => {
+  it("covers the page with 28d's heading, first line and a new account when the account is closed", async () => {
     const { pause } = await onMe();
 
     act(() => pause.announceAccountPause("account_closed"));
@@ -284,7 +284,9 @@ describe("on /me", () => {
     expect(
       within(dialog).getByText("This account is closed, so there's nothing more to do here."),
     ).toBeInTheDocument();
-    expect(within(dialog).queryByRole("link")).toBeNull();
+    const newAccount = within(dialog).getByRole("link", { name: "Create a new account" });
+    expect(newAccount).toHaveAttribute("href", "/me/signup");
+    expect(within(dialog).getAllByRole("link")).toEqual([newAccount]);
     expect(document.body.textContent).not.toMatch(HELD);
     expect(document.body.textContent).not.toMatch(/teacher|school|someone else/i);
     expect(clearSession).toHaveBeenCalled();

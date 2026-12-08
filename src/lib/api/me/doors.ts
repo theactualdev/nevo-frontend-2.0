@@ -38,15 +38,14 @@ export const ME_VERIFY = "/me/verify";
  * which draw on the server, read its value. From a "use client" module they
  * would read a client reference, which is truthy.
  *
- * Not yet (Hub, 8 Dec). Registration is on at the server (7 Dec), so a
- * sign-up typed anywhere goes through, and the pages must stay shut with the
- * links: six of their lines wait on Lydia (`doorLines`), and so do the adult
- * onboarding words (ME-R1). Until then nothing is drawn in the links' place.
- * Whether they lead to the waitlist meanwhile is hers (item 35). While it is
- * false, sign-in still sends an unproven email to the code page, which is
- * not there. This switches on in the change that ships sign-up.
+ * Open since Lydia's six lines came in (8 Dec, her §10: "Sign-up can go live
+ * for testing on these"; `doorLines`). Registration was already on at the
+ * server (7 Dec), so the pages and the links open together, and sign-in's
+ * unproven email reaches the code page. Shut, nothing is drawn in the links'
+ * place (her M35). The adult onboarding words are hers before launch (M1);
+ * the school's stand for testing.
  */
-export const ME_SIGN_UP_OPEN = false;
+export const ME_SIGN_UP_OPEN = true;
 
 const ME_ONBOARDING = "/me/onboarding";
 
