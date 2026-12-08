@@ -18,10 +18,19 @@ import type {
  *  - a refusal of Nevo's GENERATED text is neither: the learner's own text is
  *    released, and nothing of it is named.
  *
- * How a passage is named and a section marked (ME-C6), what a refusal says
- * outside self-harm (ME-C7), and where any of it sits (ME-D7) are not
- * decided. So none of it is drawn: the sections play as the server sent them,
- * and the names, marks and message reach no screen (rule 5).
+ * A FLAGGED PASSAGE IS NOW MARKED AND NAMED (Lydia, 8 Dec, M26, her rulings
+ * §20): each marked section carries `checkedBeforeRelease` to the player,
+ * which says "Checked and released." on it, and the lesson carries how many
+ * passages were released, `checkedParts`, for the naming line. The category
+ * never comes with them: nothing invites a learner to guess which rule it was.
+ *
+ * A REFUSED PASSAGE STILL PLAYS AS THE SERVER'S LINE ONLY (M27 a). Lydia
+ * placed the self-harm message, and her words for the other refusals, where
+ * the section would have been (M27 b, c). But nothing on a section says which
+ * passage it holds: the held sections carry no mark, and the passages carry
+ * pages, which no section does. Matching the two by order would be the app
+ * working out what the server never said, so the message reaches no screen
+ * until the server marks its section (raised to the Hub, 8 Dec).
  */
 
 const HELD = "This section is held for safety review.";
@@ -84,14 +93,44 @@ describe("a /me lesson after the safety check (e074d67)", () => {
     expect(lesson.segments[1].modalities).toEqual(["text"]);
   });
 
-  it("carries no name, mark, category or message to the screen (ME-C6, ME-C7, ME-D7)", () => {
+  it("marks the flagged passage's section, and no other, for the player (M26)", () => {
+    expect(lesson.segments[0].checkedBeforeRelease).toBe(true);
+    expect(lesson.segments[1]).not.toHaveProperty("checkedBeforeRelease");
+  });
+
+  it("says how many passages were released, for the naming line (M26)", () => {
+    expect(lesson.checkedParts).toBe(1);
+
+    const two = lessonFromContent({
+      ...DETAIL,
+      flaggedPassages: [
+        { pages: [1], category: "violence" },
+        { pages: [4], category: "violence" },
+      ],
+    } as LessonDetailResponse)!;
+    expect(two.checkedParts).toBe(2);
+  });
+
+  it("names nothing for a lesson the check released whole", () => {
+    const clean = lessonFromContent({
+      ...DETAIL,
+      segments: [segment({ id: "seg-1", sequenceOrder: 1, body: "Okonkwo." })],
+      flaggedPassages: undefined,
+      refusedPassages: undefined,
+    } as unknown as LessonDetailResponse)!;
+
+    expect(clean).not.toHaveProperty("checkedParts");
+    expect(clean.segments[0]).not.toHaveProperty("checkedBeforeRelease");
+  });
+
+  it("carries no category, and no refused passage's message, to the screen", () => {
     const shown = JSON.stringify(lesson);
 
     // The lesson itself is all there, so what is missing is missing.
     expect(shown).toContain("Okonkwo was well known");
     expect(shown).toContain(HELD);
     expect(shown).not.toContain("safetyFlagged");
-    expect(shown).not.toContain("Passages");
+    expect(shown).not.toContain("refusedPassages");
     expect(shown).not.toContain("violence");
     expect(shown).not.toContain("self_harm");
     expect(shown).not.toContain("Nevo can't teach this one");

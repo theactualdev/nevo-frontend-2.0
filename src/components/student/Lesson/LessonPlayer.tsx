@@ -167,6 +167,7 @@ import {
   saveReviewAnswers,
 } from "./reviewStore";
 import { TeacherNote } from "./TeacherNote";
+import { CheckedLessonLine, CheckedSectionMark } from "./CheckedBeforeRelease";
 import {
   TextSegment,
   readingShape,
@@ -4732,6 +4733,12 @@ export function LessonPlayer({
                 reading={readingOn}
               />
             )}
+            {/* /me: a passage the safety check flagged and the server
+                released (Lydia, 8 Dec, M26). The naming line beneath the
+                lesson, read once like the note above, then the mark on the
+                section where it is. Neither interrupts. */}
+            {index === 0 && <CheckedLessonLine parts={lesson.checkedParts} />}
+            {segment.checkedBeforeRelease && <CheckedSectionMark />}
             {feedback && <FeedbackStrip message={feedback} />}
             {/* SCRUM-282: the other ways in, in place, after a miss. */}
             <WaysInCard

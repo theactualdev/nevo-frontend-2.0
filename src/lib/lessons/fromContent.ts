@@ -1433,6 +1433,11 @@ function segmentFor(
       : {}),
     // The engine's, as sent, for the report a fallback sends. Absent stays absent.
     ...(segment.mechanism ? { mechanism: segment.mechanism } : {}),
+    // /me: a flagged passage's section, released and marked where it is
+    // (Lydia, 8 Dec, M26). The server's mark, as sent; never worked out here.
+    ...(segment.safetyFlagged === true
+      ? { checkedBeforeRelease: true as const }
+      : {}),
   };
   /*
    * OURS TO FALL BACK FROM ONLY WHERE THE ENGINE SAID CO-CONSTRUCTION (S35),
@@ -1533,6 +1538,11 @@ export function lessonFromContent(
     // A saved copy's key versions (9b): what an answer marked offline names.
     ...(res.markingKeyVersions
       ? { markingKeyVersions: res.markingKeyVersions }
+      : {}),
+    // /me: the passages the safety check released, for the naming line
+    // (M26) - how many, and nothing about which rule (Lydia, 8 Dec, §20).
+    ...(res.flaggedPassages && res.flaggedPassages.length > 0
+      ? { checkedParts: res.flaggedPassages.length }
       : {}),
   };
 }

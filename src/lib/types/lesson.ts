@@ -581,6 +581,12 @@ export interface LessonSegment {
    */
   calculationRefused?: string;
   /**
+   * /me: the safety check flagged this section's passage and the server
+   * released it (`safetyFlagged`, ruling A). The player says "Checked and
+   * released." on it (Lydia, 8 Dec, M26). Absent on every other section.
+   */
+  checkedBeforeRelease?: true;
+  /**
    * How the engine chose to teach this section (S35) - the wire's
    * `SegmentMechanism`, kept as sent and absent where none was. The
    * adapter has already acted on it (`calculationFor`), so nothing here
@@ -715,6 +721,12 @@ export interface Lesson {
    * opened online.
    */
   markingKeyVersions?: Readonly<Record<string, string>>;
+  /**
+   * /me: how many passages of the learner's own upload the safety check
+   * flagged and the server released (`flaggedPassages`), for the naming line
+   * (Lydia, 8 Dec, M26). Never their categories. Absent when there are none.
+   */
+  checkedParts?: number;
 }
 
 // ── Adaptation plan (personalization overlay — §4) ──────────────────────────
