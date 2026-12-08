@@ -12,11 +12,16 @@ import { MeCalibration } from "./MeCalibration";
  * others: going further than expected is not celebrated, because that would
  * make falling short a mark.
  *
- * Only what the frame draws is shown. Nothing is shown when there is no
+ * Only what the frame draws is shown. Nothing of it is shown when there is no
  * prediction, when no check question has been answered since it, or when one
  * was answered and no level was reached: that heading is not written yet
  * (ME-C8). The server says so with `reached` null, and a gap counted from
  * below Knowing, so it can be any of over by one, two or three.
+ *
+ * Its one control is Back to Home (M33, Lydia, 8 Dec, §19): under the card
+ * when there is one, and alone once the read has settled with nothing to
+ * draw. 58 has no bottom nav on a phone, so without it the page would be a
+ * dead end there.
  */
 const PREDICTION = "GET /api/v1/me/checks/lesson-1/prediction";
 
@@ -34,6 +39,12 @@ function serve(fixtures: Fixtures) {
   const stub = meFetch(fixtures);
   vi.stubGlobal("fetch", vi.fn(stub.fetch));
   return stub;
+}
+
+/** M33: Back to Home, to Home, and nothing else on the page. */
+function onlyTheWayOn() {
+  expect(screen.getByRole("link", { name: "Back to Home" })).toHaveAttribute("href", "/me/home");
+  expect(document.body.textContent).toBe("Back to Home");
 }
 
 /** The screen once its read has settled into `marker`. */
@@ -163,13 +174,14 @@ describe("58, what the learner expected against what they reached", () => {
   });
 });
 
-describe("58 shows nothing when there is nothing it draws", () => {
-  it("while the read is under way", () => {
+describe("58 shows nothing but its way on when there is nothing it draws", () => {
+  it("while the read is under way, not even the way on", () => {
     serve({});
     render(<MeCalibration lessonId="lesson-1" />);
 
     expect(document.querySelector('[data-me-calibration="reading"]')).not.toBeNull();
     expect(screen.queryByRole("heading")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("when there is no prediction for the lesson", async () => {
@@ -177,6 +189,7 @@ describe("58 shows nothing when there is nothing it draws", () => {
     await settled("unshown:none");
 
     expect(screen.queryByRole("heading")).toBeNull();
+    onlyTheWayOn();
   });
 
   it("when no check question has been answered since the prediction", async () => {
@@ -184,6 +197,7 @@ describe("58 shows nothing when there is nothing it draws", () => {
     await settled("unshown:unanswered");
 
     expect(screen.queryByRole("heading")).toBeNull();
+    onlyTheWayOn();
   });
 
   it.each([
@@ -197,7 +211,7 @@ describe("58 shows nothing when there is nothing it draws", () => {
       await settled("unshown:held");
 
       expect(screen.queryByRole("heading")).toBeNull();
-      expect(document.body.textContent).toBe("");
+      onlyTheWayOn();
     },
   );
 
@@ -206,5 +220,30 @@ describe("58 shows nothing when there is nothing it draws", () => {
     await settled("unshown:unread");
 
     expect(screen.queryByRole("heading")).toBeNull();
+    onlyTheWayOn();
+  });
+});
+
+describe("58's one control, Back to Home (M33, Lydia, 8 Dec, §19)", () => {
+  it("stands under the card, outside it, and goes Home", async () => {
+    serve(fixturesFor("calibration-after-lesson"));
+    render(<MeCalibration lessonId="lesson-1" />);
+
+    const card = (await screen.findByRole("heading", { level: 1 })).parentElement!;
+    const home = screen.getByRole("link", { name: "Back to Home" });
+    expect(home).toHaveAttribute("href", "/me/home");
+    expect(card.contains(home)).toBe(false);
+    expect(card.compareDocumentPosition(home) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("is the page's one control, drawn as the navy primary", async () => {
+    serve(fixturesFor("calibration-after-lesson"));
+    render(<MeCalibration lessonId="lesson-1" />);
+
+    await screen.findByRole("heading", { level: 1 });
+    const home = screen.getByRole("link", { name: "Back to Home" });
+    expect(screen.getAllByRole("link")).toEqual([home]);
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(home.className).toMatch(/(^|\s)bg-nevo-navy(\s|$)/);
   });
 });
