@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LessonPlayer } from "./LessonPlayer";
 import {
   READING_PAUSE_END,
@@ -188,8 +188,16 @@ describe("the pause at the end of the reading", () => {
       { id: "g1", chunkIds: ["c1", "c2"], pauseAfter: false },
       { id: "g2", chunkIds: ["c3"], pauseAfter: false },
     ];
+    vi.useFakeTimers();
     render(<LessonPlayer lesson={lessonOf(segment("s1", "Numerators", { groups: UNMARKED }), segment("s2", "Denominators"))} plan={ATTENTION} />);
     tapOn();
+    // Between two unmarked groups, under the accommodation, 37c's rest
+    // (Lydia, 8 Dec, L141), and back on the last group after it.
+    expect(document.querySelector("[data-player-state='rest']")).not.toBeNull();
+    act(() => {
+      vi.advanceTimersByTime(4_000);
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     next();
 
     expect(pauseHeading()).toBeNull();
