@@ -530,7 +530,9 @@ function LeakCard({
         <span
           className={cn(
             "shrink-0 rounded-full px-2.5 py-[3px] text-[11px] font-semibold whitespace-nowrap",
-            read ? "bg-nevo-navy/10 text-nevo-near-black/71" : "bg-nevo-violet/28 text-nevo-violet-text",
+            // Violet-Ink at full opacity on Cream Panel (Lydia, L160, 8 Dec):
+            // on the frame's light violet tint it measured 4.10:1.
+            read ? "bg-nevo-navy/10 text-nevo-near-black/71" : "bg-nevo-cream-inset text-nevo-violet-text",
           )}
         >
           {read ? "Done" : "Worth a check"}

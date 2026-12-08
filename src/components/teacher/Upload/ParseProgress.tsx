@@ -131,8 +131,10 @@ export function ParseProgress({
                   className={cn(
                     "flex size-[26px] shrink-0 items-center justify-center rounded-full",
                     done && "bg-nevo-navy text-nevo-cream",
+                    // Navy on cream (Lydia, L160, 8 Dec): the frame's cream
+                    // on Soft Violet measured 2.34:1.
                     active &&
-                      "bg-nevo-violet text-nevo-cream motion-safe:animate-nevo-stage-pulse",
+                      "bg-nevo-cream text-nevo-navy motion-safe:animate-nevo-stage-pulse",
                     !done && !active && "bg-nevo-near-black/10 text-nevo-near-black/71",
                   )}
                 >

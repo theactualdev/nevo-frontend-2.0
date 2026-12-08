@@ -442,8 +442,10 @@ export function ConnectView() {
                     >
                       {t.preview}
                     </span>
+                    {/* Cream on navy (Lydia, L160, 8 Dec): cream on Soft
+                        Violet measured 2.34:1. */}
                     {t.unreadCount > 0 && (
-                      <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-nevo-violet px-1.5 text-[11px] font-semibold text-nevo-cream">
+                      <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-nevo-navy px-1.5 text-[11px] font-semibold text-nevo-cream">
                         {t.unreadCount}
                       </span>
                     )}
