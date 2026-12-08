@@ -6,10 +6,27 @@ import { api } from "../client";
  *
  * THE LEVELS ARE THE SERVER'S NAMES (ME-K2): `knowing_and_understanding`,
  * `application`, `analysis_and_evaluation` - not the spec's shorter ones.
- * What a learner reads them as waits on ME-R4, so nothing here names them.
+ * What a /me learner reads them as is Lydia's (M23, 8 Dec): `ME_LEVEL_NAMES`.
  */
 
 export type MeLevel = "knowing_and_understanding" | "application" | "analysis_and_evaluation";
+
+/** The three levels, lowest first: the order a concept's chips are drawn in. */
+export const ME_LEVELS: readonly MeLevel[] = [
+  "knowing_and_understanding",
+  "application",
+  "analysis_and_evaluation",
+];
+
+/**
+ * What a /me learner reads each level as (Lydia, M23, 8 Dec, keeping 58's
+ * words). /me names levels to the learner; the school never does to a child.
+ */
+export const ME_LEVEL_NAMES: Record<MeLevel, string> = {
+  knowing_and_understanding: "Knowing",
+  application: "Application",
+  analysis_and_evaluation: "Analysis",
+};
 
 /** Where a learner is on one level of one concept. */
 export type MeLevelState = "reached" | "working" | "not";

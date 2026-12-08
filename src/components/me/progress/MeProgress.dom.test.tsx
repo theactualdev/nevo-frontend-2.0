@@ -7,7 +7,10 @@ const { mastery, progress, tiers } = vi.hoisted(() => ({
   progress: vi.fn(),
   tiers: vi.fn(),
 }));
-vi.mock("@/lib/api/me/progress", () => ({ meProgressApi: { mastery, progress } }));
+vi.mock("@/lib/api/me/progress", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/me/progress")>();
+  return { ...actual, meProgressApi: { mastery, progress } };
+});
 vi.mock("@/lib/api/me/tiers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/me/tiers")>();
   return { ...actual, meTiersApi: { tiers } };
@@ -16,9 +19,9 @@ vi.mock("@/lib/api/me/tiers", async (importOriginal) => {
 import { MeProgress } from "./MeProgress";
 
 /**
- * /me's Progress tab, reduced while ME-D2 has no frame: the two drawn states
- * (57's locked panel, 29's /me empty state) and nothing else. Contract:
- * `src/nevo/api/me_mastery.py` and `GET /me/tiers`, backend e074d67.
+ * /me's Progress tab in Lydia's fallback (M23, 8 Dec): 57's locked panel,
+ * concept rows with 58's chips, and 29's /me empty state. Contract:
+ * `src/nevo/api/me_mastery.py` and `GET /me/tiers`, backend 67f0a00.
  */
 
 const TIERS = {
@@ -107,29 +110,130 @@ describe("unlocked", () => {
     );
   });
 
-  it.each([
-    ["a concept in the mastery read", () => mastery.mockResolvedValue({ concepts: [CONCEPT] })],
-    [
-      "a level reached in the window",
-      () =>
-        progress.mockResolvedValue({
-          ...OPEN,
-          events: [
-            {
-              conceptId: "c-1",
-              conceptName: "Osmosis",
-              level: "application",
-              reachedAt: "2026-11-20T10:00:00Z",
-            },
-          ],
-        }),
-    ],
-  ])("with %s: held for ME-D2 - nothing drawn, and never the empty line", async (_, arrange) => {
-    arrange();
+  it("with a level reached in the window and no concept: the timeline is held - nothing drawn, never the empty line", async () => {
+    progress.mockResolvedValue({
+      ...OPEN,
+      events: [
+        { conceptId: "c-1", conceptName: "Osmosis", level: "application", reachedAt: "2026-11-20T10:00:00Z" },
+      ],
+    });
     await open();
 
     expect(page().dataset.meProgress).toBe("unshown:held");
     expect(page().textContent).toBe("");
+  });
+});
+
+describe("concept rows (M23)", () => {
+  const rows = () => Array.from(page().querySelectorAll("li[data-concept]")) as HTMLElement[];
+  const chips = (row: HTMLElement) =>
+    Array.from(row.querySelectorAll("[data-chip]")).map((c) => `${c.textContent}:${(c as HTMLElement).dataset.chip}`);
+
+  it("draws each concept by the server's name, with 58's chips named Knowing, Application, Analysis", async () => {
+    mastery.mockResolvedValue({ concepts: [CONCEPT] });
+    await open();
+
+    expect(page().dataset.meProgress).toBe("rows");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Progress");
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toHaveTextContent("Osmosis");
+    expect(chips(rows()[0])).toEqual(["Knowing:reached", "Application:working"]);
+    expect(page()).not.toHaveTextContent("Your progress will show here");
+  });
+
+  it("fills a level reached and outlines one being worked on, as 58 draws them", async () => {
+    mastery.mockResolvedValue({ concepts: [CONCEPT] });
+    await open();
+
+    const [reached, working] = Array.from(rows()[0].querySelectorAll("[data-chip]"));
+    expect(reached).toHaveClass("bg-nevo-navy", "text-nevo-cream", "h-[34px]", "rounded-full", "text-[15px]");
+    expect(reached).not.toHaveClass("border-nevo-violet");
+    expect(working).toHaveClass("border-[1.5px]", "border-nevo-violet", "text-nevo-near-black", "h-[34px]");
+    expect(working).not.toHaveClass("bg-nevo-navy");
+    // Soft Violet is a border here, never a text colour.
+    expect(page().innerHTML).not.toMatch(/text-nevo-violet(?!-text)/);
+  });
+
+  it("draws the levels lowest first, whatever order the server sends them in", async () => {
+    mastery.mockResolvedValue({
+      concepts: [
+        {
+          ...CONCEPT,
+          levels: { analysis_and_evaluation: "working", knowing_and_understanding: "reached", application: "reached" },
+        },
+      ],
+    });
+    await open();
+
+    expect(chips(rows()[0])).toEqual(["Knowing:reached", "Application:reached", "Analysis:working"]);
+  });
+
+  it("draws no chip for a level marked not, one with no entry, or a state it does not know", async () => {
+    mastery.mockResolvedValue({
+      concepts: [
+        {
+          ...CONCEPT,
+          levels: { knowing_and_understanding: "reached", application: "not", analysis_and_evaluation: "mastered" },
+        },
+      ],
+    });
+    await open();
+
+    expect(chips(rows()[0])).toEqual(["Knowing:reached"]);
+    expect(page()).not.toHaveTextContent("Application");
+    expect(page()).not.toHaveTextContent("Analysis");
+  });
+
+  it("draws a reading-only concept as its name alone", async () => {
+    mastery.mockResolvedValue({
+      concepts: [CONCEPT, { conceptId: "c-2", conceptName: "The water cycle", levels: {} }],
+    });
+    await open();
+
+    expect(rows()).toHaveLength(2);
+    expect(rows()[1]).toHaveTextContent("The water cycle");
+    expect(rows()[1].querySelectorAll("[data-chip]")).toHaveLength(0);
+    expect(rows()[1].children).toHaveLength(1);
+  });
+
+  it("keeps the server's order, and leaves out a concept with no name - never a blank row", async () => {
+    mastery.mockResolvedValue({
+      concepts: [
+        { conceptId: "c-3", conceptName: "Photosynthesis", levels: { knowing_and_understanding: "working" } },
+        { conceptId: "c-4", conceptName: "  ", levels: { knowing_and_understanding: "reached" } },
+        CONCEPT,
+      ],
+    });
+    await open();
+
+    expect(rows().map((r) => r.dataset.concept)).toEqual(["c-3", "c-1"]);
+  });
+
+  it("is only rows with no name to draw: the empty state", async () => {
+    mastery.mockResolvedValue({ concepts: [{ conceptId: "c-4", conceptName: "", levels: {} }] });
+    await open();
+
+    expect(page().dataset.meProgress).toBe("nothing-yet");
+  });
+
+  it("draws no number, bar or percentage - two kinds of chip carry it", async () => {
+    mastery.mockResolvedValue({ concepts: [CONCEPT] });
+    progress.mockResolvedValue({
+      ...OPEN,
+      events: [{ conceptId: "c-1", conceptName: "Osmosis", level: "knowing_and_understanding", reachedAt: "2026-11-20T10:00:00Z" }],
+    });
+    await open();
+
+    expect(page().textContent).not.toMatch(/[0-9%]/);
+    expect(page().querySelector("[role='progressbar'], progress, meter")).toBeNull();
+  });
+
+  it("is never drawn on the free tier, where 57's locked panel stands", async () => {
+    progress.mockResolvedValue(LOCKED);
+    mastery.mockResolvedValue({ concepts: [CONCEPT] });
+    await open();
+
+    expect(page().dataset.meProgress).toBe("locked");
     expect(page()).not.toHaveTextContent("Osmosis");
   });
 });
