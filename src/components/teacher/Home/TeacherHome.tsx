@@ -390,18 +390,17 @@ export function TeacherHome() {
                   </svg>
                 </span>
                 {seenOpen > 0 ? (
-                  /* Every card marked as seen, the flags still open: say only
-                     that. Opening a card no longer marks it (11 Nov), so
-                     "You've opened everything" stopped being true. */
-                  <div>
-                    <h3 className="text-[16px] font-semibold text-nevo-near-black xl:text-[17px]">
-                      You&rsquo;ve marked everything waiting for you as seen
-                    </h3>
-                    <p className="mt-[5px] text-sm leading-[1.5] text-nevo-near-black/68 xl:text-[14.5px]">
-                      They&rsquo;re still on each child&rsquo;s page. We&rsquo;ll
-                      let you know when something new is worth a look.
-                    </p>
-                  </div>
+                  /* Every card marked as seen, the flags still open (Lydia,
+                     L122 (d), 8 Dec): the calm card's one true part, in
+                     design's own words. "Nothing needs you right now" and
+                     "Everyone's moving along" are not true while a flag is
+                     open, and no words of ours stand in for them. */
+                  <p
+                    data-all-seen
+                    className="text-sm leading-[1.5] text-nevo-near-black/68 xl:text-[14.5px]"
+                  >
+                    We&rsquo;ll let you know the moment something&rsquo;s worth a look.
+                  </p>
                 ) : (
                   <div>
                     <h3 className="text-[16px] font-semibold text-nevo-near-black xl:text-[17px]">

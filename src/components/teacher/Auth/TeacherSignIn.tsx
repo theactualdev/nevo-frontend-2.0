@@ -23,17 +23,16 @@ import {
 } from "./signedOut";
 
 /**
- * C02 Teacher Sign-In - the returning teacher's door. Email + password or
- * school SSO, never PIN (that's the students'). Wrong credentials own the
+ * C02 Teacher Sign-In - the returning teacher's door. Email + password,
+ * never PIN (that's the students'). Wrong credentials own the
  * failure in soft violet - never red. Two views now: the form and the
  * "You're in" success bridge - reset moved to its own screen (C02d).
  *
  * Password sign-in is LIVE against POST /api/v1/auth/login/password (the
  * deployed contract); the session token is stored by authApi and the success
- * beat routes into the console. SSO IS NO LONGER A SIMULATED HOP - this line
- * said so while the code 150 lines below had already stopped pretending; the
- * button now explains that school sign-in is not set up rather than miming a
- * handoff. See the comment on the SSO handler. The frame draws the error banner
+ * beat routes into the console. NO SCHOOL SSO AT LAUNCH (Lydia, L152, 8 Dec):
+ * no school can be connected, so the frame's "Continue with school SSO" and
+ * the "or" above it are not drawn. The frame draws the error banner
  * but leaves its copy blank - the messages here are ours, flagged in the PR.
  */
 
@@ -68,12 +67,6 @@ const PAUSED_MSG =
   "Your account isn't open at the moment. Your school admin can tell you more.";
 const THROTTLED_MSG =
   "Too many attempts just now. Wait a few minutes before trying again.";
-/**
- * Never a dead end: it says what to do instead, and names the admin rather
- * than leaving a teacher to guess who could turn it on.
- */
-const SSO_UNAVAILABLE_MSG =
-  "School sign-in isn't set up for Nevo yet. Use your email and password for now - your school admin can tell you when that changes.";
 /**
  * NEVO, NOT "YOUR SCHOOL'S SIGN-IN". This door is Nevo's own password login,
  * so a network failure here is ours to own; naming the school's sign-in
@@ -265,31 +258,6 @@ export function TeacherSignIn() {
       });
   };
 
-  /**
-   * SCHOOL SSO CANNOT WORK YET, AND THIS NO LONGER PRETENDS IT CAN.
-   *
-   * It used to hold a spinner reading "Taking you to Microsoft..." for 1.4s and
-   * then push to `/auth/teacher/sso-callback` with no provider, code or state -
-   * which is exactly the shape that callback renders its ERROR phase for. So
-   * the most prominent secondary control on the first screen a school sees
-   * mimed a handoff to a named provider and then failed, every time.
-   *
-   * It cannot be wired from here either. `POST /auth/sso/start` is public but
-   * needs `{schoolSlug, provider}`, and nothing available before sign-in yields
-   * a slug - `SchoolCodeResponse` carries `authMethod` but no slug. More to the
-   * point, NOTHING IN THE API CREATES AN SSO CONNECTION: all ten sso operations
-   * presuppose one. So a correctly-wired start would fail for every school.
-   *
-   * The affordance stays, because design drew it and a school that expects SSO
-   * should get an answer rather than a missing button. It just tells the truth
-   * now, and points at the route that does work.
-   */
-  const sso = () => {
-    if (phase === "signing" || phase === "success") return;
-    setErrMsg(SSO_UNAVAILABLE_MSG);
-    setPhase("error");
-  };
-
   // The design moved reset onto its own screen - navigate, don't swap views.
   const forgot = () => router.push("/auth/teacher/reset");
 
@@ -385,8 +353,8 @@ export function TeacherSignIn() {
                 "mt-2 flex h-[52px] w-full items-center rounded-[10px] border-[1.5px] bg-nevo-cream-elevated pr-3.5 pl-4 transition-[border-color] duration-150",
                 // The violet mismatch border owns the field until typing
                 // clears it - even while focused (the frame's error state).
-                // A MISMATCH only (T207): paused, throttled, unreachable and
-                // SSO all marked the password as the thing that was wrong.
+                // A MISMATCH only (T207): paused, throttled and unreachable
+                // all marked the password as the thing that was wrong.
                 mismatch
                   ? "border-nevo-violet focus-within:border-nevo-violet"
                   : "border-nevo-near-black/16 focus-within:border-nevo-navy",
@@ -468,28 +436,6 @@ export function TeacherSignIn() {
                 </span>
               ) : (
                 "Sign in"
-              )}
-            </button>
-
-            <div className="mt-6 flex w-full items-center gap-3.5 text-[12.5px] text-nevo-near-black/68">
-              <span className="h-px flex-1 bg-nevo-near-black/14" />
-              or
-              <span className="h-px flex-1 bg-nevo-near-black/14" />
-            </div>
-
-            <button
-              type="button"
-              onClick={sso}
-              className="mt-6 flex h-[54px] w-full cursor-pointer items-center justify-center gap-[11px] rounded-[10px] border-[1.5px] border-nevo-navy/28 bg-nevo-cream-elevated text-[15.5px] font-semibold text-nevo-navy transition-[filter] duration-150 hover:brightness-[0.97]"
-            >
-              {(
-                <>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-                    <rect x="3" y="4" width="18" height="16" rx="2" />
-                    <path d="M3 8h18M9 4v16" />
-                  </svg>
-                  Continue with school SSO
-                </>
               )}
             </button>
           </form>

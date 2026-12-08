@@ -19,6 +19,7 @@ vi.mock("@/components/shared/IllustrationWrapper", () => ({
 }));
 
 import { LiveLessonDetail } from "./LiveLessonDetail";
+import { savedLine } from "./ClassPractical";
 
 /**
  * C26 / L121: MARKING A SECTION AS A CLASS PRACTICAL, on C06b's section list.
@@ -26,9 +27,9 @@ import { LiveLessonDetail } from "./LiveLessonDetail";
  * Lydia, 1 Dec: a bare mark saves and the details stay optional - "No new
  * screen." The control sits on the activity itself, in both of C06b's
  * states, and only where there is an activity: the server refuses a mark on
- * a section with no steps. Built reduced (Hub, 2 Dec): no "Saved to {class}'s
- * class practicals", because the mark is on the section and not a class, and
- * no "See class practicals", because there is no list to open.
+ * a section with no steps. "Saved to {class}'s class practicals" names every
+ * class the lesson is open to (Lydia, L153, 8 Dec), and there is no "See
+ * class practicals", because there is no list to open.
  */
 
 const MARK = "Mark as a class practical";
@@ -95,13 +96,18 @@ const PROGRESS = {
   ],
 };
 
-const show = (segments: LessonSegment[], progress?: typeof PROGRESS) =>
+const show = (
+  segments: LessonSegment[],
+  progress?: typeof PROGRESS,
+  classes?: { id: string; name: string }[],
+) =>
   render(
     <LiveLessonDetail
       lesson={lessonOf(segments)}
       modules={[]}
       assignments={[]}
       progress={progress as never}
+      classes={classes}
     />,
   );
 
@@ -225,7 +231,33 @@ describe("marking a section", () => {
     expect(within(r).getByText("Class practical").className).toMatch(/(^|\s)animate-nevo-pop(\s|$)/);
   });
 
-  it("names no class and offers no list - the two things C26 ships without", async () => {
+  it("says it is saved to the class the lesson is open to, as C26 draws it", async () => {
+    setClassPractical.mockResolvedValue(saved(true));
+    show([seg()], PROGRESS, [{ id: "c-1", name: "JSS 2A" }]);
+
+    fireEvent.click(screen.getByRole("button", { name: MARK }));
+
+    const r = row("Roll a toy car down ramps");
+    expect(await within(r).findByText("Saved to JSS 2A's class practicals")).toBeInTheDocument();
+    expect(within(r).getByText(LINE)).toBeInTheDocument();
+  });
+
+  it("names every class when the lesson is open to several (L153)", async () => {
+    setClassPractical.mockResolvedValue(saved(true));
+    show([seg()], PROGRESS, [
+      { id: "c-1", name: "JSS 2A" },
+      { id: "c-2", name: "JSS 2B" },
+      { id: "c-3", name: "JSS 3A" },
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: MARK }));
+
+    expect(
+      await screen.findByText("Saved to JSS 2A's, JSS 2B's and JSS 3A's class practicals"),
+    ).toBeInTheDocument();
+  });
+
+  it("names no class for a lesson open to none, and offers no list", async () => {
     setClassPractical.mockResolvedValue(saved(true));
     show([seg()]);
 
@@ -234,6 +266,12 @@ describe("marking a section", () => {
     await screen.findByText(LINE);
     expect(screen.queryByText(/Saved to/)).not.toBeInTheDocument();
     expect(screen.queryByText(/See class practicals/)).not.toBeInTheDocument();
+  });
+
+  it("says nothing about where it is saved before it is marked", () => {
+    show([seg()], PROGRESS, [{ id: "c-1", name: "JSS 2A" }]);
+
+    expect(screen.queryByText(/Saved to/)).not.toBeInTheDocument();
   });
 
   it("leaves the section unmarked when the mark did not save, and says so", async () => {
@@ -271,6 +309,16 @@ describe("a section already marked", () => {
     expect(within(r).queryByRole("button", { name: MARK })).not.toBeInTheDocument();
   });
 
+  it("opens saying where it is saved, every class named", () => {
+    show([marked(true)], undefined, [
+      { id: "c-1", name: "JSS 2A" },
+      { id: "c-2", name: "JSS 2B" },
+    ]);
+
+    const r = row("Roll a toy car down ramps");
+    expect(within(r).getByText("Saved to JSS 2A's and JSS 2B's class practicals")).toBeInTheDocument();
+  });
+
   it("opens unmarked when the decision on record is not suitable", () => {
     show([marked(false)]);
 
@@ -299,5 +347,22 @@ describe("a section already marked", () => {
     expect(await screen.findByText(FAILED)).toBeInTheDocument();
     expect(screen.getByText("Class practical")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: REMOVE })).toBeEnabled();
+  });
+});
+
+describe("savedLine", () => {
+  it("is the frame's line for one class", () => {
+    expect(savedLine(["JSS 2A"])).toBe("Saved to JSS 2A's class practicals");
+  });
+
+  it("names two with an and, and more with commas before it", () => {
+    expect(savedLine(["JSS 2A", "JSS 2B"])).toBe("Saved to JSS 2A's and JSS 2B's class practicals");
+    expect(savedLine(["A", "B", "C", "D"])).toBe("Saved to A's, B's, C's and D's class practicals");
+  });
+
+  it("is nothing for no class, and leaves out a blank name", () => {
+    expect(savedLine([])).toBeNull();
+    expect(savedLine(["  "])).toBeNull();
+    expect(savedLine([" JSS 2A ", ""])).toBe("Saved to JSS 2A's class practicals");
   });
 });

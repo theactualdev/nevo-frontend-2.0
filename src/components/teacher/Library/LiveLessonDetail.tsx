@@ -134,10 +134,13 @@ function SegmentRow({
   progress,
   slowest,
   outstanding,
+  classNames,
 }: {
   segment: LessonSegment;
   index: number;
   lessonId: string;
+  /** The classes the lesson is open to, for C26's "Saved to" line. */
+  classNames: readonly string[];
   progress?: SegmentProgress;
   slowest?: boolean;
   /**
@@ -237,7 +240,7 @@ function SegmentRow({
             Worth a look
           </p>
         )}
-        {activity && <ClassPracticalControl practical={practical} />}
+        {activity && <ClassPracticalControl practical={practical} classNames={classNames} />}
       </div>
       {progress ? (
         <div className="flex shrink-0 items-center gap-3.5 xl:gap-3">
@@ -301,6 +304,7 @@ export function LiveLessonDetail({
   );
   /** The class the progress read is for, by name, where it is one of the lesson's. */
   const progressClass = progress ? (classes.find((c) => c.id === progress.classId)?.name ?? null) : null;
+  const classNames = classes.map((c) => c.name);
   const segments = [...lesson.segments].sort(
     (a, b) => a.sequenceOrder - b.sequenceOrder,
   );
@@ -845,6 +849,7 @@ export function LiveLessonDetail({
                       progress={bySegment.get(s.id)}
                       slowest={progress?.slowestSegmentId === s.id}
                       outstanding={waitingIds.has(s.id)}
+                      classNames={classNames}
                     />
                   ))}
                 </div>
@@ -867,6 +872,7 @@ export function LiveLessonDetail({
                 progress={bySegment.get(s.id)}
                 slowest={progress?.slowestSegmentId === s.id}
                 outstanding={waitingIds.has(s.id)}
+                classNames={classNames}
               />
             ))}
           </div>
