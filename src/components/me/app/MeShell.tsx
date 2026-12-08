@@ -36,7 +36,8 @@ const BAR_HEIGHT = "h-[60px]";
  * alone or nothing. Around every /me page but onboarding, the lesson player
  * and the enquiry page, which are drawn bare. Built from the school route's
  * own pieces (`Sidebar`, `BottomNav`, `StudentAvatar`), which the /me frames
- * reuse.
+ * reuse. The bottom nav takes its own frame's flat strip (`look="strip"`,
+ * the Hub, 8 Dec); the school's phones keep the card.
  *
  * What the school's shell carries and this does not, each because /me has no
  * route for it today: the notification bell, Ask Nevo, Downloads and the
@@ -156,8 +157,8 @@ export function MeShell({ children }: { children: React.ReactNode }) {
         </main>
 
         {meHasBottomNav(pathname) && (
-          <div className="shrink-0 px-3 pb-3 md:hidden">
-            <BottomNav items={ME_NAV} activeHref={activeHref} />
+          <div className="shrink-0 md:hidden">
+            <BottomNav items={ME_NAV} activeHref={activeHref} look="strip" />
           </div>
         )}
       </div>

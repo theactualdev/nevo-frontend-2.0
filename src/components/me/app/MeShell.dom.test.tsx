@@ -204,6 +204,20 @@ describe("the bottom nav, on a phone", () => {
     expect(rail()).toBeTruthy();
     expect(bottomNav()).toHaveLength(0);
   });
+
+  it("is the frame's flat strip, edge to edge at the bottom", () => {
+    renderAt("/me/home");
+
+    const [strip] = bottomNav();
+    // Nevo Bottom Nav: a 64 strip under a hairline, its marked tab navy with
+    // no tile (the Hub, 8 Dec). BottomNav's own tests hold the look.
+    expect(strip.className.split(/\s+/)).toContain("border-t");
+    expect(strip.querySelector(".bg-nevo-violet")).toBeNull();
+    // No inset around it, where the card sat 12 in from the sides and bottom.
+    const around = strip.parentElement!.className.split(/\s+/);
+    expect(around).not.toContain("px-3");
+    expect(around).not.toContain("pb-3");
+  });
 });
 
 describe("the learner's place on the rail", () => {
