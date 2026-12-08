@@ -1567,8 +1567,10 @@ describe("Home with nothing set, on a short screen", () => {
 /**
  * S51 (b9142de): the Home frame's "several" card, from
  * `GET /students/me/due-concepts` - where the engine puts a review first and
- * two or more concepts are due in one subject. Its line, no name, no count,
- * and "See what's ready" to that subject's page (23b).
+ * two or more concepts are due. Its line, no name, no count, and "See what's
+ * ready" to that subject's page (23b) where they share one, and to the
+ * Progress tab where they span subjects (Lydia, 8 Dec, L137 b): each subject
+ * there opens its own due cards. No count anywhere, either way.
  */
 describe("several reviews due (S51)", () => {
   afterEach(() => vi.restoreAllMocks());
@@ -1626,12 +1628,43 @@ describe("several reviews due (S51)", () => {
     expect(link.textContent).not.toMatch(/\d/);
   });
 
-  it("keeps the one review the engine names where they are across subjects", async () => {
+  it("sends See what's ready to the Progress tab where they span subjects (L137 b)", async () => {
     signIn();
     reviewFirst();
     vi.spyOn(studentsApi, "dueConcepts").mockResolvedValue({
       concepts: [due("osm", "Osmosis", "Science"), due("frac", "Fractions", "Mathematics")],
     });
+
+    render(<HomeDashboard />);
+
+    const card = await screen.findByText("A few things from last week are ready for a quick review");
+    const link = card.closest("a")!;
+    expect(link).toHaveAttribute("href", "/student/progress");
+    expect(link).toHaveTextContent("See what’s ready");
+    // No concept named, no subject named, and nothing counted.
+    expect(screen.queryByText("Osmosis")).toBeNull();
+    expect(screen.queryByText("Start a review")).toBeNull();
+    expect(link.textContent).not.toMatch(/\d|Science|Mathematics/);
+  });
+
+  it("sends it to the Progress tab where a due concept names no subject", async () => {
+    // No one subject can be said, so the page with every subject on it.
+    signIn();
+    reviewFirst();
+    vi.spyOn(studentsApi, "dueConcepts").mockResolvedValue({
+      concepts: [due("osm", "Osmosis", "Science"), due("dif", "Diffusion", null)],
+    });
+
+    render(<HomeDashboard />);
+
+    const card = await screen.findByText("A few things from last week are ready for a quick review");
+    expect(card.closest("a")).toHaveAttribute("href", "/student/progress");
+  });
+
+  it("keeps the one review the engine names where the list could not be read", async () => {
+    signIn();
+    reviewFirst();
+    vi.spyOn(studentsApi, "dueConcepts").mockRejectedValue(new Error("offline"));
 
     render(<HomeDashboard />);
 
