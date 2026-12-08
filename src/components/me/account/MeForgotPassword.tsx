@@ -83,7 +83,8 @@ export function MeForgotPassword() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <div className="flex h-16 flex-none items-center px-4">
+      {/* The frame draws 64; Lydia's §24 makes every bar one height, 60, so nothing jumps between screens. */}
+      <div className="flex h-15 flex-none items-center px-4">
         <Link
           href={ME_SIGN_IN}
           aria-label={ME_FORGOT_COPY.back}
