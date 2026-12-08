@@ -431,6 +431,12 @@ export interface CalcNumberStep extends CalcStepBase {
   accepted: string[];
   /** "naira", "years", "%" - shown beside the field where the wire gives one. */
   unit?: string;
+  /**
+   * The step's line for a right number, where it carries one: shown with the
+   * number ticked and "Next step", as a choice's is (D149c; Lydia, 8 Dec,
+   * L138). A step with none goes straight on, as a choice with none does.
+   */
+  confirm?: string;
 }
 
 /**
