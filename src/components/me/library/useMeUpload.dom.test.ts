@@ -88,6 +88,7 @@ describe("sending", () => {
       uploadId: "u-1",
       stage: "receiving_file",
       reused: false,
+      resumed: false,
     });
 
     await poll();
@@ -200,6 +201,7 @@ describe("prepared", () => {
       uploadId: "u-0",
       stage: "ready_to_assign",
       reused: true,
+      resumed: false,
     });
   });
 });
@@ -345,7 +347,7 @@ describe("what has no frame or meaning yet", () => {
 });
 
 describe("after a reload", () => {
-  it("follows the newest upload still being prepared", async () => {
+  it("follows the newest upload still being prepared, and says it was picked up again", async () => {
     list.mockResolvedValue([at({ id: "u-7", stage: "finding_sections" })]);
     status.mockResolvedValue(at({ id: "u-7", status: "ready" }));
     const { result } = await mount();
@@ -356,6 +358,7 @@ describe("after a reload", () => {
       uploadId: "u-7",
       stage: "finding_sections",
       reused: false,
+      resumed: true,
     });
 
     await poll();
@@ -389,7 +392,30 @@ describe("after a reload", () => {
       answer([at({ id: "u-7" })]);
     });
 
-    expect(result.current.state).toMatchObject({ kind: "preparing", uploadId: "u-1" });
+    expect(result.current.state).toMatchObject({ kind: "preparing", uploadId: "u-1", resumed: false });
+  });
+
+  it("is still the upload picked up again once a lost check is asked again", async () => {
+    list.mockResolvedValue([at({ id: "u-7", stage: "finding_sections" })]);
+    status.mockRejectedValue(refused(502));
+    const { result } = await mount();
+    await poll();
+    await poll();
+    await poll();
+    expect(result.current.state).toEqual({ kind: "unreachable", canResume: true });
+
+    status.mockResolvedValue(at({ id: "u-7", stage: "preparing_adaptations" }));
+    await act(async () => {
+      result.current.resume();
+    });
+    await poll();
+
+    expect(result.current.state).toMatchObject({
+      kind: "preparing",
+      uploadId: "u-7",
+      stage: "preparing_adaptations",
+      resumed: true,
+    });
   });
 });
 

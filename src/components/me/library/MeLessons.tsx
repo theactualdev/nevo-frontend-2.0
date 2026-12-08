@@ -4,9 +4,15 @@ import { useEffect, useMemo, useState } from "react";
 import { BookOpen, Calculator, Leaf, Search, type LucideIcon } from "lucide-react";
 import { NevoKeyboard, useNevoKeyboardDock } from "@/components/shared";
 import { EmptyArt, TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
-import { isOpenableLesson, meLibraryApi, type MeLesson } from "@/lib/api/me/library";
+import {
+  isOpenableLesson,
+  isPreparingLesson,
+  meLibraryApi,
+  type MeLesson,
+} from "@/lib/api/me/library";
 import { MeLessonPreview, timeLine } from "./MeLessonPreview";
 import { MeUploadEntry } from "./MeUploadEntry";
+import { ME_UPLOAD_WORDS, said } from "./uploadWords";
 
 /**
  * /ME'S LESSONS TAB, REDUCED (plan item 4; the Hub's ruling (c), 3 Dec 22:55Z).
@@ -26,8 +32,10 @@ import { MeUploadEntry } from "./MeUploadEntry";
  * The richer version is filed with Teslim (the learner's progress on each
  * lesson) and the reduced card goes to Lydia to confirm.
  *
- * LEFT OUT UNTIL THEY ARE DRAWN (ME-D11): lessons still being prepared and
- * lessons that could not be. Missing is better than untrue.
+ * A LESSON STILL BEING PREPARED is its card with Lydia's "Being prepared" in
+ * place of its time (M10, 8 Dec), and does not open: there is nothing to
+ * open yet. LEFT OUT UNTIL DRAWN (ME-D11): a lesson that could not be
+ * prepared. Missing is better than untrue.
  *
  * NO EMPTY LINE YET. 29's /me "Lessons (No lessons)" still carries the
  * school's "Your lessons will show up here soon", which is not true on /me:
@@ -66,7 +74,7 @@ export function MeLessons() {
       .lessons()
       .then((rows) => {
         if (!cancelled) {
-          setList({ kind: "ready", lessons: rows.filter(isOpenableLesson) });
+          setList({ kind: "ready", lessons: rows.filter(isListed) });
         }
       })
       .catch(() => {
@@ -182,16 +190,23 @@ export function MeLessons() {
   );
 }
 
-/** The Lessons frame's card, with no progress mark: the contract carries none. */
+/** On the tab: ready to open, or still being prepared while its words are in. */
+function isListed(lesson: MeLesson): boolean {
+  return isOpenableLesson(lesson) || (isPreparingLesson(lesson) && said(ME_UPLOAD_WORDS.card));
+}
+
+const CARD =
+  "relative flex flex-col overflow-hidden rounded-[12px] bg-nevo-cream-elevated text-left shadow-elevation-1";
+
+/**
+ * The Lessons frame's card, with no progress mark: the contract carries none.
+ * A lesson still being prepared is the same card, not pressable, saying so.
+ */
 function LessonCard({ lesson, onOpen }: { lesson: MeLesson; onOpen: () => void }) {
   const subject = lesson.subject?.trim();
   const Icon = (subject ? SUBJECT_ICON[subject] : undefined) ?? SUBJECT_ICON.English;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="relative flex cursor-pointer flex-col overflow-hidden rounded-[12px] bg-nevo-cream-elevated text-left shadow-elevation-1 transition-transform active:scale-[0.98]"
-    >
+  const inside = (line: string) => (
+    <>
       <div className="h-[5px] bg-nevo-violet/70" />
       <div className="p-4">
         <span className="flex size-10 items-center justify-center rounded-[10px] bg-nevo-cream text-nevo-navy">
@@ -200,8 +215,24 @@ function LessonCard({ lesson, onOpen }: { lesson: MeLesson; onOpen: () => void }
         <p className="mt-3 text-[15px] font-semibold leading-[1.3] text-nevo-near-black">
           {lesson.title}
         </p>
-        <p className="mt-1.5 text-[13px] text-nevo-near-black/68">{timeLine(lesson)}</p>
+        <p className="mt-1.5 text-[13px] text-nevo-near-black/68">{line}</p>
       </div>
+    </>
+  );
+  if (isPreparingLesson(lesson)) {
+    return (
+      <div data-lesson-preparing="" className={CARD}>
+        {inside(ME_UPLOAD_WORDS.card ?? "")}
+      </div>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      className={`${CARD} cursor-pointer transition-transform active:scale-[0.98]`}
+    >
+      {inside(timeLine(lesson))}
     </button>
   );
 }
