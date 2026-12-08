@@ -375,8 +375,8 @@ export interface LessonSegment extends SegmentVariants {
   /**
    * /me only: this section is from a passage the safety check flagged and
    * released to the learner (ruling A). Sent only when true. Not in the
-   * OpenAPI (ME-K4); the shape is e074d67's `_with_safety_passages`. How it
-   * is marked is ME-C6 and ME-D7, so nothing reads it yet.
+   * OpenAPI (ME-K4); the shape is e074d67's `_with_safety_passages`, still at
+   * 67f0a00. The player marks it "Checked and released." (Lydia, 8 Dec, M26).
    */
   safetyFlagged?: true;
   /**
@@ -843,8 +843,11 @@ export interface LessonDetailResponse extends LessonSummary {
    * is held: each of its sections arrives as the server's own held line.
    * A refusal of Nevo's generated text is in neither list, by design.
    *
-   * Nothing reads these yet. The naming (ME-C6), the words for other
-   * categories (ME-C7) and where any of it sits (ME-D7) are not decided.
+   * The flagged ones are named in the player (Lydia, 8 Dec, M26). The refused
+   * ones are not read: Lydia placed the self-harm message where the section
+   * would have been (M27 b), and nothing says which held section is which
+   * passage's - a passage carries pages and a section does not. Raised to
+   * the Hub, 8 Dec, rather than matched by order here.
    */
   flaggedPassages?: SafetyPassage[];
   refusedPassages?: RefusedPassage[];
