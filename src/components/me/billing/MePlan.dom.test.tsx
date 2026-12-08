@@ -176,7 +176,7 @@ describe("/me's Your Nevo month (frame 56)", () => {
       ["What you have", "Free"],
       ["Used this month", "1 of 3"],
     ]);
-    expect(screen.getByText("You are on Free. 3 lessons a month, and it does not expire.")).toBeInTheDocument();
+    expect(screen.getByText("You are on Free. Three lessons a month, and it does not expire.")).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Buy another month" })).toBeNull();
     expect(screen.queryByText(/Nothing renews|Your month ended/)).toBeNull();
     expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
@@ -191,6 +191,26 @@ describe("/me's Your Nevo month (frame 56)", () => {
     await screen.findByRole("heading", { name: "Your Nevo month" });
     expect(screen.queryByText(/You are on Free/)).toBeNull();
     expect(screen.getByRole("link", { name: "See the tiers" })).toBeInTheDocument();
+  });
+
+  it("spells a two-word count as Lydia's sentence would, and draws no Free line for a count it has no words for", async () => {
+    const withFree = (lessonsPerMonth: number) => ({
+      ...TIER_LIST,
+      tiers: TIER_LIST.tiers.map((tier) => (tier.key === "free" ? { ...tier, lessonsPerMonth } : tier)),
+    });
+    serve(NEVER, { [USAGE]: usage("free", 1, 25), [TIERS]: withFree(25) });
+    const first = render(<MePlan />);
+    expect(
+      await screen.findByText("You are on Free. Twenty five lessons a month, and it does not expire."),
+    ).toBeInTheDocument();
+    first.unmount();
+
+    serve(NEVER, { [USAGE]: usage("free", 1, 120), [TIERS]: withFree(120) });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(screen.queryByText(/You are on Free/)).toBeNull();
+    // Never a digit dropped into the sentence instead.
+    expect(document.body.textContent).not.toMatch(/120 lessons a month/);
   });
 
   it("draws no row whose value did not come - an unknown tier, a failed usage read", async () => {

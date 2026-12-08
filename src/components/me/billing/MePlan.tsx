@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/client";
 import { meBillingApi, type MeSubscription } from "@/lib/api/me/billing";
 import { meLibraryApi, type MeUsage } from "@/lib/api/me/library";
 import { meTiersApi, tierName, type MeTiers } from "@/lib/api/me/tiers";
+import { countWordsOpening } from "@/lib/countWords";
 import { lagosDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { ME_BILLING_HEADING, MeBillingFrame } from "./MeBillingFrame";
@@ -32,9 +33,11 @@ export const ME_PLAN_COPY = {
     `Your month ended on ${date}. Your lessons are all still here and you can keep opening them, and your progress comes back into view when you buy another month.`,
   /**
    * Never bought (ME-C12): Lydia's words (8 Dec, her section 17 / M14), the
-   * allowance the server's, like every allowance (M16).
+   * allowance the server's, like every allowance (M16), and spelled as her
+   * sentence spells it - "Three lessons a month" (Hub, 8 Dec: sentences spell
+   * the server's number; `countWordsOpening`).
    */
-  free: (n: number) => `You are on Free. ${n} lessons a month, and it does not expire.`,
+  free: (count: string) => `You are on Free. ${count} lessons a month, and it does not expire.`,
   buy: "Buy another month",
   tiers: "See the tiers",
   pendingHeading: "Your payment is still being confirmed",
@@ -197,13 +200,19 @@ export function MePlan() {
     used ? { label: ME_PLAN_COPY.used, value: used } : null,
   ];
   const rows = candidates.filter((row): row is PlanRow => row !== null);
+  // The Free line's count in words, or null - no words for it (over 99), so
+  // the sentence is not drawn rather than carrying a digit (rule 5).
+  const freeCount =
+    sub.tier === "free" && isCount(allowance) && allowance > 0
+      ? countWordsOpening(allowance)
+      : null;
 
   const line = running
     ? ME_PLAN_COPY.running(ends)
     : lapsed
       ? ME_PLAN_COPY.lapsed(ended)
-      : sub.tier === "free" && isCount(allowance) && allowance > 0
-        ? ME_PLAN_COPY.free(allowance)
+      : freeCount
+        ? ME_PLAN_COPY.free(freeCount)
         : null;
   const buyHref = running ? `/me/checkout?tier=${encodeURIComponent(sub.tier)}` : ME_TIERS;
 
