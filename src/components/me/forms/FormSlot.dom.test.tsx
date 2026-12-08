@@ -8,6 +8,11 @@ vi.mock("@/lib/api/me/forms", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/me/forms")>();
   return { ...actual, meFormsApi: { enquire: calls.enquire, joinWaitlist: calls.joinWaitlist } };
 });
+vi.mock("@/lib/api/me/tiers", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/me/tiers")>();
+  const tiers = { tiers: [{ key: "monthly_25", lessonsPerMonth: 25 }], purchasable: false };
+  return { ...actual, meTiersApi: { tiers: () => Promise.resolve(tiers) } };
+});
 vi.mock("@/components/me/app/MeAccount", () => ({
   useMeAccount: () => ({ email: "ada@example.com" }),
 }));
@@ -35,7 +40,8 @@ const keyframes = (name: string) =>
 
 const sent = async (screenName: "waitlist" | "enquiry") => {
   render(<FormSlot screen={screenName} />);
-  fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "ada@example.com" } });
+  // The enquiry draws once the tiers it names a number from are read.
+  fireEvent.change(await screen.findByLabelText("Your email"), { target: { value: "ada@example.com" } });
   fireEvent.submit(document.querySelector("form")!);
   await screen.findByRole("heading", {
     name: screenName === "waitlist" ? "You are on the list" : "Thank you, we have it",

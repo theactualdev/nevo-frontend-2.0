@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { naira, tierName } from "./tiers";
+import { naira, tierName, topAllowance } from "./tiers";
 
 describe("tierName", () => {
   it("is the frames' name for each of the server's keys", () => {
@@ -28,5 +28,28 @@ describe("naira", () => {
     expect(naira(undefined)).toBeNull();
     expect(naira(2499.5)).toBeNull();
     expect(naira(-1)).toBeNull();
+  });
+});
+
+describe("topAllowance", () => {
+  const of = (...counts: unknown[]) => ({
+    tiers: counts.map((n, i) => ({ key: "t" + i, lessonsPerMonth: n as number })),
+    purchasable: false,
+  });
+
+  it("is the most lessons a month any tier allows, named or not", () => {
+    expect(topAllowance(of(3, 12, 25))).toBe(25);
+    expect(topAllowance(of(3, 40, 25))).toBe(40);
+  });
+
+  it("passes over a count that is not a whole number", () => {
+    expect(topAllowance(of(3, 25, 30.5, "40"))).toBe(25);
+  });
+
+  it("is null with nothing to read", () => {
+    expect(topAllowance(of())).toBeNull();
+    expect(topAllowance(of(2.5))).toBeNull();
+    expect(topAllowance(null)).toBeNull();
+    expect(topAllowance(undefined)).toBeNull();
   });
 });
