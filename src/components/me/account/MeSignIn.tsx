@@ -234,7 +234,7 @@ export function MeSignIn({ next }: { next?: string }) {
   return (
     <MeLockupDoor door="sign-in">
       <form noValidate onSubmit={submit} className="flex w-full flex-col items-center">
-        <h1 className="mb-2 text-[23px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
+        <h1 className="mb-2 text-[23px] leading-[normal] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
           {paused ? ME_SIGN_IN_COPY.pausedHeading : ME_SIGN_IN_COPY.heading}
         </h1>
         <MeField
@@ -248,7 +248,8 @@ export function MeSignIn({ next }: { next?: string }) {
           invalid={invalid.has("email")}
           onChange={(e) => edit("email", e.target.value)}
           end={showForget && !paused ? forgetButton("hidden md:inline-flex md:items-center") : undefined}
-          className="mt-4"
+          // On a phone the control sits beneath, so the box keeps the frame's 18 at its end.
+          className={showForget && !paused ? "mt-4 pr-[18px] md:pr-2.5" : "mt-4"}
         />
         {showForget && !paused ? (
           <div className="mt-1.5 flex w-full max-w-[420px] justify-start md:hidden">
@@ -271,7 +272,7 @@ export function MeSignIn({ next }: { next?: string }) {
           pause.left ? (
             <p
               role="status"
-              className="mt-[22px] w-full max-w-[420px] rounded-[10px] bg-nevo-violet/14 px-[18px] py-3.5 text-left text-[15px] leading-[1.5] text-nevo-near-black/82"
+              className="mt-[22px] w-full max-w-[420px] rounded-[10px] bg-nevo-violet/14 px-[18px] py-3.5 text-center text-[15px] leading-[1.5] text-nevo-near-black/82"
             >
               {ME_SIGN_IN_COPY.paused(pause.left)}
             </p>

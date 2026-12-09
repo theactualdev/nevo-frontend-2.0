@@ -270,7 +270,7 @@ export function MeWaiting() {
         </span>
         <h1
           id="me-waiting-heading"
-          className="mt-5 text-[21px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-2xl"
+          className="mt-5 text-[21px] leading-[normal] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-2xl"
         >
           {ME_WAITING_COPY.heading}
         </h1>

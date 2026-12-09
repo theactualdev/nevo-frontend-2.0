@@ -83,7 +83,8 @@ export function MeForgotPassword() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
-      <div className="flex h-16 flex-none items-center px-4">
+      {/* The frame draws 64; Lydia's §24 makes every bar one height, 60, so nothing jumps between screens. */}
+      <div className="flex h-15 flex-none items-center px-4">
         <Link
           href={ME_SIGN_IN}
           aria-label={ME_FORGOT_COPY.back}
@@ -111,7 +112,7 @@ export function MeForgotPassword() {
               }}
               className="flex w-full flex-col items-center"
             >
-              <h1 className="text-[23px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
+              <h1 className="text-[23px] leading-[normal] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
                 {ME_FORGOT_COPY.heading}
               </h1>
               <Sub>{ME_FORGOT_COPY.sub}</Sub>
@@ -155,7 +156,7 @@ export function MeForgotPassword() {
                   />
                 </svg>
               </span>
-              <h1 className="mt-[26px] text-[23px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
+              <h1 className="mt-[26px] text-[23px] leading-[normal] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
                 {ME_FORGOT_COPY.sentHeading}
               </h1>
               <Sub>

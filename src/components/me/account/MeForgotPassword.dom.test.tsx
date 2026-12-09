@@ -34,6 +34,13 @@ describe("/me's Forgot password (frame 00a)", () => {
     expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/me/sign-in");
   });
 
+  it("draws its top row at the one bar height, 60 (Lydia's §24, carried to the doors by the Hub 8 Dec)", () => {
+    render(<MeForgotPassword />);
+    const row = screen.getByRole("link", { name: "Back" }).parentElement;
+    expect(row).toHaveClass("h-15");
+    expect(row).not.toHaveClass("h-16");
+  });
+
   it("sends nothing for a blank address and marks the field without a word", () => {
     render(<MeForgotPassword />);
     type("   ");
