@@ -25,6 +25,19 @@ describe("/me's doors", () => {
     // which draws no box of its own.
     expect(screen.getByText("door").closest(".bg-nevo-cream")).not.toBeNull();
   });
+
+  it("mark the doors as the learner's, as the signed-in pages are, so the page under them is cream to its edges", () => {
+    // globals.css paints html and body cream under anything carrying the
+    // mark: a phone pulled past a door's top or bottom showed white.
+    render(
+      <MeDoorsLayout>
+        <p>door</p>
+      </MeDoorsLayout>,
+    );
+    expect(screen.getByText("door").closest('[data-nevo-console="student"]')).toHaveClass(
+      "bg-nevo-cream",
+    );
+  });
 });
 
 /**

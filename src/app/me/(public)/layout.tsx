@@ -24,6 +24,13 @@ import { RotateLock } from "@/components/student/Shell/RotateLock";
  * (`(app)/layout.tsx`), `contents` so no door lays out differently. The
  * arrival script stays first and outside it, so it still runs before anything
  * paints, and the splash's handoff to Welcome is untouched.
+ *
+ * CREAM TO THE EDGES (the Hub, 9 Dec): the box carries the learner's mark,
+ * `data-nevo-console="student"`, as MeShell does, so globals.css paints the
+ * html and body cream under it too - a phone pulled past a door's top or
+ * bottom showed white. It brings the learner focus outline, as on the signed-in
+ * pages: the fields keep their own focus, and buttons and plain links take
+ * the 2px navy outline.
  */
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
@@ -35,7 +42,10 @@ export default function MeDoorsLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <div className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black">
+    <div
+      data-nevo-console="student"
+      className="flex min-h-full flex-1 flex-col bg-nevo-cream text-nevo-near-black"
+    >
       <MeArrivalScript />
       <RotateLock className="contents">{children}</RotateLock>
     </div>
