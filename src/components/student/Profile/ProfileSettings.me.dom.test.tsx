@@ -112,6 +112,18 @@ describe("Profile on /me", () => {
     ).toBeTruthy();
   });
 
+  it("draws the frame's line above Your plan, as above Sign out", () => {
+    render(<ProfileSettings />, { wrapper: onMe });
+
+    // Nevo Profile Frame rules every Account row:
+    // `border-top:1px solid rgba(43,43,47,0.08)` (the Hub, 8 Dec).
+    const ruled = ["border-t", "border-nevo-near-black/8"];
+    const plan = screen.getByRole("link", { name: "Your plan" });
+    const signOut = screen.getByRole("button", { name: "Sign out" });
+    expect(plan.className.split(/\s+/)).toEqual(expect.arrayContaining(ruled));
+    expect(signOut.className.split(/\s+/)).toEqual(expect.arrayContaining(ruled));
+  });
+
   it("asks nothing of the routes a /me account is refused", () => {
     render(<ProfileSettings />, { wrapper: onMe });
 

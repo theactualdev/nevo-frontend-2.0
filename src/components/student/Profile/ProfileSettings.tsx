@@ -85,9 +85,8 @@ const ME_PLAN = "/me/plan";
  *    while the adapt route is closed to /me.
  *
  * Each joins as its route opens (ME-D10). None is drawn disabled, and none
- * is reworded. Both rows are the frame's: a label and a chevron, no icon.
- * Your plan is first under Account, with the look and name not drawn, so it
- * has no rule above it; the frame's rule sits between it and Sign out.
+ * is reworded. Both rows are the frame's: a label and a chevron, no icon,
+ * and the frame's rule above each, Your plan's too (the Hub, 8 Dec).
  */
 function MeProfileSettings() {
   const { signOut } = useAuth();
@@ -100,7 +99,7 @@ function MeProfileSettings() {
       <SectionHeading>Account</SectionHeading>
       <Link
         href={ME_PLAN}
-        className="flex w-full cursor-pointer items-center justify-between py-4"
+        className="flex w-full cursor-pointer items-center justify-between border-t border-nevo-near-black/8 py-4"
       >
         <span className="text-[15px] text-nevo-near-black">Your plan</span>
         <ChevronRight
