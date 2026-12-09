@@ -125,9 +125,10 @@ export function MeLessons() {
           )}
 
           {groups.length === 0 ? (
-            // Nevo Lessons Frame, a search that finds nothing.
+            // Nevo Lessons Frame, a search that finds nothing, over the frame's
+            // own figure (`illustration-empty-search.png`, hand to chin).
             <div className="flex flex-col items-center px-6 pt-11 pb-6 text-center">
-              <EmptyArt src="/illustrations/empty-lessons.png" className="h-[170px]" />
+              <EmptyArt src="/illustrations/empty-search.png" className="h-[170px]" />
               <h2 className="mt-5 text-lg font-medium text-nevo-near-black">
                 No lessons match your search
               </h2>

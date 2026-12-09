@@ -177,11 +177,13 @@ export function MeProgress() {
     return (
       <div data-me-progress={marker} className={cn(TAB_PAGE, TAB_FILL)}>
         <h1 className={TAB_TITLE}>Progress</h1>
-        {/* 29 Empty States, /me "Progress (Empty)": its own figure, and one line. */}
+        {/* 29 Empty States, /me "Progress (Empty)": its own figure, and one line.
+            The figure is 29's cut (`illustration-empty-progress-cut.png`),
+            cropped to the figure, so it stands at 29's 200 / 240 / 250. */}
         <TabEmpty
           art={
             <EmptyArt
-              src="/illustrations/empty-progress.png"
+              src="/illustrations/empty-progress-cut.png"
               className="h-[200px] md:h-[240px] xl:h-[250px]"
             />
           }

@@ -25,13 +25,15 @@ import { cn } from "@/lib/utils";
  * remembers nobody. `form`: 17px, 19px from `sm` - 00c's sign-back-in form.
  * `corner`: 15 / 18 / 19px - the top-left mark on 28d Account Closed (00e
  * Consent Withdrawn drew it too, until its Back gave it 00d's row - Lydia,
- * 17 Oct). `bar`: 14px at every size - frame 15's top bar.
+ * 17 Oct). `bar`: 14px at every size - frame 15's top bar. `guardian`:
+ * 16 / 18 / 19px - frame 61's, the guardian's page, at its own tablet
+ * (768) and desktop (1280).
  */
 export function Wordmark({
   size,
   className,
 }: {
-  size: "compact" | "pause" | "revoked" | "door" | "form" | "corner" | "bar";
+  size: "compact" | "pause" | "revoked" | "door" | "form" | "corner" | "bar" | "guardian";
   className?: string;
 }) {
   const box = {
@@ -43,6 +45,7 @@ export function Wordmark({
     revoked: "h-[26px] w-[81px]",
     door: "h-[30px] w-[93px]",
     bar: "h-[14px] w-[44px]",
+    guardian: "h-4 w-[54px] md:h-[18px] md:w-[60px] xl:h-[19px] xl:w-[63px]",
   }[size];
   const img = {
     corner:
@@ -56,6 +59,8 @@ export function Wordmark({
       "h-[260px] w-[260px] -translate-x-[94px] -translate-y-[126px]",
     door: "h-[300px] w-[300px] -translate-x-[109px] -translate-y-[145px]",
     bar: "h-[140px] w-[140px] -translate-x-[51px] -translate-y-[68px]",
+    guardian:
+      "h-[160px] w-[160px] -translate-x-[58px] -translate-y-[77px] md:h-[180px] md:w-[180px] md:-translate-x-[65px] md:-translate-y-[87px] xl:h-[190px] xl:w-[190px] xl:-translate-x-[69px] xl:-translate-y-[92px]",
   }[size];
   return (
     <span

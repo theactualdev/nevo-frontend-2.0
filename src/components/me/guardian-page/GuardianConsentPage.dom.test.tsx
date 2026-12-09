@@ -64,6 +64,34 @@ describe("the form", () => {
     expect(screen.getByRole("button", { name: "Give consent" })).toBeEnabled();
   });
 
+  it("draws the wordmark at frame 61's own heights: 16 on a phone, 18 on a tablet, 19 on a desktop", async () => {
+    await open();
+
+    const mark = screen.getByAltText("Nevo");
+    const box = mark.parentElement as HTMLElement;
+    expect(box.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["h-4", "w-[54px]", "md:h-[18px]", "md:w-[60px]", "xl:h-[19px]", "xl:w-[63px]"]),
+    );
+    // The frame's crop at each height: the 1080 file at ten times the height,
+    // moved by the glyph's corner (x392, y523) at that scale.
+    expect(mark.className.split(/\s+/)).toEqual(
+      expect.arrayContaining([
+        "h-[160px]",
+        "w-[160px]",
+        "-translate-x-[58px]",
+        "-translate-y-[77px]",
+        "md:h-[180px]",
+        "md:w-[180px]",
+        "md:-translate-x-[65px]",
+        "md:-translate-y-[87px]",
+        "xl:h-[190px]",
+        "xl:w-[190px]",
+        "xl:-translate-x-[69px]",
+        "xl:-translate-y-[92px]",
+      ]),
+    );
+  });
+
   it("has two separate ticks, never one for both", async () => {
     await open();
 

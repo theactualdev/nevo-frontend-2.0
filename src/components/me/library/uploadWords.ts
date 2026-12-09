@@ -31,9 +31,10 @@ import type { UploadStage } from "@/lib/api/uploads";
  * (Lydia, M10): its stage says "Your lesson is ready." The 50 MB limit is a
  * number, and stays unsaid.
  *
- * `entry` is the label on Home and Lessons. Lydia's list names no separate
- * word for it, so it reads as the screen it opens, "Add a lesson" - raised
- * with the Hub to confirm.
+ * `entry` is the label on Home and Lessons: "Add a lesson", Lydia's own
+ * heading word for the screen it opens, confirmed by the Hub (8 Dec, 23:23Z).
+ * It is the only way into upload, which has no frame (ME-D1), so frame 19
+ * draws no entry.
  *
  * Frame 57's refusal panels are not slots: their words are approved and live
  * in `LimitPanel`.
