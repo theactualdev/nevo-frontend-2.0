@@ -10,14 +10,14 @@ import type { TrackEvent } from "@/hooks";
 /**
  * Transition into the Observed Interaction Sequence (UI/UX spec). A brief,
  * button-less pause — this must feel like a breath, not a decision point. Two
- * copy variants (manual vs SSO first-ever screen). Auto-advances; the hold is
- * bracketed as `system_busy` (transition_screen) so the stillness on it never
- * reads as hesitation.
+ * copy variants (manual vs SSO first-ever screen). Auto-advances after 1.5s,
+ * as 07's page says; the hold is bracketed as `system_busy`
+ * (transition_screen) so the stillness on it never reads as hesitation.
  */
 export function TransitionScreen({
   path = "manual",
   onDone,
-  holdMs = 1600,
+  holdMs = 1500,
   track,
 }: {
   path?: "manual" | "sso";
@@ -43,12 +43,14 @@ export function TransitionScreen({
 
   return (
     <div className="relative flex min-h-[100dvh] flex-col items-center justify-center bg-nevo-cream px-8 text-nevo-near-black">
+      {/* Letters 16, 18 and 19 tall from the frame's corner, as 07 draws
+          them: the file carries a clear edge, 336 by 108 of 344 by 116. */}
       <Image
         src="/brand/nevo-wordmark.png"
         alt="Nevo"
         width={344}
         height={116}
-        className="absolute top-4 left-5 h-5 w-auto sm:top-6 sm:left-6 sm:h-[22px] lg:h-6"
+        className="absolute top-[18px] left-5 h-[17.2px] w-auto sm:top-6 sm:left-6 sm:h-[19.3px] lg:left-7 lg:h-[20.4px]"
       />
 
       <IllustrationWrapper
