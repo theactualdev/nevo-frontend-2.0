@@ -61,7 +61,7 @@ export function TransitionScreen({
         className="w-[150px] sm:w-[190px] lg:w-[200px]"
       />
 
-      <p className="mt-6 max-w-[300px] text-center text-[19px] font-medium leading-[1.45] tracking-[-0.01em] text-balance text-nevo-near-black motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:delay-200 motion-safe:duration-500 sm:max-w-[400px] sm:text-xl lg:max-w-[420px]">
+      <p className="mt-6 max-w-[300px] text-center text-[19px] font-medium leading-[1.45] tracking-[-0.01em] text-balance text-nevo-near-black motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:delay-200 motion-safe:duration-600 motion-safe:ease-[ease-out] motion-safe:fill-mode-both sm:max-w-[400px] sm:text-xl lg:max-w-[420px]">
         {message}
       </p>
     </div>

@@ -37,11 +37,11 @@ export function MeWelcome() {
         <div className="mt-7 w-[280px] max-w-full md:w-[360px] xl:w-[330px] [@media(max-height:460px)]:mt-2 [@media(max-height:460px)]:w-[96px]">
           <SettlingCharacter
             priority
-            className="w-full motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:delay-150 motion-safe:duration-500"
+            className="w-full motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:delay-150 motion-safe:duration-500 motion-safe:fill-mode-both"
           />
         </div>
 
-        <div className="flex w-full flex-col items-center motion-safe:animate-in motion-safe:fade-in motion-safe:delay-300 motion-safe:duration-500">
+        <div className="flex w-full flex-col items-center motion-safe:animate-in motion-safe:fade-in motion-safe:delay-300 motion-safe:duration-500 motion-safe:fill-mode-both">
           <h1 className="mt-8 max-w-[560px] text-[23px] leading-[1.22] font-semibold tracking-[-0.014em] text-pretty text-nevo-near-black md:text-[30px] xl:max-w-[580px] xl:text-[32px] [@media(max-height:460px)]:mt-2">
             Nevo teaches you what you are studying
           </h1>
