@@ -143,8 +143,9 @@ export function MeShell({ children }: { children: React.ReactNode }) {
               <Link
                 href={ME_PROFILE_HREF}
                 aria-label="Profile"
-                // Nevo Home Frame's nevo-press (the Hub, 8 Dec).
-                className="flex size-10 cursor-pointer rounded-full [transition:transform_120ms_ease-out,filter_150ms_ease] hover:brightness-[0.985] active:scale-[0.98]"
+                // Nevo Home Frame's nevo-press (the Hub, 8 Dec). Tailwind 4
+                // presses with the `scale` property, so `scale` is what eases.
+                className="flex size-10 cursor-pointer rounded-full [transition:scale_120ms_ease-out,filter_150ms_ease] hover:brightness-[0.985] active:scale-[0.98]"
               >
                 <StudentAvatar className="size-full" />
               </Link>

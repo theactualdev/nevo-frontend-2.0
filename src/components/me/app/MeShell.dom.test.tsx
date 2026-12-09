@@ -282,15 +282,16 @@ describe("the top bar, on a phone", () => {
   it("darkens the disc a touch on hover and presses it to 0.98, as Nevo Home Frame's does", () => {
     renderAt("/me/home");
 
-    // The frame's nevo-press: brightness 0.985 on hover, 0.98 pressed, its
-    // transform over 120ms ease-out and its filter over 150ms.
+    // The frame's nevo-press: brightness 0.985 on hover, 0.98 pressed, the
+    // press over 120ms ease-out and the filter over 150ms. Tailwind 4 presses
+    // with the `scale` property, not `transform`, so `scale` is what eases.
     const disc = within(topBar()!).getByRole("link", { name: "Profile" });
     const classes = disc.className.split(/\s+/);
     expect(classes).toEqual(
       expect.arrayContaining([
         "hover:brightness-[0.985]",
         "active:scale-[0.98]",
-        "[transition:transform_120ms_ease-out,filter_150ms_ease]",
+        "[transition:scale_120ms_ease-out,filter_150ms_ease]",
       ]),
     );
     expect(classes).not.toContain("hover:brightness-110");
