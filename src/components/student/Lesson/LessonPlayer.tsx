@@ -3930,14 +3930,15 @@ function LessonPlayerBody({
           of the player's own type, every line at `normal` - so the row is
           the 16px line, 27px with its padding, the text sits on its
           baseline, and the bar starts 3px lower than when the text was a
-          block of its own on the inherited 1.5. */}
+          block of its own on the inherited 1.5. Its ink is both player
+          frames' 0.72; it was 0.68 (the Hub's /me design check, 8 Dec). */}
       <div
         className={cn(
           "shrink-0 px-4 pb-[7px] leading-[normal] text-pretty",
           secondaryDim(attentionOn),
         )}
       >
-        <span className="font-mono text-[11px] leading-[normal] tracking-[0.02em] text-nevo-near-black/68">
+        <span className="font-mono text-[11px] leading-[normal] tracking-[0.02em] text-nevo-near-black/72">
           {positionLine(lesson, index)}
         </span>
       </div>
@@ -4494,6 +4495,7 @@ function LessonPlayerBody({
         <LessonComplete
           onDone={seeSummary}
           doneLabel={ME_SEE_HOW_IT_WENT}
+          doneSized
           note={savedNote}
           saving={saving}
         />
