@@ -172,6 +172,15 @@ describe("/me's Sign-in (frame 00)", () => {
     expect(screen.getByRole("status")).toHaveTextContent("Taking you to your lessons…");
   });
 
+  it("the working ring is frame 00's as it renders: 40 inside its 3px border, 46 across (Hub 8 Dec)", () => {
+    api.post.mockReturnValue(new Promise(() => {}));
+    render(<MeSignIn />);
+    fill();
+    press();
+    const ring = screen.getByRole("status").querySelector("span");
+    expect(ring).toHaveClass("box-content", "size-10", "border-[3px]");
+  });
+
   it("sits on the lockup the splash leaves behind, Sign in's own 30 below it - the form and the working line both", () => {
     api.post.mockReturnValue(new Promise(() => {}));
     render(<MeSignIn />);

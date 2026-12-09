@@ -294,7 +294,7 @@ export function MeCheckout({ tier }: { tier: string | null }) {
         <div role="status" className="flex flex-col items-start">
           <span
             aria-hidden="true"
-            className="block size-10 rounded-full border-[3px] border-nevo-navy/18 border-t-nevo-navy motion-safe:animate-spin motion-safe:[animation-duration:900ms]"
+            className="block box-content size-10 rounded-full border-[3px] border-nevo-navy/18 border-t-nevo-navy motion-safe:animate-spin motion-safe:[animation-duration:900ms]"
           />
           <p className={cn(ME_BILLING_LINE, "mt-[18px] leading-[1.62]")}>
             {ME_CHECKOUT_COPY.working}

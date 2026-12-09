@@ -43,7 +43,9 @@ export function MeDoorFrame({
 
 /**
  * The frames' working state: a navy ring and a present-tense line, 20 below
- * it - 22, with a 1.55 line, on sign-in's frame (`signIn`).
+ * it - 22, with a 1.55 line, on sign-in's frame (`signIn`). The ring is 40
+ * inside its 3px border, 46 across, as the frames render it: their HTML sets
+ * no box-sizing (Hub, 8 Dec).
  */
 export function MeDoorWorking({
   line,
@@ -56,7 +58,7 @@ export function MeDoorWorking({
     <div role="status" className="flex flex-col items-center">
       <span
         aria-hidden="true"
-        className="block size-10 rounded-full border-[3px] border-nevo-navy/18 border-t-nevo-navy motion-safe:animate-spin motion-safe:[animation-duration:900ms]"
+        className="block box-content size-10 rounded-full border-[3px] border-nevo-navy/18 border-t-nevo-navy motion-safe:animate-spin motion-safe:[animation-duration:900ms]"
       />
       <p
         className={cn(

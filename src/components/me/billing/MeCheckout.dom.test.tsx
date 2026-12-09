@@ -105,6 +105,15 @@ describe("/me checkout (frame 55), before Paystack's page", () => {
     expect(screen.getAllByRole("button")).toHaveLength(1);
   });
 
+  it("the working ring is frame 55's as it renders: 40 inside its 3px border, 46 across (Hub 8 Dec)", async () => {
+    serve();
+    render(<MeCheckout tier="monthly_12" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Pay ₦2,499" }));
+    const ring = screen.getByRole("status").querySelector("span");
+    expect(ring).toHaveClass("box-content", "size-10", "border-[3px]");
+    await waitFor(() => expect(open).toHaveBeenCalled());
+  });
+
   it("Pay says it is taking them to the payment page, starts one payment for this tier, and follows Paystack's page", async () => {
     const { stub, sent } = serve();
     render(<MeCheckout tier="monthly_12" />);
