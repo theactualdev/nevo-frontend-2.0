@@ -180,11 +180,12 @@ export type DataSubject = Pick<
   /** Named only on a tokenised link, which can be forwarded. */
   parentName?: string | null;
   /**
-   * SCRUM-306: whether this parent may withdraw. Signed in, it is the
-   * server's `canWithdraw`, and when false the Withdraw Consent card is
-   * ABSENT - the ruling says absent, not present and refused. A tokenised
-   * link's read doesn't carry it, so there it is undefined and the card
-   * shows as before (raised: the token route doesn't ask yet).
+   * SCRUM-306: whether this parent may withdraw - the server's
+   * `canWithdraw`, signed in or on a tokenised link (the token read carries
+   * it since S89, live a5b5804, 9 Dec). When false the Withdraw Consent card
+   * is ABSENT - the ruling says absent, not present and refused. Undefined
+   * only from a server older than S89, and then the card shows as before; the
+   * rights route refuses another guardian with a 403 either way.
    */
   canWithdraw?: boolean;
   /**
