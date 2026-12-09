@@ -6,18 +6,20 @@ import { cn } from "@/lib/utils";
  * called Reports, with everything inside it. D09, D20 and the transformation
  * view are views within Reports rather than three competing destinations."
  *
- * So both pages carry the same row of views under the one heading, and the
- * sidebar's Reports stays lit on either. D09's list of exportable reports is
+ * So every page carries the same row of views under the one heading, and the
+ * sidebar's Reports stays lit on each. D09's list of exportable reports is
  * not a view yet: no endpoint serves a report list or its PDF and CSV, and a
  * tab that opens onto nothing is the defect the ruling exists to prevent. It
  * joins this row when the backend does.
  */
 
-export type ReportsViewKey = "cohort" | "transformation";
+export type ReportsViewKey = "cohort" | "transformation" | "yearGroups";
 
 const VIEWS: { key: ReportsViewKey; label: string; href: string }[] = [
   { key: "cohort", label: "Cohort analytics", href: "/admin/reports" },
   { key: "transformation", label: "School transformation", href: "/admin/reports/transformation" },
+  // D09d: the Reports frame's own name for the counts view.
+  { key: "yearGroups", label: "By year group", href: "/admin/reports/year-groups" },
 ];
 
 export function ReportsViews({ current }: { current: ReportsViewKey }) {

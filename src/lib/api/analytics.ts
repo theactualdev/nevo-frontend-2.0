@@ -138,6 +138,56 @@ export interface CohortTransformation {
   message?: string | null;
 }
 
+/** One concept the year-group counts can be read on (`GET /reports/concepts`). */
+export interface ReportConcept {
+  conceptId: string;
+  conceptName: string;
+}
+
+/** The concepts a child in a year group has data on, by name: D09d's picker. */
+export interface ReportConcepts {
+  concepts: ReportConcept[];
+}
+
+/**
+ * One year group's counts on a concept (S122). A child counts at EVERY level
+ * they have reached (Lydia, 8 Dec §3); `notYet` is the children with data and
+ * no level reached (§5); `reading` the children for whom reading is likely in
+ * the way (§4). Whole numbers of children, never a share.
+ */
+export interface YearGroupLevelCounts {
+  knowingAndUnderstanding: number;
+  application: number;
+  analysisAndEvaluation: number;
+  notYet: number;
+  reading: number;
+}
+
+/**
+ * A row of D09d. Withheld (`suppressed`) when fewer than five children in the
+ * year group have data on the concept: then there are no counts at all, so
+ * nothing can be worked back out (S37), and `withheldLabel` - "Too few to
+ * report" (§6) - is what the row says. Once a row shows, every count shows.
+ */
+export interface YearGroupCountsRow {
+  yearGroup: string;
+  suppressed: boolean;
+  counts?: YearGroupLevelCounts | null;
+  withheldLabel?: string | null;
+}
+
+/**
+ * `GET /reports/concepts/{id}/year-groups`: a row per year group on the
+ * school's active classes, in natural order (JSS 2 before JSS 10). `rows` is
+ * empty when no child in any of them has data on the concept - the screen's
+ * empty state, not a column of withheld rows.
+ */
+export interface ConceptYearGroups {
+  conceptId: string;
+  conceptName: string;
+  rows: YearGroupCountsRow[];
+}
+
 export const analyticsApi = {
   /** Headline counts for the school. Also the source of `schoolId`. */
   getSchoolHealth: () => api.get<SchoolHealth>("/api/analytics/schools"),
@@ -169,5 +219,14 @@ export const analyticsApi = {
   getYearGroupTransformation: (yearGroup: string) =>
     api.get<CohortTransformation>(
       `/api/metrics/transformation/year-group/${encodeURIComponent(yearGroup)}`,
+    ),
+
+  /** D09d's picker: the concepts the year-group counts can be read on (S122). */
+  getReportConcepts: () => api.get<ReportConcepts>("/api/v1/reports/concepts"),
+
+  /** D09d: every year group's counts on one concept (S122). Staff only. */
+  getConceptYearGroups: (conceptId: string) =>
+    api.get<ConceptYearGroups>(
+      `/api/v1/reports/concepts/${encodeURIComponent(conceptId)}/year-groups`,
     ),
 };
