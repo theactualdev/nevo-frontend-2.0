@@ -100,6 +100,19 @@ describe("58, what the learner expected against what they reached", () => {
     expect(screen.getByText("That is where you expected to land.")).toBeInTheDocument();
   });
 
+  it("draws its card with the frame's corner, 12", async () => {
+    serve({ [PREDICTION]: judged() });
+    render(<MeCalibration lessonId="lesson-1" />);
+
+    const heading = await screen.findByRole("heading", { level: 1 });
+    // jsdom lays nothing out, so the corner is asserted where it lives:
+    // Nevo Calibration Frame's card is `border-radius:12px`, and the theme's
+    // `rounded-xl` is 14.
+    const card = heading.closest(".bg-nevo-cream-elevated");
+    expect(card?.className.split(/\s+/)).toContain("rounded-[12px]");
+    expect(card?.className.split(/\s+/)).not.toContain("rounded-xl");
+  });
+
   it("reached more than they expected: the same shape in the other direction", async () => {
     serve({
       [PREDICTION]: judged({ predicted: "knowing_and_understanding", gap: "under_by_one" }),

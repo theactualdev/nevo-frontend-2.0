@@ -65,3 +65,18 @@ describe("the hold, as the engine is told it", () => {
     ]);
   });
 });
+
+describe("16's line", () => {
+  it("rises as the frame's does, 600ms ease-out, and holds its first frame through the delay", () => {
+    render(<YoureInScreen onDone={() => {}} />);
+    const line = screen.getByText(/You’re all set/);
+
+    expect(line).toHaveClass(
+      "motion-safe:delay-200",
+      "motion-safe:duration-600",
+      "motion-safe:ease-[ease-out]",
+      "motion-safe:fill-mode-both",
+    );
+    expect(line).not.toHaveClass("motion-safe:duration-500");
+  });
+});

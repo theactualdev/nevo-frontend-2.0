@@ -9,7 +9,9 @@ import { cn } from "@/lib/utils";
  * the splash's lockup on 4 Dec and sit in `MeLockupDoor` instead.
  *
  * Frame padding: 32 on a phone, 64 from 768, 80 from 1280; the corner sits at
- * 70% of it from the top. A phone's body starts 16 below the corner.
+ * 70% of it from the top. The body has no top padding at any width, as 51's
+ * and the form slot's frames draw it, so a centred column centres in what the
+ * corner leaves (the Hub, 9 Dec). A `top` column starts 16 below the corner.
  *
  * `top`: the column starts at the top rather than the middle - frame 50 does
  * this on a phone once the guardian group makes the form taller than the
@@ -29,8 +31,8 @@ export function MeDoorFrame({
       </header>
       <main
         className={cn(
-          "flex flex-1 justify-center px-8 pt-4 pb-8 md:px-16 md:pt-0 md:pb-16 xl:px-20 xl:pb-20",
-          top ? "items-start md:items-center" : "items-center",
+          "flex flex-1 justify-center px-8 pb-8 md:px-16 md:pb-16 xl:px-20 xl:pb-20",
+          top ? "items-start pt-4 md:items-center md:pt-0" : "items-center",
         )}
       >
         <div className="mx-auto flex w-full max-w-[820px] flex-col items-center text-center">

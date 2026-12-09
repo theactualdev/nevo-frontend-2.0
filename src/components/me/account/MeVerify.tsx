@@ -152,7 +152,7 @@ export function MeVerify() {
   return (
     <MeDoorFrame>
       <form noValidate onSubmit={submit} className="flex w-full flex-col items-center">
-        <h1 className="mb-2.5 text-[23px] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
+        <h1 className="mb-2.5 text-[23px] leading-[1.2] font-semibold tracking-[-0.012em] text-nevo-near-black md:text-[28px] xl:text-[30px]">
           Check your email
         </h1>
         {firstLine ? (
@@ -175,7 +175,7 @@ export function MeVerify() {
               <span
                 key={i}
                 aria-hidden="true"
-                className="relative flex h-[47.5px] w-[38px] items-center justify-center font-mono text-[27px] leading-none font-bold text-nevo-near-black md:h-[52.5px] md:w-[42px] md:text-[30px] xl:h-[57.5px] xl:w-[46px] xl:text-[32px]"
+                className="relative flex h-12 w-[38px] items-center justify-center font-mono text-[27px] leading-none font-bold text-nevo-near-black md:h-[53px] md:w-[42px] md:text-[30px] xl:h-[58px] xl:w-[46px] xl:text-[32px]"
               >
                 {code[i] ?? ""}
                 <span

@@ -36,7 +36,8 @@ const BAR_HEIGHT = "h-[60px]";
  * alone or nothing. Around every /me page but onboarding, the lesson player
  * and the enquiry page, which are drawn bare. Built from the school route's
  * own pieces (`Sidebar`, `BottomNav`, `StudentAvatar`), which the /me frames
- * reuse.
+ * reuse. The bottom nav takes its own frame's flat strip (`look="strip"`,
+ * the Hub, 8 Dec); the school's phones keep the card.
  *
  * What the school's shell carries and this does not, each because /me has no
  * route for it today: the notification bell, Ask Nevo, Downloads and the
@@ -88,7 +89,7 @@ export function MeShell({ children }: { children: React.ReactNode }) {
 
   const activeHref = meActiveHref(pathname);
   const top = mePhoneTop(pathname);
-  const name = account.firstName?.trim() ?? "";
+  const name = railNameOf(account.firstName, account.lastName);
 
   return (
     <div
@@ -128,19 +129,23 @@ export function MeShell({ children }: { children: React.ReactNode }) {
           <header
             className={`flex ${BAR_HEIGHT} shrink-0 items-center justify-between px-5 md:hidden`}
           >
+            {/* 15, so its letters stand 14 as the frames' do: the file
+                carries a clear edge around them, 336 by 108 of 344 by 116. */}
             <Image
               src="/brand/nevo-wordmark.png"
               alt="Nevo"
               width={344}
               height={116}
               priority
-              className="h-[14px] w-auto"
+              className="h-[15px] w-auto"
             />
             {top === "brand" && (
               <Link
                 href={ME_PROFILE_HREF}
                 aria-label="Profile"
-                className="flex size-10 cursor-pointer rounded-full transition-[filter] hover:brightness-110"
+                // Nevo Home Frame's nevo-press (the Hub, 8 Dec). Tailwind 4
+                // presses with the `scale` property, so `scale` is what eases.
+                className="flex size-10 cursor-pointer rounded-full [transition:scale_120ms_ease-out,filter_150ms_ease] hover:brightness-[0.985] active:scale-[0.98]"
               >
                 <StudentAvatar className="size-full" />
               </Link>
@@ -154,13 +159,24 @@ export function MeShell({ children }: { children: React.ReactNode }) {
         </main>
 
         {meHasBottomNav(pathname) && (
-          <div className="shrink-0 px-3 pb-3 md:hidden">
-            <BottomNav items={ME_NAV} activeHref={activeHref} />
+          <div className="shrink-0 md:hidden">
+            <BottomNav items={ME_NAV} activeHref={activeHref} look="strip" />
           </div>
         )}
       </div>
     </div>
   );
+}
+
+/**
+ * The open rail's name, as Nevo Sidebar Rail draws it: the first name and
+ * the last initial, "Ada K." (the Hub, 8 Dec). The first name alone when
+ * there is no last name, and nothing when there is no first name.
+ */
+function railNameOf(first?: string | null, last?: string | null): string {
+  const given = first?.trim() ?? "";
+  const initial = Array.from(last?.trim() ?? "")[0]?.toUpperCase();
+  return given && initial ? `${given} ${initial}.` : given;
 }
 
 function initialsOf(first?: string | null, last?: string | null): string {

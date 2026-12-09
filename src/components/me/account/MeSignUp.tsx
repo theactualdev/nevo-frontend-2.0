@@ -324,7 +324,7 @@ export function MeSignUp() {
         {field("dateOfBirth", { type: "date", autoComplete: "bday" })}
 
         {under ? (
-          <div className="mt-[18px] flex w-full max-w-[420px] flex-col rounded-[10px] bg-nevo-violet/14 p-3.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-[260ms]">
+          <div className="mt-[18px] flex w-full max-w-[420px] flex-col rounded-[10px] bg-nevo-violet/14 p-3.5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-1 motion-safe:duration-[260ms] motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]">
             <MeField
               inset
               label={ME_SIGN_UP_COPY.guardian}
@@ -420,7 +420,9 @@ export function MeSignUp() {
         <div className="mt-4 flex justify-center">
           <Link
             href={ME_SIGN_IN}
-            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-[15px] font-medium text-nevo-navy outline-none focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35"
+            // Frame 50's nevo-press (the Hub, 9 Dec). Tailwind 4 presses with
+            // the `scale` property, so `scale` is what eases.
+            className="inline-flex h-11 cursor-pointer items-center justify-center rounded-[10px] px-4 text-[15px] font-medium text-nevo-navy outline-none [transition:scale_120ms_ease-out,filter_150ms_ease] hover:brightness-[0.985] focus-visible:ring-[3px] focus-visible:ring-nevo-navy/35 active:scale-[0.99]"
           >
             {ME_SIGN_UP_COPY.haveAccount}{" "}
             <span className="ml-1.5 font-semibold">{ME_SIGN_UP_COPY.signIn}</span>

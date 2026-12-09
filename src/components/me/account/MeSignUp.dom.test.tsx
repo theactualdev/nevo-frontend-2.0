@@ -488,3 +488,27 @@ describe("an under-18's guardian address (M34, Lydia 8 Dec, §23)", () => {
     expect(heldSignUp()).toEqual({ email: ADULT.email });
   });
 });
+
+describe("frame 50's motion", () => {
+  it("draws the guardian group in on the frame's easing, as its nevo-fade-in does", () => {
+    render(<MeSignUp />);
+    fill({ dateOfBirth: UNDER.dateOfBirth });
+
+    const group = screen.getByLabelText(COPY.guardian).closest('[class*="animate-in"]');
+    expect(group).toHaveClass(
+      "motion-safe:duration-[260ms]",
+      "motion-safe:ease-[cubic-bezier(0.22,1,0.36,1)]",
+    );
+  });
+
+  it("presses Sign in as the frame's nevo-press does: a touch darker on hover, 0.99 pressed", () => {
+    render(<MeSignUp />);
+
+    // Tailwind 4 presses with the `scale` property, so `scale` is what eases.
+    expect(screen.getByRole("link", { name: /Already have an account\?\s*Sign in/ })).toHaveClass(
+      "[transition:scale_120ms_ease-out,filter_150ms_ease]",
+      "hover:brightness-[0.985]",
+      "active:scale-[0.99]",
+    );
+  });
+});

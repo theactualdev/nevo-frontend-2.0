@@ -66,11 +66,11 @@ export function WelcomeScreen() {
       <div className="mt-7 w-[280px] sm:w-[340px] lg:w-[320px] [@media(max-height:460px)]:mt-2 [@media(max-height:460px)]:w-[96px]">
         <SettlingCharacter
           priority
-          className="w-full motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:delay-150 motion-safe:duration-500"
+          className="w-full motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 motion-safe:delay-150 motion-safe:duration-500 motion-safe:fill-mode-both"
         />
       </div>
 
-      <div className="mt-8 flex w-full flex-col items-center motion-safe:animate-in motion-safe:fade-in motion-safe:delay-300 motion-safe:duration-500 sm:mt-9 [@media(max-height:460px)]:mt-2">
+      <div className="mt-8 flex w-full flex-col items-center motion-safe:animate-in motion-safe:fade-in motion-safe:delay-300 motion-safe:duration-500 motion-safe:fill-mode-both sm:mt-9 [@media(max-height:460px)]:mt-2">
         {/* The single line of explanatory copy — warm, present-tense, no punctuation */}
         <p className="text-center text-base font-normal sm:text-[17px] lg:text-lg">
           Let&apos;s get you learning

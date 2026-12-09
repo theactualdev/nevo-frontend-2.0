@@ -146,8 +146,9 @@ export function AccountClosedView(props: { className?: string } & ClosedWayOut) 
 
 /**
  * 28d on /me, at the frame's three sizes: 32 to the sides on a phone, and
- * its column 300, 480 and 560. The ring, the wordmark and the heading are
- * the school's own.
+ * its column 300, 480 and 560. The wordmark and the heading are the
+ * school's own, and so is the ring but for its border, which 28d draws
+ * outside the ring's 60, 72 and 76 (`box-content`): 64, 76 and 80 in all.
  */
 function MeAccountClosedView({ className }: { className?: string }) {
   return (
@@ -164,7 +165,7 @@ function MeAccountClosedView({ className }: { className?: string }) {
       <div className="flex flex-col items-center motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-[6px] motion-safe:duration-500">
         <span
           aria-hidden="true"
-          className="mb-[30px] block size-[60px] shrink-0 rounded-full border-2 border-nevo-violet/50 sm:mb-[34px] sm:size-[72px] lg:size-[76px]"
+          className="mb-[30px] box-content block size-[60px] shrink-0 rounded-full border-2 border-nevo-violet/50 sm:mb-[34px] sm:size-[72px] lg:size-[76px]"
         />
         <h1
           className={cn(

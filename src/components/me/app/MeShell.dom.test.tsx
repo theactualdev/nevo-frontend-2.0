@@ -147,8 +147,9 @@ describe("the /me shell", () => {
     expect(profile.some((link) => link.getAttribute("aria-current") === "page")).toBe(true);
   });
 
-  it("names the learner on the open rail by the first name the server holds", async () => {
-    // The rail opens from 1,280; collapsed, it names nobody.
+  it("names the learner on the open rail as Nevo Sidebar Rail does: first name, last initial", async () => {
+    // The rail opens from 1,280; collapsed, it names nobody. "Ada K." in the
+    // frame (the Hub, 8 Dec): the last name itself is never drawn.
     const matchMedia = window.matchMedia;
     window.matchMedia = ((query: string) => ({
       ...matchMedia(query),
@@ -157,12 +158,38 @@ describe("the /me shell", () => {
     try {
       renderAt("/me/home");
 
-      expect(await screen.findByText("Ada")).toBeTruthy();
+      expect(await screen.findByText("Ada O.")).toBeTruthy();
       expect(document.body.textContent).not.toContain("Okafor");
     } finally {
       window.matchMedia = matchMedia;
     }
   });
+
+  it.each([null, "  "])(
+    "names the learner by the first name alone when the last name is %j",
+    async (lastName) => {
+      const matchMedia = window.matchMedia;
+      window.matchMedia = ((query: string) => ({
+        ...matchMedia(query),
+        matches: query === "(min-width: 1280px)",
+      })) as typeof window.matchMedia;
+      nav.pathname = "/me/home";
+      try {
+        render(
+          <MeAccountProvider value={{ ...ada, lastName }}>
+            <MeShell>
+              <p>the page</p>
+            </MeShell>
+          </MeAccountProvider>,
+        );
+
+        // Exactly "Ada": no stray initial, no full stop.
+        expect(await screen.findByText("Ada")).toBeTruthy();
+      } finally {
+        window.matchMedia = matchMedia;
+      }
+    },
+  );
 
   it.each(["/me/onboarding", "/me/onboarding/motor", "/me/lessons/l-1", "/me/enquiry"])(
     "draws %s bare",
@@ -204,6 +231,20 @@ describe("the bottom nav, on a phone", () => {
     expect(rail()).toBeTruthy();
     expect(bottomNav()).toHaveLength(0);
   });
+
+  it("is the frame's flat strip, edge to edge at the bottom", () => {
+    renderAt("/me/home");
+
+    const [strip] = bottomNav();
+    // Nevo Bottom Nav: a 64 strip under a hairline, its marked tab navy with
+    // no tile (the Hub, 8 Dec). BottomNav's own tests hold the look.
+    expect(strip.className.split(/\s+/)).toContain("border-t");
+    expect(strip.querySelector(".bg-nevo-violet")).toBeNull();
+    // No inset around it, where the card sat 12 in from the sides and bottom.
+    const around = strip.parentElement!.className.split(/\s+/);
+    expect(around).not.toContain("px-3");
+    expect(around).not.toContain("pb-3");
+  });
 });
 
 describe("the learner's place on the rail", () => {
@@ -237,6 +278,36 @@ describe("the top bar, on a phone", () => {
       expect(bar.queryByRole("button", { name: "Back" })).toBeNull();
     },
   );
+
+  it("darkens the disc a touch on hover and presses it to 0.98, as Nevo Home Frame's does", () => {
+    renderAt("/me/home");
+
+    // The frame's nevo-press: brightness 0.985 on hover, 0.98 pressed, the
+    // press over 120ms ease-out and the filter over 150ms. Tailwind 4 presses
+    // with the `scale` property, not `transform`, so `scale` is what eases.
+    const disc = within(topBar()!).getByRole("link", { name: "Profile" });
+    const classes = disc.className.split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "hover:brightness-[0.985]",
+        "active:scale-[0.98]",
+        "[transition:scale_120ms_ease-out,filter_150ms_ease]",
+      ]),
+    );
+    expect(classes).not.toContain("hover:brightness-110");
+  });
+
+  it("draws the wordmark at the frames' scale: 15 high, so its letters stand 14", () => {
+    renderAt("/me/home");
+
+    // jsdom lays nothing out, so the height is asserted where it lives.
+    // nevo-wordmark.png carries a clear edge around its letters (336 by 108
+    // of 344 by 116), so 15 draws them 14 high, as the frames' 44 by 14
+    // window on the wordmark does (Nevo Home Frame, Nevo Calibration Frame).
+    const mark = within(topBar()!).getByAltText("Nevo");
+    expect(mark.className.split(/\s+/)).toContain("h-[15px]");
+    expect(mark.className.split(/\s+/)).not.toContain("h-[14px]");
+  });
 
   it("is a Back control alone on Profile", () => {
     renderAt("/me/profile");

@@ -87,3 +87,20 @@ describe("a new child at the door", () => {
     expect(window.sessionStorage.getItem("nevo.onboarding.draft")).toBeNull();
   });
 });
+
+/**
+ * An entrance that waits with no backwards fill draws its element whole
+ * through the wait, then blanks it and fades it up: a flash. Each one here
+ * holds its first frame until it starts (the Hub, 9 Dec).
+ */
+describe("the delayed entrances", () => {
+  it("hold their first frame until they start, so nothing flashes", () => {
+    const { container } = render(<WelcomeScreen />);
+    const delayed = container.querySelectorAll('[class*="motion-safe:delay-"]');
+
+    expect(delayed).toHaveLength(2);
+    for (const el of delayed) {
+      expect(el.getAttribute("class")).toContain("motion-safe:fill-mode-both");
+    }
+  });
+});
