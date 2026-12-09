@@ -327,7 +327,7 @@ describe("unreachable", () => {
 });
 
 describe("what has no frame or meaning yet", () => {
-  it("a cancelled upload (ME-K12)", async () => {
+  it("a cancelled upload, which nothing sets (ME-K12 part 2)", async () => {
     status.mockResolvedValue(at({ status: "cancelled" }));
     const { result } = await sent();
 

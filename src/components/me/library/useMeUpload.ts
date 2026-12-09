@@ -44,7 +44,11 @@ import { useStillHere } from "@/hooks/useStillHere";
  *    whether there is an upload to ask about again: before one exists the
  *    right advice is to send the same file, after it the wrong one.
  *
- * `cancelled` has no meaning on /me yet (ME-K12), so it is `unshown` too.
+ * `cancelled` is never reached: nothing on the server sets an upload's status
+ * to it (Teslim, 9 Dec, ME-K12 part 2), so no state is drawn for it. The
+ * contract's `UploadStatus` still lists it, so it is mapped to `unshown`
+ * rather than left to fall through, where it would draw `preparing` for an
+ * upload that is not being prepared.
  */
 
 export type MeUploadState =
