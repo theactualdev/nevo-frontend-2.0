@@ -115,6 +115,13 @@ export interface RuntimeAdaptation {
    * every segment after, including through a failed read that keeps the plan.
    */
   forSegmentId: string | null;
+  /**
+   * THE PART THE ENGINE WOULD STEP UP ON (S75, L112 f), or null: the part
+   * the request named, where the newest reply said `stepUp`. The player asks
+   * `POST .../step-up` for that part only. The newest reply decides, as for
+   * the plan; a failed read keeps what was said, and says nothing new.
+   */
+  stepUpFor: string | null;
 }
 
 /**
@@ -217,6 +224,7 @@ export function useRuntimeAdaptation(
     reason: null,
     plan: null,
     forSegmentId: null,
+    stepUpFor: null,
   });
   // Read at response time through a ref, like the runtime state, so a new
   // lesson object does not re-fire the request.
@@ -374,6 +382,7 @@ export function useRuntimeAdaptation(
             reason: res.breakSuggestion?.reason ?? null,
             plan: built ? toAdaptationPlan(res, built) : null,
             forSegmentId: res.proactiveAdjustment?.segmentId ?? askedFor,
+            stepUpFor: res.stepUp === true ? askedFor : null,
           };
           // Whether the help on screen stays is the answer's to say.
           setResult((held) => withDisposition(held, answer, res, askedFor));

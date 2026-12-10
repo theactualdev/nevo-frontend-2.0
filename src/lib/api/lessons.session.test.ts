@@ -37,3 +37,24 @@ describe("opening a sitting", () => {
     }
   });
 });
+
+/**
+ * S75, L112 (f): the harder item the engine chose, asked for only when its
+ * adapt reply says `stepUp`. The path and body are the spec's own
+ * (`learning_product_step_up`, e820f78); the reply goes back as given.
+ */
+describe("asking for the step-up", () => {
+  const SESSION = "4f1c2a9e-8b7d-4c3a-9e2f-1a2b3c4d5e6f";
+  const SEGMENT = "0b9d6c1e-2f3a-4b5c-8d7e-6f5a4b3c2d1e";
+
+  it("posts the part to the sitting's step-up route and returns the reply", async () => {
+    const reply = { sessionId: SESSION, available: false };
+    post.mockResolvedValueOnce(reply);
+
+    await expect(lessonsApi.stepUp(LESSON, SESSION, SEGMENT)).resolves.toBe(reply);
+    expect(post).toHaveBeenCalledExactlyOnceWith(
+      `/api/v1/lessons/${LESSON}/sessions/${SESSION}/step-up`,
+      { segmentId: SEGMENT },
+    );
+  });
+});

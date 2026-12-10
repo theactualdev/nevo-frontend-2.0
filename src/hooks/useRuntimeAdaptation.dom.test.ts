@@ -527,3 +527,39 @@ describe("what the engine is told about adaptations applied", () => {
     expect(result.current.forSegmentId).toBe("seg-7");
   });
 });
+
+/*
+ * S75, L112 (f): `stepUp` says the engine judges the child under-challenged
+ * on the part the request named, and has a harder item for it. The hook
+ * carries WHICH part, so the player asks for the item there and nowhere else.
+ * Nothing is decided here: absent or false is no step-up.
+ */
+describe("the engine's step-up", () => {
+  it("says which part it was said for", async () => {
+    getAdaptation.mockResolvedValue(answer({ stepUp: true }));
+
+    const { result } = run();
+
+    await waitFor(() => expect(result.current.stepUpFor).toBe("seg-1"));
+  });
+
+  it("says none when the reply does not say so", async () => {
+    getAdaptation.mockResolvedValue(answer({ stepUp: false }));
+
+    const { result } = run();
+
+    // The reply has landed once it names the part it answered for.
+    await waitFor(() => expect(result.current.forSegmentId).toBe("seg-1"));
+    expect(result.current.stepUpFor).toBeNull();
+  });
+
+  it("says none when the reply leaves it out", async () => {
+    getAdaptation.mockResolvedValue(answer());
+
+    const { result } = run();
+
+    // The reply has landed once it names the part it answered for.
+    await waitFor(() => expect(result.current.forSegmentId).toBe("seg-1"));
+    expect(result.current.stepUpFor).toBeNull();
+  });
+});

@@ -95,9 +95,10 @@ export const ADJUSTMENT_ACTIONS = {
    * `modulate_density`, and drove the "Ready for something harder?" pill. It
    * was never in `ProactiveAction`, so only the signed-out demo could reach
    * it. Design's ruling: "a control nothing can trigger is not a feature".
-   * The pill, its per-segment spend and the demo row went with it, and the
-   * contract's `step_up_*` signal types are deliberately not emitted - there
-   * is no step-up for them to describe.
+   * The pill, its per-segment spend and the demo row went with it. The
+   * engine's own step-up came later (S75, L112 f, 10 Dec): a harder check
+   * the engine chooses, with no pill - see `STEP_UP_OFFERED`, the one of the
+   * contract's `step_up_*` types it sends.
    */
   /**
    * NOT IN THE ENUM, AND CORRECTLY SO - this one is not a gap.
