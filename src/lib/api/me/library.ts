@@ -16,8 +16,9 @@ import { api } from "../client";
  * school's keys OMITTED, not empty - no assignments, classes, author or
  * review state. Newest first.
  *
- * `status` is the PREPARATION's, not the learner's: nothing here says how far
- * they are through a lesson (asked of Teslim through the Hub, 3 Dec).
+ * `status` is the PREPARATION's, not the learner's. The learner's own is
+ * `progress` (ME-K18, 0cc6e3a): not started, in progress or finished, with
+ * no fraction - so a mark and a line, never a bar.
  */
 export interface MeLesson {
   id: string;
@@ -34,6 +35,29 @@ export interface MeLesson {
   failureReason?: string | null;
   incidentId?: string | null;
   createdAt: string;
+  /** The learner's own progress on it (`OwnLessonProgress`); null where there is none to send. */
+  progress?: MeLessonProgress | null;
+}
+
+/** Where a learner is with one of their own lessons (`OwnLessonProgress.status`). */
+export type MeLessonStatus = "not_started" | "in_progress" | "completed";
+
+/** `OwnLessonProgress` (ME-K18). */
+export interface MeLessonProgress {
+  status: MeLessonStatus;
+  completedAt?: string | null;
+}
+
+const ME_LESSON_STATUSES: readonly MeLessonStatus[] = ["not_started", "in_progress", "completed"];
+
+/**
+ * Where the learner is with this lesson, as the server says; null where it
+ * sends no progress, or a status this file does not know - drawn as nothing,
+ * never as "not started" (rule 5).
+ */
+export function lessonStatusOf(lesson: Pick<MeLesson, "progress">): MeLessonStatus | null {
+  const status = lesson.progress?.status;
+  return (ME_LESSON_STATUSES as readonly unknown[]).includes(status) ? (status as MeLessonStatus) : null;
 }
 
 /** `GET /api/v1/me/usage`. */
