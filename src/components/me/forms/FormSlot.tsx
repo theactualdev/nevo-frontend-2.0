@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { MeDoorFrame } from "@/components/me/account/MeDoorFrame";
 import { MeField } from "@/components/me/account/MeField";
 import { useMeAccount } from "@/components/me/app/MeAccount";
 import { Button } from "@/components/shared/Button";
@@ -20,6 +19,7 @@ import { meTiersApi, topAllowance, type MeTiers } from "@/lib/api/me/tiers";
 import { invalidFields } from "@/lib/api/me/validation";
 import { countWords } from "@/lib/countWords";
 import { cn } from "@/lib/utils";
+import { FORM_SLOT_CELEBRATES, FormSlotDoor, formSlotBeats } from "./FormSlotDoor";
 
 /**
  * NEVO FORM SLOT FRAME: the one component design draws both of /me's forms
@@ -32,8 +32,10 @@ import { cn } from "@/lib/utils";
  * moves it, which no route can know.
  *
  * Every word is the frames', approved and verbatim (waitlist/README.md, "The
- * copy, ruled and final"; frame 60's notes). Bare as both frames draw them:
- * the wordmark in the corner and no nav (`MeDoorFrame`).
+ * copy, ruled and final"; frame 60's notes). No nav. Both states are drawn
+ * on the registration pattern (design 32422c1, 9 Dec): the lockup centred at
+ * the top, the registration field and button, and everything arriving one
+ * part at a time (`FormSlotDoor`).
  *
  * The undrawn states, as the Hub ruled them for both (5 Dec; on its Lydia list):
  *  - The button is always pressable. A blank address, or one that is not the
@@ -51,7 +53,14 @@ import { cn } from "@/lib/utils";
  * Every waitlist send emails the team: nothing automated may submit it.
  */
 export function FormSlot({ screen }: { screen: FormSlotScreen }) {
-  return screen === "enquiry" ? <AccountEnquiry /> : <Slot screen="waitlist" email="" />;
+  // A learner's canvas under every state, board 28 included: cream to the
+  // page's edges (globals.css) - the waitlist sits outside /me's shell - and
+  // the learner's focus outline, as the enquiry has inside it.
+  return (
+    <div data-nevo-console="student" className="contents">
+      {screen === "enquiry" ? <AccountEnquiry /> : <Slot screen="waitlist" email="" />}
+    </div>
+  );
 }
 
 /**
@@ -181,11 +190,16 @@ const SCREENS: Record<FormSlotScreen, SlotScreen> = {
   },
 };
 
+/**
+ * The frame's heading, 23 / 28 / 30 on the font's own line, ten above the
+ * first line; it arrives at 200 on the form (840 on sent, `Sent`).
+ */
 const HEAD =
-  "text-[23px] font-semibold tracking-[-0.014em] text-nevo-near-black outline-none md:text-[27px]";
+  "form-slot-rise [animation-delay:200ms] mb-2.5 text-[23px] leading-[normal] font-semibold tracking-[-0.012em] text-nevo-near-black outline-none md:text-[28px] xl:text-[30px]";
+/** A line under it, at 420; a second line, following the first, at 500. */
 const LINE =
-  "mt-3 max-w-[420px] text-[15px] leading-[1.62] text-pretty text-nevo-near-black/74 md:text-base";
-const FOOT = "mt-4 max-w-[420px] text-sm leading-[1.6] text-nevo-near-black/68";
+  "form-slot-rise [animation-delay:420ms] [h1+p+&]:[animation-delay:500ms] mt-3 max-w-[420px] text-[15px] leading-[1.62] text-pretty text-nevo-near-black/74 md:text-base";
+const FOOT = "form-slot-rise mt-4 max-w-[420px] text-sm leading-[1.6] text-nevo-near-black/68";
 
 /** The house's shape of an address, as every sign-in and invite form has it. */
 const EMAIL_SHAPE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -215,6 +229,7 @@ function Slot({
   const [failure, setFailure] = useState<unknown>(undefined);
   const [sentTo, setSentTo] = useState("");
   const nodes = useRef<Partial<Record<Field, HTMLInputElement | HTMLTextAreaElement | null>>>({});
+  const beats = formSlotBeats(words.fields.length);
 
   // After the render that draws the marks: a 422 on Try again comes back from
   // board 28, where the fields are not drawn yet.
@@ -277,7 +292,7 @@ function Slot({
   }
 
   return (
-    <MeDoorFrame>
+    <FormSlotDoor celebrate={state === "sent" && FORM_SLOT_CELEBRATES[screen]}>
       <div {...{ [`data-me-${screen}`]: state }} className="flex w-full flex-col items-center">
         {state === "sent" ? (
           <Sent
@@ -297,18 +312,19 @@ function Slot({
             <h1 className={HEAD}>{words.head}</h1>
             {line && <p className={LINE}>{line}</p>}
             {words.line2 && <p className={cn(LINE, "mt-[9px]")}>{words.line2}</p>}
-            {words.fields.map((d) =>
+            {words.fields.map((d, i) =>
               d.tall ? (
                 <label
                   key={d.field}
                   className={cn(
-                    "mt-3.5 flex min-h-[124px] w-full max-w-[420px] cursor-text flex-col gap-0.5 rounded-[10px] border-[1.5px] bg-nevo-cream-elevated px-[18px] py-4 text-left transition-[border-color,box-shadow]",
+                    "form-slot-rise mt-3.5 flex min-h-[124px] w-full max-w-[420px] cursor-text flex-col gap-0.5 rounded-[10px] border-[1.5px] bg-nevo-cream-elevated px-[18px] py-3.5 text-left transition-[border-color,box-shadow]",
+                    beats.fields[i],
                     invalid.includes(d.field)
                       ? "border-nevo-violet ring-[3px] ring-nevo-violet/[0.28]"
                       : "border-nevo-navy/30 focus-within:border-nevo-navy focus-within:ring-[3px] focus-within:ring-nevo-navy/[0.18]",
                   )}
                 >
-                  <span className="text-xs font-medium tracking-[0.02em] text-nevo-violet-text">
+                  <span className="text-xs leading-[1.2] font-medium tracking-[0.02em] text-nevo-violet-text">
                     {d.label}
                   </span>
                   <textarea
@@ -321,7 +337,7 @@ function Slot({
                     value={values[d.field]}
                     aria-invalid={invalid.includes(d.field) || undefined}
                     onChange={(e) => change(d.field, e.target.value)}
-                    className="min-h-[68px] w-full flex-1 resize-none bg-transparent p-0 text-base text-nevo-near-black outline-none md:text-[17px] xl:text-lg"
+                    className="min-h-[68px] w-full flex-1 resize-none bg-transparent p-0 text-base leading-[1.4] text-nevo-near-black outline-none md:text-[17px] xl:text-lg"
                   />
                 </label>
               ) : (
@@ -339,18 +355,21 @@ function Slot({
                   value={values[d.field]}
                   invalid={invalid.includes(d.field)}
                   onChange={(e) => change(d.field, e.target.value)}
-                  className="mt-3.5"
+                  className={cn("form-slot-rise mt-3.5", beats.fields[i])}
                 />
               ),
             )}
-            <Button type="submit" className="mt-[26px] w-full max-w-[420px] text-base">
+            <Button
+              type="submit"
+              className={cn("form-slot-rise mt-[26px] w-full max-w-[420px] text-base", beats.button)}
+            >
               {words.button}
             </Button>
-            <p className={FOOT}>{words.foot}</p>
+            <p className={cn(FOOT, beats.foot)}>{words.foot}</p>
           </form>
         )}
       </div>
-    </MeDoorFrame>
+    </FormSlotDoor>
   );
 }
 
@@ -358,8 +377,10 @@ function Slot({
  * Sent, as the frame draws it for both screens: the navy circle with a cream
  * check, one gentle scale-in (the frame's own nevoPop, `animate-nevo-scale-in`,
  * never the PIN screen's bounce), the heading, one line, and a ghost Back.
- * Focus moves to the heading when it appears, so a screen reader hears that
- * the form went.
+ * The mark first, then the words: the circle lands at 220, the check draws
+ * itself inside it from 420, the heading at 840, the line at 1060, Back last
+ * at 1280. Focus moves to the heading when it appears, so a screen reader
+ * hears that the form went.
  */
 function Sent({ heading, line, onBack }: { heading: string; line: string; onBack: () => void }) {
   const head = useRef<HTMLHeadingElement>(null);
@@ -372,26 +393,29 @@ function Sent({ heading, line, onBack }: { heading: string; line: string; onBack
       <span
         data-form-slot-mark
         className="mb-6 flex size-14 flex-none items-center justify-center rounded-full bg-nevo-navy motion-safe:animate-nevo-scale-in"
+        // Inline, so the house's animation shorthand cannot put it back to nought.
+        style={{ animationDelay: "220ms" }}
       >
         <svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none">
           <path
             d="M5 12.5l4.2 4.2L19 7"
-            className="stroke-nevo-cream"
+            className="form-slot-draw stroke-nevo-cream"
+            style={{ animationDelay: "420ms" }}
             strokeWidth="2.6"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </svg>
       </span>
-      <h1 ref={head} tabIndex={-1} className={HEAD}>
+      <h1 ref={head} tabIndex={-1} className={cn(HEAD, "[animation-delay:840ms]")}>
         {heading}
       </h1>
-      <p className={LINE}>{line}</p>
+      <p className={cn(LINE, "[animation-delay:1060ms]")}>{line}</p>
       <Button
         type="button"
         variant="ghost"
         size="md"
-        className="mt-5 px-5 text-[15px] font-medium"
+        className="form-slot-rise mt-5 px-5 text-[15px] font-medium [animation-delay:1280ms]"
         onClick={onBack}
       >
         Back

@@ -1,0 +1,60 @@
+/*
+ * The frame's motion, for this component only; the house keyframes stay as
+ * they are (`FormSlotDoor`). Longhands, never the `animation` shorthand, so
+ * each element's own delay - a Tailwind class - is never put back to nought.
+ *
+ *  - Rise: 8px up with a fade, 420ms on (0.33, 1, 0.68, 1) - the frame's
+ *    nevoRise. Every part of both states arrives on it.
+ *  - Draw: the check by its own path, dash 20, offset 20 to 0 over 340ms.
+ *  - Burst: the celebration's throw over 1500ms, arcing down and fading.
+ *  - The sent circle is the house's `animate-nevo-scale-in`, which is the
+ *    frame's nevoPop exactly.
+ *
+ * Reduced motion, the system's or the in-app setting: every entrance lands at
+ * once, the check is simply drawn, and the celebration is not there at all.
+ */
+
+@keyframes form-slot-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes form-slot-draw {
+  from { stroke-dashoffset: 20; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes form-slot-burst {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg) scale(0.6); }
+  12% { opacity: 1; }
+  60% { opacity: 1; transform: translate(calc(var(--x) * 0.92), calc(var(--y) * 0.78)) rotate(calc(var(--r) * 0.7)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 90px)) rotate(var(--r)) scale(0.96); }
+}
+.form-slot-rise {
+  animation-name: form-slot-rise;
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  animation-fill-mode: both;
+}
+.form-slot-draw {
+  stroke-dasharray: 20;
+  animation-name: form-slot-draw;
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.33, 1, 0.68, 1);
+  animation-fill-mode: both;
+}
+.form-slot-burst {
+  opacity: 0;
+  animation-name: form-slot-burst;
+  animation-duration: 1500ms;
+  animation-timing-function: cubic-bezier(0.14, 0.72, 0.3, 1);
+  animation-fill-mode: both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .form-slot-rise { animation-name: none; }
+  .form-slot-draw { stroke-dasharray: none; animation-name: none; }
+  .form-slot-burst { display: none; }
+  [data-form-slot-mark] { animation-name: none; }
+}
+html[data-reduced-motion="true"] .form-slot-rise { animation-name: none; }
+html[data-reduced-motion="true"] .form-slot-draw { stroke-dasharray: none; animation-name: none; }
+html[data-reduced-motion="true"] .form-slot-burst { display: none; }
+html[data-reduced-motion="true"] [data-form-slot-mark] { animation-name: none; }
