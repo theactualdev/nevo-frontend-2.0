@@ -79,6 +79,7 @@ import { depthShown, type DepthShown } from "@/lib/lessons/depthShown";
 import { atLowerDepth, NOTHING_SIMPLIFIED } from "@/lib/lessons/lowerDepth";
 import { asSourceText } from "@/lib/lessons/fromContent";
 import { reportCalculationFallback } from "@/lib/api/clientErrors";
+import { toQuickCheck } from "@/lib/api/checkpoints";
 import { useAssignmentNote } from "@/hooks/useAssignmentNote";
 import { isChunkable } from "@/lib/lessons/chunk";
 import {
@@ -921,6 +922,27 @@ function LessonPlayerBody({
   }, [choicesHeld, sittingOpen, lesson]);
   const [checkOpen, setCheckOpen] = useState(false);
   /*
+   * S75, L112 (f): BOREDOM'S STEP-UP, by section: the harder item the engine
+   * chose, as a check, and the part its answer is marked under - the item's
+   * own, which can be an earlier one. See the step-up's effect below.
+   */
+  const [stepUps, setStepUps] = useState<
+    ReadonlyMap<string, { check: QuickCheck; segmentId: string }>
+  >(() => new Map());
+  /*
+   * ONCE A SECTION, AND THIS IS A DE-DUPLICATION, NOT A THRESHOLD (the Hub,
+   * 10 Dec). The engine says `stepUp` on every reply while it judges the
+   * child under-challenged, and the server does not refuse a second ask: it
+   * would return the same item until it is passed (step_up.py, e820f78). Filed
+   * as S129; if the server comes to answer a repeat `available: false`, this
+   * goes.
+   */
+  const stepUpAsked = useRef<Set<string>>(new Set());
+  /** Sections whose check sheet has opened this visit - see the step-up. */
+  const sheetOpenedOn = useRef<Set<string>>(new Set());
+  /** Sections whose step-up was reported offered (`step_up_offered`). */
+  const stepUpOffered = useRef<Set<string>>(new Set());
+  /*
    * B94 / SCRUM-241: THE SERVER HANDING A CHILD OFF FROM A QUICK CHECK to the
    * Socratic panel (38a), with the prompts it sent. `run` remounts the panel
    * for each hand-off, so a second one arrives open as the first did.
@@ -1391,7 +1413,9 @@ function LessonPlayerBody({
    * just answered, so "Next check" or "Finish" stays with it. A section's last
    * check stays the one shown once it is passed. Null with no check at all.
    */
-  const checksHere = checksOf(segment);
+  const ownChecks = checksOf(segment);
+  const stepUpHere = stepUps.get(segment.id);
+  const checksHere = stepUpHere ? [...ownChecks, stepUpHere.check] : ownChecks;
   const checkShown = (() => {
     if (checksHere.length === 0) return null;
     const done = checksDone.get(segment.id) ?? 0;
@@ -1555,6 +1579,87 @@ function LessonPlayerBody({
     // the engine's count of stored answers includes it (SCRUM-275).
     attemptWrites,
   );
+
+  /*
+   * S75, L112 (f): THE STEP-UP, WHERE THE ENGINE SAYS SO. Its adapt reply's
+   * `stepUp` names this part (`stepUpFor`), so the sitting's step-up route
+   * is asked for the harder item, and the item joins this part's checks at
+   * their end: a plain check card, put and marked like any other (the Hub,
+   * 10 Dec). Nothing here judges a child ready for it.
+   *
+   * ONLY BEFORE THE PART'S CHECK SHEET HAS OPENED. The sheet says where a
+   * child is among a part's checks in words - "Last quick check for this
+   * part.", "Finish" (Lydia, 7 Nov) - so an item joining once those are on
+   * screen would make them untrue, and a step-up must not move anything
+   * back (the Hub, 10 Dec). An item that lands after the sheet opened is
+   * dropped; the next part's reply can bring one.
+   *
+   * ONLY ON A PART WITH CHECKS OF ITS OWN to join: one with none has no sheet
+   * to put it in. School only: /me's adapt route is off (ME-K1).
+   *
+   * `available: false`, a failed ask, or an item this app cannot ask
+   * (`toQuickCheck`) is no step-up, and the screen draws nothing (rule 5).
+   * Its `level` is never read: nothing on a child's screen names one.
+   */
+  const stepUpFor = runtime.stepUpFor ?? null;
+  const ownCheckCount = ownChecks.length;
+  const sittingId = progress.sessionId;
+  const sectionPassed = passedChecks.has(segment.id);
+  useEffect(() => {
+    if (checkOpen) sheetOpenedOn.current.add(segment.id);
+  }, [checkOpen, segment.id]);
+  useEffect(() => {
+    const here = segment.id;
+    if (!live || learnerRoute === "me" || !sittingId) return;
+    if (stepUpFor !== here || ownCheckCount === 0 || sectionPassed) return;
+    if (stepUpAsked.current.has(here) || sheetOpenedOn.current.has(here)) return;
+    stepUpAsked.current.add(here);
+    lessonsApi
+      .stepUp(lesson.id, sittingId, here)
+      .then((res) => {
+        if (!res.available || !res.question) return;
+        if (sheetOpenedOn.current.has(here)) return;
+        const question = res.question;
+        let asked: QuickCheck | null = null;
+        try {
+          asked = toQuickCheck(question, { serverMarks: true });
+        } catch {
+          asked = null;
+        }
+        if (!asked) return;
+        const check: QuickCheck = {
+          ...asked,
+          ...(question.conceptId ? { conceptId: question.conceptId } : {}),
+          /*
+           * L168 (Lydia's, open): THE ONE LINE THAT DECIDES WHETHER A MISSED
+           * STEP-UP HOLDS THE CHILD. As built (ruling (A), the Hub, 10 Dec)
+           * it holds as any check does, by its own key's review. To let a
+           * child move on after missing it, make this `false`: a check that
+           * does not hold is asked, and then Next takes the child on
+           * (`shownHolds`).
+           */
+          holds: asked.holds,
+        };
+        setStepUps((prev) =>
+          new Map(prev).set(here, { check, segmentId: res.segmentId ?? here }),
+        );
+      })
+      .catch(() => {});
+  }, [live, learnerRoute, sittingId, stepUpFor, segment.id, ownCheckCount, sectionPassed, lesson.id]);
+  /*
+   * `step_up_offered`, ONCE, WHEN THE ITEM IS SHOWN - the signal step_up.py's
+   * docstring says the player records, with the one key its catalogue entry
+   * declares: the part it was offered on. Never `step_up_accepted` or
+   * `step_up_declined`: a check is not offered to be taken or refused.
+   */
+  const stepUpShown =
+    checkOpen && !!stepUpHere && checkShown?.check === stepUpHere.check;
+  useEffect(() => {
+    if (!stepUpShown) return;
+    if (stepUpOffered.current.has(segment.id)) return;
+    stepUpOffered.current.add(segment.id);
+    trackEvent(SIGNAL_EVENT_TYPES.STEP_UP_OFFERED, { segmentId: segment.id });
+  }, [stepUpShown, segment.id, trackEvent]);
 
   /*
    * THE ENGINE'S NEWEST WORD ON A SEGMENT, over what it said at load.
@@ -5126,7 +5231,11 @@ function LessonPlayerBody({
                   submit: (steps, clientSubmissionId) =>
                     paperWorkApi.submitTyped(lesson.id, {
                       sessionId: progress.sessionId!,
-                      segmentId: segment.id,
+                      // A step-up's is its own part's (S75).
+                      segmentId:
+                        stepUpHere && checkShown.check === stepUpHere.check
+                          ? stepUpHere.segmentId
+                          : segment.id,
                       questionId: checkShown.check.id!,
                       clientSubmissionId,
                       steps,
@@ -5173,7 +5282,12 @@ function LessonPlayerBody({
             const reply = markAttempt(
               answerFor({
                 questionId: checkpointId,
-                segmentId: here,
+                // A step-up is marked under its own part (S75), which can be
+                // an earlier one; every other check under this one.
+                segmentId:
+                  stepUpHere && check === stepUpHere.check
+                    ? stepUpHere.segmentId
+                    : here,
                 source: "checkpoint",
                 choice: check.options.find(
                   (o) => o.id === answered.selectedId,

@@ -1804,7 +1804,44 @@ export const lessonsApi = {
     api.get<ComprehensionGate>(
       `/api/v1/lessons/${lessonId}/sessions/${sessionId}/comprehension`,
     ),
+
+  /**
+   * The harder item the engine chose (S75, L112 f; backend S46, e820f78).
+   * POST /api/v1/lessons/{id}/sessions/{session}/step-up
+   *
+   * Asked only where the adapt reply said `stepUp` for this part - the
+   * engine's judgement, never the device's. See `StepUpResponse`.
+   */
+  stepUp: (lessonId: string, sessionId: string, segmentId: string) =>
+    api.post<StepUpResponse>(
+      `/api/v1/lessons/${lessonId}/sessions/${sessionId}/step-up`,
+      { segmentId },
+    ),
 };
+
+/**
+ * `StepUpResponse` - the harder item, or none.
+ *
+ * `available: false` is no item, and the screen draws nothing (rule 5).
+ * Otherwise `question` is an approved check in the lesson's own checkpoint
+ * shape, on the same concept at a level above the child's highest reached,
+ * from this part or an earlier one; `segmentId` is THE ITEM'S OWN part, which
+ * its answer is marked under by the ordinary attempts route.
+ *
+ * `level` IS TYPED AND NEVER READ (the Hub, 10 Dec). It names where a child
+ * stands on a ladder, and nothing on a child's screen says that.
+ */
+export interface StepUpResponse {
+  sessionId: string;
+  available: boolean;
+  segmentId?: string | null;
+  level?:
+    | "knowing_and_understanding"
+    | "application"
+    | "analysis_and_evaluation"
+    | null;
+  question?: ComprehensionCheckpoint | null;
+}
 
 /**
  * `TeachingRoute` - one way in the server says a section has, after a miss

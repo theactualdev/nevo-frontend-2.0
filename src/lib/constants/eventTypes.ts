@@ -30,6 +30,13 @@ export const SIGNAL_EVENT_TYPES = {
   EXPAND_TRIGGER: "expand_trigger",
   SLOWER_TRIGGER: "slower_trigger",
   COMPREHENSION_RESPONSE: "comprehension_response",
+  /**
+   * S75, L112 (f): the harder item the engine chose was shown, once a
+   * section, as step_up.py's docstring says the player records. Its
+   * `step_up_accepted` and `step_up_declined` are not sent: the item is a
+   * check, never offered to be taken or refused.
+   */
+  STEP_UP_OFFERED: "step_up_offered",
   EXIT_ATTEMPT: "exit_attempt",
   /**
    * The calculation solver (17b). All three are in the backend's own ingest

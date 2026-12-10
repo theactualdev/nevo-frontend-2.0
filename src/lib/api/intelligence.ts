@@ -289,6 +289,13 @@ export interface AdaptResponse {
    * `retain`, which nothing on screen needs at that point.
    */
   supportGraceUntil?: string | null;
+  /**
+   * S75, L112 (f): the engine judges this child under-challenged on the part
+   * the request named, and a harder approved item exists for it - "call POST
+   * .../step-up for the item. Nothing is decided on the device" (spec). The
+   * contract's default is false, so absent is no step-up.
+   */
+  stepUp?: boolean;
 }
 
 /**
