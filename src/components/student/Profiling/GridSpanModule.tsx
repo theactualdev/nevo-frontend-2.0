@@ -352,7 +352,7 @@ export function GridSpanModule({
                     aria-hidden={!interactive}
                     onClick={() => tapTile(i)}
                     className={cn(
-                      "flex items-center justify-center rounded-[12px] transition-[transform,box-shadow] duration-150",
+                      "flex items-center justify-center rounded-[12px] transition-[transform,box-shadow,scale] duration-150",
                       tile.m,
                       lit &&
                         "scale-105 bg-nevo-violet shadow-[0_6px_18px_rgba(154,156,203,0.5)] motion-safe:animate-nevo-tile-hi",

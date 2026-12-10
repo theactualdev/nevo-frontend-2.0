@@ -509,7 +509,7 @@ function ProbeItem({
               aria-pressed={chosen}
               onClick={() => onPick(o.value)}
               className={cn(
-                "flex w-full items-center gap-3 rounded-[10px] border-2 border-nevo-navy px-4 text-left text-base leading-[1.4] transition-[background-color,transform] duration-[120ms] ease-out enabled:cursor-pointer enabled:active:scale-[0.99]",
+                "flex w-full items-center gap-3 rounded-[10px] border-2 border-nevo-navy px-4 text-left text-base leading-[1.4] transition-[background-color,transform,scale] duration-[120ms] ease-out enabled:cursor-pointer enabled:active:scale-[0.99]",
                 roomy ? "min-h-16" : "min-h-[52px]",
                 chosen
                   ? "bg-nevo-navy text-nevo-cream"

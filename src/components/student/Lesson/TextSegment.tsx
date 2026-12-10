@@ -864,7 +864,7 @@ function GroupedBody({
             else if (onRest) onRest(part + 1);
             else setPart((p) => p + 1);
           }}
-          className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy/8 px-5 text-[14px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/12 active:scale-[0.99]"
+          className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy/8 px-5 text-[14px] font-medium text-nevo-navy transition hover:bg-nevo-navy/12 active:scale-[0.99]"
         >
           Tap to continue
         </button>
@@ -951,7 +951,7 @@ function SlowerPauseCard({
       <button
         type="button"
         onClick={onKeepGoing}
-        className="h-[52px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-base font-medium text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99] sm:max-w-[320px]"
+        className="h-[52px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-base font-medium text-nevo-cream transition-[filter,transform,scale] hover:brightness-108 active:scale-[0.99] sm:max-w-[320px]"
       >
         Keep going
       </button>
@@ -1128,7 +1128,7 @@ function ChunkedBody({
             }
             setPausing(true);
           }}
-          className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy/8 px-5 text-[14px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/12 active:scale-[0.99]"
+          className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy/8 px-5 text-[14px] font-medium text-nevo-navy transition hover:bg-nevo-navy/12 active:scale-[0.99]"
         >
           Tap to continue
         </button>

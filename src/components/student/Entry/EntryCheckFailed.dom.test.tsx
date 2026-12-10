@@ -235,6 +235,22 @@ describe("Back while Try again is asking", () => {
  * again takes the frame's trying state too - "Trying again" and the ring, at
  * full strength - as the offline full screen does.
  */
+describe("Try again offline, pressed", () => {
+  it("eases its press: the transition it carries names `scale`", () => {
+    // Frame 28's 0.98 press is `active:scale-[0.98]`, which sets `scale` in
+    // Tailwind 4. The shared Button's list names `transform` and not
+    // `scale`, so the press snapped (the Hub's sweep, 9 Dec).
+    online.mockReturnValue(false);
+    render(<EntryCheckFailed next={LESSON} />);
+    const tryAgain = screen.getByRole("button", { name: "Try again" });
+
+    expect(tryAgain).toHaveClass("active:scale-[0.98]");
+    const lists = tryAgain.className.match(/(?:^|\s)transition-\[[^\]]+\]/g) ?? [];
+    expect(lists).toHaveLength(1);
+    expect(lists[0]).toMatch(/[[,]scale[\],]/);
+  });
+});
+
 describe("Try again offline, while it reads", () => {
   it("says Trying again with the frame's ring, not dimmed, until the read answers", async () => {
     online.mockReturnValue(false);

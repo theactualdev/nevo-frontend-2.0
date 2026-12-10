@@ -155,7 +155,7 @@ export function StudentFeedbackScreen() {
               type="button"
               onClick={submit}
               disabled={!ready || sending}
-              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-nevo-navy text-[13px] font-semibold text-nevo-cream transition-[filter,transform] not-disabled:cursor-pointer hover:not-disabled:brightness-106 active:not-disabled:scale-[0.98] disabled:opacity-45"
+              className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-nevo-navy text-[13px] font-semibold text-nevo-cream transition-[filter,transform,scale] not-disabled:cursor-pointer hover:not-disabled:brightness-106 active:not-disabled:scale-[0.98] disabled:opacity-45"
             >
               {sending ? (
                 "Sending…"

@@ -46,7 +46,7 @@ export function LessonMessage({
           <button
             type="button"
             onClick={onAction}
-            className="h-12 cursor-pointer rounded-[10px] bg-nevo-navy px-6 text-[15px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-109 active:scale-[0.985]"
+            className="h-12 cursor-pointer rounded-[10px] bg-nevo-navy px-6 text-[15px] font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-109 active:scale-[0.985]"
           >
             {actionLabel}
           </button>

@@ -120,10 +120,12 @@ export function EntryCheckFailed({ next }: { next?: string }) {
       </p>
       {/* Its read on its way shows, as online (backlog 28) - in frame
           28's own pressed and trying states, as the offline full screen it
-          is drawn from (L5): "Trying again", at full strength. */}
+          is drawn from (L5): "Trying again", at full strength. The shared
+          Button's transition names no `scale`, which the press sets in
+          Tailwind 4, so it is named here or the press snaps. */}
       <Button
         variant="ghost"
-        className={`mt-8 h-12 w-full max-w-[290px] gap-2.5 text-[15px] font-normal disabled:opacity-100 sm:max-w-[340px] ${TRY_AGAIN_PRESSED}`}
+        className={`mt-8 h-12 w-full max-w-[290px] gap-2.5 text-[15px] font-normal transition-[box-shadow,transform,background-color,color,scale] disabled:opacity-100 sm:max-w-[340px] ${TRY_AGAIN_PRESSED}`}
         disabled={checking}
         aria-busy={checking || undefined}
         onClick={retry}

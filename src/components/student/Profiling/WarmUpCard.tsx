@@ -135,7 +135,7 @@ export function WarmUpCard({
         </p>
         <Link
           href="/student/warm-up"
-          className="mt-[18px] inline-flex h-11 items-center rounded-[10px] bg-nevo-navy px-[22px] text-[15px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-109 active:scale-[0.985]"
+          className="mt-[18px] inline-flex h-11 items-center rounded-[10px] bg-nevo-navy px-[22px] text-[15px] font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-109 active:scale-[0.985]"
         >
           Begin warm-up
         </Link>
