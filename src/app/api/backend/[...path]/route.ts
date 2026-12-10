@@ -1,11 +1,16 @@
 /**
  * Same-origin catch-all proxy to the FastAPI backend.
  *
- * The backend exposes no CORS headers (browser preflights 405), so every
- * browser-side call goes through here: `/api/backend/<path>` forwards to
+ * The backend's CORS answers the production site only (`API_CORS_ORIGINS`),
+ * so browser-side calls come through here: `/api/backend/<path>` forwards to
  * `<UPSTREAM>/<path>` with the method, raw body and Authorization header
  * intact - raw so that multipart file uploads survive the hop byte for byte. Auth is Bearer-token (no cookies), so nothing else needs rewriting.
- * Remove in favour of direct calls if/when the backend grows CORSMiddleware.
+ *
+ * NOT A FILE FROM THE PRODUCTION SITE. This is a Vercel Function, and Vercel
+ * refuses its request body over 4.5 MB before this handler runs, so there a
+ * body carrying a file goes to the API directly (`fileBaseUrl` in
+ * `lib/api/client`, 10 Dec). From a preview or localhost it still comes
+ * through here, and over 4.5 MB it meets the same 413.
  */
 import type { NextRequest } from "next/server";
 import { API_ORIGIN } from "@/lib/api/upstream";

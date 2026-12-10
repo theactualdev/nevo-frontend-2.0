@@ -23,17 +23,41 @@ import { isMePage, meOnboardingDoor, meSessionEndedDoor } from "./me/doors";
 import { closeRememberedChild } from "@/lib/auth/deviceRoster";
 import { noteServerClock } from "./serverClock";
 import { isAdminRole } from "@/lib/constants/permissions";
-import { API_ORIGIN } from "./upstream";
+import { API_CORS_ORIGINS, API_ORIGIN } from "./upstream";
 import { purgeStoredCaptures } from "@/lib/profiling/capture";
 import { isHeldAtDoor } from "@/lib/auth/doorSession";
 import { releaseUnsavedGuards } from "@/lib/auth/unsavedRelease";
 
 // Default: the same-origin catch-all proxy (`app/api/backend/[...path]`),
-// which forwards to the FastAPI backend - the backend has no CORS headers, so
-// browsers cannot call it directly. Set `NEXT_PUBLIC_API_DIRECT=1` alongside
-// `NEXT_PUBLIC_API_URL` to bypass the proxy once CORS lands.
+// which forwards to the FastAPI backend. Its CORS answers the production site
+// only (`API_CORS_ORIGINS`), so the proxy stays the way in everywhere, bar a
+// body that carries a file (`fileBaseUrl`). Set `NEXT_PUBLIC_API_DIRECT=1`
+// alongside `NEXT_PUBLIC_API_URL` to bypass the proxy for every call.
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_DIRECT === "1" ? API_ORIGIN : "/api/backend";
+
+/**
+ * WHERE A BODY THAT CARRIES A FILE GOES (the Hub, 10 Dec 22:03Z): straight
+ * to the API from a page its CORS answers (`API_CORS_ORIGINS`), and through
+ * the proxy everywhere else.
+ *
+ * The proxy is a Vercel Function, and Vercel refuses a function's request
+ * body over 4.5 MB with its own 413 (FUNCTION_PAYLOAD_TOO_LARGE) - so a
+ * lesson, a roster or a photo over that never reached the backend, on /me or
+ * the school, while the backend takes 50 MB. Read from the page at the
+ * moment of the call, never from the build: a preview is a production build
+ * that the API's CORS does not answer.
+ *
+ * NO PROXY BUDGET ON THE DIRECT CALL. The proxy gives an upload four minutes;
+ * this client sets no timeout of its own, so a direct call waits as long as
+ * the browser and the API's router let it - Heroku's 30 seconds to the first
+ * byte, which applied behind the proxy too.
+ */
+export function fileBaseUrl(
+  pageOrigin: string | null = typeof window !== "undefined" ? window.location.origin : null,
+): string {
+  return pageOrigin !== null && API_CORS_ORIGINS.has(pageOrigin) ? API_ORIGIN : BASE_URL;
+}
 
 const isDev = process.env.NODE_ENV === "development";
 
@@ -465,7 +489,12 @@ export async function request<T>(
   options: RequestOptions = {},
 ): Promise<T> {
   const { body, params, headers, baseUrl, onResponse, ...rest } = options;
-  const url = buildUrl(path, params, baseUrl);
+  // FormData carries its own multipart boundary, which only the browser can
+  // generate - so it must be passed through untouched and its Content-Type
+  // left unset. Everything else is JSON. A body that carries a file goes
+  // past the proxy's 4.5 MB cap where it can (`fileBaseUrl`).
+  const multipart = body instanceof FormData;
+  const url = buildUrl(path, params, baseUrl ?? (multipart ? fileBaseUrl() : undefined));
   const token = isAnonymousPath(path) ? undefined : await getAuthToken();
   /*
    * NOT SENT AT ALL as a session an open door is holding (19 Oct
@@ -478,11 +507,6 @@ export async function request<T>(
   if (token && isHeldAtDoor(token)) {
     throw new ApiError(0, friendlyMessage(0), { heldAtDoor: true });
   }
-
-  // FormData carries its own multipart boundary, which only the browser can
-  // generate - so it must be passed through untouched and its Content-Type
-  // left unset. Everything else is JSON.
-  const multipart = body instanceof FormData;
 
   const init: RequestInit = {
     ...rest,
