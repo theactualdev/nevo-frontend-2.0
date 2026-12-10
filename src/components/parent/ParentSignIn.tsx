@@ -59,7 +59,7 @@ function looksLikeEmail(v: string): boolean {
 const FIELD =
   "mt-1.5 h-[52px] w-full rounded-[10px] border border-nevo-navy/20 bg-nevo-cream px-3.5 text-[16px] text-nevo-near-black outline-none focus:border-nevo-navy/45";
 const PRIMARY =
-  "mt-5 h-[52px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-[15px] font-semibold text-nevo-cream transition-[filter] duration-[120ms] hover:brightness-93 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55";
+  "mt-5 h-[52px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-[15px] font-semibold text-nevo-cream transition-[filter,scale] duration-[120ms] hover:brightness-93 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55";
 const TEXT_BTN =
   "mt-3 h-[44px] w-full cursor-pointer text-[14px] font-medium text-nevo-navy";
 
