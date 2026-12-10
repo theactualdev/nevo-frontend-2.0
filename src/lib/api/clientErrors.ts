@@ -25,8 +25,12 @@ import { api, ApiError, incidentId } from "./client";
  *    is harmless, but `/student/entry/[token]` carries a credential in the
  *    path, and the two cannot be told apart by looking. The query string never
  *    leaves: join tokens ride there.
- *  - No token in the body. The request carries the session the usual way, so
- *    backend records the account "when there is one", as the endpoint says.
+ *  - No token in the body. The request carries the session the usual way,
+ *    but the backend never logs the account, even when signed in. It keeps
+ *    less than is sent: the surface, the error's kind (read from the name
+ *    before the colon, which is why `message` starts with it), and
+ *    fingerprints of the route and the build. The raw message, route and
+ *    stack are discarded (Teslim's handler, e820f78).
  *
  * ONCE PER ERROR, AND IT NEVER SHOWS. Fire-and-forget: a report that fails is
  * dropped without a word, because a second failure screen about the first one
