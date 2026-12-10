@@ -187,6 +187,9 @@ function Slot({ screen, email: startEmail }: { screen: FormSlotScreen; email: st
   const inFlight = useRef(false);
   const [failure, setFailure] = useState<unknown>(undefined);
   const [sentTo, setSentTo] = useState("");
+  // Once board 28 has been up, the learner has seen the form arrive: it comes
+  // back at rest (`FormSlotDoor`'s `still`).
+  const [seen, setSeen] = useState(false);
   const nodes = useRef<Partial<Record<Field, HTMLInputElement | HTMLTextAreaElement | null>>>({});
   const beats = formSlotBeats(words.fields.length);
 
@@ -231,6 +234,7 @@ function Slot({ screen, email: startEmail }: { screen: FormSlotScreen; email: st
         setState("form");
       } else {
         setFailure(cause);
+        setSeen(true);
         setState("error");
       }
     } finally {
@@ -251,7 +255,7 @@ function Slot({ screen, email: startEmail }: { screen: FormSlotScreen; email: st
   }
 
   return (
-    <FormSlotDoor celebrate={state === "sent" && FORM_SLOT_CELEBRATES[screen]}>
+    <FormSlotDoor celebrate={state === "sent" && FORM_SLOT_CELEBRATES[screen]} still={seen}>
       <div {...{ [`data-me-${screen}`]: state }} className="flex w-full flex-col items-center">
         {state === "sent" ? (
           <Sent
