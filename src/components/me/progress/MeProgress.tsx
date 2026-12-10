@@ -141,7 +141,7 @@ export function MeProgress() {
   if (state.kind === "rows") {
     return (
       <div data-me-progress={marker} className={TAB_PAGE}>
-        <h1 className={TAB_TITLE}>Progress</h1>
+        <h1 className={`${TAB_TITLE} leading-[normal]`}>Progress</h1>
         <ul className="mt-6 flex flex-col md:mt-8">
           {state.rows.map((row) => (
             <li
@@ -176,7 +176,7 @@ export function MeProgress() {
   if (state.kind === "nothing-yet") {
     return (
       <div data-me-progress={marker} className={cn(TAB_PAGE, TAB_FILL)}>
-        <h1 className={TAB_TITLE}>Progress</h1>
+        <h1 className={`${TAB_TITLE} leading-[normal]`}>Progress</h1>
         {/* 29 Empty States, /me "Progress (Empty)": its own figure, and one line.
             The figure is 29's cut (`illustration-empty-progress-cut.png`),
             cropped to the figure, so it stands at 29's 200 / 240 / 250. */}

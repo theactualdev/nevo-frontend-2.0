@@ -246,7 +246,7 @@ export function MeUpload() {
   return (
     <div data-me-upload={state.kind} className={TAB_PAGE}>
       <div className="mx-auto flex w-full max-w-[520px] flex-col items-center text-center">
-        {said(words.heading) && <h1 className={TAB_TITLE}>{words.heading}</h1>}
+        {said(words.heading) && <h1 className={`${TAB_TITLE} leading-[normal]`}>{words.heading}</h1>}
         {state.kind === "idle" && <div className="mt-8 w-full">{form}</div>}
         {/* Always in the page, so what it comes to hold is announced. */}
         <div

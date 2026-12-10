@@ -70,7 +70,7 @@ export function MeLessonPreview({
           </SheetClose>
         </div>
 
-        <SheetTitle className="text-[23px] font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-2xl">
+        <SheetTitle className="text-[23px] leading-[normal] font-semibold tracking-[-0.01em] text-nevo-near-black sm:text-2xl">
           {lesson.title}
         </SheetTitle>
 
