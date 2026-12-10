@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { clearSession, setSession } from "@/lib/auth/session";
+import { lagosDate } from "@/lib/dates";
 import { meFetch, type Fixtures } from "@/lib/mocks/me";
 import { mePaymentPage } from "./MeCheckout";
 import { ME_PLAN_TWO_MONTHS } from "./MePlan";
@@ -104,6 +105,39 @@ describe("/me's return from Paystack (frame 55, after the payment page)", () => 
     expect(screen.getByRole("link", { name: "Start learning" })).toHaveAttribute("href", "/me/lessons");
     expect(screen.queryByRole("link", { name: "Back to lessons" })).toBeNull();
     expect(stub.misses).toEqual([]);
+  });
+
+  describe("a month that starts later (periodStart, ME-K17, live 0fdbda0)", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    const at = (days: number) => new Date(Date.now() + days * DAY).toISOString();
+
+    it("queued behind the month running: Lydia's M11 line in the heading's place, never 'Your month has started.'", async () => {
+      const starts = at(12);
+      serve({ [STATUS]: { ...PAID, periodStart: starts, periodEnd: at(42) } });
+      render(<MeCheckoutReturn reference="ref-1" />);
+      const line = `Your new month starts on ${lagosDate(starts)}, when your current one ends.`;
+      expect(await screen.findByRole("heading", { level: 1, name: line })).toBeInTheDocument();
+      expect(COPY.startsLater(lagosDate(starts)!)).toBe(line);
+      expect(screen.queryByText(COPY.paidHeading)).toBeNull();
+      // "Your lessons are ready now" would speak of the month that has not started.
+      expect(screen.queryByText(COPY.paid)).toBeNull();
+      expect(screen.getByRole("link", { name: "Start learning" })).toHaveAttribute("href", "/me/lessons");
+    });
+
+    it("starting now (a periodStart already past): the month has started, as before", async () => {
+      serve({ [STATUS]: { ...PAID, periodStart: at(-0.01), periodEnd: at(30) } });
+      render(<MeCheckoutReturn reference="ref-1" />);
+      expect(await screen.findByRole("heading", { level: 1, name: COPY.paidHeading })).toBeInTheDocument();
+      expect(screen.getByText(COPY.paid)).toBeInTheDocument();
+      expect(screen.queryByText(/^Your new month starts on/)).toBeNull();
+    });
+
+    it("a periodStart that does not read as a date claims no later start", async () => {
+      serve({ [STATUS]: { ...PAID, periodStart: "soon" } });
+      render(<MeCheckoutReturn reference="ref-1" />);
+      expect(await screen.findByRole("heading", { level: 1, name: COPY.paidHeading })).toBeInTheDocument();
+      expect(screen.queryByText(/^Your new month starts on/)).toBeNull();
+    });
   });
 
   it("paid twice: the paid page carries Your plan's two-months notice, and Got it tells the server", async () => {

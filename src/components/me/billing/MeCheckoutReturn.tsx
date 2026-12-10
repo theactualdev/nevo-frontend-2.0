@@ -8,6 +8,7 @@ import { ErrorScreen } from "@/components/shared/SystemScreens";
 import { useStillHere } from "@/hooks/useStillHere";
 import { ApiError } from "@/lib/api/client";
 import { meBillingApi, type MeCheckoutStatus } from "@/lib/api/me/billing";
+import { lagosDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { ME_CHECKOUT_COPY, mePaymentPage } from "./MeCheckout";
 import {
@@ -25,6 +26,8 @@ const ME_LESSONS = "/me/lessons";
 export const ME_CHECKOUT_RETURN_COPY = {
   paidHeading: "Your month has started.",
   paid: "Your lessons are ready now, and nothing renews on its own.",
+  /** Paid, for a month queued behind the one running: Lydia's M11 (8 Dec, her §16). */
+  startsLater: (date: string) => `Your new month starts on ${date}, when your current one ends.`,
   startLearning: "Start learning",
   failed: "That payment didn't go through. You can try again, or use a different method.",
   tryAgain: "Try again",
@@ -47,6 +50,19 @@ export const ME_CHECKOUT_RETURN_COPY = {
 export const CONFIRMING_READ_MS = 10_000;
 
 /**
+ * The day a paid month starts, in Lagos, when the server's `periodStart` is
+ * later than now - the month is queued behind the one running, which is how
+ * the server marks it (ME-K17) - else null: it has started, or no start came,
+ * or none that reads as a date.
+ */
+function laterStart(periodStart: string | undefined): string | null {
+  if (!periodStart) return null;
+  const at = new Date(periodStart).getTime();
+  if (Number.isNaN(at) || at <= new Date().getTime()) return null;
+  return lagosDate(periodStart);
+}
+
+/**
  * 55 CHECKOUT after Paystack's page (`/me/billing/complete`), inside the
  * shell. Paystack sends the learner back with `?reference=&trxref=`; without
  * one, the payment being confirmed (`GET /me/subscription`) is the one shown,
@@ -57,7 +73,10 @@ export const CONFIRMING_READ_MS = 10_000;
  *    return to the tab, and it resolves in place. No "taking longer" state:
  *    the wait has no clock on it (design, 7f3a472).
  *  - success: PAID. The two-months panel when `paidTwice`, in Your plan's
- *    words (Lydia's ruling 12, 6 Dec).
+ *    words (Lydia's ruling 12, 6 Dec). A month queued behind the one running
+ *    (`periodStart` later than now, ME-K17) does not say it has started: its
+ *    heading is Lydia's M11 line with the date it starts, and "Your lessons
+ *    are ready now" is not drawn, as it would speak of that month.
  *  - failed: FAILED. Try again goes to the choosing step for the same tier:
  *    one place in the app starts a payment, and the learner sees the price
  *    again before paying. "Use a different method" is not drawn, for good
@@ -157,6 +176,7 @@ export function MeCheckoutReturn({ reference }: { reference: string | null }) {
   if (!payment) return null;
 
   const choose = `/me/checkout?tier=${encodeURIComponent(payment.tier)}`;
+  const startsOn = payment.status === "success" ? laterStart(payment.periodStart) : null;
   const paymentUrl =
     typeof payment.paymentUrl === "string" && payment.paymentUrl.startsWith("https://")
       ? payment.paymentUrl
@@ -182,11 +202,15 @@ export function MeCheckoutReturn({ reference }: { reference: string | null }) {
             </svg>
           </span>
           <h1 className={cn(ME_BILLING_HEADING, "mt-[18px]")}>
-            {ME_CHECKOUT_RETURN_COPY.paidHeading}
+            {startsOn
+              ? ME_CHECKOUT_RETURN_COPY.startsLater(startsOn)
+              : ME_CHECKOUT_RETURN_COPY.paidHeading}
           </h1>
-          <p className={cn(ME_BILLING_LINE, "mt-3.5 leading-[1.62]")}>
-            {ME_CHECKOUT_RETURN_COPY.paid}
-          </p>
+          {startsOn ? null : (
+            <p className={cn(ME_BILLING_LINE, "mt-3.5 leading-[1.62]")}>
+              {ME_CHECKOUT_RETURN_COPY.paid}
+            </p>
+          )}
           {payment.paidTwice && !twoMonthsSeen ? (
             <MePlanTwoMonths
               className="mt-6"

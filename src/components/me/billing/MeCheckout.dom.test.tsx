@@ -96,6 +96,27 @@ describe("/me checkout (frame 55), before Paystack's page", () => {
     expect(stub.misses).toEqual([]);
   });
 
+  it("while a paid month runs, the foot's 'starts as soon as the payment goes through' is untrue (every month queues since ME-K17), so it is not drawn", async () => {
+    serve({ [SUB]: { tier: "monthly_25", periodEnd: "2027-03-17T23:00:00Z", autoRenews: false } });
+    render(<MeCheckout tier="monthly_12" />);
+    expect(await screen.findByRole("button", { name: "Pay ₦2,499" })).toBeInTheDocument();
+    expect(screen.queryByText(ME_CHECKOUT_COPY.foot)).toBeNull();
+  });
+
+  it("after a month ran out (back on Free), the month bought starts at once: the foot stays", async () => {
+    serve({ [SUB]: { ...FREE, endedAt: "2027-01-17T23:00:00Z", endedTier: "monthly_12" } });
+    render(<MeCheckout tier="monthly_12" />);
+    await screen.findByRole("button", { name: "Pay ₦2,499" });
+    expect(screen.getByText(ME_CHECKOUT_COPY.foot)).toBeInTheDocument();
+  });
+
+  it("when the plan cannot be read, whether a month runs is not known, so the foot claims nothing", async () => {
+    serve({ [SUB]: { __status: 503, body: { detail: { code: "unavailable" } } } });
+    render(<MeCheckout tier="monthly_12" />);
+    await screen.findByRole("button", { name: "Pay ₦2,499" });
+    expect(screen.queryByText(ME_CHECKOUT_COPY.foot)).toBeNull();
+  });
+
   it("draws no payment-method list: the server takes no method and Paystack's page offers them all (out for good, Lydia 6 Dec)", async () => {
     serve();
     render(<MeCheckout tier="monthly_25" />);

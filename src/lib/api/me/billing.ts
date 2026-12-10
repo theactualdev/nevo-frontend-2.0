@@ -76,6 +76,12 @@ export interface MeCheckoutStatus {
   reference: string;
   tier: MeTierKey;
   status: "pending" | "abandoned" | "success" | "failed";
+  /**
+   * On success: when the month this payment bought starts. Later than now
+   * when it is queued behind a month already running, as every paid month
+   * is since 0fdbda0 (ME-K17, Lydia's M11). Absent from a server before then.
+   */
+  periodStart?: string;
   /** On success: when the month this payment bought ends. */
   periodEnd?: string;
   /** On abandoned, for checkouts begun from 28 Nov: Paystack's page, to finish it. */
