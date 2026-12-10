@@ -149,7 +149,7 @@ describe("the enquiry form", () => {
     ).toBeInTheDocument();
   });
 
-  it("is bare, as frame 60 draws it: the wordmark in the corner, above the form", async () => {
+  it("is bare, as frame 60 draws it: the lockup above the form", async () => {
     await open();
     expect(wordmarks()).toHaveLength(1);
     expect(screen.getByRole("banner")).toContainElement(wordmarks()[0]);
