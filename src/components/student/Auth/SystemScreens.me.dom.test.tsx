@@ -12,11 +12,12 @@ import { AccountClosedScreen } from "./AccountClosedScreen";
  * signed-in-elsewhere screens, 28b, and 28d. The school's screens are
  * unchanged.
  *
- * HELD (the Hub, 6 Dec; Lydia's item 31): every line on /me that says to get
- * in touch waits until Lydia names where it goes. There is no "tell us" line
- * without a route (her 10 Nov rule), and "we will look into it" says someone
- * will act, which has to be confirmed first. Each is a null slot in its copy
- * map, so one edit turns it on, and until then nothing is drawn in its place.
+ * HELD (Lydia's §29): every line on /me that says to get in touch goes to
+ * support@nevolearning.com (her §21, 8 Dec), and `ME_SUPPORT`, the one switch
+ * for all five such lines (`support.ts`), draws them only once she confirms
+ * somebody reads that inbox. There is no "tell us" line without a route (her
+ * 10 Nov rule), and "we will look into it" says someone will act. The switch
+ * is off, so nothing is drawn in their place.
  * 28d's "Create a new account" came on with sign-up (Lydia, 8 Dec; M35), on
  * the switch that draws Welcome's and Sign-in's, so 28d on /me is its heading,
  * its first line and that way out (AccountClosedScreen.signUpShut draws it
@@ -105,7 +106,7 @@ describe("a /me account that is closed (28d)", () => {
     const line = screen.getByText("This account is closed, so there's nothing more to do here.");
     const newAccount = screen.getByRole("link", { name: "Create a new account" });
     expect(newAccount).toHaveAttribute("href", "/me/signup");
-    // The question is still held (item 31), so nothing is drawn between them,
+    // The question is still held (§29), so nothing is drawn between them,
     expect(line.nextElementSibling).toBe(newAccount);
     // and a new account is the only way on: there is none back in to this one.
     expect(screen.getAllByRole("link")).toEqual([newAccount]);

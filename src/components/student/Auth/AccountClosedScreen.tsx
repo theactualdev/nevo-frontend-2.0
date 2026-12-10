@@ -24,10 +24,12 @@ export const ACCOUNT_CLOSED_COPY = {
  * control so the screen is not a dead end.
  *
  *  - The question, "If you want this account back, get in touch and we will
- *    look into it.", is HELD until Lydia names where it goes (her item 31),
- *    and nothing is drawn in its place. "We will look into it" says someone
- *    will act, which has to be confirmed first. It is a null slot, so one
- *    edit turns it on.
+ *    look into it.", goes to support@nevolearning.com (Lydia, 8 Dec, her
+ *    §21). `ME_SUPPORT`, the one switch for all five get-in-touch lines
+ *    (`support.ts`), draws it and then the address. "We will look into it"
+ *    says someone will act, so the switch stays off until Lydia confirms
+ *    somebody reads that inbox (her §29), and while it is off nothing is
+ *    drawn in its place.
  *  - The way out leads to /me/signup, so it is drawn by `ME_SIGN_UP_OPEN`,
  *    beside that door in `doors.ts`, the switch for Welcome's and Sign-in's
  *    "Create an account": all three came on together with sign-up (Lydia,

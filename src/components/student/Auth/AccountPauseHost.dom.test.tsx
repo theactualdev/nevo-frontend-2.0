@@ -219,11 +219,13 @@ describe("a closed account that lands while a child is reading", () => {
  * in /me's words. The screen 28b's card settles into has /me's sign-in as its
  * way back. A closed account is 28d in /me's words.
  *
- * HELD (Lydia's item 31): the card's and the screen's "If you have questions,
+ * HELD (Lydia's §29): the card's and the screen's "If you have questions,
  * get in touch with us." and 28d's "If you want this account back, get in
- * touch and we will look into it.", until she names where they go. Nothing is
- * drawn for any of them. 28d's "Create a new account" came on with sign-up
- * (Lydia, 8 Dec; M35).
+ * touch and we will look into it." go to support@nevolearning.com (her §21,
+ * 8 Dec), and `ME_SUPPORT` draws them, each then the address, only once she
+ * confirms somebody reads that inbox. As it ships the switch is off, and
+ * nothing is drawn for any of them; one test below turns it on. 28d's
+ * "Create a new account" came on with sign-up (Lydia, 8 Dec; M35).
  */
 const HELD = /get in touch|look into it/i;
 
