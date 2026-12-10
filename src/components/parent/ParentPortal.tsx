@@ -6,6 +6,8 @@ import { ApiError } from "@/lib/api/client";
 import { parentApi, type ParentInvitation } from "@/lib/api/parent";
 import {
   consentAlreadyGiven,
+  consentWithdrawn,
+  RESTORE_FROM_ACCOUNT,
   type ConsentAlreadyGivenDetail,
 } from "@/lib/api/consentAlreadyGiven";
 import { ParentConsent } from "./ParentConsent";
@@ -53,6 +55,8 @@ export function ParentPortal({ token }: { token: string }) {
   const [onward, setOnward] = useState(false);
   /** R9: a dead link whose every type was agreed - the 410's detail. */
   const [given, setGiven] = useState<ConsentAlreadyGivenDetail | null>(null);
+  /** S90: the link died because consent was withdrawn, and the parent has an account. */
+  const [restorable, setRestorable] = useState(false);
   /** L108's answer on its way, or not delivered. */
   const [crossBorder, setCrossBorder] = useState<"idle" | "sending" | "failed">("idle");
 
@@ -71,6 +75,14 @@ export function ParentPortal({ token }: { token: string }) {
         if (already) {
           setGiven(already);
           setPhase("given");
+          return;
+        }
+        // S90: withdrawn, then the link died - the same dead end, never "try
+        // again" (it read as a failed load), with L144's line if they have an account.
+        const withdrawn = consentWithdrawn(e);
+        if (withdrawn) {
+          setRestorable(withdrawn.parentAccountReady);
+          setPhase("gone");
           return;
         }
         // 404 covers unknown, revoked AND expired. All three are the same dead
@@ -140,6 +152,12 @@ export function ParentPortal({ token }: { token: string }) {
               your details. Contact your child&rsquo;s school.
             </p>
           )}
+          {/* L144: a withdrawn link, for a parent with an account (S90). */}
+          {phase === "gone" && restorable ? (
+            <p className="mt-3 text-[15px] leading-[1.6] text-nevo-near-black/68">
+              {RESTORE_FROM_ACCOUNT}
+            </p>
+          ) : null}
           {phase === "failed" ? <TryAgain onClick={retry} /> : null}
         </div>
       </Shell>
@@ -171,6 +189,13 @@ export function ParentPortal({ token }: { token: string }) {
         if (already) {
           setGiven(already);
           setPhase("given");
+          return;
+        }
+        const withdrawn = consentWithdrawn(e);
+        if (withdrawn) {
+          setCrossBorder("idle");
+          setRestorable(withdrawn.parentAccountReady);
+          setPhase("gone");
           return;
         }
         setCrossBorder("failed");

@@ -382,6 +382,95 @@ describe("a dead link, everything agreed (R9)", () => {
 });
 
 /*
+ * S90 (live at backend e820f78, 9 Dec): a dead link whose consent was withdrawn
+ * answers 410 consent_withdrawn, with decidedAt and parentAccountReady, on the
+ * read and the complete. It is the dead end - no fresh link is promised, as a
+ * resend would be refused - and L144 brings back Lydia's L111 words, only for
+ * a parent who has an account.
+ */
+describe("a dead link whose consent was withdrawn (S90, L144)", () => {
+  const RESTORE = "If you change your mind, you can restore this yourself from your account.";
+  const withdrawn = (ready: boolean) =>
+    new ApiError(410, "Gone", {
+      detail: {
+        code: "consent_withdrawn",
+        message: "You withdrew consent for your child.",
+        consentTypes: ["data_processing"],
+        decidedAt: "2026-12-01T10:00:00Z",
+        parentContact: "ada.okoro@example.com",
+        parentContactMethod: "email",
+        parentAccountReady: ready,
+      },
+    });
+  const deadEnd = () => {
+    expect(document.body.textContent).not.toMatch(/fresh link|new link|couldn.t load|already given consent/);
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+  };
+  const fillAndConsent = async () => {
+    await screen.findByRole("heading", { name: /would like your okay/ });
+    fireEvent.change(screen.getByLabelText("Day"), { target: { value: "14" } });
+    fireEvent.change(screen.getByLabelText("Month"), { target: { value: "03" } });
+    fireEvent.change(screen.getByLabelText("Year"), { target: { value: "2014" } });
+    fireEvent.click(screen.getByRole("button", { name: /Yes, I give my consent/ }));
+  };
+
+  it("opened, with an account: the dead end, and her line that it can be restored from the account", async () => {
+    getInvitation.mockRejectedValue(withdrawn(true));
+    render(<ParentPortal token={TOKEN} />);
+    expect(await screen.findByRole("heading", { name: "This link is no longer active" })).toBeInTheDocument();
+    expect(document.body.textContent).toMatch(/Contact your child’s school\./);
+    expect(screen.getByText(RESTORE)).toBeInTheDocument();
+    deadEnd();
+  });
+
+  it("opened, with no account: the dead end, and no line about an account they do not have", async () => {
+    getInvitation.mockRejectedValue(withdrawn(false));
+    render(<ParentPortal token={TOKEN} />);
+    expect(await screen.findByRole("heading", { name: "This link is no longer active" })).toBeInTheDocument();
+    expect(screen.queryByText(RESTORE)).toBeNull();
+    deadEnd();
+  });
+
+  it.each([true, false])(
+    "the link dies while the form is open (account ready: %s): the complete's 410 is the same dead end",
+    async (ready) => {
+      getInvitation.mockResolvedValue(inv({ status: "pending" }));
+      completeConsent.mockRejectedValue(withdrawn(ready));
+      render(<ParentPortal token={TOKEN} />);
+      await fillAndConsent();
+      expect(await screen.findByRole("heading", { name: "This link is no longer active" })).toBeInTheDocument();
+      expect(document.body.textContent).toMatch(/Contact Brightgate Academy\./);
+      if (ready) expect(screen.getByText(RESTORE)).toBeInTheDocument();
+      else expect(screen.queryByText(RESTORE)).toBeNull();
+      deadEnd();
+    },
+  );
+
+  it("a cross-border answer whose link died the same way: the dead end, not 'try again'", async () => {
+    getInvitation.mockResolvedValue(inv({ status: "pending", consentTypes: ["cross_border_transfer"] }));
+    completeConsent.mockRejectedValue(withdrawn(true));
+    render(<ParentPortal token={TOKEN} />);
+    fireEvent.click(await screen.findByRole("button", { name: "I agree" }));
+    expect(await screen.findByRole("heading", { name: "This link is no longer active" })).toBeInTheDocument();
+    expect(screen.getByText(RESTORE)).toBeInTheDocument();
+    deadEnd();
+  });
+
+  it("consent_already_given is still R9's screen, not this one", async () => {
+    getInvitation.mockRejectedValue(
+      new ApiError(410, "Gone", {
+        detail: { code: "consent_already_given", consentTypes: ["data_processing"], parentAccountReady: true },
+      }),
+    );
+    render(<ParentPortal token={TOKEN} />);
+    expect(
+      await screen.findByRole("heading", { name: "You’ve already given consent for this." }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(RESTORE)).toBeNull();
+  });
+});
+
+/*
  * L108, WIRED (S62 and S65, live at backend b9142de, 1 Dec): a link that asks
  * only cross-border transfer is Lydia's own request. "I agree" grants it; "Not
  * now" records the decline and goes on to the data page; a later open, with
