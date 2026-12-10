@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSignals } from "@/hooks";
 import { useHydrated } from "@/hooks/useHydrated";
@@ -272,6 +272,13 @@ export function OnboardingResume({
   const router = useRouter();
   const route = useLearnerRoute();
   const onMe = route === "me";
+  /*
+   * The school's run is the shared-device flow, drawn in the 768 tablet
+   * frame on a desktop (D207). That frame does not travel to /me (design's
+   * CLAUDE.md, 19 Nov): /me's frames draw 07, the run and 13 on a desktop
+   * too, so /me draws them on its own canvas.
+   */
+  const Frame = onMe ? Fragment : Letterbox;
   const out = WAYS_OUT[route];
   const hydrated = useHydrated();
   const owner = hydrated ? (getSession()?.userId ?? null) : null;
@@ -375,7 +382,7 @@ export function OnboardingResume({
 
   if (step === "nothing" || step === "done") {
     return (
-      <Letterbox>
+      <Frame>
         {/* Module 4's own map, as on its question: three stops before it. */}
         <QuestSegments.Provider
           value={
@@ -391,18 +398,18 @@ export function OnboardingResume({
             }
           />
         </QuestSegments.Provider>
-      </Letterbox>
+      </Frame>
     );
   }
 
   if (step === "complete") {
     // 13, the end of profiling, with the three stops /me's run had.
     return (
-      <Letterbox>
+      <Frame>
         <QuestSegments.Provider value={BASELINE_MODULES.length}>
           <ProfilingIntro mode="complete" onContinue={() => setMoved("in")} />
         </QuestSegments.Provider>
-      </Letterbox>
+      </Frame>
     );
   }
 
@@ -425,19 +432,19 @@ export function OnboardingResume({
   ) {
     // 07, into the profiling run: a /me run with nothing done yet opens here.
     return (
-      <Letterbox>
+      <Frame>
         <TransitionScreen
           path="manual"
           track={profiling.trackEvent}
           onDone={() => setTransitioned(true)}
         />
-      </Letterbox>
+      </Frame>
     );
   }
 
   if (step === "baseline") {
     return (
-      <Letterbox>
+      <Frame>
         <ProfilingFlow
           // A stop for Module 4 unless the server holds it unavailable
           // (design, 9 Oct: "A child who will do three sees three
@@ -511,12 +518,12 @@ export function OnboardingResume({
             });
           }}
         />
-      </Letterbox>
+      </Frame>
     );
   }
 
   return (
-    <Letterbox>
+    <Frame>
       <QuestSegments.Provider value={ONBOARDING_MODULES.length}>
         <DomainProbeStep
           // What the plan found to ask, shown as read. A plan that failed
@@ -532,6 +539,6 @@ export function OnboardingResume({
           }}
         />
       </QuestSegments.Provider>
-    </Letterbox>
+    </Frame>
   );
 }

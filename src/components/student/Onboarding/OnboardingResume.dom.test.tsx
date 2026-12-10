@@ -968,3 +968,29 @@ describe("the lesson a child was refused, and the server's way back", () => {
     expect(replace.mock.calls).toEqual([[LESSONS]]);
   });
 });
+
+/**
+ * The school's run is the shared-device flow, which sits in the 768 tablet
+ * frame on a desktop (D207). /me's does not (its own test); this keeps the
+ * school's where it is.
+ */
+describe("the school's run on a desktop (D207)", () => {
+  const framed = (el: HTMLElement) => el.closest("[data-nevo-letterbox]");
+
+  it("keeps the baseline run, Module 4 and the nothing-state in the tablet frame", async () => {
+    readiness.mockResolvedValue(
+      ready({ grid_span: true, pattern_flanker: true, sentence_dot: false }),
+    );
+    const { unmount } = render(<OnboardingResume />);
+
+    const run = await screen.findByRole("button", { name: "after profiling" });
+    expect(framed(run)).not.toBeNull();
+    fireEvent.click(run);
+    expect(framed(await screen.findByTestId("module-four"))).not.toBeNull();
+    unmount();
+
+    readiness.mockResolvedValue(NOTHING_TO_ASK);
+    render(<OnboardingResume />);
+    expect(framed(await screen.findByRole("button", { name: NOTHING }))).not.toBeNull();
+  });
+});
