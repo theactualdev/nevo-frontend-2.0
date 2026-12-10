@@ -7,14 +7,16 @@ import { storeMeSession, type MeWhoAmI } from "./account";
 /**
  * NO REFUSED CALL ON A /ME SIGN-IN (Hub, 5 Dec).
  *
- * The root providers read a signed-in student's settings and notifications,
- * and both routes answer a /me account 403 `school_account_required`
- * (`account_scope.py`, e074d67). The providers leave a session alone once it
- * says it is /me's, so the door must never store one that does not say so
- * yet. It stored the token first and asked `GET /auth/me` after, and in
- * between the session was a school student's: one refused call from each
- * provider on every /me sign-in, and on a new device the page held unseen
- * until the refusal came back.
+ * The root providers read a signed-in student's settings and notifications.
+ * The notifications route answers a /me account 403 `school_account_required`
+ * (`account_scope.py`), and that provider leaves a session alone once it says
+ * it is /me's, so the door must never store one that does not say so yet. It
+ * stored the token first and asked `GET /auth/me` after, and in between the
+ * session was a school student's: a refused call on every /me sign-in.
+ *
+ * The settings route answers a /me account since e820f78 (ME-K1), so a /me
+ * learner's settings are read as a school child's are: once, as the /me
+ * account, after it has said it is /me's.
  *
  * The real root providers, session store and API client; only the network
  * is a stand-in, answering as the server does. Who-am-I answers when the
@@ -68,6 +70,9 @@ beforeEach(() => {
           answerWhoAmI = () => resolve(json(200, WHO));
         });
       }
+      if (path === "/api/v1/settings/me") {
+        return Promise.resolve(json(200, { userId: "me-1", preferences: {} }));
+      }
       // Everything else a /me account may not use, as the server refuses it.
       return Promise.resolve(
         json(403, {
@@ -93,7 +98,7 @@ afterEach(() => {
 const settle = () => act(async () => {});
 
 describe("a /me sign-in under the root providers", () => {
-  it("sends neither the settings read nor the notifications read, and holds no screen", async () => {
+  it("sends no notifications read, and holds no screen once the settings have answered", async () => {
     render(
       <AppProviders>
         <span />
@@ -116,9 +121,33 @@ describe("a /me sign-in under the root providers", () => {
       accountType: "individual",
     });
     const paths = sent.map((r) => r.path);
-    expect(paths.filter((p) => p.includes("/settings/me"))).toEqual([]);
     expect(paths.filter((p) => p.startsWith("/api/notifications"))).toEqual([]);
     expect(document.documentElement.dataset.a11yPending).toBeUndefined();
+  });
+
+  it("reads the settings once, as the /me account, after it has said it is /me's (ME-K1)", async () => {
+    render(
+      <AppProviders>
+        <span />
+      </AppProviders>,
+    );
+    await settle();
+
+    let signedIn: Promise<MeWhoAmI> | undefined;
+    await act(async () => {
+      signedIn = storeMeSession(LOGIN);
+    });
+    expect(sent.filter((r) => r.path === "/api/v1/settings/me")).toEqual([]);
+
+    await act(async () => {
+      answerWhoAmI();
+      await signedIn;
+    });
+    await settle();
+
+    const reads = sent.filter((r) => r.path === "/api/v1/settings/me");
+    expect(reads).toHaveLength(1);
+    expect(reads[0].auth).toBe("Bearer tok-me");
   });
 
   it("asks who signed in as the new token", async () => {

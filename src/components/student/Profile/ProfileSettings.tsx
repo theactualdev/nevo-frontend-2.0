@@ -69,32 +69,40 @@ const ME_SIGN_IN = "/me/sign-in";
 const ME_PLAN = "/me/plan";
 
 /**
- * PROFILE ON /ME, WAVE 1 (plan 2 Dec, student lane item 6).
+ * PROFILE ON /ME.
  *
  * Frame 27 on /me draws "Your learning space", Accessibility, and under
  * Account the learner's look and name, Your plan, Change password, "Tell us
- * something" and Sign out. Your plan, which opens the admin lane's /me/plan
- * (frame 56), and Sign out are the rows /me can keep its word on today, so
- * they are the ones drawn:
+ * something" and Sign out. Each row joins as its route answers a /me account
+ * (ME-D10), and none is drawn disabled or reworded. Drawn:
  *
- *  - the look and name, Accessibility, Change password and "Tell us
- *    something" each need a route that answers a /me account 403
- *    `school_account_required` (`users/me`, `settings/me`,
- *    `auth/password/change`, `feedback`; `account_scope.py`, e074d67; ME-K1);
+ *  - Accessibility, the school's own section: `settings/me` answers a /me
+ *    account since e820f78 (ME-K1), so the three are kept on the account,
+ *    and "Saved" says so once they are.
+ *  - Under Account, Your plan, which opens the admin lane's /me/plan (frame
+ *    56), and Sign out. Both are the frame's: a label and a chevron, no icon,
+ *    and the frame's rule above each, Your plan's too (the Hub, 8 Dec).
+ *
+ * Not drawn:
+ *
+ *  - Change password: its route answers a /me account since e820f78 too,
+ *    and it comes with its own screen, the Change Password frame.
+ *  - The look and name, and "Tell us something": `users/me` and `feedback`
+ *    still answer a /me account 403 `school_account_required`
+ *    (`account_scope.py`, e820f78).
  *  - "Your learning space" says Nevo adjusts the lessons, which is not true
  *    while the adapt route is closed to /me.
- *
- * Each joins as its route opens (ME-D10). None is drawn disabled, and none
- * is reworded. Both rows are the frame's: a label and a chevron, no icon,
- * and the frame's rule above each, Your plan's too (the Hub, 8 Dec).
  */
 function MeProfileSettings() {
   const { signOut } = useAuth();
   const [signOutOpen, setSignOutOpen] = useState(false);
+  const { saved, flashSaved } = useSavedFlash();
 
   return (
     <div className={PROFILE_COLUMN}>
       <h1 className={PROFILE_HEADING}>Profile &amp; Settings</h1>
+
+      <AccessibilitySection onKept={flashSaved} />
 
       <SectionHeading>Account</SectionHeading>
       <Link
@@ -132,6 +140,8 @@ function MeProfileSettings() {
           window.location.assign(ME_SIGN_IN);
         }}
       />
+
+      <SavedNote saved={saved} />
     </div>
   );
 }
@@ -182,38 +192,8 @@ function SchoolProfileSettings() {
   /** The name as it was before this edit, which a refused save goes back to. */
   const nameBefore = useRef("");
 
-  const {
-    reducedMotion,
-    highContrast,
-    textSize,
-    setReducedMotion,
-    setHighContrast,
-    setTextSize,
-  } = useAccessibility();
-
-  // Transient "Saved" confirmation.
-  const [saved, setSaved] = useState(false);
-  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (savedTimer.current) clearTimeout(savedTimer.current);
-    },
-    [],
-  );
-  const flashSaved = useCallback(() => {
-    setSaved(true);
-    if (savedTimer.current) clearTimeout(savedTimer.current);
-    savedTimer.current = setTimeout(() => setSaved(false), 1700);
-  }, []);
-  /*
-   * "Saved" for an accessibility choice only once it is KEPT - on the child's
-   * account, since SCRUM-226 - and not on the tap (D112). The choice itself
-   * applies at once either way; a write that fails just says nothing.
-   */
-  const savedOnceKept = (kept: Promise<boolean>) =>
-    void kept.then((ok) => {
-      if (ok) flashSaved();
-    });
+  // Transient "Saved" confirmation, for every choice once it is kept.
+  const { saved, flashSaved } = useSavedFlash();
 
   return (
     <div className={PROFILE_COLUMN}>
@@ -228,59 +208,7 @@ function SchoolProfileSettings() {
         on how you&apos;re doing.
       </p>
 
-      {/* Accessibility */}
-      <SectionHeading>Accessibility</SectionHeading>
-      <SettingRow label="Reduced motion">
-        <Switch
-          checked={reducedMotion}
-          onCheckedChange={(v) => {
-            savedOnceKept(setReducedMotion(v));
-          }}
-          aria-label="Reduced motion"
-          size="lg"
-        />
-      </SettingRow>
-
-      <div className="py-3.5">
-        <div className="flex items-center justify-between">
-          <span className="text-[15px] text-nevo-near-black">Text size</span>
-          <div className="flex gap-1 rounded-full bg-nevo-near-black/6 p-[3px]">
-            {TEXT_SIZES.map((size) => (
-              <button
-                key={size.id}
-                type="button"
-                aria-pressed={textSize === size.id}
-                onClick={() => {
-                  savedOnceKept(setTextSize(size.id));
-                }}
-                className={cn(
-                  TEXT_SIZE_BUTTON,
-                  textSize === size.id
-                    ? "bg-nevo-navy text-nevo-cream"
-                    : "text-nevo-near-black",
-                )}
-              >
-                {size.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        {/* A live sample — scales with the whole app via the content zoom. */}
-        <p className="mt-3 text-[15px] text-nevo-near-black/72">
-          The quick brown fox
-        </p>
-      </div>
-
-      <SettingRow label="High contrast">
-        <Switch
-          checked={highContrast}
-          onCheckedChange={(v) => {
-            savedOnceKept(setHighContrast(v));
-          }}
-          aria-label="High contrast"
-          size="lg"
-        />
-      </SettingRow>
+      <AccessibilitySection onKept={flashSaved} />
 
       {/*
         NO BREAKS SECTION (D87). The Profile frame deleted the heading, the
@@ -478,20 +406,127 @@ function SchoolProfileSettings() {
         />
       )}
 
-      {/* Saved confirmation — quiet, transient, non-blocking */}
-      <div
-        role="status"
-        aria-live="polite"
-        className={cn(
-          "pointer-events-none fixed bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-nevo-cream-elevated px-4 py-2 shadow-elevation-3 transition-all duration-200",
-          saved ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
-        )}
-      >
-        <span className="flex size-5 items-center justify-center rounded-full bg-nevo-navy">
-          <Check className="size-3 text-nevo-cream" strokeWidth={2.8} />
-        </span>
-        <span className="text-sm font-medium text-nevo-near-black">Saved</span>
+      <SavedNote saved={saved} />
+    </div>
+  );
+}
+
+/**
+ * Accessibility, as frame 27 draws it on both routes: Reduced motion, Text
+ * size with its live sample, and High contrast.
+ *
+ * The three are the global, persisted preferences from
+ * `AccessibilityContext`: a change takes effect across the whole app at once
+ * and is kept on the learner's account (SCRUM-226; a /me learner's since
+ * e820f78, ME-K1). `onKept` runs only once a choice is KEPT, not on the tap
+ * (D112). The choice applies at once either way; a write that fails just
+ * says nothing.
+ */
+function AccessibilitySection({ onKept }: { onKept: () => void }) {
+  const {
+    reducedMotion,
+    highContrast,
+    textSize,
+    setReducedMotion,
+    setHighContrast,
+    setTextSize,
+  } = useAccessibility();
+  const savedOnceKept = (kept: Promise<boolean>) =>
+    void kept.then((ok) => {
+      if (ok) onKept();
+    });
+
+  return (
+    <>
+      <SectionHeading>Accessibility</SectionHeading>
+      <SettingRow label="Reduced motion">
+        <Switch
+          checked={reducedMotion}
+          onCheckedChange={(v) => {
+            savedOnceKept(setReducedMotion(v));
+          }}
+          aria-label="Reduced motion"
+          size="lg"
+        />
+      </SettingRow>
+
+      <div className="py-3.5">
+        <div className="flex items-center justify-between">
+          <span className="text-[15px] text-nevo-near-black">Text size</span>
+          <div className="flex gap-1 rounded-full bg-nevo-near-black/6 p-[3px]">
+            {TEXT_SIZES.map((size) => (
+              <button
+                key={size.id}
+                type="button"
+                aria-pressed={textSize === size.id}
+                onClick={() => {
+                  savedOnceKept(setTextSize(size.id));
+                }}
+                className={cn(
+                  TEXT_SIZE_BUTTON,
+                  textSize === size.id
+                    ? "bg-nevo-navy text-nevo-cream"
+                    : "text-nevo-near-black",
+                )}
+              >
+                {size.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        {/* A live sample — scales with the whole app via the content zoom. */}
+        <p className="mt-3 text-[15px] text-nevo-near-black/72">
+          The quick brown fox
+        </p>
       </div>
+
+      <SettingRow label="High contrast">
+        <Switch
+          checked={highContrast}
+          onCheckedChange={(v) => {
+            savedOnceKept(setHighContrast(v));
+          }}
+          aria-label="High contrast"
+          size="lg"
+        />
+      </SettingRow>
+    </>
+  );
+}
+
+/** "Saved" for 1.7s each time a choice is kept, as frame 27 draws it. */
+function useSavedFlash() {
+  const [saved, setSaved] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const flashSaved = useCallback(() => {
+    setSaved(true);
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setSaved(false), 1700);
+  }, []);
+  return { saved, flashSaved };
+}
+
+/** The "Saved" note: quiet, transient, non-blocking. */
+function SavedNote({ saved }: { saved: boolean }) {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={cn(
+        "pointer-events-none fixed bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-2 rounded-full bg-nevo-cream-elevated px-4 py-2 shadow-elevation-3 transition-all duration-200",
+        saved ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0",
+      )}
+    >
+      <span className="flex size-5 items-center justify-center rounded-full bg-nevo-navy">
+        <Check className="size-3 text-nevo-cream" strokeWidth={2.8} />
+      </span>
+      <span className="text-sm font-medium text-nevo-near-black">Saved</span>
     </div>
   );
 }

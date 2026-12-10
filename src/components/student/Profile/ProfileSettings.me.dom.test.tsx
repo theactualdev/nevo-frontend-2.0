@@ -1,24 +1,36 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { ProfileSettings } from "./ProfileSettings";
 import { LearnerRouteProvider } from "@/components/student/learnerRoute";
 import { MeAccountProvider } from "@/components/me/app/MeAccount";
+import { AccessibilityProvider } from "@/context/AccessibilityContext";
 import type { MeWhoAmI } from "@/lib/api/me/account";
 import { clearSession, setSession } from "@/lib/auth/session";
 
 /**
- * PROFILE ON /ME, WAVE 1 (plan 2 Dec, student lane item 6).
+ * PROFILE ON /ME.
  *
  * Frame 27 on /me draws "Your learning space", Accessibility, and under
  * Account the learner's look and name, Your plan, Change password, "Tell us
- * something" and Sign out. Wave 1 draws the heading, and under Account Your
- * plan, which opens the admin lane's /me/plan (frame 56), and Sign out:
+ * something" and Sign out. Each row joins as its route answers a /me account
+ * (ME-D10). Drawn: the heading, Accessibility, and under Account Your plan,
+ * which opens the admin lane's /me/plan (frame 56), and Sign out.
  *
- *  - the look and name, Accessibility, Change password and "Tell us
- *    something" each need a route that answers a /me account 403
- *    `school_account_required` today: `users/me`, `settings/me`,
- *    `auth/password/change`, `feedback` (ME-K1, ME-D10);
+ *  - Accessibility: `settings/me` answers a /me account since e820f78
+ *    (ME-K1), so the three are kept on the account, and "Saved" says so only
+ *    once they are, as on the school's.
+ *  - The look and name, and "Tell us something", still need a route that
+ *    answers a /me account 403 `school_account_required`: `users/me` and
+ *    `feedback` (`account_scope.py`, e820f78).
  *  - "Your learning space" says Nevo adjusts the lessons, which is not true
  *    while the adapt route is closed to /me.
  */
@@ -33,7 +45,14 @@ vi.mock("@/hooks", async (orig) => ({
     signOut: auth.signOut,
   }),
 }));
-const calls = vi.hoisted(() => ({ usersMe: vi.fn() }));
+const calls = vi.hoisted(() => ({
+  usersMe: vi.fn(),
+  settingsGet: vi.fn(),
+  settingsUpdate: vi.fn(),
+}));
+vi.mock("@/lib/api/settings", () => ({
+  personalSettingsApi: { get: calls.settingsGet, update: calls.settingsUpdate },
+}));
 vi.mock("@/lib/api/users", async (orig) => {
   const actual = await orig<typeof import("@/lib/api/users")>();
   return { ...actual, usersApi: { ...actual.usersApi, me: calls.usersMe } };
@@ -53,10 +72,18 @@ const ACCOUNT: MeWhoAmI = {
 };
 
 const onMe = ({ children }: { children: ReactNode }) => (
-  <LearnerRouteProvider route="me">
-    <MeAccountProvider value={ACCOUNT}>{children}</MeAccountProvider>
-  </LearnerRouteProvider>
+  <AccessibilityProvider>
+    <LearnerRouteProvider route="me">
+      <MeAccountProvider value={ACCOUNT}>{children}</MeAccountProvider>
+    </LearnerRouteProvider>
+  </AccessibilityProvider>
 );
+
+/** The "Saved" note is in the page throughout; shown is its opaque state. */
+const savedShown = () =>
+  screen.getByText("Saved").closest('[role="status"]')?.className.includes(
+    "opacity-100",
+  );
 
 const assign = vi.fn();
 
@@ -64,40 +91,94 @@ beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("no network")));
   vi.stubGlobal("location", { ...window.location, assign });
   calls.usersMe.mockReset().mockRejectedValue(new Error("refused"));
+  calls.settingsGet
+    .mockReset()
+    .mockResolvedValue({ userId: "learner-1", preferences: {} });
+  calls.settingsUpdate
+    .mockReset()
+    .mockResolvedValue({ userId: "learner-1", preferences: {} });
   auth.signOut.mockReset();
   assign.mockReset();
+  window.localStorage.clear();
   clearSession();
   setSession({
     token: "tok-me",
     expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
     userId: "learner-1",
     role: "student",
+    accountType: "individual",
   });
 });
 
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  window.localStorage.clear();
   clearSession();
 });
 
 describe("Profile on /me", () => {
-  it("draws its heading, Account, Your plan and Sign out, and none of the rows /me cannot keep yet", () => {
+  it("draws its heading, Accessibility, Account, Your plan and Sign out, and none of the rows /me cannot keep yet", () => {
     render(<ProfileSettings />, { wrapper: onMe });
 
     expect(screen.getByRole("heading", { level: 1, name: "Profile & Settings" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Accessibility" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Account" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
     for (const absent of [
       "Your learning space",
-      "Accessibility",
-      "Text size",
       "Change PIN",
       "Change password",
       "Tell us something",
     ]) {
       expect(screen.queryByText(absent)).toBeNull();
     }
+  });
+
+  it("draws Accessibility as frame 27 does, before Account: Reduced motion, Text size with its sample, High contrast", () => {
+    render(<ProfileSettings />, { wrapper: onMe });
+
+    const motion = screen.getByRole("switch", { name: "Reduced motion" });
+    const contrast = screen.getByRole("switch", { name: "High contrast" });
+    expect(screen.getByText("Text size")).toBeTruthy();
+    expect(screen.getByText("The quick brown fox")).toBeTruthy();
+    for (const size of ["S", "M", "L", "XL"]) {
+      expect(screen.getByRole("button", { name: size })).toBeTruthy();
+    }
+    const account = screen.getByRole("heading", { level: 2, name: "Account" });
+    expect(
+      motion.compareDocumentPosition(contrast) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      contrast.compareDocumentPosition(account) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("keeps an accessibility choice on the learner's account, and says Saved once it is kept", async () => {
+    render(<ProfileSettings />, { wrapper: onMe });
+    await act(async () => {});
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("switch", { name: "Reduced motion" }));
+    });
+
+    expect(calls.settingsUpdate).toHaveBeenCalledWith({
+      accessibility: expect.objectContaining({ reducedMotion: true }),
+    });
+    await waitFor(() => expect(savedShown()).toBe(true));
+  });
+
+  it("says nothing was saved when the account refuses the choice", async () => {
+    calls.settingsUpdate.mockRejectedValue(new Error("refused"));
+    render(<ProfileSettings />, { wrapper: onMe });
+    await act(async () => {});
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "L" }));
+    });
+
+    expect(calls.settingsUpdate).toHaveBeenCalledOnce();
+    expect(savedShown()).toBe(false);
   });
 
   it("offers Your plan first under Account, and it opens /me/plan", () => {
@@ -124,9 +205,12 @@ describe("Profile on /me", () => {
     expect(signOut.className.split(/\s+/)).toEqual(expect.arrayContaining(ruled));
   });
 
-  it("asks nothing of the routes a /me account is refused", () => {
+  it("asks nothing of the routes a /me account is still refused", async () => {
     render(<ProfileSettings />, { wrapper: onMe });
+    await act(async () => {});
 
+    // `users/me` (the look and name) and `feedback`: nothing goes out at all
+    // but the account's own settings, through their client.
     expect(calls.usersMe).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
