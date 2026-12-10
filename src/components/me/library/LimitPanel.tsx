@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ME_PLAN_COPY } from "@/components/me/billing/MePlan";
 import { lagosDate } from "@/lib/dates";
 import type { RefusalUpgrade, RefusalUsage, UploadRefusal } from "@/lib/api/me/library";
-import { naira, tierName } from "@/lib/api/me/tiers";
+import { naira, tierNameOf, tierOf, type MeTiers } from "@/lib/api/me/tiers";
 import { cn } from "@/lib/utils";
 
 /**
@@ -19,17 +19,26 @@ import { cn } from "@/lib/utils";
  * THE WORDS ARE FRAME 57'S, VERBATIM, with each blank filled from what the
  * server sent: the allowance and its reset date from the refusal's `usage`,
  * the next tier from `upgradeTo`, the guardian's address from
- * `guardianContact`, and the price from `GET /me/tiers`. Where a blank has
- * nothing to fill it, the panel is not drawn (rule 5) - never "They reset on
- * Invalid Date", and never "We sent  a page".
+ * `guardianContact`, and the next tier's name, the price and the days of
+ * history from `GET /me/tiers`. Where a blank has nothing to fill it, the
+ * panel is not drawn (rule 5) - never "They reset on Invalid Date", and
+ * never "We sent  a page".
  *
  * - The reset date is LAGOS's day (`lagosDate`): the server counts in Lagos.
  * - The locked-progress words are the frame's, which add "bringing concepts
  *   back when they are ready" to the 24 Nov sheet (ME-R2 asks Lydia to
  *   confirm the frame wins, as her 19 Oct ruling has it).
- * - "25" on the top tier and "₦2,499" on locked progress are filled from the
- *   server's own figures, which read the same today and stay true if they
+ * - "25" on the top tier, and "₦2,499" and "90 days" on locked progress, are
+ *   filled from the server's own figures (the last the unlocking tier's
+ *   `historyDays`, ME-K29), which read the same today and stay true if they
  *   change (ME-R5).
+ * - The next tier's name, on the allowance panel, is the server's own for the
+ *   key `upgradeTo` gives (the Hub, 10 Dec): the refusal carries a key and
+ *   no name, so the upload screen reads `GET /me/tiers` for it. Where that
+ *   read fails or the key is not in it, the panel is drawn reduced (the Hub,
+ *   10 Dec 18:05Z): the first two sentences and "See the tiers", never the
+ *   third - no bare key, and no name or words of ours. A panel that names
+ *   no tier beats a refused upload that shows nothing at all.
  * - OUT OF LESSONS WHILE A PAYMENT CONFIRMS (M15, ME-C9): frame 56's own
  *   heading and body, the same words Your plan draws (`ME_PLAN_COPY`), and
  *   Lydia's action, "Back to my lessons". The server offers nothing to buy,
@@ -39,10 +48,20 @@ import { cn } from "@/lib/utils";
  */
 
 export type LimitPanelProps =
-  | { kind: "allowance"; usage: RefusalUsage; upgradeTo: RefusalUpgrade }
+  | {
+      kind: "allowance";
+      usage: RefusalUsage;
+      upgradeTo: RefusalUpgrade;
+      /**
+       * What the server calls the next tier (`GET /me/tiers`), or null where
+       * that read failed or does not hold the key: then the panel is drawn
+       * without its third sentence.
+       */
+      next: string | null;
+    }
   | { kind: "top"; usage: RefusalUsage }
   | { kind: "consent"; guardianContact: string; onResend: () => void }
-  | { kind: "progress"; priceNaira: number }
+  | { kind: "progress"; priceNaira: number; historyDays: number }
   | { kind: "confirming" };
 
 export const LIMIT_ACTIONS = {
@@ -64,26 +83,36 @@ const ROUTE_ONWARD = {
 const isCount = (n: unknown): n is number =>
   typeof n === "number" && Number.isInteger(n) && n >= 0;
 
+/**
+ * Frame 57's first two sentences on a used allowance, both panels' - or null
+ * where the count or the reset day cannot be read, and then no panel at all.
+ */
+function usedLine(usage: RefusalUsage): string | null {
+  const resets = lagosDate(usage.resetsAt);
+  if (!resets || !isCount(usage.allowance)) return null;
+  return `You have used all ${usage.allowance} of your lessons for this month. They reset on ${resets}.`;
+}
+
 /** The panel's sentence, or null when the server left a blank unfilled. */
 export function limitLine(props: LimitPanelProps): string | null {
   switch (props.kind) {
     case "allowance": {
-      const resets = lagosDate(props.usage.resetsAt);
-      const next = tierName(props.upgradeTo.tier);
-      if (!resets || !next) return null;
-      if (!isCount(props.usage.allowance) || !isCount(props.upgradeTo.lessonsPerMonth)) return null;
+      const used = usedLine(props.usage);
+      if (!used) return null;
+      // The third sentence only where the server named the next tier and its
+      // count; otherwise the first two stand alone, still true (the Hub, 10 Dec).
+      const next = props.next?.trim();
+      if (!next || !isCount(props.upgradeTo.lessonsPerMonth)) return used;
       return (
-        `You have used all ${props.usage.allowance} of your lessons for this month. ` +
-        `They reset on ${resets}. If you need more before then, ${next} gives you ` +
+        `${used} If you need more before then, ${next} gives you ` +
         `${props.upgradeTo.lessonsPerMonth} lessons a month.`
       );
     }
     case "top": {
-      const resets = lagosDate(props.usage.resetsAt);
-      if (!resets || !isCount(props.usage.allowance)) return null;
+      const used = usedLine(props.usage);
+      if (!used) return null;
       return (
-        `You have used all ${props.usage.allowance} of your lessons for this month. ` +
-        `They reset on ${resets}. If you need more than ${props.usage.allowance} a month, ` +
+        `${used} If you need more than ${props.usage.allowance} a month, ` +
         "tell us what you are working on and we will find a way."
       );
     }
@@ -95,12 +124,13 @@ export function limitLine(props: LimitPanelProps): string | null {
       );
     case "progress": {
       const price = naira(props.priceNaira);
-      if (!price) return null;
+      // Plural, as the frame's sentence is: "the last 1 days" is not drawn.
+      if (!price || !isCount(props.historyDays) || props.historyDays < 2) return null;
       return (
         "Nevo is already following how your mastery is building across every concept " +
         "you have worked on, and bringing concepts back when they are ready. " +
         `The ${price} tier shows you the picture: which of the three levels you have ` +
-        "reached on each concept, and how it has moved over the last 90 days."
+        `reached on each concept, and how it has moved over the last ${props.historyDays} days.`
       );
     }
     case "confirming":
@@ -110,11 +140,14 @@ export function limitLine(props: LimitPanelProps): string | null {
 
 /**
  * Which panel an upload refusal draws, from its code and offer - never from
- * the 403 alone. Null where no panel says the true thing yet.
+ * the 403 alone. Null where no panel says the true thing yet. `tiers` is
+ * `GET /me/tiers`, read for an upgrade offer only (`refusalNamesTier`), or
+ * null where it could not be.
  */
 export function limitPanelFor(
   refusal: UploadRefusal,
   onResend: () => void,
+  tiers: MeTiers | null = null,
 ): LimitPanelProps | null {
   if (refusal.code === "upload_consent_required") {
     return refusal.guardianContact
@@ -126,10 +159,21 @@ export function limitPanelFor(
   if (refusal.offer === "payment_confirming") return { kind: "confirming" };
   if (!refusal.usage) return null;
   if (refusal.offer === "upgrade" && refusal.upgradeTo) {
-    return { kind: "allowance", usage: refusal.usage, upgradeTo: refusal.upgradeTo };
+    const next = tierNameOf(tierOf(tiers, refusal.upgradeTo.tier));
+    return { kind: "allowance", usage: refusal.usage, upgradeTo: refusal.upgradeTo, next };
   }
   if (refusal.offer === "contact") return { kind: "top", usage: refusal.usage };
   return null;
+}
+
+/** Whether a refusal's panel names a tier, and so waits for `GET /me/tiers`. */
+export function refusalNamesTier(refusal: UploadRefusal): boolean {
+  return (
+    refusal.code === "upload_allowance_exhausted" &&
+    refusal.offer === "upgrade" &&
+    !!refusal.upgradeTo &&
+    !!refusal.usage
+  );
 }
 
 const PRESS =

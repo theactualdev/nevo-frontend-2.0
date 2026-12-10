@@ -1,15 +1,21 @@
 /**
  * /me's tiers: their keys, what a learner calls them, and how a price reads.
  *
- * The keys are the server's (`src/nevo/me/tiers.py` at e074d67): `free`,
- * `monthly_12`, `monthly_25`. The server calls them "neutral identifiers.
- * What a learner reads them as is Lydia's" - and her frames (54 to 57) read
- * them as Free, Standard and Full. ME-R3 asks her to confirm those names, and
- * ME-K7 asks Teslim to send a `name` on the tier itself; when that lands, the
- * name comes from the response and this table goes.
+ * The keys are the server's (`src/nevo/me/tiers.py`): `free`, `monthly_12`,
+ * `monthly_25`, "neutral identifiers". Since 0cc6e3a each tier on
+ * `GET /me/tiers` also carries what a learner calls it (`name`, ME-K7),
+ * whether it is the one the pricing is built to sell (`recommended`, ME-K15)
+ * and how much of their history it shows (`history`, `historyDays`, ME-K29).
+ * A screen that reads the tiers takes all three from there (`tierNameOf`,
+ * `rollingDays`, `historyShownBy`).
  *
- * A key this table does not know has no name, and a sentence that needs one
- * is not drawn (rule 5) - never a key printed at a learner.
+ * `tierName`'s table is left for the admin lane's Your plan and checkout,
+ * until they take the name from the read they already make. The upload
+ * refusal names its next tier from `GET /me/tiers` too: `upgradeTo` carries
+ * a key and no name.
+ *
+ * A tier with no name has none, and a sentence that needs one is not drawn
+ * (rule 5) - never a key printed at a learner.
  */
 
 import { api } from "../client";
@@ -22,13 +28,27 @@ import type { MeTierKey } from "./billing";
  */
 type NamedTierKey = "free" | "monthly_12" | "monthly_25";
 
-/** One tier in `GET /api/v1/me/tiers` (`MeTierResponse`). */
+/** How much of their history a tier shows a learner (`MeTierResponse.history`). */
+export type TierHistory = "none" | "rolling" | "all";
+
+/**
+ * One tier in `GET /api/v1/me/tiers` (`MeTierResponse`). `name` and `history`
+ * are always sent since 0cc6e3a; typed optional because a tier without them
+ * is drawn as nothing, not guessed at.
+ */
 export interface MeTier {
   key: MeTierKey;
+  /** What a learner calls it (ME-K7). */
+  name?: string;
   lessonsPerMonth: number;
   /** Whole naira. Omitted for the tier with no price, the free one. */
   priceNaira?: number | null;
   currency?: "NGN";
+  /** The tier the pricing is built to sell (ME-K15): its choice alone is navy. */
+  recommended?: boolean;
+  /** How much history it shows (ME-K29): `rolling` comes with `historyDays`. */
+  history?: TierHistory;
+  historyDays?: number | null;
 }
 
 /** `GET /api/v1/me/tiers` (`MeTiersResponse`). */
@@ -56,10 +76,41 @@ export function topAllowance(tiers: MeTiers | null | undefined): number | null {
   return counts.length ? Math.max(...counts) : null;
 }
 
+/** The tier with this key, as the server sends it; null for none. */
+export function tierOf(tiers: MeTiers | null | undefined, key: string | null | undefined): MeTier | null {
+  if (!key) return null;
+  return tiers?.tiers.find((tier) => tier.key === key) ?? null;
+}
+
 /** The price of the tier with this key, as the server sends it; null for none. */
 export function priceOf(tiers: MeTiers | null | undefined, key: string | null | undefined) {
-  if (!key) return null;
-  return tiers?.tiers.find((tier) => tier.key === key)?.priceNaira ?? null;
+  return tierOf(tiers, key)?.priceNaira ?? null;
+}
+
+/** What the server calls this tier (ME-K7), or null where it sends no name. */
+export function tierNameOf(tier: MeTier | null | undefined): string | null {
+  return typeof tier?.name === "string" && tier.name.trim() ? tier.name.trim() : null;
+}
+
+/**
+ * The days of history a rolling tier shows, as the server counts them
+ * (ME-K29); null for a tier that shows none or all of it, or sends no whole
+ * count.
+ */
+export function rollingDays(tier: MeTier | null | undefined): number | null {
+  if (tier?.history !== "rolling") return null;
+  const days = tier.historyDays;
+  return typeof days === "number" && Number.isInteger(days) && days > 0 ? days : null;
+}
+
+/**
+ * The name of the first tier, in the server's order, that shows a learner
+ * their history - the one the free card says "shows it to you". Null where
+ * none does, or that one has no name.
+ */
+export function historyShownBy(tiers: MeTiers | null | undefined): string | null {
+  const tier = tiers?.tiers.find((t) => t.history === "rolling" || t.history === "all");
+  return tierNameOf(tier);
 }
 
 const TIER_NAMES: Record<NamedTierKey, string> = {

@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { LimitPanel, limitPanelFor, type LimitPanelProps } from "./LimitPanel";
+import { LimitPanel, limitLine, limitPanelFor, type LimitPanelProps } from "./LimitPanel";
 import { uploadRefusalOf, type UploadRefusal } from "@/lib/api/me/library";
+import type { MeTiers } from "@/lib/api/me/tiers";
 
 /**
  * FRAME 57's four panels, in the frame's approved words, filled from the
@@ -36,6 +37,16 @@ const CONFIRMING: UploadRefusal = {
   usage: { used: 3, allowance: 3, resetsAt: "2027-02-28T23:00:00+00:00", tier: "free" },
 };
 
+/** `GET /me/tiers` (0cc6e3a): where the refusal's next tier gets its name. */
+const TIERS: MeTiers = {
+  tiers: [
+    { key: "free", name: "Free", lessonsPerMonth: 3, history: "none" },
+    { key: "monthly_12", name: "Standard", lessonsPerMonth: 12, priceNaira: 2499, history: "rolling", historyDays: 90 },
+    { key: "monthly_25", name: "Full", lessonsPerMonth: 25, priceNaira: 6999, history: "all" },
+  ],
+  purchasable: true,
+};
+
 const panel = (props: LimitPanelProps) => render(<LimitPanel {...props} />);
 const drawn = () => document.querySelector("[data-limit-panel]");
 
@@ -55,7 +66,7 @@ describe("allowance used, lower tier", () => {
   it("says frame 57's words, with the reset day in Lagos and the next tier up", () => {
     // West of Lagos, so the viewer's own zone would print 28 February.
     asViewerIn("America/New_York");
-    panel(limitPanelFor(FREE_USED, vi.fn())!);
+    panel(limitPanelFor(FREE_USED, vi.fn(), TIERS)!);
 
     expect(drawn()!).toHaveTextContent(
       "You have used all 3 of your lessons for this month. They reset on 1 March. " +
@@ -69,6 +80,7 @@ describe("allowance used, lower tier", () => {
       kind: "allowance",
       usage: { used: 12, allowance: 12, resetsAt: "2027-01-14T10:00:00+00:00", tier: "monthly_12" },
       upgradeTo: { tier: "monthly_25", lessonsPerMonth: 25, priceNaira: 6999 },
+      next: "Full",
     });
 
     expect(drawn()!).toHaveTextContent(
@@ -77,28 +89,81 @@ describe("allowance used, lower tier", () => {
     );
   });
 
-  it("is not drawn for a tier it has no name for", () => {
-    panel({
-      kind: "allowance",
-      usage: { used: 3, allowance: 3, resetsAt: "2027-02-28T23:00:00+00:00", tier: "free" },
-      upgradeTo: { tier: "monthly_40", lessonsPerMonth: 40, priceNaira: 9999 },
-    });
+  it.each([
+    ["no name", null, {}],
+    ["an empty name", "", {}],
+    ["a blank name", "   ", {}],
+    ["no count for the next tier", "Standard", { lessonsPerMonth: undefined }],
+  ])(
+    "says the first two sentences and the way to the tiers, and never the third, for %s",
+    (_, next, upgradeTo) => {
+      const props = {
+        kind: "allowance",
+        usage: { used: 3, allowance: 3, resetsAt: "2027-02-28T23:00:00+00:00", tier: "free" },
+        upgradeTo: { tier: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, ...upgradeTo },
+        next,
+      } as LimitPanelProps;
+      panel(props);
 
-    expect(drawn()).toBeNull();
+      expect(limitLine(props)).toBe("You have used all 3 of your lessons for this month. They reset on 1 March.");
+      expect(drawn()!).toHaveTextContent("You have used all 3 of your lessons for this month. They reset on 1 March.");
+      expect(drawn()!).not.toHaveTextContent(/If you need more|gives you|monthly_12|Standard/);
+      expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+    },
+  );
+
+  it.each([
+    ["an allowance", { allowance: undefined }],
+    ["a whole allowance", { allowance: 2.5 }],
+    ["a reset date it can read", { resetsAt: "soon" }],
+  ])("is not drawn without %s to print, named tier or not", (_, usage) => {
+    for (const next of ["Standard", null]) {
+      const { unmount } = panel({
+        kind: "allowance",
+        usage: { ...FREE_USED.usage!, ...usage } as never,
+        upgradeTo: { tier: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499 },
+        next,
+      });
+
+      expect(drawn()).toBeNull();
+      unmount();
+    }
+  });
+});
+
+/** The Hub, 10 Dec 16:46Z: the next tier is named by `GET /me/tiers`, the server's own name for the refusal's key. */
+describe("the next tier's name, from the tiers read", () => {
+  it("is the name the server gives that key", () => {
+    const renamed = { ...TIERS, tiers: TIERS.tiers.map((t) => (t.key === "monthly_12" ? { ...t, name: "Plus" } : t)) };
+    panel(limitPanelFor(FREE_USED, vi.fn(), renamed)!);
+
+    expect(drawn()!).toHaveTextContent("If you need more before then, Plus gives you 12 lessons a month.");
+    expect(drawn()!).not.toHaveTextContent("Standard");
   });
 
   it.each([
-    ["an allowance", { allowance: undefined }, {}],
-    ["a whole allowance", { allowance: 2.5 }, {}],
-    ["the next tier's count", {}, { lessonsPerMonth: undefined }],
-  ])("is not drawn without %s to print", (_, usage, upgradeTo) => {
-    panel({
-      kind: "allowance",
-      usage: { ...FREE_USED.usage!, ...usage } as never,
-      upgradeTo: { tier: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, ...upgradeTo } as never,
-    });
+    ["the tiers could not be read", null],
+    ["no tier has the refusal's key", { ...TIERS, tiers: TIERS.tiers.filter((t) => t.key !== "monthly_12") }],
+    [
+      "the server names no tier for it",
+      { ...TIERS, tiers: TIERS.tiers.map((t) => (t.key === "monthly_12" ? { ...t, name: undefined } : t)) },
+    ],
+  ])(
+    "draws the panel reduced where %s: two sentences and the way to the tiers, no bare key, no words of ours",
+    (_, tiers) => {
+      const props = limitPanelFor(FREE_USED, vi.fn(), tiers);
+      expect(props).toEqual({ kind: "allowance", usage: FREE_USED.usage, upgradeTo: FREE_USED.upgradeTo, next: null });
+      panel(props!);
 
-    expect(drawn()).toBeNull();
+      expect(drawn()!).toHaveTextContent("You have used all 3 of your lessons for this month. They reset on 1 March.");
+      expect(drawn()!).not.toHaveTextContent(/If you need more|gives you|monthly_12|Standard/);
+      expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+    },
+  );
+
+  it("asks for no name the panel does not say", () => {
+    expect(limitPanelFor(FULL_USED, vi.fn(), null)).toEqual({ kind: "top", usage: FULL_USED.usage });
+    expect(limitPanelFor(CONFIRMING, vi.fn(), null)).toEqual({ kind: "confirming" });
   });
 });
 
@@ -152,7 +217,7 @@ describe("consent outstanding at upload", () => {
 
 describe("progress locked", () => {
   it("says what Nevo is following and what the tier shows, at the server's price", () => {
-    panel({ kind: "progress", priceNaira: 2499 });
+    panel({ kind: "progress", priceNaira: 2499, historyDays: 90 });
 
     expect(drawn()!).toHaveTextContent(
       "Nevo is already following how your mastery is building across every concept you have " +
@@ -165,10 +230,27 @@ describe("progress locked", () => {
   });
 
   it("never rounds a price", () => {
-    panel({ kind: "progress", priceNaira: 2499 });
+    panel({ kind: "progress", priceNaira: 2499, historyDays: 90 });
 
     expect(drawn()!).not.toHaveTextContent("₦2,500");
     expect(drawn()!).not.toHaveTextContent("₦2.5k");
+  });
+
+  it("counts the days of history the server sends for that tier (ME-K29)", () => {
+    panel({ kind: "progress", priceNaira: 2499, historyDays: 60 });
+
+    expect(drawn()!).toHaveTextContent("and how it has moved over the last 60 days.");
+    expect(drawn()!).not.toHaveTextContent("90");
+  });
+
+  it.each([
+    ["no count", undefined],
+    ["a count that is not whole", 89.5],
+    ["a single day", 1],
+  ])("is not drawn with %s of history", (_, historyDays) => {
+    panel({ kind: "progress", priceNaira: 2499, historyDays: historyDays as number });
+
+    expect(drawn()).toBeNull();
   });
 });
 
@@ -204,7 +286,7 @@ describe("out of lessons while a payment confirms (M15)", () => {
   });
 
   it("is the only panel with a heading", () => {
-    panel(limitPanelFor(FREE_USED, vi.fn())!);
+    panel(limitPanelFor(FREE_USED, vi.fn(), TIERS)!);
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
   });
 });
@@ -212,7 +294,7 @@ describe("out of lessons while a payment confirms (M15)", () => {
 describe("which panel a refusal draws", () => {
   it("branches on the code and the offer, never the status", () => {
     const resend = vi.fn();
-    expect(limitPanelFor(FREE_USED, resend)?.kind).toBe("allowance");
+    expect(limitPanelFor(FREE_USED, resend, TIERS)?.kind).toBe("allowance");
     expect(limitPanelFor(FULL_USED, resend)?.kind).toBe("top");
     expect(limitPanelFor(CONSENT, resend)?.kind).toBe("consent");
   });

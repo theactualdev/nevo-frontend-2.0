@@ -22,15 +22,32 @@ vi.mock("@/lib/api/me/account", () => ({
 import { MeTiers, checkoutHref, tierCard } from "./MeTiers";
 
 /**
- * Frame 54 against e074d67's `GET /me/tiers`, `GET /me/subscription` and
- * `GET /me/consent`. The server's three tiers are the fixture: free, 3 a
- * month; monthly_12 at ₦2,499; monthly_25 at ₦6,999. The free tier comes
- * with no price at all (`response_model_exclude_none`).
+ * Frame 54 against `GET /me/tiers` (0cc6e3a), `GET /me/subscription` and
+ * `GET /me/consent`. The server's three tiers are the fixture: Free, 3 a
+ * month, no history; Standard at ₦2,499, 90 days of it, the one the pricing
+ * is built to sell; Full at ₦6,999, all of it. The free tier comes with no
+ * price at all (`response_model_exclude_none`).
  */
 
-const FREE: MeTier = { key: "free", lessonsPerMonth: 3, currency: "NGN" };
-const TWELVE: MeTier = { key: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, currency: "NGN" };
-const TWENTY_FIVE: MeTier = { key: "monthly_25", lessonsPerMonth: 25, priceNaira: 6999, currency: "NGN" };
+const FREE: MeTier = { key: "free", name: "Free", lessonsPerMonth: 3, currency: "NGN", history: "none" };
+const TWELVE: MeTier = {
+  key: "monthly_12",
+  name: "Standard",
+  lessonsPerMonth: 12,
+  priceNaira: 2499,
+  currency: "NGN",
+  recommended: true,
+  history: "rolling",
+  historyDays: 90,
+};
+const TWENTY_FIVE: MeTier = {
+  key: "monthly_25",
+  name: "Full",
+  lessonsPerMonth: 25,
+  priceNaira: 6999,
+  currency: "NGN",
+  history: "all",
+};
 const TIERS = { tiers: [FREE, TWELVE, TWENTY_FIVE], purchasable: true, aboveTopTier: "contact" };
 
 const ADULT = { required: false, state: "not_required", blocked: [], actions: [] };
@@ -301,6 +318,144 @@ describe("when the server's numbers move", () => {
     expect(page()).not.toHaveTextContent("monthly_40");
     // Its allowance is still one the server sells, so More is above it.
     expect(page()).toHaveTextContent("More than forty lessons a month");
+  });
+});
+
+/** ME-K7 and ME-K29 (0cc6e3a): each tier names itself and says how much history it shows. */
+describe("when the server names the tiers and their history", () => {
+  it("names each card as the server does, whatever the key", async () => {
+    const MAX: MeTier = { key: "monthly_40", name: "Max", lessonsPerMonth: 40, priceNaira: 9999, history: "all" };
+    await open({ tiers: { ...TIERS, tiers: [FREE, { ...TWELVE, name: "Plus" }, TWENTY_FIVE, MAX] } });
+
+    expect(card("monthly_12")).toHaveTextContent("Plus");
+    expect(card("monthly_12")).not.toHaveTextContent("Standard");
+    expect(within(card("monthly_12")).getByRole("link", { name: "Choose Plus" })).toHaveAttribute(
+      "href",
+      "/me/checkout?tier=monthly_12",
+    );
+    expect(within(card("monthly_40")).getByRole("link", { name: "Choose Max" })).toHaveAttribute(
+      "href",
+      "/me/checkout?tier=monthly_40",
+    );
+  });
+
+  it("leaves out a tier the server sends no name for, even one whose key the frames name", async () => {
+    await open({ tiers: { ...TIERS, tiers: [FREE, { ...TWELVE, name: undefined }, TWENTY_FIVE] } });
+
+    expect(card("monthly_12")).toBeNull();
+    expect(page()).not.toHaveTextContent("Standard");
+    expect(page()).not.toHaveTextContent("monthly_12");
+    expect(card("monthly_25")).toBeInTheDocument();
+  });
+
+  it("names, on the free card, the tier that shows a learner their history", async () => {
+    await open({ tiers: { ...TIERS, tiers: [FREE, { ...TWELVE, name: "Plus" }, TWENTY_FIVE] } });
+
+    expect(card("free")).toHaveTextContent(
+      "Three lessons a month, so you can see how Nevo teaches you. Your mastery is tracked from your first lesson, and Plus shows it to you.",
+    );
+  });
+
+  it("drops the free card's description where no tier shows that history", async () => {
+    await open({ tiers: { ...TIERS, tiers: [FREE, { ...TWELVE, history: "none", historyDays: null }] } });
+
+    expect(card("free")).toHaveTextContent("3lessons a month");
+    expect(page()).not.toHaveTextContent("shows it to you");
+  });
+
+  it("counts the days of history the server sends, spelled the frame's way", async () => {
+    await open({ tiers: { ...TIERS, tiers: [FREE, { ...TWELVE, historyDays: 60 }, TWENTY_FIVE] } });
+
+    expect(card("monthly_12")).toHaveTextContent(
+      "Twelve lessons a month, and your progress across every concept you have worked on. Sixty days of history, so you can see how a subject has moved.",
+    );
+    expect(page()).not.toHaveTextContent("Ninety");
+  });
+
+  it.each([
+    ["no count", { historyDays: null }],
+    ["a count with no spelling", { historyDays: 365 }],
+    ["a single day", { historyDays: 1 }],
+  ])("drops the rolling description for %s, and keeps the card", async (_, change) => {
+    await open({ tiers: { ...TIERS, tiers: [FREE, { ...TWELVE, ...change }, TWENTY_FIVE] } });
+
+    expect(card("monthly_12")).toHaveTextContent("12lessons a month");
+    expect(card("monthly_12")).not.toHaveTextContent("days of history");
+    expect(card("monthly_12")).not.toHaveTextContent("your progress across every concept");
+  });
+
+  it("says what each tier shows by the history the server sends, not by its key", async () => {
+    await open({
+      tiers: {
+        ...TIERS,
+        tiers: [
+          FREE,
+          { ...TWELVE, history: "all", historyDays: null },
+          { ...TWENTY_FIVE, history: "rolling", historyDays: 90 },
+        ],
+      },
+    });
+
+    expect(card("monthly_12")).toHaveTextContent(
+      "Twelve lessons a month, and everything you have ever studied. Your whole history, with nothing dropping off.",
+    );
+    expect(card("monthly_25")).toHaveTextContent(
+      "Twenty five lessons a month, and your progress across every concept you have worked on. Ninety days of history, so you can see how a subject has moved.",
+    );
+  });
+
+  it("draws no description for a history it has no words for", async () => {
+    await open({ tiers: { ...TIERS, tiers: [FREE, TWELVE, { ...TWENTY_FIVE, history: undefined }] } });
+
+    expect(card("monthly_25")).toHaveTextContent("25lessons a month");
+    expect(card("monthly_25")).not.toHaveTextContent("Twenty five lessons a month");
+  });
+});
+
+/** M12 and Lydia's 6 Dec §14: one navy button on the screen, the recommended tier's (ME-K15). */
+describe("the recommended tier", () => {
+  const navies = () => [...page().querySelectorAll("a, button")].filter((el) => el.classList.contains("bg-nevo-navy"));
+
+  it("has the screen's one navy button; the other choice and Get in touch take the secondary treatment", async () => {
+    await open();
+
+    expect(within(card("monthly_12")).getByRole("link", { name: "Choose Standard" })).toHaveClass(
+      "bg-nevo-navy",
+      "text-nevo-cream",
+    );
+    const others = [
+      within(card("monthly_25")).getByRole("link", { name: "Choose Full" }),
+      screen.getByRole("link", { name: "Get in touch" }),
+    ];
+    for (const link of others) {
+      expect(link).not.toHaveClass("bg-nevo-navy");
+      expect(link).toHaveClass("border-[1.5px]", "border-nevo-navy", "bg-nevo-cream", "text-nevo-navy");
+    }
+    expect(navies()).toHaveLength(1);
+  });
+
+  it("follows the server when it recommends another tier", async () => {
+    await open({
+      tiers: { ...TIERS, tiers: [FREE, { ...TWELVE, recommended: false }, { ...TWENTY_FIVE, recommended: true }] },
+    });
+
+    expect(within(card("monthly_25")).getByRole("link", { name: "Choose Full" })).toHaveClass("bg-nevo-navy");
+    expect(within(card("monthly_12")).getByRole("link", { name: "Choose Standard" })).not.toHaveClass("bg-nevo-navy");
+    expect(navies()).toHaveLength(1);
+  });
+
+  it("draws no navy button where the server recommends none", async () => {
+    await open({ tiers: { ...TIERS, tiers: [FREE, { ...TWELVE, recommended: undefined }, TWENTY_FIVE] } });
+
+    expect(screen.getAllByRole("link", { name: /^Choose/ })).toHaveLength(2);
+    expect(navies()).toHaveLength(0);
+  });
+
+  it("draws no navy button when the learner is already on it", async () => {
+    await open({ tier: "monthly_12" });
+
+    expect(within(card("monthly_12")).getByRole("button", { name: "You are on this one" })).toBeInTheDocument();
+    expect(navies()).toHaveLength(0);
   });
 });
 
