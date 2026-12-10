@@ -45,6 +45,12 @@ export interface MeSubscription {
   renewalReminderSentAt?: string;
   /** Back on free after a paid month ran out: when it ended. */
   endedAt?: string;
+  /**
+   * The tier of that last month (monthly_12 or monthly_25), with `endedAt`
+   * and never without it, so "Buy another month" goes straight back to it
+   * (ME-K16, live 0cc6e3a). Absent from a server before then.
+   */
+  endedTier?: MeTierKey;
   /** Nothing renews by itself. */
   autoRenews: false;
   /** While present, the payment is still being confirmed - never invite a second one. */
