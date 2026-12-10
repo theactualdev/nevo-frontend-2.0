@@ -8,7 +8,7 @@ import { ErrorScreen } from "@/components/shared/SystemScreens";
 import { useStillHere } from "@/hooks/useStillHere";
 import { ApiError } from "@/lib/api/client";
 import { checkoutRefusal, meBillingApi } from "@/lib/api/me/billing";
-import { meTiersApi, naira, tierName } from "@/lib/api/me/tiers";
+import { meTiersApi, naira, tierNameOf } from "@/lib/api/me/tiers";
 import { cn } from "@/lib/utils";
 import {
   ME_BILLING_HEADING,
@@ -89,8 +89,9 @@ type Phase =
  * tests or in the harness ever completes a payment.
  *
  * The tier comes from the query (`?tier=monthly_12`, the link Tiers and Your
- * plan draw); its name, allowance and price from `GET /me/tiers`. A tier
- * that is not for sale, or buying switched off, goes back to the tiers.
+ * plan draw); its name (ME-K7), allowance and price from `GET /me/tiers`. A
+ * tier that is not for sale, one the read names nothing for, or buying
+ * switched off, goes back to the tiers.
  *
  *  - PENDING stands in front of the choosing step when `GET /me/subscription`
  *    has a payment being confirmed, and replaces it on a 409
@@ -136,7 +137,7 @@ export function MeCheckout({ tier }: { tier: string | null }) {
           return;
         }
         const entry = offered.value.tiers.find((t) => t.key === tier);
-        const name = tierName(tier);
+        const name = tierNameOf(entry);
         const price = naira(entry?.priceNaira);
         const lessons = entry?.lessonsPerMonth;
         if (

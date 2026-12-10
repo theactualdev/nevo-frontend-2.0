@@ -15,9 +15,9 @@ const TIERS = "GET /api/v1/me/tiers";
 
 const TIER_LIST = {
   tiers: [
-    { key: "free", lessonsPerMonth: 3, priceNaira: null, currency: "NGN" },
-    { key: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, currency: "NGN" },
-    { key: "monthly_25", lessonsPerMonth: 25, priceNaira: 4499, currency: "NGN" },
+    { key: "free", name: "Free", lessonsPerMonth: 3, priceNaira: null, currency: "NGN" },
+    { key: "monthly_12", name: "Standard", lessonsPerMonth: 12, priceNaira: 2499, currency: "NGN" },
+    { key: "monthly_25", name: "Full", lessonsPerMonth: 25, priceNaira: 4499, currency: "NGN" },
   ],
   purchasable: true,
   aboveTopTier: "contact",
@@ -406,5 +406,50 @@ describe("/me's Your Nevo month: lapsing, and a month bought before the last one
     expect(screen.queryByText(/^Nothing renews on its own\./)).toBeNull();
     expect(rowsOf(card())).toContainEqual(["Ended on", "18 January"]);
     expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute("href", "/me/tiers");
+  });
+});
+
+describe("/me's Your Nevo month: the tier's name is the server's (ME-K7)", () => {
+  /** The tiers read with the free tier named `name`, or not named at all. */
+  const freeNamed = (name?: string) => ({
+    ...TIER_LIST,
+    tiers: TIER_LIST.tiers.map((tier) =>
+      tier.key !== "free"
+        ? tier
+        : {
+            key: tier.key,
+            lessonsPerMonth: tier.lessonsPerMonth,
+            priceNaira: tier.priceNaira,
+            currency: tier.currency,
+            ...(name === undefined ? {} : { name }),
+          },
+    ),
+  });
+
+  it("names a lapsed month's tier exactly as GET /me/tiers names it", async () => {
+    serve(LAPSED, { [USAGE]: usage("free", 2, 3), [TIERS]: freeNamed("Starter") });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(rowsOf(card())[0]).toEqual(["What you have", "Starter"]);
+  });
+
+  it("draws no 'What you have' row when the read names nothing for the tier: never its key, never a name of ours", async () => {
+    serve(LAPSED, { [USAGE]: usage("free", 2, 3), [TIERS]: freeNamed() });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(rowsOf(card())).toEqual([
+      ["Ended on", "18 January"],
+      ["Used this month", "2 of 3"],
+    ]);
+    expect(screen.queryByText("free")).toBeNull();
+    expect(screen.queryByText("Free")).toBeNull();
+  });
+
+  it("draws no 'What you have' row when the tiers cannot be read", async () => {
+    serve(NEVER, { [USAGE]: usage("free", 1, 3), [TIERS]: { __status: 503, body: {} } });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(rowsOf(card())).toEqual([["Used this month", "1 of 3"]]);
+    expect(screen.queryByText("Free")).toBeNull();
   });
 });

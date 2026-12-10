@@ -8,7 +8,7 @@ import { useStillHere } from "@/hooks/useStillHere";
 import { ApiError } from "@/lib/api/client";
 import { meBillingApi, type MeSubscription } from "@/lib/api/me/billing";
 import { meLibraryApi, type MeUsage } from "@/lib/api/me/library";
-import { meTiersApi, tierName, type MeTiers } from "@/lib/api/me/tiers";
+import { meTiersApi, tierNameOf, tierOf, type MeTiers } from "@/lib/api/me/tiers";
 import { countWordsOpening } from "@/lib/countWords";
 import { lagosDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
@@ -79,8 +79,8 @@ const isCount = (n: unknown): n is number =>
  * fact, never an error: the same card, the same button, the same place.
  *
  * From `GET /me/subscription`, with `GET /me/usage` for the count and
- * `GET /me/tiers` for a paid month's allowance. A row whose value did not
- * come is not drawn (rule 5).
+ * `GET /me/tiers` for a paid month's allowance and, otherwise, the tier's
+ * name (ME-K7). A row whose value did not come is not drawn (rule 5).
  *
  *  - RUNNING (`periodEnd`): "Ends on", the running line, Buy another month
  *    for the same tier (`/me/checkout?tier=`, the teacher lane's link shape).
@@ -184,7 +184,7 @@ export function MePlan() {
     ? isCount(allowance)
       ? ME_PLAN_COPY.lessonsAMonth(allowance)
       : null
-    : tierName(sub.tier);
+    : tierNameOf(tierOf(tiers, sub.tier));
   const date: PlanRow | null = running
     ? { label: ME_PLAN_COPY.endsOn, value: ends }
     : lapsed
