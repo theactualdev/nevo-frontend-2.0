@@ -267,7 +267,8 @@ export function MeUpload() {
  * Frame 57's panel for a refusal, or nothing where no panel says the true
  * thing yet. An upgrade offer names the next tier, and the refusal carries
  * only its key, so it waits for `GET /me/tiers` - the server's own name for
- * that key (the Hub, 10 Dec) - and draws nothing where the read fails.
+ * that key (the Hub, 10 Dec). Where the read fails or lacks the key, the
+ * panel is drawn without the sentence that names it (`limitLine`).
  */
 function Refusal({ refusal, onResend }: { refusal: UploadRefusal; onResend: () => void }) {
   const names = refusalNamesTier(refusal);

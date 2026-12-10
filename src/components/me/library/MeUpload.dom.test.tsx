@@ -475,16 +475,20 @@ describe("refused", () => {
       "no tier has the refusal's key",
       () => read.tiers.mockResolvedValue({ ...TIERS, tiers: TIERS.tiers.filter((t) => t.key !== "monthly_12") }),
     ],
-  ])("draws nothing where %s: no bare key, and no words of ours", async (_, arrange) => {
-    arrange();
-    at({ kind: "refused", refusal: FREE_USED });
+  ])(
+    "draws the panel reduced where %s: two sentences and the way to the tiers, naming no tier (the Hub, 18:05Z)",
+    async (_, arrange) => {
+      arrange();
+      at({ kind: "refused", refusal: FREE_USED });
 
-    await act(async () => {});
-    expect(read.tiers).toHaveBeenCalledTimes(1);
-    expect(document.querySelector("[aria-live]")).toBeEmptyDOMElement();
-    expect(screenOf()).not.toHaveTextContent(/monthly_12|Standard|lessons a month/);
-    expect(screen.queryByRole("link", { name: "See the tiers" })).not.toBeInTheDocument();
-  });
+      expect(await screen.findByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+      expect(read.tiers).toHaveBeenCalledTimes(1);
+      expect(document.querySelector('[data-limit-panel="allowance"]')).toHaveTextContent(
+        "You have used all 3 of your lessons for this month. They reset on 1 March.",
+      );
+      expect(screenOf()).not.toHaveTextContent(/If you need more|monthly_12|Standard|lessons a month/);
+    },
+  );
 
   it("reads no tiers for a panel that names none, whatever else the refusal carries", () => {
     // The offer decides: a top-tier or confirming refusal that also carried an

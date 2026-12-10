@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { LimitPanel, limitPanelFor, type LimitPanelProps } from "./LimitPanel";
+import { LimitPanel, limitLine, limitPanelFor, type LimitPanelProps } from "./LimitPanel";
 import { uploadRefusalOf, type UploadRefusal } from "@/lib/api/me/library";
 import type { MeTiers } from "@/lib/api/me/tiers";
 
@@ -90,32 +90,44 @@ describe("allowance used, lower tier", () => {
   });
 
   it.each([
-    ["no name", ""],
-    ["a blank name", "   "],
-  ])("is not drawn for a next tier with %s", (_, next) => {
-    panel({
-      kind: "allowance",
-      usage: { used: 3, allowance: 3, resetsAt: "2027-02-28T23:00:00+00:00", tier: "free" },
-      upgradeTo: { tier: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499 },
-      next,
-    });
+    ["no name", null, {}],
+    ["an empty name", "", {}],
+    ["a blank name", "   ", {}],
+    ["no count for the next tier", "Standard", { lessonsPerMonth: undefined }],
+  ])(
+    "says the first two sentences and the way to the tiers, and never the third, for %s",
+    (_, next, upgradeTo) => {
+      const props = {
+        kind: "allowance",
+        usage: { used: 3, allowance: 3, resetsAt: "2027-02-28T23:00:00+00:00", tier: "free" },
+        upgradeTo: { tier: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, ...upgradeTo },
+        next,
+      } as LimitPanelProps;
+      panel(props);
 
-    expect(drawn()).toBeNull();
-  });
+      expect(limitLine(props)).toBe("You have used all 3 of your lessons for this month. They reset on 1 March.");
+      expect(drawn()!).toHaveTextContent("You have used all 3 of your lessons for this month. They reset on 1 March.");
+      expect(drawn()!).not.toHaveTextContent(/If you need more|gives you|monthly_12|Standard/);
+      expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+    },
+  );
 
   it.each([
-    ["an allowance", { allowance: undefined }, {}],
-    ["a whole allowance", { allowance: 2.5 }, {}],
-    ["the next tier's count", {}, { lessonsPerMonth: undefined }],
-  ])("is not drawn without %s to print", (_, usage, upgradeTo) => {
-    panel({
-      kind: "allowance",
-      usage: { ...FREE_USED.usage!, ...usage } as never,
-      upgradeTo: { tier: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, ...upgradeTo } as never,
-      next: "Standard",
-    });
+    ["an allowance", { allowance: undefined }],
+    ["a whole allowance", { allowance: 2.5 }],
+    ["a reset date it can read", { resetsAt: "soon" }],
+  ])("is not drawn without %s to print, named tier or not", (_, usage) => {
+    for (const next of ["Standard", null]) {
+      const { unmount } = panel({
+        kind: "allowance",
+        usage: { ...FREE_USED.usage!, ...usage } as never,
+        upgradeTo: { tier: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499 },
+        next,
+      });
 
-    expect(drawn()).toBeNull();
+      expect(drawn()).toBeNull();
+      unmount();
+    }
   });
 });
 
@@ -136,9 +148,18 @@ describe("the next tier's name, from the tiers read", () => {
       "the server names no tier for it",
       { ...TIERS, tiers: TIERS.tiers.map((t) => (t.key === "monthly_12" ? { ...t, name: undefined } : t)) },
     ],
-  ])("draws nothing where %s: no bare key, and no words of ours", (_, tiers) => {
-    expect(limitPanelFor(FREE_USED, vi.fn(), tiers)).toBeNull();
-  });
+  ])(
+    "draws the panel reduced where %s: two sentences and the way to the tiers, no bare key, no words of ours",
+    (_, tiers) => {
+      const props = limitPanelFor(FREE_USED, vi.fn(), tiers);
+      expect(props).toEqual({ kind: "allowance", usage: FREE_USED.usage, upgradeTo: FREE_USED.upgradeTo, next: null });
+      panel(props!);
+
+      expect(drawn()!).toHaveTextContent("You have used all 3 of your lessons for this month. They reset on 1 March.");
+      expect(drawn()!).not.toHaveTextContent(/If you need more|gives you|monthly_12|Standard/);
+      expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+    },
+  );
 
   it("asks for no name the panel does not say", () => {
     expect(limitPanelFor(FULL_USED, vi.fn(), null)).toEqual({ kind: "top", usage: FULL_USED.usage });

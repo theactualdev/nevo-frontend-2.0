@@ -35,8 +35,10 @@ import { cn } from "@/lib/utils";
  * - The next tier's name, on the allowance panel, is the server's own for the
  *   key `upgradeTo` gives (the Hub, 10 Dec): the refusal carries a key and
  *   no name, so the upload screen reads `GET /me/tiers` for it. Where that
- *   read fails or the key is not in it, nothing is drawn - no bare key, and
- *   no name of ours.
+ *   read fails or the key is not in it, the panel is drawn reduced (the Hub,
+ *   10 Dec 18:05Z): the first two sentences and "See the tiers", never the
+ *   third - no bare key, and no name or words of ours. A panel that names
+ *   no tier beats a refused upload that shows nothing at all.
  * - OUT OF LESSONS WHILE A PAYMENT CONFIRMS (M15, ME-C9): frame 56's own
  *   heading and body, the same words Your plan draws (`ME_PLAN_COPY`), and
  *   Lydia's action, "Back to my lessons". The server offers nothing to buy,
@@ -50,8 +52,12 @@ export type LimitPanelProps =
       kind: "allowance";
       usage: RefusalUsage;
       upgradeTo: RefusalUpgrade;
-      /** What the server calls the next tier (`GET /me/tiers`). */
-      next: string;
+      /**
+       * What the server calls the next tier (`GET /me/tiers`), or null where
+       * that read failed or does not hold the key: then the panel is drawn
+       * without its third sentence.
+       */
+      next: string | null;
     }
   | { kind: "top"; usage: RefusalUsage }
   | { kind: "consent"; guardianContact: string; onResend: () => void }
@@ -77,26 +83,36 @@ const ROUTE_ONWARD = {
 const isCount = (n: unknown): n is number =>
   typeof n === "number" && Number.isInteger(n) && n >= 0;
 
+/**
+ * Frame 57's first two sentences on a used allowance, both panels' - or null
+ * where the count or the reset day cannot be read, and then no panel at all.
+ */
+function usedLine(usage: RefusalUsage): string | null {
+  const resets = lagosDate(usage.resetsAt);
+  if (!resets || !isCount(usage.allowance)) return null;
+  return `You have used all ${usage.allowance} of your lessons for this month. They reset on ${resets}.`;
+}
+
 /** The panel's sentence, or null when the server left a blank unfilled. */
 export function limitLine(props: LimitPanelProps): string | null {
   switch (props.kind) {
     case "allowance": {
-      const resets = lagosDate(props.usage.resetsAt);
-      const next = props.next.trim();
-      if (!resets || !next) return null;
-      if (!isCount(props.usage.allowance) || !isCount(props.upgradeTo.lessonsPerMonth)) return null;
+      const used = usedLine(props.usage);
+      if (!used) return null;
+      // The third sentence only where the server named the next tier and its
+      // count; otherwise the first two stand alone, still true (the Hub, 10 Dec).
+      const next = props.next?.trim();
+      if (!next || !isCount(props.upgradeTo.lessonsPerMonth)) return used;
       return (
-        `You have used all ${props.usage.allowance} of your lessons for this month. ` +
-        `They reset on ${resets}. If you need more before then, ${next} gives you ` +
+        `${used} If you need more before then, ${next} gives you ` +
         `${props.upgradeTo.lessonsPerMonth} lessons a month.`
       );
     }
     case "top": {
-      const resets = lagosDate(props.usage.resetsAt);
-      if (!resets || !isCount(props.usage.allowance)) return null;
+      const used = usedLine(props.usage);
+      if (!used) return null;
       return (
-        `You have used all ${props.usage.allowance} of your lessons for this month. ` +
-        `They reset on ${resets}. If you need more than ${props.usage.allowance} a month, ` +
+        `${used} If you need more than ${props.usage.allowance} a month, ` +
         "tell us what you are working on and we will find a way."
       );
     }
@@ -144,7 +160,7 @@ export function limitPanelFor(
   if (!refusal.usage) return null;
   if (refusal.offer === "upgrade" && refusal.upgradeTo) {
     const next = tierNameOf(tierOf(tiers, refusal.upgradeTo.tier));
-    return next ? { kind: "allowance", usage: refusal.usage, upgradeTo: refusal.upgradeTo, next } : null;
+    return { kind: "allowance", usage: refusal.usage, upgradeTo: refusal.upgradeTo, next };
   }
   if (refusal.offer === "contact") return { kind: "top", usage: refusal.usage };
   return null;
