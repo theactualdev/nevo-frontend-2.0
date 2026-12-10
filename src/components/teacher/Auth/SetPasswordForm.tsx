@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useStillHere } from "@/hooks/useStillHere";
 import { cn } from "@/lib/utils";
 import { authApi, teamApi } from "@/lib/api";
+import type { PasswordResetDone } from "@/lib/api/auth";
 import { invitesApi } from "@/lib/api/invites";
 import { ApiError } from "@/lib/api/client";
 import { INVITE_CONFLICT_COPY, isInviteConflict } from "@/lib/auth/linkAnswer";
@@ -157,6 +158,7 @@ export function SetPasswordForm({
   door = "teacher",
   signInHref,
   resetHref,
+  individualSignInHref,
 }: {
   mode: "activation" | "reset";
   /** Activation only: the invite names the account. A reset link does not,
@@ -178,6 +180,13 @@ export function SetPasswordForm({
   signInHref?: string;
   /** Where an expired reset link recovers. Defaults to the door's own. */
   resetHref?: string;
+  /**
+   * Reset only: where a /me learner signs in, when the server's answer says
+   * the account was one - `accountType` exactly "individual" (ME-K19, live
+   * 0cc6e3a). Any other answer, or none, finishes on `signInHref` as before;
+   * absent, every reset does. Only `/reset-password` names one.
+   */
+  individualSignInHref?: string;
 }) {
   const router = useRouter();
   // A screen that has gone never navigates (see `useStillHere`).
@@ -242,7 +251,7 @@ export function SetPasswordForm({
   const s = strength(password);
 
   /** Where the success screen is heading - the console needs a live session. */
-  const finish = (next: "console" | "signin", as: StaffDoor = door) => {
+  const finish = (next: "console" | "signin", as: StaffDoor = door, signInTo: string = signInAt) => {
     // Gone while the server answered: nothing to move on from.
     if (!hereRef.current) return;
     /*
@@ -260,7 +269,7 @@ export function SetPasswordForm({
     timers.current.push(
       setTimeout(() => {
         if (hereRef.current) {
-          router.push(next === "console" ? CONSOLE_HOME[as] : signInAt);
+          router.push(next === "console" ? CONSOLE_HOME[as] : signInTo);
         }
       }, SUCCESS_HOLD_MS),
     );
@@ -279,8 +288,9 @@ export function SetPasswordForm({
         );
         return;
       }
+      let answer: PasswordResetDone | undefined;
       try {
-        await authApi.completePasswordReset({ token, password });
+        answer = await authApi.completePasswordReset({ token, password });
       } catch (err: unknown) {
         /*
          * ONLY AN ANSWER ABOUT THE LINK IS "EXPIRED". Every failure went to
@@ -311,7 +321,10 @@ export function SetPasswordForm({
       // Whoever was signed in here is not who the door should greet: the
       // sign-in screen bounces a live staff session straight into its console.
       clearSession();
-      finish("signin");
+      // A /me learner's account signs in at /me's door where the route names
+      // one; "school", any other value and none keep this route's (ME-K19).
+      const learner = answer?.accountType === "individual" && individualSignInHref;
+      finish("signin", door, learner || signInAt);
       return;
     }
 

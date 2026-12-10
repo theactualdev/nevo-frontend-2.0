@@ -74,13 +74,58 @@ describe("the link the reset email sends", () => {
     expect(await screen.findByText("Password updated")).toBeInTheDocument();
   });
 
-  it("sends them to the landing page's doors, guessing no role", async () => {
-    // The answer is {"status": "password_updated"} and nothing else: no role.
+  it("sends them to the landing page's doors when the answer names no account type, guessing no role", async () => {
+    // A server before 0cc6e3a answers {"status": "password_updated"} and nothing else.
     const Page = await page();
     render(<Page />);
     fillAndSubmit();
 
     expect(await pushedTo()).toBe("/");
+  });
+});
+
+describe("where the reset signs in, by the answer's accountType (ME-K19, live 0cc6e3a)", () => {
+  const answering = (accountType: string) =>
+    completePasswordReset.mockResolvedValue({ status: "password_updated", accountType });
+
+  it("a /me learner's account (\"individual\") signs in at /me's door", async () => {
+    answering("individual");
+    const Page = await page();
+    render(<Page />);
+    fillAndSubmit();
+
+    expect(await pushedTo()).toBe("/me/sign-in");
+    expect(screen.getByText("Password updated")).toBeInTheDocument();
+  });
+
+  it("a school account (\"school\") stays on the landing page's doors: it names no door, so none is guessed", async () => {
+    answering("school");
+    const Page = await page();
+    render(<Page />);
+    fillAndSubmit();
+
+    expect(await pushedTo()).toBe("/");
+  });
+
+  it.each(["Individual", "learner", ""])(
+    "any other value (%j) stays on the landing page: only exactly \"individual\" is acted on",
+    async (value) => {
+      answering(value);
+      const Page = await page();
+      render(<Page />);
+      fillAndSubmit();
+
+      expect(await pushedTo()).toBe("/");
+    },
+  );
+
+  it("a route that names no /me door is unchanged: the teacher reset finishes on its own door, whatever the answer", async () => {
+    answering("individual");
+    const { TeacherPasswordReset } = await import("@/components/teacher/Auth/TeacherPasswordReset");
+    render(<TeacherPasswordReset />);
+    fillAndSubmit();
+
+    expect(await pushedTo()).toBe("/auth/teacher");
   });
 });
 
