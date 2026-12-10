@@ -261,14 +261,14 @@ export function ComposeModal({
               <button
                 type="button"
                 onClick={onClose}
-                className="inline-flex h-[46px] cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[22px] text-[14.5px] font-semibold text-nevo-cream transition-[filter,transform] duration-150 hover:brightness-93 active:scale-[0.98] xl:h-12 xl:px-6 xl:text-[15px]"
+                className="inline-flex h-[46px] cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[22px] text-[14.5px] font-semibold text-nevo-cream transition-[filter,transform,scale] duration-150 hover:brightness-93 active:scale-[0.98] xl:h-12 xl:px-6 xl:text-[15px]"
               >
                 Back to Connect
               </button>
               <button
                 type="button"
                 onClick={sendAnother}
-                className="inline-flex h-[46px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/30 px-5 text-[14.5px] font-medium text-nevo-navy transition-[background-color,transform] duration-150 hover:bg-nevo-navy/6 active:scale-[0.98] xl:h-12 xl:px-[22px] xl:text-[15px]"
+                className="inline-flex h-[46px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/30 px-5 text-[14.5px] font-medium text-nevo-navy transition-[background-color,transform,scale] duration-150 hover:bg-nevo-navy/6 active:scale-[0.98] xl:h-12 xl:px-[22px] xl:text-[15px]"
               >
                 Send another
               </button>
@@ -297,14 +297,14 @@ export function ComposeModal({
               <button
                 type="button"
                 onClick={attempt}
-                className="inline-flex h-[46px] cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[22px] text-[14.5px] font-semibold text-nevo-cream transition-[filter,transform] duration-150 hover:brightness-93 active:scale-[0.98] xl:h-12 xl:px-6 xl:text-[15px]"
+                className="inline-flex h-[46px] cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[22px] text-[14.5px] font-semibold text-nevo-cream transition-[filter,transform,scale] duration-150 hover:brightness-93 active:scale-[0.98] xl:h-12 xl:px-6 xl:text-[15px]"
               >
                 Try again
               </button>
               <button
                 type="button"
                 onClick={() => setPhase("form")}
-                className="inline-flex h-[46px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/30 px-5 text-[14.5px] font-medium text-nevo-navy transition-[background-color,transform] duration-150 hover:bg-nevo-navy/6 active:scale-[0.98] xl:h-12 xl:px-[22px] xl:text-[15px]"
+                className="inline-flex h-[46px] cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/30 px-5 text-[14.5px] font-medium text-nevo-navy transition-[background-color,transform,scale] duration-150 hover:bg-nevo-navy/6 active:scale-[0.98] xl:h-12 xl:px-[22px] xl:text-[15px]"
               >
                 Go back to editing
               </button>

@@ -130,7 +130,7 @@ export function ClassDetail({ klass }: { klass: TeacherClass }) {
               type="button"
               onClick={() => setTab(t)}
               className={cn(
-                "cursor-pointer rounded-full px-[15px] py-2 text-[13.5px] font-medium transition-[transform,background-color] active:scale-[0.99]",
+                "cursor-pointer rounded-full px-[15px] py-2 text-[13.5px] font-medium transition-[transform,scale,background-color] active:scale-[0.99]",
                 tab === t
                   ? "bg-nevo-navy text-nevo-cream"
                   : "border border-nevo-near-black/8 bg-nevo-cream-elevated text-nevo-near-black/70",

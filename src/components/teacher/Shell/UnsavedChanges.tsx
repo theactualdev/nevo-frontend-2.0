@@ -147,14 +147,14 @@ export function UnsavedChangesDialog({
           <button
             type="button"
             onClick={onStay}
-            className="h-[50px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-[15px] font-semibold text-nevo-cream transition-[filter] hover:brightness-93 active:scale-[0.99] xl:h-[52px] xl:text-[15.5px]"
+            className="h-[50px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-[15px] font-semibold text-nevo-cream transition-[filter,scale] hover:brightness-93 active:scale-[0.99] xl:h-[52px] xl:text-[15.5px]"
           >
             Stay on this page
           </button>
           <button
             type="button"
             onClick={onLeave}
-            className="h-[50px] w-full cursor-pointer rounded-[10px] border-[1.5px] border-nevo-navy/32 text-[15px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/6 active:scale-[0.99] xl:h-[52px] xl:text-[15.5px]"
+            className="h-[50px] w-full cursor-pointer rounded-[10px] border-[1.5px] border-nevo-navy/32 text-[15px] font-medium text-nevo-navy transition hover:bg-nevo-navy/6 active:scale-[0.99] xl:h-[52px] xl:text-[15.5px]"
           >
             Leave without saving
           </button>

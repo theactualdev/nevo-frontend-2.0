@@ -125,7 +125,7 @@ export function TeacherPasswordReset({
         <button
           type="button"
           onClick={() => router.push(resetHref)}
-          className="mt-[26px] h-[54px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-[16px] font-semibold text-nevo-cream transition-[filter,transform] duration-150 hover:brightness-93 active:scale-[0.99]"
+          className="mt-[26px] h-[54px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-[16px] font-semibold text-nevo-cream transition-[filter,transform,scale] duration-150 hover:brightness-93 active:scale-[0.99]"
         >
           Send a new link
         </button>

@@ -53,7 +53,7 @@ const NOTE_MAX = 5000;
 type FeedbackType = "feedback" | "feature";
 
 const PILL_BASE =
-  "inline-flex h-9 cursor-pointer items-center rounded-full px-4 text-[13px] transition-[filter,background-color] active:scale-[0.98]";
+  "inline-flex h-9 cursor-pointer items-center rounded-full px-4 text-[13px] transition-[filter,background-color,scale] active:scale-[0.98]";
 
 export function FeedbackPanel({
   onClose,
@@ -218,7 +218,7 @@ export function FeedbackPanel({
               type="button"
               onClick={cancel}
               aria-label="Close"
-              className="mt-0.5 shrink-0 cursor-pointer text-nevo-near-black/72 transition-colors hover:text-nevo-near-black/72 active:scale-[0.98]"
+              className="mt-0.5 shrink-0 cursor-pointer text-nevo-near-black/72 transition hover:text-nevo-near-black/72 active:scale-[0.98]"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden>
                 <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -312,7 +312,7 @@ export function FeedbackPanel({
             onClick={send}
             disabled={!ready || sending}
             className={cn(
-              "mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-nevo-navy text-[13px] font-semibold text-nevo-cream transition-[filter]",
+              "mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-[10px] bg-nevo-navy text-[13px] font-semibold text-nevo-cream transition-[filter,scale]",
               ready && !sending
                 ? "cursor-pointer hover:brightness-[1.06] active:scale-[0.98]"
                 : "cursor-default opacity-50",

@@ -259,7 +259,7 @@ export function MeTiers() {
                 </div>
                 <Link
                   href="/me/enquiry"
-                  className="inline-flex h-12 w-full shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-6 text-[15px] font-medium text-nevo-cream transition-[transform,filter] hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none xl:w-auto"
+                  className="inline-flex h-12 w-full shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-6 text-[15px] font-medium text-nevo-cream transition-[transform,scale,filter] hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none xl:w-auto"
                 >
                   Get in touch
                 </Link>
@@ -277,7 +277,7 @@ export function MeTiers() {
 }
 
 const BUTTON =
-  "mt-[22px] inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-[10px] text-[15px] font-medium transition-[transform,filter] hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none";
+  "mt-[22px] inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-[10px] text-[15px] font-medium transition-[transform,scale,filter] hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none";
 
 function TierCardView({ card }: { card: TierCard }) {
   const free = card.per === null;

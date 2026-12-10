@@ -289,7 +289,7 @@ export function InsightsView() {
                     <Link
                       key={f.name}
                       href={f.href}
-                      className="relative flex cursor-pointer gap-3.5 rounded-[12px] bg-nevo-cream-elevated py-4 pr-[18px] pl-[22px] shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-[filter,transform] hover:brightness-[0.985] active:scale-[0.99] xl:gap-4 xl:py-5 xl:pr-[22px] xl:pl-[26px]"
+                      className="relative flex cursor-pointer gap-3.5 rounded-[12px] bg-nevo-cream-elevated py-4 pr-[18px] pl-[22px] shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-[filter,transform,scale] hover:brightness-[0.985] active:scale-[0.99] xl:gap-4 xl:py-5 xl:pr-[22px] xl:pl-[26px]"
                     >
                       <span
                         className={cn(
@@ -366,7 +366,7 @@ export function InsightsView() {
                     <Link
                       key={r.name}
                       href={r.href}
-                      className="flex cursor-pointer flex-col rounded-[12px] bg-nevo-cream-elevated px-[18px] py-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-[filter,transform] hover:brightness-[0.985] active:scale-[0.99] xl:px-[22px] xl:py-5"
+                      className="flex cursor-pointer flex-col rounded-[12px] bg-nevo-cream-elevated px-[18px] py-4 shadow-[0_2px_8px_rgba(0,0,0,0.06)] transition-[filter,transform,scale] hover:brightness-[0.985] active:scale-[0.99] xl:px-[22px] xl:py-5"
                     >
                       <span className="text-[14.5px] font-semibold text-nevo-navy xl:text-[15px]">
                         {r.name}

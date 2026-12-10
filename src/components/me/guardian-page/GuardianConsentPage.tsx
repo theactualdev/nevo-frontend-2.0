@@ -112,7 +112,7 @@ function fieldsIn(detail: unknown): Field[] {
 }
 
 const PRESS =
-  "cursor-pointer transition-[transform,filter] duration-150 ease-out hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none";
+  "cursor-pointer transition-[transform,scale,filter] duration-150 ease-out hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none";
 
 export function GuardianConsentPage({ token }: { token: string }) {
   const [state, setState] = useState<GuardianPageState>({ kind: "reading" });
