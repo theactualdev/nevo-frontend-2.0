@@ -246,3 +246,33 @@ describe("the way back on /me", () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith("/me/sign-in"));
   });
 });
+
+/**
+ * /ME'S OWN CANVAS. The school's run sits in a 768 tablet frame on a desktop
+ * (`Letterbox`, D207), because the shared-device flow has no desktop
+ * composition. That frame does not travel to /me (design's CLAUDE.md, 19 Nov):
+ * the Individual Learner folder draws 07, the run and 13 on a desktop too.
+ */
+describe("a /me learner's run on a desktop", () => {
+  const framed = (el: HTMLElement) => el.closest("[data-nevo-letterbox]");
+
+  it("draws 07, the run and 13 on /me's own canvas, not in the school's tablet frame", async () => {
+    readiness.mockResolvedValue(FRESH);
+    renderOnMe();
+
+    expect(framed(await screen.findByRole("button", { name: "after the transition" }))).toBeNull();
+    await press("after the transition");
+    expect(framed(await screen.findByRole("button", { name: "after profiling" }))).toBeNull();
+    await press("after profiling");
+    expect(
+      framed(await screen.findByRole("button", { name: "after profiling complete" })),
+    ).toBeNull();
+  });
+
+  it("draws a run picked up part way on /me's own canvas too", async () => {
+    readiness.mockResolvedValue(PART_WAY);
+    renderOnMe();
+
+    expect(framed(await screen.findByRole("button", { name: "after profiling" }))).toBeNull();
+  });
+});
