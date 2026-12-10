@@ -12,19 +12,19 @@ vi.mock("@/lib/api/settings", () => ({
 }));
 
 /**
- * A /ME LEARNER'S SETTINGS STAY ON THE DEVICE.
+ * A /ME LEARNER'S SETTINGS ARE KEPT ON THEIR ACCOUNT, AS A SCHOOL CHILD'S ARE.
  *
  * The provider sits at the root, above every route, and keeps a student's
  * text size, contrast and motion on their account (`settings/me`,
- * SCRUM-226). A /me learner's role is "student" too, but `settings/me`
- * answers a /me account 403 `school_account_required` (`account_scope.py`,
- * e074d67). So for a /me account the provider never asks or writes it: the
- * device keeps the three, as it does for staff, and no first screen is held
- * for an answer that cannot come.
+ * SCRUM-226). A /me learner's role is "student" too, and since e820f78
+ * `settings/me` answers a /me account (ME-K1, `account_scope.py`). So a /me
+ * learner's three are asked for at sign-in, held for on a device that has
+ * none of theirs (SCRUM-228), and written to the account, with "Saved" said
+ * only once the write lands.
  *
- * The school's hold (SCRUM-228) is untouched, and
- * `AccessibilityContext.dom.test.tsx` keeps it. The last case here is the
- * school's too: an account the server has named "school" is still asked.
+ * The school's own cases stay in `AccessibilityContext.dom.test.tsx`. The
+ * last case here is the school's too: an account the server has named
+ * "school" is asked, as it always was.
  */
 
 const signIn = (userId: string, accountType?: AccountType) =>
@@ -86,52 +86,74 @@ afterEach(() => {
 });
 
 describe("a /me learner's accessibility settings", () => {
-  it("asks the account nothing, and holds no screen, when a /me learner signs in", async () => {
+  it("asks the account, and holds the screen, when a /me learner signs in on a device with none of theirs", async () => {
+    personalGet.mockReturnValue(new Promise(() => {}));
     renderProbe();
     await settle();
 
     await act(async () => signIn("me-1", "individual"));
-    await settle();
 
-    expect(personalGet).not.toHaveBeenCalled();
-    expect(held()).toBeUndefined();
+    expect(personalGet).toHaveBeenCalledOnce();
+    expect(held()).toBe("true");
   });
 
-  it("asks the account nothing on a page that opens with a /me session stored", async () => {
+  it("takes the account's choices on a page that opens with a /me session stored", async () => {
+    personalGet.mockResolvedValue({
+      userId: "me-2",
+      preferences: { accessibility: { reducedMotion: true } },
+    });
     signIn("me-2", "individual");
     renderProbe();
     await settle();
 
-    expect(personalGet).not.toHaveBeenCalled();
+    expect(personalGet).toHaveBeenCalledOnce();
+    expect(screen.getByTestId("motion").textContent).toBe("true");
   });
 
-  it("keeps a /me learner's choice on this device, and says so", async () => {
+  it("keeps a /me learner's choice on their account, and says so once it is kept", async () => {
     signIn("me-3", "individual");
     renderProbe();
     await settle();
 
     await act(async () => screen.getByText("calm").click());
 
-    expect(personalUpdate).not.toHaveBeenCalled();
+    expect(personalUpdate).toHaveBeenCalledWith({
+      accessibility: expect.objectContaining({ reducedMotion: true }),
+    });
     expect(kept).toEqual([true]);
     expect(screen.getByTestId("motion").textContent).toBe("true");
-    expect(
-      JSON.parse(window.localStorage.getItem("nevo:a11y:me-3") ?? "{}"),
-    ).toMatchObject({ reducedMotion: true });
   });
 
-  it("shows the screen the moment a sign-in turns out to be /me's", async () => {
+  it("does not say a /me learner's choice was kept when the account refuses it", async () => {
+    personalUpdate.mockRejectedValue(new Error("refused"));
+    signIn("me-5", "individual");
+    renderProbe();
+    await settle();
+
+    await act(async () => screen.getByText("calm").click());
+
+    expect(kept).toEqual([false]);
+    // The choice still applies on this screen; only "Saved" is withheld.
+    expect(screen.getByTestId("motion").textContent).toBe("true");
+  });
+
+  it("keeps the screen held while a sign-in turns out to be /me's, until the account answers", async () => {
     // /me's door stores the token, then asks `GET /auth/me` which kind of
-    // account it is and stores that with it (`storeMeSession`). In between,
-    // the session is a student's with no account type, and a hold opens.
-    personalGet.mockReturnValue(new Promise(() => {}));
+    // account it is and stores that with it (`storeMeSession`). The hold
+    // opened by the first write is the same learner's, so it stays, and the
+    // account is asked once, not again.
+    let answer: (value: unknown) => void = () => {};
+    personalGet.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     renderProbe();
     await settle();
     await act(async () => signIn("me-4"));
     expect(held()).toBe("true");
 
     await act(async () => signIn("me-4", "individual"));
+    expect(held()).toBe("true");
+    expect(personalGet).toHaveBeenCalledOnce();
 
+    await act(async () => answer({ userId: "me-4", preferences: {} }));
     expect(held()).toBeUndefined();
   });
 

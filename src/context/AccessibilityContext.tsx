@@ -66,16 +66,14 @@ const TEXT_SIZES: readonly TextSize[] = ["s", "m", "l", "xl"];
  * puts the child's preferences on their account; the staff consoles keep
  * theirs on the device, as they did.
  *
- * So does a /me learner, whose role is "student" too: `settings/me` answers
- * a /me account 403 `school_account_required` (`account_scope.py`, e074d67).
- * Only a session that has been told it is /me's is left out. One with no
- * account type is a school's, as every session was before /me.
+ * A /me learner's role is "student" too, and theirs are kept the same way:
+ * `settings/me` answers a /me account since e820f78 (ME-K1, Teslim's
+ * `account_scope.py`). Until then it refused one, and a /me session was left
+ * out here.
  */
 function syncedAccount(): string | null {
   const session = getSession();
-  return session?.token &&
-    session.role === USER_ROLES.STUDENT &&
-    session.accountType !== "individual"
+  return session?.token && session.role === USER_ROLES.STUDENT
     ? session.userId
     : null;
 }
@@ -274,9 +272,7 @@ export function AccessibilityProvider({ children }: { children: ReactNode }) {
       if (!syncedAccount()) {
         // Signed out: the next sign-in, the same child's included, asks again.
         askedFor.current = null;
-        // Nobody's to keep held. /me's door stores the token before it knows
-        // the account is /me's (`storeMeSession`), so a hold can open in
-        // between, for an answer that will not come.
+        // Nobody's to keep held.
         release();
         return;
       }
