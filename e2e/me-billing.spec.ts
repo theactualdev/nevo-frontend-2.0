@@ -4,7 +4,7 @@ import { ME_CHECKOUT_RETURN_COPY } from "../src/components/me/billing/MeCheckout
 import { ME_PLAN_COPY, ME_PLAN_TWO_MONTHS } from "../src/components/me/billing/MePlan";
 import type { MeCheckoutStatus, MeSubscription } from "../src/lib/api/me/billing";
 import type { MeUsage } from "../src/lib/api/me/library";
-import { naira, tierName, type MeTiers } from "../src/lib/api/me/tiers";
+import { naira, tierNameOf, tierOf, type MeTiers } from "../src/lib/api/me/tiers";
 import { lagosDate } from "../src/lib/dates";
 import { scenarioAccount, signInAs } from "./me/session";
 
@@ -205,7 +205,7 @@ async function openPlan(page: Page, scenario: string) {
     ? typeof allowance === "number"
       ? ME_PLAN_COPY.lessonsAMonth(allowance)
       : null
-    : tierName(sub.tier);
+    : tierNameOf(tierOf(tiers, sub.tier));
   if (have) await expect(row(page, ME_PLAN_COPY.whatYouHave)).toHaveText(have);
   if (usage && Number.isInteger(usage.used) && Number.isInteger(usage.allowance)) {
     await expect(row(page, ME_PLAN_COPY.used)).toHaveText(
@@ -257,7 +257,7 @@ test.describe("row 5: Your plan, its usage and its dates", () => {
       // step for the same tier, which is as far as anything here goes.
       if (month !== "running") return;
       const offer = tiers?.tiers.find((t) => t.key === sub.tier);
-      const name = tierName(sub.tier);
+      const name = tierNameOf(offer);
       const price = naira(offer?.priceNaira);
       await page.getByRole("link", { name: ME_PLAN_COPY.buy }).click();
       if (!tiers?.purchasable || !name || !price) {

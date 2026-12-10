@@ -9,10 +9,9 @@
  * A screen that reads the tiers takes all three from there (`tierNameOf`,
  * `rollingDays`, `historyShownBy`).
  *
- * `tierName`'s table is left for the admin lane's Your plan and checkout,
- * until they take the name from the read they already make. The upload
- * refusal names its next tier from `GET /me/tiers` too: `upgradeTo` carries
- * a key and no name.
+ * Your plan and checkout name the tier from the same read: there is no table
+ * of names here. The upload refusal names its next tier from `GET /me/tiers`
+ * too: `upgradeTo` carries a key and no name.
  *
  * A tier with no name has none, and a sentence that needs one is not drawn
  * (rule 5) - never a key printed at a learner.
@@ -20,13 +19,6 @@
 
 import { api } from "../client";
 import type { MeTierKey } from "./billing";
-
-/**
- * The keys this file has a learner's name for. A key as the server sends it is
- * billing.ts's `MeTierKey`, a string: the server owns the list, and a key not
- * named here is drawn as nothing.
- */
-type NamedTierKey = "free" | "monthly_12" | "monthly_25";
 
 /** How much of their history a tier shows a learner (`MeTierResponse.history`). */
 export type TierHistory = "none" | "rolling" | "all";
@@ -111,17 +103,6 @@ export function rollingDays(tier: MeTier | null | undefined): number | null {
 export function historyShownBy(tiers: MeTiers | null | undefined): string | null {
   const tier = tiers?.tiers.find((t) => t.history === "rolling" || t.history === "all");
   return tierNameOf(tier);
-}
-
-const TIER_NAMES: Record<NamedTierKey, string> = {
-  free: "Free",
-  monthly_12: "Standard",
-  monthly_25: "Full",
-};
-
-export function tierName(key: string | null | undefined): string | null {
-  if (!key || !Object.prototype.hasOwnProperty.call(TIER_NAMES, key)) return null;
-  return TIER_NAMES[key as NamedTierKey];
 }
 
 /**

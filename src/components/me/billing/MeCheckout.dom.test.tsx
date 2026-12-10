@@ -20,9 +20,9 @@ const CHECKOUT = "POST /api/v1/me/checkout";
 
 const TIER_LIST = {
   tiers: [
-    { key: "free", lessonsPerMonth: 3, priceNaira: null, currency: "NGN" },
-    { key: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, currency: "NGN" },
-    { key: "monthly_25", lessonsPerMonth: 25, priceNaira: 4499, currency: "NGN" },
+    { key: "free", name: "Free", lessonsPerMonth: 3, priceNaira: null, currency: "NGN" },
+    { key: "monthly_12", name: "Standard", lessonsPerMonth: 12, priceNaira: 2499, currency: "NGN" },
+    { key: "monthly_25", name: "Full", lessonsPerMonth: 25, priceNaira: 4499, currency: "NGN" },
   ],
   purchasable: true,
   aboveTopTier: "contact",
@@ -383,5 +383,39 @@ describe("/me checkout (frame 55), before Paystack's page", () => {
     });
     expect(await screen.findByRole("button", { name: "Pay ₦2,499" })).toBeInTheDocument();
     expect(stub.calls.filter((c) => c === TIERS)).toHaveLength(2);
+  });
+});
+
+describe("/me checkout: the tier's name is the server's (ME-K7)", () => {
+  /** The tiers read with the standard tier's name replaced, or dropped. */
+  const twelveNamed = (name?: string) => ({
+    ...TIER_LIST,
+    tiers: TIER_LIST.tiers.map((tier) =>
+      tier.key !== "monthly_12"
+        ? tier
+        : {
+            key: tier.key,
+            lessonsPerMonth: tier.lessonsPerMonth,
+            priceNaira: tier.priceNaira,
+            currency: tier.currency,
+            ...(name === undefined ? {} : { name }),
+          },
+    ),
+  });
+
+  it("titles the month with the name GET /me/tiers gives the tier", async () => {
+    serve({ [TIERS]: twelveNamed("Plus") });
+    render(<MeCheckout tier="monthly_12" />);
+    expect(await screen.findByRole("heading", { level: 1, name: "Buy a month of Plus" })).toBeInTheDocument();
+    expect(screen.queryByText(/Standard/)).toBeNull();
+  });
+
+  it("a tier the read names nothing for is not offered: back to the tiers, no key and no name of ours", async () => {
+    const { stub } = serve({ [TIERS]: twelveNamed() });
+    render(<MeCheckout tier="monthly_12" />);
+    await waitFor(() => expect(replace).toHaveBeenCalledWith("/me/tiers"));
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByText(/monthly_12|Standard/)).toBeNull();
+    expect(posts(stub.calls)).toBe(0);
   });
 });
