@@ -7,9 +7,10 @@ import { MeField } from "@/components/me/account/MeField";
 import { TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
 import { resendGuardianInvite } from "@/lib/api/me/account";
 import type { UploadRefusal } from "@/lib/api/me/library";
+import { meTiersApi, type MeTiers } from "@/lib/api/me/tiers";
 import { lessonHref } from "@/lib/lessons/lessonHref";
 import { cn } from "@/lib/utils";
-import { LimitPanel, limitPanelFor } from "./LimitPanel";
+import { LimitPanel, limitPanelFor, refusalNamesTier } from "./LimitPanel";
 import { useMeUpload, type MeUploadState } from "./useMeUpload";
 import { ME_UPLOAD_WORDS, said, uploadIsRuled, type MeUploadWords } from "./uploadWords";
 
@@ -262,9 +263,32 @@ export function MeUpload() {
   );
 }
 
-/** Frame 57's panel for a refusal, or nothing where no panel says the true thing yet. */
+/**
+ * Frame 57's panel for a refusal, or nothing where no panel says the true
+ * thing yet. An upgrade offer names the next tier, and the refusal carries
+ * only its key, so it waits for `GET /me/tiers` - the server's own name for
+ * that key (the Hub, 10 Dec) - and draws nothing where the read fails.
+ */
 function Refusal({ refusal, onResend }: { refusal: UploadRefusal; onResend: () => void }) {
-  const panel = limitPanelFor(refusal, onResend);
+  const names = refusalNamesTier(refusal);
+  const [tiers, setTiers] = useState<{ read: MeTiers | null } | null>(null);
+  useEffect(() => {
+    if (!names) return;
+    let live = true;
+    meTiersApi.tiers().then(
+      (read) => {
+        if (live) setTiers({ read });
+      },
+      () => {
+        if (live) setTiers({ read: null });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [names]);
+  if (names && !tiers) return null;
+  const panel = limitPanelFor(refusal, onResend, tiers?.read ?? null);
   return panel ? <LimitPanel {...panel} /> : null;
 }
 

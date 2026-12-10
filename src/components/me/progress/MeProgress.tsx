@@ -8,8 +8,8 @@ import {
   type MeLevel,
   type MeMastery,
 } from "@/lib/api/me/progress";
-import { meTiersApi, naira, priceOf } from "@/lib/api/me/tiers";
-import { LimitPanel } from "@/components/me/library/LimitPanel";
+import { meTiersApi, rollingDays, tierOf } from "@/lib/api/me/tiers";
+import { LimitPanel, limitLine } from "@/components/me/library/LimitPanel";
 import {
   EmptyArt,
   TAB_FILL,
@@ -26,8 +26,10 @@ import { cn } from "@/lib/utils";
  *
  *  - LOCKED, on the free tier (`GET /me/progress` answers 200 `{locked: true,
  *    unlocksWith}`): frame 57's progress panel, centred in the page as the
- *    limit frame lays it out, with no heading. The price it names is the
- *    unlocking tier's, read from `GET /me/tiers` - never a figure of ours.
+ *    limit frame lays it out, with no heading. The price and the days of
+ *    history it names are the unlocking tier's, read from `GET /me/tiers`
+ *    (`historyDays`, ME-K29) - never a figure of ours. A tier that shows all
+ *    of the history has no "last 90 days" to say, so nothing is drawn.
  *  - CONCEPT ROWS (unlocked, with concepts in `GET /me/mastery`): each
  *    concept by the server's name, with frame 58's chips - outline for a
  *    level being worked on, filled for one reached. /me NAMES the levels to
@@ -65,7 +67,7 @@ export interface ConceptRow {
 
 export type MeProgressState =
   | { kind: "reading" }
-  | { kind: "locked"; priceNaira: number }
+  | { kind: "locked"; priceNaira: number; historyDays: number }
   | { kind: "rows"; rows: ConceptRow[] }
   | { kind: "nothing-yet" }
   | { kind: "unshown"; why: "held" | "unread" | "unpriced" };
@@ -93,9 +95,12 @@ async function read(): Promise<MeProgressState> {
   const progress = await meProgressApi.progress();
   if (progress.locked) {
     const tiers = await meTiersApi.tiers().catch(() => null);
-    const price = priceOf(tiers, progress.unlocksWith);
-    return price !== null && naira(price)
-      ? { kind: "locked", priceNaira: price }
+    const tier = tierOf(tiers, progress.unlocksWith);
+    const price = tier?.priceNaira ?? null;
+    const days = rollingDays(tier);
+    // Locked only where 57's sentence can be said whole.
+    return price !== null && days !== null && limitLine({ kind: "progress", priceNaira: price, historyDays: days })
+      ? { kind: "locked", priceNaira: price, historyDays: days }
       : { kind: "unshown", why: "unpriced" };
   }
   const rows = conceptRows(await meProgressApi.mastery());
@@ -133,7 +138,7 @@ export function MeProgress() {
           "items-center justify-center px-5 pb-12 md:px-11 md:pb-11 xl:px-[52px] xl:pb-[52px]",
         )}
       >
-        <LimitPanel kind="progress" priceNaira={state.priceNaira} />
+        <LimitPanel kind="progress" priceNaira={state.priceNaira} historyDays={state.historyDays} />
       </div>
     );
   }

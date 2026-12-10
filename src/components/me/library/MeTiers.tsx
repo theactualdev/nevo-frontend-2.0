@@ -6,9 +6,11 @@ import { ChevronLeft } from "lucide-react";
 import { meAccountApi, resendGuardianInvite, type MeConsent } from "@/lib/api/me/account";
 import { meBillingApi } from "@/lib/api/me/billing";
 import {
+  historyShownBy,
   meTiersApi,
   naira,
-  tierName,
+  rollingDays,
+  tierNameOf,
   topAllowance,
   type MeTier,
   type MeTiers,
@@ -20,21 +22,29 @@ import { LimitPanel } from "./LimitPanel";
 /**
  * /me/tiers - frame 54, "How many lessons a month?" (plan item 7).
  *
- * Every number on it is the server's (`GET /me/tiers`, e074d67): the price,
- * never rounded, and the lessons a month. Which card is the learner's comes
- * from `GET /me/subscription`; the card itself says so, with the navy border,
- * the elevated fill and "You are on this one", and no badge. Nothing renews,
- * so there is no renewal control of any kind.
+ * Every number on it is the server's (`GET /me/tiers`): the price, never
+ * rounded, the lessons a month and the days of history. So is every name
+ * (ME-K7). Which card is the learner's comes from `GET /me/subscription`; the
+ * card itself says so, with the navy border, the elevated fill and "You are
+ * on this one", and no badge. Nothing renews, so there is no renewal control
+ * of any kind.
  *
  * THE WORDS ARE THE FRAME'S, verbatim, and several of them state a number
- * ("Twelve lessons a month", "More than twenty five"). Each is the server's
- * number, spelled the frame's way (`countWords`; Lydia, M16, 8 Dec: "every
- * number filled from what the server sends"). A count with no spelling has
- * no sentence (rule 5).
+ * ("Twelve lessons a month", "Ninety days of history", "More than twenty
+ * five"). Each is the server's number, spelled the frame's way (`countWords`;
+ * Lydia, M16, 8 Dec: "every number filled from what the server sends"). A
+ * count with no spelling has no sentence (rule 5).
  *
- * "Ninety days of history" is the one number the server does not send: the
- * window is `ROLLING_WINDOW` in `nevo/me/mastery.py` (90 days at 67f0a00),
- * on no response. Raised for Teslim to send (M16).
+ * WHICH SENTENCE A CARD CARRIES is the history the server says the tier shows
+ * (ME-K29), not its key: frame 54 wrote one for a tier that shows none, one
+ * for a rolling window and one for all of it, so each stays true when the
+ * pricing moves. The free card's "and Standard shows it to you" names the
+ * first tier that shows it (`historyShownBy`).
+ *
+ * ONE NAVY BUTTON (Lydia, 6 Dec §14; M12 and ME-K15): the recommended tier's
+ * choice. The other choice and Get in touch take the system's secondary
+ * treatment (`Button`'s: navy outline on cream). Where the server recommends
+ * none, or the learner is already on it, nothing is navy.
  *
  * WHERE CHECKOUT WOULD REFUSE, NO CHOOSE BUTTON - a button that cannot buy is
  * an untrue state (Lydia, 4 Nov) - and the line under the heading ("You can
@@ -51,24 +61,39 @@ import { LimitPanel } from "./LimitPanel";
  *  - A button on the Free card unless the learner is on it. The frame labels
  *    it "You are on this one" on every board, which is untrue on a paid month;
  *    and there is nothing to buy - checkout takes only the paid tiers. Raised.
- *  - A tier whose key has no name here, or whose price or count is not a
+ *  - A tier the server sends no name for, or whose price or count is not a
  *    whole number (rule 5).
+ *  - A description whose history it has no words for, or whose days have no
+ *    spelling (rule 5).
  *  - Anything at all while the tiers, the plan or the consent cannot be read:
  *    the way back, and nothing that would have to be guessed.
  */
 
 /**
- * The frame's words for each tier, given the server's count already spelled.
- * The name is `tierName`'s, so the two can never disagree.
+ * The frame's words for a tier, by the history the server says it shows,
+ * given the server's count already spelled; null where a blank has nothing
+ * to fill it. `shownBy` names the tier that shows a learner their history.
  */
-const TIER_WORDS: Partial<Record<string, (lessons: string) => string>> = {
-  free: (n) =>
-    `${n} lessons a month, so you can see how Nevo teaches you. Your mastery is tracked from your first lesson, and Standard shows it to you.`,
-  monthly_12: (n) =>
-    `${n} lessons a month, and your progress across every concept you have worked on. Ninety days of history, so you can see how a subject has moved.`,
-  monthly_25: (n) =>
-    `${n} lessons a month, and everything you have ever studied. Your whole history, with nothing dropping off.`,
-};
+function tierWords(tier: MeTier, lessons: string, shownBy: string | null): string | null {
+  switch (tier.history) {
+    case "none":
+      return shownBy
+        ? `${lessons} lessons a month, so you can see how Nevo teaches you. Your mastery is tracked from your first lesson, and ${shownBy} shows it to you.`
+        : null;
+    case "rolling": {
+      const days = rollingDays(tier);
+      // Plural, as every sentence of the frame's is: "One days of history" is not drawn.
+      const spelled = days !== null && days > 1 ? countWordsOpening(days) : null;
+      return spelled
+        ? `${lessons} lessons a month, and your progress across every concept you have worked on. ${spelled} days of history, so you can see how a subject has moved.`
+        : null;
+    }
+    case "all":
+      return `${lessons} lessons a month, and everything you have ever studied. Your whole history, with nothing dropping off.`;
+    default:
+      return null;
+  }
+}
 
 /** Lydia's words for this page (8 Dec). */
 export const TIERS_LINES = {
@@ -89,24 +114,30 @@ export interface TierCard {
   lessons: number;
   desc: string | null;
   held: boolean;
+  /** The tier the pricing is built to sell: its choice is the screen's one navy button. */
+  recommended: boolean;
   /** What the card's button does, or null for no button. */
   action: "held" | "choose" | null;
 }
 
 /**
  * One tier as its card draws it, or null when it cannot be drawn truthfully:
- * a key with no name, a paid tier with no whole-naira price, a count that is
- * not a whole number.
+ * a tier the server sends no name for, a paid tier with no whole-naira price,
+ * a count that is not a whole number. `shownBy` is `historyShownBy`'s.
  */
-export function tierCard(tier: MeTier, heldKey: string, canBuy: boolean): TierCard | null {
-  const name = tierName(tier.key);
+export function tierCard(
+  tier: MeTier,
+  heldKey: string,
+  canBuy: boolean,
+  shownBy: string | null = null,
+): TierCard | null {
+  const name = tierNameOf(tier);
   if (!name || !isCount(tier.lessonsPerMonth)) return null;
   const free = tier.key === "free";
   let price: string | null;
   if (free) price = tier.priceNaira == null ? "No card needed." : null;
   else price = naira(tier.priceNaira);
   if (!price) return null;
-  const words = TIER_WORDS[tier.key];
   // Every one of the frame's sentences is plural: "One lessons a month" is not drawn.
   const spelled = tier.lessonsPerMonth > 1 ? countWordsOpening(tier.lessonsPerMonth) : null;
   const held = tier.key === heldKey;
@@ -116,8 +147,9 @@ export function tierCard(tier: MeTier, heldKey: string, canBuy: boolean): TierCa
     price,
     per: free ? null : "a month",
     lessons: tier.lessonsPerMonth,
-    desc: words && spelled ? words(spelled) : null,
+    desc: spelled ? tierWords(tier, spelled, shownBy) : null,
     held,
+    recommended: tier.recommended === true,
     action: held ? "held" : !free && canBuy ? "choose" : null,
   };
 }
@@ -192,9 +224,10 @@ export function MeTiers() {
       });
   }, []);
 
+  const shownBy = state.kind === "ready" ? historyShownBy(state.tiers) : null;
   const cards =
     state.kind === "ready"
-      ? state.tiers.tiers.flatMap((tier) => tierCard(tier, state.heldKey, state.canBuy) ?? [])
+      ? state.tiers.tiers.flatMap((tier) => tierCard(tier, state.heldKey, state.canBuy, shownBy) ?? [])
       : [];
   const shown = state.kind !== "ready" ? state.kind : cards.length > 0 ? "ready" : "none";
   const top = state.kind === "ready" ? countWords(topAllowance(state.tiers)) : null;
@@ -259,7 +292,10 @@ export function MeTiers() {
                 </div>
                 <Link
                   href="/me/enquiry"
-                  className="inline-flex h-12 w-full shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-6 text-[15px] font-medium text-nevo-cream transition-[transform,scale,filter] hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none xl:w-auto"
+                  className={cn(
+                    "inline-flex h-12 w-full shrink-0 cursor-pointer items-center justify-center rounded-[10px] px-6 text-[15px] font-medium transition-[transform,scale,filter] hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none xl:w-auto",
+                    SECONDARY,
+                  )}
                 >
                   Get in touch
                 </Link>
@@ -278,6 +314,12 @@ export function MeTiers() {
 
 const BUTTON =
   "mt-[22px] inline-flex h-12 w-full cursor-pointer items-center justify-center rounded-[10px] text-[15px] font-medium transition-[transform,scale,filter] hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none";
+
+/** The screen's one navy button: the recommended tier's choice (Lydia, 6 Dec §14). */
+const PRIMARY = "bg-nevo-navy text-nevo-cream";
+
+/** The system's secondary treatment, `Button`'s: navy outline on cream. */
+const SECONDARY = "border-[1.5px] border-nevo-navy bg-nevo-cream text-nevo-navy";
 
 function TierCardView({ card }: { card: TierCard }) {
   const free = card.per === null;
@@ -324,7 +366,7 @@ function TierCardView({ card }: { card: TierCard }) {
         </button>
       )}
       {card.action === "choose" && (
-        <Link href={checkoutHref(card.key)} className={cn(BUTTON, "bg-nevo-navy text-nevo-cream")}>
+        <Link href={checkoutHref(card.key)} className={cn(BUTTON, card.recommended ? PRIMARY : SECONDARY)}>
           {`Choose ${card.name}`}
         </Link>
       )}

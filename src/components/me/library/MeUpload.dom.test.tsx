@@ -1,6 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { ApiError } from "@/lib/api/client";
 import type { UploadRefusal } from "@/lib/api/me/library";
+import type { MeTiers } from "@/lib/api/me/tiers";
 import type { MeUploadState } from "./useMeUpload";
 import type { MeUploadWords } from "./uploadWords";
 
@@ -50,6 +52,21 @@ vi.mock("./uploadWords", async (importOriginal) => {
     },
   };
 });
+
+/** The next tier's name is the server's, from `GET /me/tiers` (the Hub, 10 Dec 16:46Z). */
+const read = vi.hoisted(() => ({ tiers: vi.fn() }));
+vi.mock("@/lib/api/me/tiers", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/api/me/tiers")>();
+  return { ...actual, meTiersApi: { tiers: read.tiers } };
+});
+const TIERS: MeTiers = {
+  tiers: [
+    { key: "free", name: "Free", lessonsPerMonth: 3, history: "none" },
+    { key: "monthly_12", name: "Standard", lessonsPerMonth: 12, priceNaira: 2499, history: "rolling", historyDays: 90 },
+    { key: "monthly_25", name: "Full", lessonsPerMonth: 25, priceNaira: 6999, history: "all" },
+  ],
+  purchasable: true,
+};
 
 import { ME_UPLOAD_ACCEPT, ME_UPLOAD_SUBJECT_MAX, MeUpload } from "./MeUpload";
 
@@ -165,6 +182,10 @@ const noBlankControls = () => {
     expect(control.textContent?.trim()).not.toBe("");
   }
 };
+
+beforeEach(() => {
+  read.tiers.mockReset().mockResolvedValue(TIERS);
+});
 
 afterEach(() => {
   nav.replace.mockReset();
@@ -428,11 +449,53 @@ describe("refused", () => {
     expect(screenOf().textContent).toBe(before);
   });
 
-  it("routes a used allowance into frame 57's panel: to the tiers below the top", () => {
+  it("routes a used allowance into frame 57's panel: to the tiers below the top", async () => {
     at({ kind: "refused", refusal: FREE_USED });
 
+    expect(await screen.findByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
     expect(document.querySelector('[data-limit-panel="allowance"]')).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+  });
+
+  it("names the next tier as GET /me/tiers names the refusal's key, read once", async () => {
+    read.tiers.mockResolvedValue({
+      ...TIERS,
+      tiers: TIERS.tiers.map((t) => (t.key === "monthly_12" ? { ...t, name: "Plus" } : t)),
+    });
+    at({ kind: "refused", refusal: FREE_USED });
+
+    await screen.findByRole("link", { name: "See the tiers" });
+    expect(screenOf()).toHaveTextContent("If you need more before then, Plus gives you 12 lessons a month.");
+    expect(screenOf()).not.toHaveTextContent("Standard");
+    expect(read.tiers).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["the tiers cannot be read", () => read.tiers.mockRejectedValue(new ApiError(503, "HTTP 503"))],
+    [
+      "no tier has the refusal's key",
+      () => read.tiers.mockResolvedValue({ ...TIERS, tiers: TIERS.tiers.filter((t) => t.key !== "monthly_12") }),
+    ],
+  ])("draws nothing where %s: no bare key, and no words of ours", async (_, arrange) => {
+    arrange();
+    at({ kind: "refused", refusal: FREE_USED });
+
+    await act(async () => {});
+    expect(read.tiers).toHaveBeenCalledTimes(1);
+    expect(document.querySelector("[aria-live]")).toBeEmptyDOMElement();
+    expect(screenOf()).not.toHaveTextContent(/monthly_12|Standard|lessons a month/);
+    expect(screen.queryByRole("link", { name: "See the tiers" })).not.toBeInTheDocument();
+  });
+
+  it("reads no tiers for a panel that names none, whatever else the refusal carries", () => {
+    // The offer decides: a top-tier or confirming refusal that also carried an
+    // upgradeTo still names no tier.
+    const stray = { upgradeTo: FREE_USED.upgradeTo };
+    for (const refusal of [CONSENT, FULL_USED, CONFIRMING, { ...FULL_USED, ...stray }, { ...CONFIRMING, ...stray }]) {
+      const { unmount } = at({ kind: "refused", refusal });
+      unmount();
+    }
+
+    expect(read.tiers).not.toHaveBeenCalled();
   });
 
   it("and to getting in touch on the top tier", () => {

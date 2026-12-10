@@ -26,9 +26,18 @@ import { MeProgress } from "./MeProgress";
 
 const TIERS = {
   tiers: [
-    { key: "free", lessonsPerMonth: 3, priceNaira: null, currency: "NGN" },
-    { key: "monthly_12", lessonsPerMonth: 12, priceNaira: 2499, currency: "NGN" },
-    { key: "monthly_25", lessonsPerMonth: 25, priceNaira: 6999, currency: "NGN" },
+    { key: "free", name: "Free", lessonsPerMonth: 3, priceNaira: null, currency: "NGN", history: "none" },
+    {
+      key: "monthly_12",
+      name: "Standard",
+      lessonsPerMonth: 12,
+      priceNaira: 2499,
+      currency: "NGN",
+      recommended: true,
+      history: "rolling",
+      historyDays: 90,
+    },
+    { key: "monthly_25", name: "Full", lessonsPerMonth: 25, priceNaira: 6999, currency: "NGN", history: "all" },
   ],
   purchasable: true,
   aboveTopTier: "contact",
@@ -77,11 +86,17 @@ describe("locked, on the free tier", () => {
     expect(mastery).not.toHaveBeenCalled();
   });
 
-  it("prices whichever tier the server says unlocks it", async () => {
+  it("prices whichever tier the server says unlocks it, with that tier's days of history (ME-K29)", async () => {
+    const [free, twelve, twentyFive] = TIERS.tiers;
+    tiers.mockResolvedValue({
+      ...TIERS,
+      tiers: [free, twelve, { ...twentyFive, history: "rolling", historyDays: 60 }],
+    });
     progress.mockResolvedValue({ locked: true, unlocksWith: "monthly_25" });
     await open();
 
     expect(page()).toHaveTextContent("The ₦6,999 tier shows you the picture");
+    expect(page()).toHaveTextContent("and how it has moved over the last 60 days.");
   });
 
   it.each([
@@ -89,6 +104,25 @@ describe("locked, on the free tier", () => {
     ["no tier has that key", () => progress.mockResolvedValue({ locked: true, unlocksWith: "monthly_40" })],
     ["the tier has no price", () => progress.mockResolvedValue({ locked: true, unlocksWith: "free" })],
     ["it names no tier", () => progress.mockResolvedValue({ locked: true })],
+    // "Over the last 90 days" would be untrue of a tier that shows all of it, days or not.
+    [
+      "the tier shows all of the history",
+      () => {
+        tiers.mockResolvedValue({
+          ...TIERS,
+          tiers: TIERS.tiers.map((t) => (t.key === "monthly_25" ? { ...t, historyDays: 90 } : t)),
+        });
+        progress.mockResolvedValue({ locked: true, unlocksWith: "monthly_25" });
+      },
+    ],
+    [
+      "the tier sends no days",
+      () =>
+        tiers.mockResolvedValue({
+          ...TIERS,
+          tiers: TIERS.tiers.map((t) => (t.key === "monthly_12" ? { ...t, historyDays: null } : t)),
+        }),
+    ],
   ])("says nothing when %s - never a price of ours", async (_, arrange) => {
     progress.mockResolvedValue(LOCKED);
     arrange();
