@@ -2,8 +2,19 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import type { ComponentType } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, within } from "@testing-library/react";
 import { LearnerRouteProvider, type LearnerRoute } from "@/components/student/learnerRoute";
+/*
+ * Imported here, once, not inside each case: a page's import can outlast a
+ * case's timeout on a loaded machine (check 68's merged tree, 10 Dec), and an
+ * import that lands after its case has ended renders into the next one.
+ */
+import SchoolPlayerLoading from "@/app/student/lessons/[lessonId]/(player)/loading";
+import SchoolSummaryLoading from "@/app/student/lessons/[lessonId]/summary/loading";
+import SchoolReviewLoading from "@/app/student/lessons/[lessonId]/review/loading";
+import MePlayerLoading from "@/app/me/(app)/lessons/[lessonId]/(player)/loading";
+import MeSummaryLoading from "@/app/me/(app)/lessons/[lessonId]/summary/loading";
+import MeReviewLoading from "@/app/me/(app)/lessons/[lessonId]/review/loading";
 
 /**
  * WHICH SKELETON EACH LESSON PAGE LOADS UNDER (the Hub, 9 Dec; 18a).
@@ -28,21 +39,24 @@ afterEach(() => cleanup());
 
 const here = (rel: string) => existsSync(join(process.cwd(), "src/app", rel));
 
-const draw = (Loading: ComponentType, route: LearnerRoute) =>
-  render(
+/** This case's own render, and only it: every query below is scoped to it. */
+const draw = (Loading: ComponentType, route: LearnerRoute) => {
+  const { container } = render(
     <LearnerRouteProvider route={route}>
       <Loading />
     </LearnerRouteProvider>,
   );
-
-const isTheLessons = () => {
-  expect(screen.getByRole("button", { name: "Exit lesson" })).toBeInTheDocument();
-  expect(screen.getByText("Getting your lesson ready…")).toBeInTheDocument();
+  return container;
 };
-const isTheEndings = () => {
-  expect(document.querySelector("[data-lesson-ending-skeleton]")).not.toBeNull();
-  expect(screen.queryByRole("button", { name: "Exit lesson" })).toBeNull();
-  expect(screen.queryByText(/Getting your lesson ready/)).toBeNull();
+
+const isTheLessons = (drawn: HTMLElement) => {
+  expect(within(drawn).getByRole("button", { name: "Exit lesson" })).toBeInTheDocument();
+  expect(within(drawn).getByText("Getting your lesson ready…")).toBeInTheDocument();
+};
+const isTheEndings = (drawn: HTMLElement) => {
+  expect(drawn.querySelector("[data-lesson-ending-skeleton]")).not.toBeNull();
+  expect(within(drawn).queryByRole("button", { name: "Exit lesson" })).toBeNull();
+  expect(within(drawn).queryByText(/Getting your lesson ready/)).toBeNull();
 };
 
 describe("the school's lesson pages", () => {
@@ -52,29 +66,21 @@ describe("the school's lesson pages", () => {
     expect(here(`${at}/loading.tsx`)).toBe(false);
   });
 
-  it("give the player, and the review session that is the player, the lesson's skeleton", async () => {
+  it("give the player, and the review session that is the player, the lesson's skeleton", () => {
     expect(here(`${at}/(player)/page.tsx`)).toBe(true);
     expect(here(`${at}/(player)/review-session/page.tsx`)).toBe(true);
     expect(here(`${at}/page.tsx`)).toBe(false);
     expect(here(`${at}/review-session/page.tsx`)).toBe(false);
 
-    const { default: Loading } = await import(
-      "@/app/student/lessons/[lessonId]/(player)/loading"
-    );
-    draw(Loading, "school");
-    isTheLessons();
+    isTheLessons(draw(SchoolPlayerLoading, "school"));
   });
 
-  it("give the summary its own wordless skeleton", async () => {
-    const { default: Loading } = await import("@/app/student/lessons/[lessonId]/summary/loading");
-    draw(Loading, "school");
-    isTheEndings();
+  it("give the summary its own wordless skeleton", () => {
+    isTheEndings(draw(SchoolSummaryLoading, "school"));
   });
 
-  it("give the answers their own wordless skeleton", async () => {
-    const { default: Loading } = await import("@/app/student/lessons/[lessonId]/review/loading");
-    draw(Loading, "school");
-    isTheEndings();
+  it("give the answers their own wordless skeleton", () => {
+    isTheEndings(draw(SchoolReviewLoading, "school"));
   });
 });
 
@@ -85,24 +91,18 @@ describe("/me's lesson pages", () => {
     expect(here(`${at}/loading.tsx`)).toBe(false);
   });
 
-  it("give the player the lesson's skeleton", async () => {
+  it("give the player the lesson's skeleton", () => {
     expect(here(`${at}/(player)/page.tsx`)).toBe(true);
     expect(here(`${at}/page.tsx`)).toBe(false);
 
-    const { default: Loading } = await import("@/app/me/(app)/lessons/[lessonId]/(player)/loading");
-    draw(Loading, "me");
-    isTheLessons();
+    isTheLessons(draw(MePlayerLoading, "me"));
   });
 
-  it("give the summary its own wordless skeleton", async () => {
-    const { default: Loading } = await import("@/app/me/(app)/lessons/[lessonId]/summary/loading");
-    draw(Loading, "me");
-    isTheEndings();
+  it("give the summary its own wordless skeleton", () => {
+    isTheEndings(draw(MeSummaryLoading, "me"));
   });
 
-  it("give the answers their own wordless skeleton", async () => {
-    const { default: Loading } = await import("@/app/me/(app)/lessons/[lessonId]/review/loading");
-    draw(Loading, "me");
-    isTheEndings();
+  it("give the answers their own wordless skeleton", () => {
+    isTheEndings(draw(MeReviewLoading, "me"));
   });
 });
