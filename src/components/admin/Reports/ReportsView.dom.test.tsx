@@ -157,9 +157,13 @@ describe("Reports, one place with views inside (Lydia, 7 Oct)", () => {
     expect(d26).not.toHaveAttribute("aria-current");
   });
 
-  it("offers no view that opens onto nothing - D09's report list has no endpoint yet", () => {
+  it("offers no view that opens onto nothing - D09's report list has no endpoint yet; By year group has S122", () => {
     render(<ReportsView />);
     const views = screen.getByRole("navigation", { name: "Reports" });
-    expect(within(views).getAllByRole("link")).toHaveLength(2);
+    expect(within(views).getAllByRole("link").map((l) => l.textContent)).toEqual([
+      "Cohort analytics",
+      "School transformation",
+      "By year group",
+    ]);
   });
 });
