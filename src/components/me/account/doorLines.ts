@@ -12,13 +12,15 @@ export interface MeDoorLines {
   /** Sign-up: the date of birth left empty. */
   dateOfBirthEmpty: string | null;
   /**
-   * Sign-up: the server refused a date of birth that is not in the past. Its
-   * 422 names it only in words: "must be in the past".
+   * Sign-up: the server refused a date of birth that is not in the past - its
+   * 422's `date_of_birth_in_future` type (ME-K23, 0cc6e3a). Keyed on the type,
+   * never the words.
    */
   dateOfBirthNotPast: string | null;
   /**
-   * Sign-up: the server refused an age over 120. Its 422 names it only in
-   * words: "is not plausible".
+   * Sign-up: the server refused an age over 120 - its 422's
+   * `date_of_birth_implausible` type (ME-K23, 0cc6e3a). Keyed on the type,
+   * never the words.
    */
   dateOfBirthOver120: string | null;
   /**
