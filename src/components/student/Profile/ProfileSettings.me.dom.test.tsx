@@ -23,11 +23,14 @@ import { clearSession, setSession } from "@/lib/auth/session";
  * Account the learner's look and name, Your plan, Change password, "Tell us
  * something" and Sign out. Each row joins as its route answers a /me account
  * (ME-D10). Drawn: the heading, Accessibility, and under Account Your plan,
- * which opens the admin lane's /me/plan (frame 56), and Sign out.
+ * which opens the admin lane's /me/plan (frame 56), Change password, which
+ * opens /me's own screen for it, and Sign out.
  *
  *  - Accessibility: `settings/me` answers a /me account since e820f78
  *    (ME-K1), so the three are kept on the account, and "Saved" says so only
  *    once they are, as on the school's.
+ *  - Change password: `auth/password/change` answers a /me account since
+ *    e820f78 too (ME-K1).
  *  - The look and name, and "Tell us something", still need a route that
  *    answers a /me account 403 `school_account_required`: `users/me` and
  *    `feedback` (`account_scope.py`, e820f78).
@@ -118,17 +121,17 @@ afterEach(() => {
 });
 
 describe("Profile on /me", () => {
-  it("draws its heading, Accessibility, Account, Your plan and Sign out, and none of the rows /me cannot keep yet", () => {
+  it("draws its heading, Accessibility, Account, Your plan, Change password and Sign out, and none of the rows /me cannot keep yet", () => {
     render(<ProfileSettings />, { wrapper: onMe });
 
     expect(screen.getByRole("heading", { level: 1, name: "Profile & Settings" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Accessibility" })).toBeTruthy();
     expect(screen.getByRole("heading", { level: 2, name: "Account" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Change password" })).toBeTruthy();
     for (const absent of [
       "Your learning space",
       "Change PIN",
-      "Change password",
       "Tell us something",
     ]) {
       expect(screen.queryByText(absent)).toBeNull();
@@ -186,22 +189,38 @@ describe("Profile on /me", () => {
 
     const plan = screen.getByRole("link", { name: "Your plan" });
     expect(plan.getAttribute("href")).toBe("/me/plan");
-    // The frame's order under Account: Your plan, then Sign out.
+    // The frame's order under Account: Your plan, Change password, Sign out.
+    const password = screen.getByRole("link", { name: "Change password" });
     const signOut = screen.getByRole("button", { name: "Sign out" });
     expect(
-      plan.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING,
+      plan.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      password.compareDocumentPosition(signOut) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
-  it("draws the frame's line above Your plan, as above Sign out", () => {
+  it("offers Change password, and it opens /me's own screen for it", () => {
+    render(<ProfileSettings />, { wrapper: onMe });
+
+    expect(
+      screen.getByRole("link", { name: "Change password" }).getAttribute("href"),
+    ).toBe("/me/profile/password");
+  });
+
+  it("draws the frame's line above Your plan and Change password, as above Sign out", () => {
     render(<ProfileSettings />, { wrapper: onMe });
 
     // Nevo Profile Frame rules every Account row:
     // `border-top:1px solid rgba(43,43,47,0.08)` (the Hub, 8 Dec).
     const ruled = ["border-t", "border-nevo-near-black/8"];
     const plan = screen.getByRole("link", { name: "Your plan" });
+    const password = screen.getByRole("link", { name: "Change password" });
     const signOut = screen.getByRole("button", { name: "Sign out" });
     expect(plan.className.split(/\s+/)).toEqual(expect.arrayContaining(ruled));
+    expect(password.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(ruled),
+    );
     expect(signOut.className.split(/\s+/)).toEqual(expect.arrayContaining(ruled));
   });
 

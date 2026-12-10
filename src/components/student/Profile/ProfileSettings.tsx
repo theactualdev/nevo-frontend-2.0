@@ -68,6 +68,9 @@ const ME_SIGN_IN = "/me/sign-in";
 /** Their plan, frame 56: the admin lane's /me/plan. */
 const ME_PLAN = "/me/plan";
 
+/** Change password, the Change Password frame: /me's own screen for it. */
+const ME_CHANGE_PASSWORD = "/me/profile/password";
+
 /**
  * PROFILE ON /ME.
  *
@@ -79,14 +82,15 @@ const ME_PLAN = "/me/plan";
  *  - Accessibility, the school's own section: `settings/me` answers a /me
  *    account since e820f78 (ME-K1), so the three are kept on the account,
  *    and "Saved" says so once they are.
- *  - Under Account, Your plan, which opens the admin lane's /me/plan (frame
- *    56), and Sign out. Both are the frame's: a label and a chevron, no icon,
- *    and the frame's rule above each, Your plan's too (the Hub, 8 Dec).
+ *  - Under Account: Your plan, which opens the admin lane's /me/plan (frame
+ *    56); Change password, which opens /me's own screen for it
+ *    (`MeChangePassword`, the Change Password frame), its route answering a
+ *    /me account since e820f78 too; and Sign out. Each is the frame's: a
+ *    label and a chevron, no icon, and the frame's rule above it, Your
+ *    plan's too (the Hub, 8 Dec).
  *
  * Not drawn:
  *
- *  - Change password: its route answers a /me account since e820f78 too,
- *    and it comes with its own screen, the Change Password frame.
  *  - The look and name, and "Tell us something": `users/me` and `feedback`
  *    still answer a /me account 403 `school_account_required`
  *    (`account_scope.py`, e820f78).
@@ -110,6 +114,16 @@ function MeProfileSettings() {
         className="flex w-full cursor-pointer items-center justify-between border-t border-nevo-near-black/8 py-4"
       >
         <span className="text-[15px] text-nevo-near-black">Your plan</span>
+        <ChevronRight
+          className="size-5 text-nevo-near-black/40"
+          strokeWidth={2}
+        />
+      </Link>
+      <Link
+        href={ME_CHANGE_PASSWORD}
+        className="flex w-full cursor-pointer items-center justify-between border-t border-nevo-near-black/8 py-4"
+      >
+        <span className="text-[15px] text-nevo-near-black">Change password</span>
         <ChevronRight
           className="size-5 text-nevo-near-black/40"
           strokeWidth={2}
