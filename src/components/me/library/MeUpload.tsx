@@ -56,7 +56,7 @@ export const ME_UPLOAD_SUBJECT_MAX = 120;
 export const ME_UPLOAD_ACCEPT = ".pdf,.docx,.pptx,.txt,.md";
 
 const BUTTON =
-  "inline-flex h-12 cursor-pointer items-center justify-center rounded-[10px] px-[22px] text-[15.5px] font-medium transition-[transform,filter] duration-150 ease-out active:scale-[0.99] motion-reduce:transition-none";
+  "inline-flex h-12 cursor-pointer items-center justify-center rounded-[10px] px-[22px] text-[15.5px] font-medium transition-[transform,scale,filter] duration-150 ease-out active:scale-[0.99] motion-reduce:transition-none";
 const PRIMARY = cn(BUTTON, "bg-nevo-navy text-nevo-cream hover:brightness-[0.985]");
 const QUIET = cn(BUTTON, "text-nevo-navy hover:bg-nevo-navy/6");
 const LINE = "m-0 text-[16px] leading-[1.6] text-pretty text-nevo-near-black md:text-[17px]";

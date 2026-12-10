@@ -59,7 +59,7 @@ function UploadButton({ className }: { className?: string }) {
     <Link
       href="/teacher/lessons/upload"
       className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-[9px] rounded-[10px] bg-nevo-navy text-[15px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99]",
+        "inline-flex cursor-pointer items-center justify-center gap-[9px] rounded-[10px] bg-nevo-navy text-[15px] font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-93 active:scale-[0.99]",
         className,
       )}
     >
@@ -322,7 +322,7 @@ export function LessonLibrary() {
               type="button"
               onClick={() => setFilter(label)}
               className={cn(
-                "cursor-pointer rounded-full border px-[13px] py-[7px] text-[12.5px] transition-[transform,background-color] active:scale-[0.99] xl:px-[15px] xl:py-2 xl:text-[13.5px]",
+                "cursor-pointer rounded-full border px-[13px] py-[7px] text-[12.5px] transition-[transform,scale,background-color] active:scale-[0.99] xl:px-[15px] xl:py-2 xl:text-[13.5px]",
                 // C06: "violet-tinted (not a solid violet fill - violet stays
                 // an accent)". It was a solid navy pill.
                 filter === label
@@ -451,7 +451,7 @@ export function LessonLibrary() {
               <Link
                 key={lesson.id}
                 href={`/teacher/lessons/${lesson.id}`}
-                className="flex min-h-[132px] cursor-pointer flex-col rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 transition-[filter,transform] hover:brightness-[0.985] active:scale-[0.99] xl:min-h-[158px] xl:p-5"
+                className="flex min-h-[132px] cursor-pointer flex-col rounded-[12px] bg-nevo-cream-elevated p-[18px] shadow-elevation-1 transition-[filter,transform,scale] hover:brightness-[0.985] active:scale-[0.99] xl:min-h-[158px] xl:p-5"
               >
                 <div className="flex items-start justify-between gap-2.5">
                   <span className="text-[15.5px] leading-[1.3] font-semibold tracking-normal text-nevo-near-black xl:text-[16.5px] xl:tracking-[-0.01em]">

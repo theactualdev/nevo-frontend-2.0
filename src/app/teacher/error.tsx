@@ -36,14 +36,14 @@ export default function TeacherError({
         <button
           type="button"
           onClick={reset}
-          className="mt-7 h-[52px] w-full max-w-[300px] cursor-pointer rounded-[10px] bg-nevo-navy text-[15.5px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99]"
+          className="mt-7 h-[52px] w-full max-w-[300px] cursor-pointer rounded-[10px] bg-nevo-navy text-[15.5px] font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-93 active:scale-[0.99]"
         >
           Try again
         </button>
         <button
           type="button"
           onClick={() => router.push("/teacher/dashboard")}
-          className="mt-2 h-12 w-full max-w-[300px] cursor-pointer rounded-[10px] text-[15px] font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99]"
+          className="mt-2 h-12 w-full max-w-[300px] cursor-pointer rounded-[10px] text-[15px] font-medium text-nevo-navy transition-[background-color,transform,scale] hover:bg-nevo-navy/6 active:scale-[0.99]"
         >
           Back to my dashboard
         </button>

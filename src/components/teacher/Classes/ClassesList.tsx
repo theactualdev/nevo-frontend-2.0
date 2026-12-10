@@ -176,7 +176,7 @@ export function ClassesList() {
                 <Link
                   key={c.id}
                   href={`/teacher/classes/${c.id}`}
-                  className="flex cursor-pointer flex-col rounded-[12px] bg-nevo-cream-elevated p-6 shadow-elevation-1 transition-[filter,transform] hover:brightness-[0.985] active:scale-[0.99]"
+                  className="flex cursor-pointer flex-col rounded-[12px] bg-nevo-cream-elevated p-6 shadow-elevation-1 transition-[filter,transform,scale] hover:brightness-[0.985] active:scale-[0.99]"
                 >
                   <span className="text-[19px] font-semibold tracking-[-0.01em] text-nevo-near-black">
                     {c.name}
@@ -204,7 +204,7 @@ export function ClassesList() {
               <Link
                 key={c.classId}
                 href={`/teacher/classes/${c.classId}`}
-                className="flex cursor-pointer flex-col rounded-[12px] bg-nevo-cream-elevated p-6 shadow-elevation-1 transition-[filter,transform] hover:brightness-[0.985] active:scale-[0.99]"
+                className="flex cursor-pointer flex-col rounded-[12px] bg-nevo-cream-elevated p-6 shadow-elevation-1 transition-[filter,transform,scale] hover:brightness-[0.985] active:scale-[0.99]"
               >
                 <span className="text-[19px] font-semibold tracking-[-0.01em] text-nevo-near-black">
                   {c.className}
@@ -252,7 +252,7 @@ export function ClassesList() {
                 <Link
                   key={c.id}
                   href={`/teacher/classes/${c.id}`}
-                  className="flex cursor-pointer items-center justify-between gap-4 rounded-[12px] bg-nevo-cream-elevated px-[22px] py-5 shadow-elevation-1 transition-[filter,transform] hover:brightness-[0.985] active:scale-[0.99]"
+                  className="flex cursor-pointer items-center justify-between gap-4 rounded-[12px] bg-nevo-cream-elevated px-[22px] py-5 shadow-elevation-1 transition-[filter,transform,scale] hover:brightness-[0.985] active:scale-[0.99]"
                 >
                   <div className="min-w-0">
                     <span className="text-[17px] font-semibold text-nevo-near-black">
@@ -279,7 +279,7 @@ export function ClassesList() {
               <Link
                 key={c.classId}
                 href={`/teacher/classes/${c.classId}`}
-                className="flex cursor-pointer items-center justify-between gap-4 rounded-[12px] bg-nevo-cream-elevated px-[22px] py-5 shadow-elevation-1 transition-[filter,transform] hover:brightness-[0.985] active:scale-[0.99]"
+                className="flex cursor-pointer items-center justify-between gap-4 rounded-[12px] bg-nevo-cream-elevated px-[22px] py-5 shadow-elevation-1 transition-[filter,transform,scale] hover:brightness-[0.985] active:scale-[0.99]"
               >
                 <div className="min-w-0">
                   <span className="text-[17px] font-semibold text-nevo-near-black">

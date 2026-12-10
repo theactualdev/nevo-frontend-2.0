@@ -133,7 +133,7 @@ export function limitPanelFor(
 }
 
 const PRESS =
-  "cursor-pointer transition-[transform,filter] duration-150 ease-out hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none";
+  "cursor-pointer transition-[transform,scale,filter] duration-150 ease-out hover:brightness-[0.985] active:scale-[0.99] motion-reduce:transition-none";
 
 const BUTTON =
   "mt-5 inline-flex h-12 items-center rounded-[10px] bg-nevo-navy px-[22px] text-[15.5px] font-medium text-nevo-cream";

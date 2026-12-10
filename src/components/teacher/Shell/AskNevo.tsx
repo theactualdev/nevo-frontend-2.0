@@ -461,7 +461,7 @@ export function AskNevo() {
           aria-label="Ask Nevo"
           title="Ask Nevo"
           onClick={() => setOpen(true)}
-          className="fixed right-6 bottom-6 z-30 flex h-[52px] max-md:hidden cursor-pointer items-center gap-2.5 rounded-full bg-nevo-navy px-[22px] text-[15px] font-medium text-nevo-cream shadow-[0_8px_32px_rgba(0,0,0,0.16)] transition-[transform,filter] duration-[140ms] hover:brightness-108 active:scale-105"
+          className="fixed right-6 bottom-6 z-30 flex h-[52px] max-md:hidden cursor-pointer items-center gap-2.5 rounded-full bg-nevo-navy px-[22px] text-[15px] font-medium text-nevo-cream shadow-[0_8px_32px_rgba(0,0,0,0.16)] transition-[transform,scale,filter] duration-[140ms] hover:brightness-108 active:scale-105"
         >
           {SPARKLE(22)}
           Ask Nevo
@@ -588,7 +588,7 @@ export function AskNevo() {
                         key={chip}
                         type="button"
                         onClick={() => ask(chip)}
-                        className="flex cursor-pointer items-center gap-2.5 rounded-[12px] border-[1.5px] border-nevo-violet/60 bg-nevo-violet/6 px-[15px] py-3 text-left text-[14px] leading-[1.35] text-nevo-navy transition-[transform,background-color] duration-[120ms] hover:bg-nevo-violet/14 active:scale-[0.98]"
+                        className="flex cursor-pointer items-center gap-2.5 rounded-[12px] border-[1.5px] border-nevo-violet/60 bg-nevo-violet/6 px-[15px] py-3 text-left text-[14px] leading-[1.35] text-nevo-navy transition-[transform,scale,background-color] duration-[120ms] hover:bg-nevo-violet/14 active:scale-[0.98]"
                       >
                         <span className="shrink-0 text-nevo-navy/79">→</span>
                         {chip}
@@ -660,7 +660,7 @@ export function AskNevo() {
                               <Link
                                 href={t.action.href}
                                 onClick={close}
-                                className="inline-flex h-9 cursor-pointer items-center gap-[7px] rounded-[10px] bg-nevo-navy px-3.5 text-[13px] font-medium text-nevo-cream transition-[transform,filter] duration-[120ms] hover:brightness-93 active:scale-[0.98]"
+                                className="inline-flex h-9 cursor-pointer items-center gap-[7px] rounded-[10px] bg-nevo-navy px-3.5 text-[13px] font-medium text-nevo-cream transition-[transform,scale,filter] duration-[120ms] hover:brightness-93 active:scale-[0.98]"
                               >
                                 {t.action.label}
                               </Link>
@@ -829,7 +829,7 @@ function HistoryList({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-5 h-[42px] cursor-pointer rounded-[10px] bg-nevo-navy px-5 text-[13.5px] font-semibold text-nevo-cream transition-[filter] duration-[120ms] hover:brightness-93 active:scale-[0.98]"
+          className="mt-5 h-[42px] cursor-pointer rounded-[10px] bg-nevo-navy px-5 text-[13.5px] font-semibold text-nevo-cream transition-[filter,scale] duration-[120ms] hover:brightness-93 active:scale-[0.98]"
         >
           Try again
         </button>

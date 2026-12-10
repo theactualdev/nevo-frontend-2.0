@@ -145,7 +145,7 @@ export function LessonDetailActions({
         {variantsHref && (
           <Link
             href={variantsHref}
-            className={`inline-flex cursor-pointer items-center rounded-[10px] px-3.5 font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
+            className={`inline-flex cursor-pointer items-center rounded-[10px] px-3.5 font-medium text-nevo-navy transition-[background-color,transform,scale] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
           >
             Review variants
           </Link>
@@ -161,8 +161,8 @@ export function LessonDetailActions({
             aria-expanded={explained}
             className={
               stepLeads
-                ? `inline-flex cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-[18px] font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99] xl:px-5 ${h}`
-                : `inline-flex cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99] xl:px-5 ${h}`
+                ? `inline-flex cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-[18px] font-medium text-nevo-navy transition-[background-color,transform,scale] hover:bg-nevo-navy/6 active:scale-[0.99] xl:px-5 ${h}`
+                : `inline-flex cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-93 active:scale-[0.99] xl:px-5 ${h}`
             }
           >
             Assign to a class
@@ -170,7 +170,7 @@ export function LessonDetailActions({
         ) : (
           <Link
             href={`/teacher/lessons/assign?lesson=${lessonId}`}
-            className={`inline-flex cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99] xl:px-5 ${h}`}
+            className={`inline-flex cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-93 active:scale-[0.99] xl:px-5 ${h}`}
           >
             Assign to a class
           </Link>
@@ -179,7 +179,7 @@ export function LessonDetailActions({
         {editHref && (
           <Link
             href={editHref}
-            className={`inline-flex cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-[18px] font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
+            className={`inline-flex cursor-pointer items-center rounded-[10px] border-[1.5px] border-nevo-navy/35 px-[18px] font-medium text-nevo-navy transition-[background-color,transform,scale] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
           >
             Edit the lesson
           </Link>
@@ -187,7 +187,7 @@ export function LessonDetailActions({
         {mediaHref && (
           <Link
             href={mediaHref}
-            className={`inline-flex cursor-pointer items-center rounded-[10px] px-3.5 font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
+            className={`inline-flex cursor-pointer items-center rounded-[10px] px-3.5 font-medium text-nevo-navy transition-[background-color,transform,scale] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
           >
             Pictures and narration
           </Link>
@@ -195,7 +195,7 @@ export function LessonDetailActions({
         {checksHref && (
           <Link
             href={checksHref}
-            className={`inline-flex cursor-pointer items-center rounded-[10px] px-3.5 font-medium text-nevo-navy transition-[background-color,transform] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
+            className={`inline-flex cursor-pointer items-center rounded-[10px] px-3.5 font-medium text-nevo-navy transition-[background-color,transform,scale] hover:bg-nevo-navy/6 active:scale-[0.99] ${h}`}
           >
             Checks and levels
           </Link>
@@ -246,7 +246,7 @@ export function LessonDetailActions({
               is the one navy action, and Assign is outlined above. */}
           <Link
             href={refusal.href}
-            className="mt-3.5 inline-flex h-11 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] text-[14.5px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-93 active:scale-[0.99]"
+            className="mt-3.5 inline-flex h-11 cursor-pointer items-center rounded-[10px] bg-nevo-navy px-[18px] text-[14.5px] font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-93 active:scale-[0.99]"
           >
             {refusal.label}
           </Link>

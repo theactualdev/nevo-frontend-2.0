@@ -219,14 +219,14 @@ export function TeacherSsoCallback() {
           <button
             type="button"
             onClick={retry}
-            className="mt-[30px] h-[52px] w-[340px] max-w-full cursor-pointer rounded-[10px] bg-nevo-navy text-[15.5px] font-semibold text-nevo-cream transition-[filter,transform] duration-150 hover:brightness-108 active:scale-[0.98] xl:mt-8 xl:h-[54px] xl:w-[360px] xl:text-[16px]"
+            className="mt-[30px] h-[52px] w-[340px] max-w-full cursor-pointer rounded-[10px] bg-nevo-navy text-[15.5px] font-semibold text-nevo-cream transition-[filter,transform,scale] duration-150 hover:brightness-108 active:scale-[0.98] xl:mt-8 xl:h-[54px] xl:w-[360px] xl:text-[16px]"
           >
             Try again
           </button>
           <button
             type="button"
             onClick={() => router.push("/auth/teacher")}
-            className="mt-2 h-12 w-[340px] max-w-full cursor-pointer rounded-[10px] text-[14.5px] font-medium text-nevo-navy transition-[background-color,transform] duration-150 hover:bg-nevo-navy/6 active:scale-[0.98] xl:h-[50px] xl:w-[360px] xl:text-[15px]"
+            className="mt-2 h-12 w-[340px] max-w-full cursor-pointer rounded-[10px] text-[14.5px] font-medium text-nevo-navy transition-[background-color,transform,scale] duration-150 hover:bg-nevo-navy/6 active:scale-[0.98] xl:h-[50px] xl:w-[360px] xl:text-[15px]"
           >
             Sign in with a password instead
           </button>
