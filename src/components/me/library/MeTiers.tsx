@@ -217,7 +217,7 @@ export function MeTiers() {
       {shown === "ready" && state.kind === "ready" && (
         <div className="flex justify-center px-5 pt-1 pb-10 md:p-10 xl:p-12">
           <div className="flex w-full max-w-[480px] flex-col items-start xl:max-w-[900px]">
-            <h1 className="text-[23px] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[27px]">
+            <h1 className="text-[23px] leading-[normal] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[27px]">
               How many lessons a month?
             </h1>
             {(state.canBuy || switchedOff) && (
@@ -245,7 +245,7 @@ export function MeTiers() {
             {state.tiers.aboveTopTier === "contact" && (
               <div className="mt-3.5 flex w-full flex-col items-start gap-[18px] rounded-[12px] border-[1.5px] border-nevo-navy/18 bg-nevo-cream px-5 py-[22px] md:px-[22px] md:py-6 xl:mt-[18px] xl:flex-row xl:items-center xl:gap-7">
                 <div className="flex min-w-0 flex-auto flex-col items-start">
-                  <h2 className="text-[15px] font-semibold tracking-[0.01em] text-nevo-violet-text">
+                  <h2 className="text-[15px] leading-[normal] font-semibold tracking-[0.01em] text-nevo-violet-text">
                     More
                   </h2>
                   {top && (
@@ -290,7 +290,7 @@ function TierCardView({ card }: { card: TierCard }) {
         card.held ? "border-nevo-navy bg-nevo-cream-elevated" : "border-nevo-navy/18 bg-nevo-cream",
       )}
     >
-      <h2 className="text-[15px] font-semibold tracking-[0.01em] text-nevo-violet-text">{card.name}</h2>
+      <h2 className="text-[15px] leading-[normal] font-semibold tracking-[0.01em] text-nevo-violet-text">{card.name}</h2>
       <div className={cn("mt-4 flex min-h-[38px] gap-[7px]", free ? "items-center" : "items-baseline")}>
         <span
           className={cn(

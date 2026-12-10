@@ -88,7 +88,7 @@ export function MeLessons() {
 
   return (
     <div data-me-lessons={state} className={TAB_PAGE}>
-      <h1 className={TAB_TITLE}>Lessons</h1>
+      <h1 className={`${TAB_TITLE} leading-[normal]`}>Lessons</h1>
 
       {/* In every state: nothing to list is when the way in matters most.
           Draws nothing until the upload's words are ruled. */}
@@ -129,7 +129,7 @@ export function MeLessons() {
             // own figure (`illustration-empty-search.png`, hand to chin).
             <div className="flex flex-col items-center px-6 pt-11 pb-6 text-center">
               <EmptyArt src="/illustrations/empty-search.png" className="h-[170px]" />
-              <h2 className="mt-5 text-lg font-medium text-nevo-near-black">
+              <h2 className="mt-5 text-lg leading-[normal] font-medium text-nevo-near-black">
                 No lessons match your search
               </h2>
               <p className="mt-1.5 max-w-[280px] text-sm leading-[1.5] text-nevo-near-black/68">
@@ -148,7 +148,7 @@ export function MeLessons() {
               {groups.map(([subject, lessons]) => (
                 <section key={subject} className="mb-7">
                   {subject && (
-                    <h2 className="mb-3 py-1.5 text-lg font-semibold text-nevo-near-black">
+                    <h2 className="mb-3 py-1.5 text-lg leading-[normal] font-semibold text-nevo-near-black">
                       {subject}
                     </h2>
                   )}

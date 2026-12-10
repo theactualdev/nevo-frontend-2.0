@@ -152,7 +152,7 @@ export function LimitPanel(props: LimitPanelProps & { className?: string }) {
       )}
     >
       {kind === "confirming" && (
-        <h2 className="mt-0 mb-2.5 text-[17px] font-semibold tracking-[-0.008em] text-pretty text-nevo-near-black md:text-[18px]">
+        <h2 className="mt-0 mb-2.5 text-[17px] leading-[normal] font-semibold tracking-[-0.008em] text-pretty text-nevo-near-black md:text-[18px]">
           {ME_PLAN_COPY.pendingHeading}
         </h2>
       )}

@@ -176,7 +176,7 @@ function Given({ name }: { name: string | null }) {
           <path d="M5 12.5l4.2 4.2L19 7" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" className="text-nevo-cream" />
         </svg>
       </span>
-      <h1 className="mt-[26px] mb-0 text-center text-[22px] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[25px]">
+      <h1 className="mt-[26px] mb-0 text-center text-[22px] leading-[normal] font-semibold tracking-[-0.014em] text-nevo-near-black md:text-[25px]">
         Thank you, that is done.
       </h1>
       {/* The line needs the learner's name; a link whose learner is gone keeps the heading. */}
