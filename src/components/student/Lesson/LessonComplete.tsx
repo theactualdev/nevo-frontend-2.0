@@ -39,6 +39,7 @@ export function LessonComplete({
   note,
   saving = false,
   doneLabel = "Back to lessons",
+  doneSized = false,
   askNevo = true,
 }: {
   onDone: () => void;
@@ -59,6 +60,12 @@ export function LessonComplete({
    */
   saving?: boolean;
   doneLabel?: string;
+  /**
+   * The button is sized to its words, as frame 18 draws /me's "See how this
+   * one went" (26 each side, 16px, 26 below the heading), not the check
+   * frame's full-width "Back to lessons" (the Hub's /me design check, 8 Dec).
+   */
+  doneSized?: boolean;
   /**
    * Whether Ask Nevo may sit over this ending. Off for a lesson closed because
    * its copy was withdrawn for safety (L14): see the effect below.
@@ -132,7 +139,12 @@ export function LessonComplete({
           )}
         </div>
 
-        <Button className="mt-8 w-full max-w-[300px]" onClick={onDone}>
+        <Button
+          className={
+            doneSized ? "mt-[26px] px-[26px] text-base" : "mt-8 w-full max-w-[300px]"
+          }
+          onClick={onDone}
+        >
           {doneLabel}
         </Button>
         {onSeeSummary && (
