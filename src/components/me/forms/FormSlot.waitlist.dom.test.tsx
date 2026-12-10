@@ -85,7 +85,7 @@ describe("the waitlist form", () => {
     expect(screen.getByText("We will only write to you about this.")).toBeInTheDocument();
   });
 
-  it("is bare, as frame 59 draws it: the wordmark in the corner, one column centred", () => {
+  it("is bare, as frame 59 draws it: the lockup above, one column centred", () => {
     render(<FormSlot screen="waitlist" />);
     expect(wordmarks()).toHaveLength(1);
     expect(screen.getByRole("banner")).toContainElement(wordmarks()[0]);

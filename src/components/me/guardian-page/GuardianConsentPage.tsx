@@ -107,6 +107,8 @@ export function GuardianConsentPage({ token }: { token: string }) {
   const given = state.kind === "given";
   return (
     <main
+      // A learner's canvas: cream to the page's edges (globals.css), never white.
+      data-nevo-console="student"
       data-guardian-state={state.kind === "unshown" ? `unshown:${state.why}` : state.kind}
       className={cn(
         "flex min-h-dvh justify-center bg-nevo-cream px-6 py-6 font-sans md:p-14 xl:p-[72px]",
