@@ -38,9 +38,11 @@ const CODE_LENGTH = 6;
  *    `retryAt`: nothing is sent until then, and her pause line counts down
  *    to it. With no end named there is no time to give, so nothing is said,
  *    as on sign-in.
- *  - "Send a new code" always gets a 202 and its limit is silent, so the
- *    button never counts down (ME-K9). Her line follows a press, and goes
- *    once Continue is pressed again.
+ *  - "Send a new code" always gets a 202. Since e820f78 it carries
+ *    `resendAfterSeconds`, the same for every address (ME-K9), and it is not
+ *    read: Lydia's M6 (8 Dec) keeps the button with no countdown, ruled
+ *    knowing the limit, and her line promises no time. Her line follows a
+ *    press, and goes once Continue is pressed again.
  *  - Sent here by sign-in, for an email never proven (`fromSignIn`): her
  *    first line says why (ME-C3).
  *  - On 200: store the session with its account type, name the guardian if
