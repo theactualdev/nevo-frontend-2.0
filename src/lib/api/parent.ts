@@ -116,6 +116,13 @@ export interface ParentInvitation {
   ageCheck?: "matched" | "mismatch" | "resolved" | "awaiting_parent" | null;
   /** Why it holds - `enrolled_age_band_unavailable` is a roster gap. */
   ageCheckHoldReasons?: string[];
+  /**
+   * Whether THIS link's guardian may withdraw the consent (S89, live a5b5804,
+   * 9 Dec). False when another guardian gave it: only they can take it back,
+   * and the rights route refuses with 403 consent_belongs_to_another_guardian.
+   * Withdraw is left out when false. Absent from a server before S89.
+   */
+  canWithdraw?: boolean;
 }
 
 /**

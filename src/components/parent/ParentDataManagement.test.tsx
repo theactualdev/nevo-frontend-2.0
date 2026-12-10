@@ -376,6 +376,38 @@ describe("withdrawing consent", () => {
   });
 });
 
+describe("the emailed link's canWithdraw (S89, live a5b5804)", () => {
+  const WORDS =
+    "Another of this child's grown-ups gave this permission, so only they can take it back. Speak to them, or to the school.";
+
+  it("leaves Withdraw out when the token read says this guardian can't, and keeps the other rights", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv({ canWithdraw: false })} />);
+    expect(screen.queryByText(/Withdraw consent/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Request Amara[’']s data/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Object to processing/i })).toBeInTheDocument();
+  });
+
+  it("offers Withdraw when the token read says this guardian can", () => {
+    render(<ParentDataManagement token={TOKEN} invitation={inv({ canWithdraw: true })} />);
+    expect(screen.getByRole("button", { name: "Withdraw Consent" })).toBeInTheDocument();
+  });
+
+  it("says the server's words on its 403, and nothing about a withdrawal that did not happen", async () => {
+    exerciseRight.mockRejectedValueOnce(
+      new ApiError(403, "forbidden", {
+        detail: { code: "consent_belongs_to_another_guardian", message: WORDS, consentTypes: ["data_processing"] },
+      }),
+    );
+    render(<ParentDataManagement token={TOKEN} invitation={inv()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Withdraw Consent" }));
+    fireEvent.click(screen.getAllByRole("button", { name: /Withdraw consent/i }).at(-1)!);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(WORDS);
+    expect(screen.queryByRole("button", { name: /Withdraw consent/i })).not.toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/withdrawn|suspended/i);
+  });
+});
+
 describe("when the request does not land", () => {
   it("never reports success on a failure", async () => {
     // The assertion this file exists for. A parent must not be told their
