@@ -71,25 +71,75 @@ html[data-reduced-motion="true"] .me-lockup-whole { animation: none; opacity: 1;
 `;
 
 /**
+ * The lockup at each size, worked from the icon as `Nevo Lockup` works it
+ * (`renderVals`): the gap round(icon x 0.3488); the wordmark round(icon x
+ * 0.6353) high, round(that x 335/108) wide and round(icon x 0.2412) down; its
+ * 1080 square scaled to that height and cropped at 392,523. Written out, so
+ * Tailwind sees every class. `square` is the largest the wordmark is drawn,
+ * for the image's own size.
+ */
+const LOCKUP_SIZES = {
+  door: {
+    lockup: "gap-[25px] md:gap-[33px]",
+    icon: "size-[72px] md:size-[96px]",
+    clip: "mt-[17px] h-[46px] w-[143px] md:mt-[23px] md:h-[61px] md:w-[189px]",
+    word: "-top-[223px] -left-[167px] size-[460px] md:-top-[295px] md:-left-[221px] md:size-[610px]",
+    square: 610,
+  },
+  "form-slot": {
+    lockup: "gap-[16px] md:gap-[20px] xl:gap-[22px]",
+    icon: "size-[46px] md:size-[58px] xl:size-[62px]",
+    clip: "mt-[11px] h-[29px] w-[90px] md:mt-[14px] md:h-[37px] md:w-[115px] xl:mt-[15px] xl:h-[39px] xl:w-[121px]",
+    word: "-top-[140px] -left-[105px] size-[290px] md:-top-[179px] md:-left-[134px] md:size-[370px] xl:-top-[189px] xl:-left-[142px] xl:size-[390px]",
+    square: 390,
+  },
+} as const;
+
+/**
  * THE LOCKUP THE SPLASH LEAVES BEHIND (`Individual Learner/Nevo Lockup`;
  * design f9c5a33, 4 Dec): the icon and the wordmark in the brand's own
  * proportions, measured off logo-combined-purple.png - the gap 0.3488 of the
  * icon's width, the wordmark 0.6353 of its height and 0.2412 of it below its
- * top. Icon 72 on a phone, 96 from 768. Both images are the frame's own
- * assets (`public/brand`), cropped from their 1080 squares as the frame crops
- * them: the icon's glyph at 452,475 and the wordmark's at 392,523.
+ * top. Both images are the frame's own assets (`public/brand`), cropped from
+ * their 1080 squares as the frame crops them: the icon's glyph at 452,475 and
+ * the wordmark's at 392,523.
+ *
+ * ONE LOCKUP, TWO SIZES (the Hub, 10 Dec), each worked from the icon as the
+ * frame works it (`LOCKUP_SIZES`):
+ *  - "door", the default: `Nevo Registration Frame` and `Nevo Login Frame`,
+ *    icon 72 on a phone, 96 from 768 - the splash, Sign in and sign-up;
+ *  - "form-slot": `Nevo Form Slot Frame` (design 32422c1), icon 46, 58 from
+ *    768, 62 from 1280 - smaller because the waitlist and the enquiry are a
+ *    door rather than where the brand introduces itself.
  *
  * "rest" is the finished lockup (Sign in, sign-up). "write" is the splash's:
  * the icon revealed along the pen's route through a mask - the mask's stroke
  * is white because in a mask white means "show this pixel", a colour nobody
  * sees (handover, 6 Dec: leave it) - and the wordmark out from behind it.
  */
-export function MeLockup({ mode = "rest" }: { mode?: "rest" | "write" }) {
+export function MeLockup({
+  mode = "rest",
+  size = "door",
+}: {
+  mode?: "rest" | "write";
+  size?: keyof typeof LOCKUP_SIZES;
+}) {
   const writing = mode === "write";
+  const at = LOCKUP_SIZES[size];
+  const wordmark = (
+    <Image
+      src="/brand/logo-wordmark-purple.png"
+      alt="Nevo"
+      width={at.square}
+      height={at.square}
+      priority
+      className={`absolute max-w-none ${at.word}`}
+    />
+  );
   return (
-    <div className="flex flex-none items-start gap-[25px] md:gap-[33px]">
+    <div className={`flex flex-none items-start ${at.lockup}`}>
       {writing ? <style>{WRITE_CSS}</style> : null}
-      <svg aria-hidden="true" viewBox="0 0 176 175" className="block size-[72px] flex-none md:size-24">
+      <svg aria-hidden="true" viewBox="0 0 176 175" className={`block flex-none ${at.icon}`}>
         {writing ? (
           <defs>
             <mask id={PEN_MASK} maskUnits="userSpaceOnUse" x="-24" y="-24" width="224" height="223">
@@ -126,17 +176,9 @@ export function MeLockup({ mode = "rest" }: { mode?: "rest" | "write" }) {
           mask={writing ? `url(#${PEN_MASK})` : undefined}
         />
       </svg>
-      <div className="relative mt-[17px] h-[46px] w-[143px] flex-none overflow-hidden md:mt-[23px] md:h-[61px] md:w-[189px]">
-        <div className={writing ? "me-lockup-word relative size-full" : "relative size-full"}>
-          <Image
-            src="/brand/logo-wordmark-purple.png"
-            alt="Nevo"
-            width={610}
-            height={610}
-            priority
-            className="absolute -top-[223px] -left-[167px] size-[460px] max-w-none md:-top-[295px] md:-left-[221px] md:size-[610px]"
-          />
-        </div>
+      <div className={`relative flex-none overflow-hidden ${at.clip}`}>
+        {/* The write-on moves the wordmark in a box of its own; at rest it sits in the crop. */}
+        {writing ? <div className="me-lockup-word relative size-full">{wordmark}</div> : wordmark}
       </div>
     </div>
   );
