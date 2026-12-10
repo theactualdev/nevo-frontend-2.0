@@ -110,9 +110,10 @@ export const meAccountApi = {
     api.post<LoginResponse>("/api/v1/auth/verify-email", body),
 
   /**
-   * Send a fresh code. Always 202. Its limit (one every 2 minutes, five a
-   * day) is silent, so nothing on screen can say when the next one may go
-   * (ME-K9).
+   * Send a fresh code. Always 202, and since e820f78 the 202 carries
+   * `resendAfterSeconds`, the same for every address (ME-K9). It is not read:
+   * Lydia's M6 (8 Dec) keeps "Send a new code" with no countdown, ruled
+   * knowing the limit (one every 2 minutes, five a day).
    */
   resendCode: (email: string) =>
     api
