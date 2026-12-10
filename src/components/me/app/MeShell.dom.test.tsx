@@ -203,6 +203,62 @@ describe("the /me shell", () => {
 
 });
 
+/*
+ * WIDER THAN 1,440 (the Hub, 10 Dec, from Olayinka's 1,920 screenshot).
+ * Design's binding rule (ii), 16 Nov: "Content holds its maximum width and
+ * centres, with the ground extending either side." The rail is chrome, not
+ * content, so it stays on the left edge, as the teacher's and admin's do.
+ * The content holds the width it has at 1,440 beside the rail as it is
+ * (1,440 less the open rail's `w-60`, or less the collapsed rail's `w-16`)
+ * and centres in the space right of the rail. On 1,920 it lands where it did,
+ * and only the rail moves. jsdom lays nothing out, so these pin the classes
+ * that do it.
+ */
+describe("on a screen wider than 1,440", () => {
+  const OPEN_HOLD = "max-w-[calc(1440px_-_var(--spacing)*60)]";
+  const COLLAPSED_HOLD = "max-w-[calc(1440px_-_var(--spacing)*16)]";
+  /** Beside the rail: the phone's bar, the page and the phone's nav. */
+  const content = () => screen.getByRole("main").parentElement!;
+  /** The shell's row: the rail, then the content. */
+  const row = () => content().parentElement!;
+  const classes = (el: Element) => el.className.split(/\s+/);
+
+  it("holds no width of its own, so the rail stays on the left edge", () => {
+    renderAt("/me/home");
+
+    expect(classes(row()).filter((c) => /^max-w-/.test(c))).toEqual([]);
+    expect(classes(row())).not.toContain("mx-auto");
+  });
+
+  it("keeps the rail first in the row, before the content", () => {
+    renderAt("/me/home");
+
+    const [first, second] = Array.from(row().children) as HTMLElement[];
+    expect(within(first).queryByRole("button", { name: /sidebar/ })).toBeTruthy();
+    expect(second).toBe(content());
+  });
+
+  it("holds the content at its 1,440 width beside the collapsed rail, and centres it", () => {
+    renderAt("/me/home");
+
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+    expect(classes(content())).toEqual(expect.arrayContaining(["mx-auto", COLLAPSED_HOLD]));
+  });
+
+  it("holds it at its 1,440 width beside the open rail, moving with the rail as it opens", () => {
+    renderAt("/me/home");
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+
+    expect(classes(content())).toEqual(expect.arrayContaining(["mx-auto", OPEN_HOLD]));
+    expect(classes(content())).not.toContain(COLLAPSED_HOLD);
+    // Over the rail's own 200ms, so the content slides as the rail does.
+    expect(classes(content())).toEqual(
+      expect.arrayContaining(["transition-[max-width]", "duration-200"]),
+    );
+  });
+});
+
 describe("the bottom nav, on a phone", () => {
   it.each(["/me/home", "/me/lessons", "/me/progress"])(
     "is drawn on %s, a page of its own tabs",

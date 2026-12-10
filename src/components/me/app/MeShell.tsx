@@ -30,6 +30,17 @@ import {
 const BAR_HEIGHT = "h-[60px]";
 
 /**
+ * The width the content holds above 1,440: what it has at 1,440 beside the
+ * rail as it is, 1,440 less the rail's own width (`Sidebar`: `w-60` open,
+ * `w-16` collapsed). Written in the rail's own units, so the content stays
+ * where it was at any root font size.
+ */
+const CONTENT_HOLD = {
+  open: "max-w-[calc(1440px_-_var(--spacing)*60)]",
+  collapsed: "max-w-[calc(1440px_-_var(--spacing)*16)]",
+} as const;
+
+/**
  * THE /me SHELL: the rail on tablet and desktop, and on a phone what each
  * page's frame draws (`meNav`): the bottom nav on its own tabs' pages only,
  * and above the page the wordmark and disc, a Back control, the wordmark
@@ -46,6 +57,17 @@ const BAR_HEIGHT = "h-[60px]";
  *
  * The learner's own disc is the default shape: the look they would choose is
  * set on Profile, whose edits are closed to /me today.
+ *
+ * WIDER THAN 1,440 (the Hub, 10 Dec). Design's binding rule (ii), 16 Nov:
+ * "Content holds its maximum width and centres, with the ground extending
+ * either side." The rail is chrome, not content, so it stays on the left
+ * edge at every width, full height, as the teacher's and admin's shells keep
+ * theirs. The content holds the width it has at 1,440 beside the rail as it
+ * is (`CONTENT_HOLD`) and centres in the space right of the rail, cream
+ * either side. So on 1,920 the content lands where it did when the whole
+ * frame held at 1,440 and centred; only the rail moves. At 1,440 and below
+ * nothing changes. The hold is the shell's, because some pages (MePlan,
+ * MeProgress) hold no width of their own.
  */
 export function MeShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? "";
@@ -94,8 +116,9 @@ export function MeShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       data-nevo-console="student"
-      // Above 1,440 it holds and centres (Lydia, 16 Nov, SCRUM-347).
-      className="mx-auto flex h-[100dvh] w-full max-w-[1440px] bg-nevo-cream text-nevo-near-black"
+      // The window's full width: the rail stays on its left edge, and the
+      // content beside it holds and centres (`CONTENT_HOLD`).
+      className="flex h-[100dvh] w-full bg-nevo-cream text-nevo-near-black"
     >
       <div className="hidden shrink-0 md:block">
         <Sidebar
@@ -112,7 +135,13 @@ export function MeShell({ children }: { children: React.ReactNode }) {
         />
       </div>
 
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      {/* Above 1,440 it holds and centres right of the rail. Its hold eases
+          over the rail's own 200ms, so the content slides as the rail folds. */}
+      <div
+        className={`relative mx-auto flex min-w-0 flex-1 flex-col transition-[max-width] duration-200 ${
+          collapsed ? CONTENT_HOLD.collapsed : CONTENT_HOLD.open
+        }`}
+      >
         {top === "back" ? (
           // The Back control alone in the bar.
           <header className={`flex ${BAR_HEIGHT} shrink-0 items-center px-3 md:hidden`}>
