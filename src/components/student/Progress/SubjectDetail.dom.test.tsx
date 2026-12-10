@@ -485,7 +485,10 @@ describe("the subject's lesson list", () => {
     );
     const early = container.querySelector("[data-subject-early]")!;
     const art = early.querySelector("[data-empty-art] img");
-    expect(art?.getAttribute("src")).toContain("empty-progress");
+    // 29's own export, cropped to the figure (the Hub, 8 Dec).
+    expect(decodeURIComponent(art?.getAttribute("src") ?? "")).toContain(
+      "/illustrations/empty-progress-cut.png",
+    );
     expect(art).toHaveAttribute("alt", "");
     // The figure first, then the line under it.
     expect(early.firstElementChild).toHaveAttribute("data-empty-art");
