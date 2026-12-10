@@ -10,7 +10,10 @@ import { ProfilingShell } from "./ProfilingShell";
  * 26 above a 44 row, 70 in all. The school's run sits in the tablet frame on
  * a desktop, where `lg:` does not apply (D207); /me's does not (design's
  * CLAUDE.md, 19 Nov), and draws them. jsdom lays nothing out, so these pin
- * the classes that do it.
+ * the classes that do it, on both sides (the Hub, 10 Dec): the desktop's
+ * under `lg:`, and the tablet's under `sm:`, which the school's boxed run
+ * still draws. The tablet's are the ones drawn today; Student brings them to
+ * their frame (letters 18 tall, a 68 bar), and moves that pin with them.
  */
 
 afterEach(cleanup);
@@ -52,5 +55,17 @@ describe("the profiling run on a desktop", () => {
     const { body } = renderShell();
 
     expect(classes(body)).toEqual(expect.arrayContaining(["lg:px-10", "lg:py-10"]));
+  });
+
+  it("keeps the tablet's under `sm:`, which the school's run draws boxed on a desktop, where `lg:` is off", () => {
+    const { wordmark, bar, body } = renderShell();
+
+    expect(classes(bar)).toEqual(
+      expect.arrayContaining(["sm:min-h-11", "sm:pt-6", "sm:px-8"]),
+    );
+    expect(classes(wordmark)).toEqual(
+      expect.arrayContaining(["sm:top-6", "sm:left-8", "sm:h-[18px]"]),
+    );
+    expect(classes(body)).toEqual(expect.arrayContaining(["sm:px-8", "sm:py-8"]));
   });
 });
