@@ -278,10 +278,23 @@ export function PatternFlankerModule({
                 ? "Tap what the word says, not the way the arrow points."
                 : "Which way is the middle arrow pointing?"
           }
+          // Word Conflict's frame holds its longer line to 460.
+          cap={act === "inhibition" ? 460 : 420}
         />
       )}
 
-      <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-8 sm:gap-11">
+      {/* Each board's frame spaces its task from the bubble its own way:
+          Pattern Match 36, Flanker 60, Word Conflict 48 from a tablet up, and
+          24, 40 and 32 on a phone (the Hub, 10 Dec). */}
+      <div
+        className={`flex min-h-0 w-full flex-1 flex-col items-center justify-center ${
+          act === "pattern"
+            ? "gap-6 sm:gap-9"
+            : act === "inhibition"
+              ? "gap-8 sm:gap-12"
+              : "gap-10 sm:gap-15"
+        }`}
+      >
         {settling ? (
           <SettleBadge />
         ) : act === "inhibition" ? (

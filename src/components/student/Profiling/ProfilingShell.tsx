@@ -16,6 +16,11 @@ import { QuestMap, QuestSegments } from "./QuestMap";
  * 07's and Word Conflict's desktop sizes are, so the school's run, drawn in
  * the tablet frame on a desktop (D207), keeps the tablet's; /me's run, on its
  * own canvas, draws the desktop's.
+ *
+ * THE BAR'S 44 IS ITS ROW, NOT ITS WHOLE HEIGHT (the Hub, 10 Dec). The
+ * frames' `min-height: 44px` sits inside their padding, so a tablet's bar is
+ * 24 + 44 = 68; Tailwind's border-box put the 24 inside the 44, and it drew
+ * 56. Hence 68 under `sm:`, as 70 under `lg:`.
  */
 export function ProfilingShell({
   filled,
@@ -29,16 +34,17 @@ export function ProfilingShell({
   const segments = useContext(QuestSegments);
   return (
     <div className="flex min-h-[100dvh] flex-col bg-nevo-cream text-nevo-near-black">
-      <div className="relative flex shrink-0 flex-col items-center gap-4 px-5 pt-4 sm:min-h-11 sm:flex-row sm:justify-center sm:gap-0 sm:px-8 sm:pt-6 lg:min-h-[70px] lg:px-10 lg:pt-[26px]">
+      <div className="relative flex shrink-0 flex-col items-center gap-4 px-5 pt-4 sm:min-h-[68px] sm:flex-row sm:justify-center sm:gap-0 sm:px-8 sm:pt-6 lg:min-h-[70px] lg:px-10 lg:pt-[26px]">
         {/* The file carries a clear edge, 336 by 108 of 344 by 116, so the
-            desktop's 19-tall letters take a 20.4 image, as on 07. */}
+            frames' letters - 16 tall on a phone, 18 on a tablet, 19 on a
+            desktop - take a 17.2, 19.3 and 20.4 image, as on 07. */}
         <Image
           src="/brand/nevo-wordmark.png"
           alt="Nevo"
           width={344}
           height={116}
           priority
-          className="h-4 w-auto self-start sm:absolute sm:top-6 sm:left-8 sm:h-[18px] lg:top-[26px] lg:left-10 lg:h-[20.4px]"
+          className="h-[17.2px] w-auto self-start sm:absolute sm:top-6 sm:left-8 sm:h-[19.3px] lg:top-[26px] lg:left-10 lg:h-[20.4px]"
         />
         {segments !== null && segments > 0 && (
           <QuestMap segments={segments} filled={filled} active={active} />
@@ -51,21 +57,33 @@ export function ProfilingShell({
   );
 }
 
+/** The bubble row's widths the run's frames draw, as literal classes. */
+const BUBBLE_CAP = {
+  420: "max-w-[420px]",
+  440: "max-w-[440px]",
+  460: "max-w-[460px]",
+} as const;
+
 /**
  * The Nevo face + speech-bubble instruction row used inside the modules.
  *
  * `phoneText` is for the few instructions a frame words differently on a
  * phone, where the layout stacks and "side" stops describing what is on screen.
+ *
+ * `cap` is the row's width as its board's frame holds it: 420 on most, 440 on
+ * Dot Comparison (3B), 460 on Word Conflict (2C) (the Hub, 10 Dec).
  */
 export function AvatarBubble({
   text,
   phoneText,
+  cap = 420,
 }: {
   text: string;
   phoneText?: string;
+  cap?: keyof typeof BUBBLE_CAP;
 }) {
   return (
-    <div className="flex max-w-[420px] items-center gap-3">
+    <div className={`flex ${BUBBLE_CAP[cap]} items-center gap-3`}>
       <svg viewBox="0 0 44 44" className="size-10 shrink-0 sm:size-11" aria-hidden>
         <circle cx="22" cy="22" r="22" fill="#3b3f6e" />
         <circle cx="16" cy="19" r="2.4" fill="#f7f1e6" />
