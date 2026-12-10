@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import Image from "next/image";
+import { MeLockup } from "@/components/me/account/MeLockupDoor";
 import type { FormSlotScreen } from "./FormSlot";
 import "./formSlot.css";
 
@@ -17,6 +17,10 @@ import "./formSlot.css";
  * the frame's fixed-height composition does. The content starts 20 / 40 /
  * 32 / 36 under the lockup (phone / 768 / 1280 / 1536), padded 32 / 64 / 80
  * at the sides.
+ *
+ * The lockup is /me's one (`MeLockup`), at the form slot's size: icon 46,
+ * 58 from 768, 62 from 1280 - smaller than registration's because a waitlist
+ * is a door rather than where the brand introduces itself.
  */
 export function FormSlotDoor({
   children,
@@ -38,44 +42,11 @@ export function FormSlotDoor({
       {celebrate ? <FormSlotCelebration /> : null}
       <div aria-hidden="true" className="h-[31.5dvh] min-h-0 w-full shrink md:h-[33dvh] xl:h-[27.5dvh]" />
       <header className="form-slot-rise flex w-full flex-none justify-center">
-        <FormSlotLockup />
+        <MeLockup size="form-slot" />
       </header>
       <main className="flex w-full flex-none flex-col items-center px-8 pt-5 pb-5 md:px-16 md:pt-10 xl:px-20 xl:pt-8 2xl:pt-9">
         <div className="mx-auto flex w-full max-w-[820px] flex-col items-center text-center">{children}</div>
       </main>
-    </div>
-  );
-}
-
-/**
- * `Nevo Lockup` at rest, smaller than registration's because a waitlist is a
- * door rather than where the brand introduces itself: icon 46 on a phone, 58
- * from 768, 62 from 1280. The brand's own proportions, worked at each size as
- * the lockup works them - the gap 0.3488 of the icon, the wordmark 0.6353 of
- * it tall and 0.2412 of it down, 335/108 as wide as it is tall - and the
- * frame's own assets cropped from their 1080 squares at the same points
- * (`MeLockup`, which draws registration's 72 / 96).
- */
-function FormSlotLockup() {
-  return (
-    <div className="flex flex-none items-start gap-4 md:gap-5 xl:gap-[22px]">
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 176 175"
-        className="block size-[46px] flex-none md:size-[58px] xl:size-[62px]"
-      >
-        <image href="/brand/logo-icon-purple.png" x="-452" y="-475" width="1080" height="1080" />
-      </svg>
-      <div className="relative mt-[11px] h-[29px] w-[90px] flex-none overflow-hidden md:mt-3.5 md:h-[37px] md:w-[115px] xl:mt-[15px] xl:h-[39px] xl:w-[121px]">
-        <Image
-          src="/brand/logo-wordmark-purple.png"
-          alt="Nevo"
-          width={390}
-          height={390}
-          priority
-          className="absolute -top-[140px] -left-[105px] size-[290px] max-w-none md:-top-[179px] md:-left-[134px] md:size-[370px] xl:-top-[189px] xl:-left-[142px] xl:size-[390px]"
-        />
-      </div>
     </div>
   );
 }

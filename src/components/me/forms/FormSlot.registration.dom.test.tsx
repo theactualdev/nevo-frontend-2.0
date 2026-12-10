@@ -96,7 +96,7 @@ describe("the door: registration's composition", () => {
     const banner = screen.getByRole("banner");
     expect(banner).toContainElement(wordmark());
     expect(banner).toHaveClass("flex", "w-full", "justify-center");
-    expect(banner.firstElementChild).toHaveClass("gap-4", "md:gap-5", "xl:gap-[22px]", "items-start");
+    expect(banner.firstElementChild).toHaveClass("gap-[16px]", "md:gap-[20px]", "xl:gap-[22px]", "items-start");
     const icon = banner.querySelector("svg")!;
     expect(icon).toHaveAttribute("aria-hidden", "true");
     expect(icon).toHaveClass("size-[46px]", "md:size-[58px]", "xl:size-[62px]");
@@ -107,7 +107,7 @@ describe("the door: registration's composition", () => {
     await open("waitlist");
     expect(wordmark().parentElement).toHaveClass(
       "mt-[11px]", "h-[29px]", "w-[90px]",
-      "md:mt-3.5", "md:h-[37px]", "md:w-[115px]",
+      "md:mt-[14px]", "md:h-[37px]", "md:w-[115px]",
       "xl:mt-[15px]", "xl:h-[39px]", "xl:w-[121px]",
       "overflow-hidden",
     );
