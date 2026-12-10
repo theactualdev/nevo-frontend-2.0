@@ -9,7 +9,7 @@ import { mergePicks, picksFromAttempts } from "@/lib/lessons/reviewPicks";
 import { keyMark } from "@/lib/lessons/verdict";
 import type { AssessmentQuestion, Lesson } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { LessonLoadingSkeleton } from "./LessonLoadingSkeleton";
+import { LessonEndingSkeleton } from "./LessonEndingSkeleton";
 import { LessonMessage } from "./LessonMessage";
 import {
   POST_LESSON_COLUMN,
@@ -113,7 +113,8 @@ export function ReviewAnswersScreen({
     );
   }
   // Nothing to show yet: no answer from the account, and nothing in this tab.
-  if (reads && !answer && held.length === 0) return <LessonLoadingSkeleton />;
+  // The page's own skeleton, not the lesson's (18a).
+  if (reads && !answer && held.length === 0) return <LessonEndingSkeleton />;
   const answers = answer?.picks ? mergePicks(answer.picks, held) : held;
 
   const labelFor = (q: AssessmentQuestion, id: string | undefined) =>

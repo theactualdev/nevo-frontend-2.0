@@ -135,6 +135,25 @@ describe("LessonEndingRoute", () => {
     expect(container.textContent).not.toMatch(/isn't ready/i);
   });
 
+  it("draws the page's own skeleton while it reads, not the lesson's (18a)", () => {
+    // The lesson's skeleton said "Getting your lesson ready…" over a lesson
+    // that was done, with an empty bar and an Exit from a lesson the child had
+    // left (the Hub, 9 Dec).
+    useStudentLesson.mockReturnValue(state({ loading: true }));
+
+    for (const screenName of ["summary", "review"] as const) {
+      const { container, unmount } = render(
+        <LessonEndingRoute lessonId="frac-3" screen={screenName} />,
+      );
+
+      expect(container.querySelector("[data-lesson-ending-skeleton]")).not.toBeNull();
+      expect(screen.queryByRole("button", { name: "Exit lesson" })).toBeNull();
+      expect(screen.queryByRole("progressbar")).toBeNull();
+      expect(container.textContent?.trim()).toBe("");
+      unmount();
+    }
+  });
+
   it("marks the authored lesson as a sample, and a real one not at all", () => {
     useStudentLesson.mockReturnValue(state({ lesson: LESSON, live: null }));
     const { unmount } = render(
