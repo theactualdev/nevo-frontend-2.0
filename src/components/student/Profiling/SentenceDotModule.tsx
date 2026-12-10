@@ -704,7 +704,8 @@ export function SentenceDotModule({
   return (
     <ProfilingShell filled={settling ? 3 : 2} active={settling ? -1 : 2}>
       {!settling && bubble && (
-        <AvatarBubble text={bubble} phoneText={phoneBubble} />
+        // Only the dots draw a bubble, and their frame holds it to 440.
+        <AvatarBubble text={bubble} phoneText={phoneBubble} cap={440} />
       )}
 
       <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center gap-6 sm:gap-10">

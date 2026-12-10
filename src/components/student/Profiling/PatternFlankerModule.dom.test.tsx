@@ -420,3 +420,54 @@ describe("Word Conflict, after 2B, for SS alone", () => {
     }
   });
 });
+
+/*
+ * EACH BOARD'S OWN GAP AND BUBBLE (the Hub, 10 Dec). Module 2's three frames
+ * space the bubble from the task differently - Pattern Match 36, Flanker 60,
+ * Word Conflict 48 on a tablet and up, 24, 40 and 32 on a phone - and Word
+ * Conflict's longer line sits in a 460 row, not the others' 420. The module
+ * drew one 44 gap (32 on a phone) for all three. jsdom lays nothing out, so
+ * these pin the classes that do it.
+ */
+describe("Module 2's spacing, board by board", () => {
+  const bubbleRow = (line: string) =>
+    screen.getByText(line).closest('[role="status"]')!.parentElement!;
+  const classes = (el: Element) => el.className.split(/\s+/);
+
+  it("spaces Pattern Match 36 below its bubble, 24 on a phone, in a 420 row", () => {
+    render(<PatternFlankerModule band="p46" onComplete={() => {}} />);
+    const row = bubbleRow("Same, or different?");
+
+    expect(classes(row.nextElementSibling!)).toEqual(
+      expect.arrayContaining(["gap-6", "sm:gap-9"]),
+    );
+    expect(classes(row)).toContain("max-w-[420px]");
+  });
+
+  it("spaces the flanker 60 below its bubble, 40 on a phone, in a 420 row", () => {
+    render(<PatternFlankerModule band="p46" onComplete={() => {}} />);
+    throughThePatterns();
+    const row = bubbleRow("Which way is the middle arrow pointing?");
+
+    expect(classes(row.nextElementSibling!)).toEqual(
+      expect.arrayContaining(["gap-10", "sm:gap-15"]),
+    );
+    expect(classes(row)).toContain("max-w-[420px]");
+  });
+
+  it("spaces Word Conflict 48 below its bubble, 32 on a phone, in a 460 row", () => {
+    render(<PatternFlankerModule band="ss" onComplete={() => {}} />);
+    throughThePatterns();
+    for (let i = 0; i < 3; i++) {
+      fireEvent.click(screen.getByLabelText("Right"));
+      act(() => void vi.advanceTimersByTime(500));
+    }
+    const row = bubbleRow("Tap what the word says, not the way the arrow points.");
+
+    expect(classes(row.nextElementSibling!)).toEqual(
+      expect.arrayContaining(["gap-8", "sm:gap-12"]),
+    );
+    expect(classes(row)).toContain("max-w-[460px]");
+    expect(classes(row)).not.toContain("max-w-[420px]");
+  });
+});

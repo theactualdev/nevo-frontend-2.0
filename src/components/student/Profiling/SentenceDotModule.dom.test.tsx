@@ -888,3 +888,21 @@ describe("the heard sentence's listening head", () => {
     expect(screen.getByText("Listen carefully")).toBeInTheDocument();
   });
 });
+
+/*
+ * DOT COMPARISON'S BUBBLE SITS IN A 440 ROW, as its frame (Nevo Dot
+ * Comparison Frame) holds it; the shared bubble's 420 is the other boards'
+ * (the Hub, 10 Dec).
+ */
+describe("SentenceDotModule — the dots' bubble", () => {
+  it("holds the dots' line to the frame's 440", () => {
+    render(<SentenceDotModule band="p13" onComplete={() => {}} />);
+    const row = screen
+      .getByText("Watch the dots")
+      .closest('[role="status"]')!.parentElement!;
+    const classes = row.className.split(/\s+/);
+
+    expect(classes).toContain("max-w-[440px]");
+    expect(classes).not.toContain("max-w-[420px]");
+  });
+});
