@@ -35,12 +35,13 @@ import { api, ApiError, incidentId } from "./client";
  * once per page.
  */
 
-/** `ClientErrorReport.surface`, the contract's enum. */
+/** `ClientErrorReport.surface`, the contract's enum ("me" since ME-K20, 9 Dec). */
 export type ClientErrorSurface =
   | "student"
   | "teacher"
   | "admin"
   | "parent"
+  | "me"
   | "unknown";
 
 /** `ClientErrorReport`, field for field. */
@@ -145,6 +146,11 @@ export function reportableStack(stack: unknown, pathname = ""): string | null {
 /**
  * Which console a path belongs to, for the app-wide boundary that cannot know
  * from where it is mounted. The child's sign-in doors are the child's.
+ *
+ * /me's pages and doors are /me's, and so are the guardian page and the
+ * waitlist: the label names the product that crashed, for triage, not who
+ * was reading (the Hub, 9 Dec). Both are /me's code and /me's frames, 61 and
+ * 59. The shared reset page serves every role, so it stays unknown.
  */
 export function surfaceForPath(pathname: string): ClientErrorSurface {
   if (
@@ -156,6 +162,7 @@ export function surfaceForPath(pathname: string): ClientErrorSurface {
   if (/^\/(teacher|auth\/teacher)(\/|$)/.test(pathname)) return "teacher";
   if (/^\/(admin|auth\/admin)(\/|$)/.test(pathname)) return "admin";
   if (/^\/parent(-portal|-sign-in)?(\/|$)/.test(pathname)) return "parent";
+  if (/^\/(me|guardian|waitlist)(\/|$)/.test(pathname)) return "me";
   return "unknown";
 }
 

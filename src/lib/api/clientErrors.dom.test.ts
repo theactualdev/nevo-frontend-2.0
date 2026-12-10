@@ -156,6 +156,33 @@ describe("whose console it was", () => {
     expect(surfaceForPath("/")).toBe("unknown");
     expect(surfaceForPath("/studentish")).toBe("unknown");
   });
+
+  it("names /me's own: its pages, its doors, the guardian page and the waitlist", () => {
+    // The label names the product that crashed, for triage, not who was
+    // reading (the Hub, 9 Dec): the guardian page and the waitlist are /me's
+    // code and /me's frames, 61 and 59.
+    for (const path of [
+      "/me",
+      "/me/home",
+      "/me/lessons/9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d",
+      "/me/sign-in",
+      "/me/signup",
+      "/me/verify",
+      "/me/forgot-password",
+      "/me/enquiry",
+      "/guardian/Xk92mQ4pLt7",
+      "/waitlist",
+    ]) {
+      expect(surfaceForPath(path)).toBe("me");
+    }
+  });
+
+  it("keeps the school's parent its own, and guesses no one on the shared reset page", () => {
+    expect(surfaceForPath("/parent-portal/children")).toBe("parent");
+    expect(surfaceForPath("/reset-password")).toBe("unknown");
+    expect(surfaceForPath("/meet")).toBe("unknown");
+    expect(surfaceForPath("/guardians")).toBe("unknown");
+  });
 });
 
 describe("sending one", () => {
