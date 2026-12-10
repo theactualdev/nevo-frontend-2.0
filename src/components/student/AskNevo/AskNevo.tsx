@@ -425,14 +425,14 @@ export function AskNevo() {
         type="button"
         aria-label="Ask Nevo"
         onClick={() => setOpen(true)}
-        className="fixed right-4 bottom-20 z-30 flex size-[52px] cursor-pointer items-center justify-center rounded-full bg-nevo-navy text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform] hover:brightness-108 active:scale-[0.96] md:hidden"
+        className="fixed right-4 bottom-20 z-30 flex size-[52px] cursor-pointer items-center justify-center rounded-full bg-nevo-navy text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform,scale] hover:brightness-108 active:scale-[0.96] md:hidden"
       >
         {SPARKLE("size-6")}
       </button>
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="fixed right-6 bottom-6 z-30 hidden h-11 cursor-pointer items-center gap-2 rounded-full bg-nevo-navy px-[18px] text-sm font-medium text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform] hover:brightness-108 active:scale-[0.98] md:flex xl:right-8 xl:bottom-8 xl:h-[52px] xl:gap-2.5 xl:px-[22px] xl:text-base xl:shadow-[0_8px_32px_rgba(43,43,47,0.20)]"
+        className="fixed right-6 bottom-6 z-30 hidden h-11 cursor-pointer items-center gap-2 rounded-full bg-nevo-navy px-[18px] text-sm font-medium text-nevo-cream shadow-[0_6px_20px_rgba(43,43,47,0.22)] transition-[filter,transform,scale] hover:brightness-108 active:scale-[0.98] md:flex xl:right-8 xl:bottom-8 xl:h-[52px] xl:gap-2.5 xl:px-[22px] xl:text-base xl:shadow-[0_8px_32px_rgba(43,43,47,0.20)]"
       >
         {SPARKLE("size-[18px] xl:size-5")}
         Ask Nevo
@@ -535,7 +535,7 @@ export function AskNevo() {
                   key={prompt}
                   type="button"
                   onClick={() => send(prompt)}
-                  className="inline-flex h-11 cursor-pointer items-center rounded-full border-[1.5px] border-nevo-violet/70 px-3.5 text-[13px] text-nevo-navy transition-colors hover:bg-nevo-violet/10 active:scale-[0.98]"
+                  className="inline-flex h-11 cursor-pointer items-center rounded-full border-[1.5px] border-nevo-violet/70 px-3.5 text-[13px] text-nevo-navy transition hover:bg-nevo-violet/10 active:scale-[0.98]"
                 >
                   {prompt}
                 </button>
@@ -584,7 +584,7 @@ export function AskNevo() {
                           // Connect finds it - see `teacherThreadId`.
                           router.push(`${target}?to=teacher`);
                         }}
-                        className="inline-flex h-11 cursor-pointer items-center gap-2 self-start rounded-[10px] bg-nevo-navy px-4 text-sm font-medium text-nevo-cream transition-[filter] hover:brightness-108 active:scale-[0.98]"
+                        className="inline-flex h-11 cursor-pointer items-center gap-2 self-start rounded-[10px] bg-nevo-navy px-4 text-sm font-medium text-nevo-cream transition-[filter,scale] hover:brightness-108 active:scale-[0.98]"
                       >
                         <MessageCircle className="size-4" strokeWidth={2} />
                         Message my teacher

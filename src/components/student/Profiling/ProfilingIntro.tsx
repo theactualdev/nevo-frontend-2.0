@@ -116,7 +116,7 @@ export function ProfilingIntro({
         <button
           type="button"
           onClick={() => (blocked ? setPressedEarly(true) : onContinue())}
-          className="mt-[30px] h-[52px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-109 active:scale-[0.985] sm:mt-[34px]"
+          className="mt-[30px] h-[52px] w-full cursor-pointer rounded-[10px] bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-109 active:scale-[0.985] sm:mt-[34px]"
         >
           {/*
             D171 (13 Oct): "Start my first lesson" was not true, since the

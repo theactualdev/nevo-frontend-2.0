@@ -51,7 +51,7 @@ export function AvatarPickerSheet({
                 aria-pressed={chosen}
                 onClick={() => onChoose(look)}
                 className={cn(
-                  "flex size-[46px] cursor-pointer rounded-full transition-[transform,filter] hover:brightness-[0.96] active:scale-95 sm:size-[60px]",
+                  "flex size-[46px] cursor-pointer rounded-full transition-[transform,filter,scale] hover:brightness-[0.96] active:scale-95 sm:size-[60px]",
                   chosen &&
                     "outline-[2.5px] outline-offset-3 outline-nevo-navy outline-solid",
                 )}

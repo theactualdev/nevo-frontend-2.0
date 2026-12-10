@@ -436,7 +436,7 @@ export function PinCreationScreen({
               setPhase("saving");
               setAttempt((n) => n + 1);
             }}
-            className="mt-7 h-[50px] cursor-pointer rounded-[10px] bg-nevo-navy px-7 text-base font-medium text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.985]"
+            className="mt-7 h-[50px] cursor-pointer rounded-[10px] bg-nevo-navy px-7 text-base font-medium text-nevo-cream transition-[filter,transform,scale] hover:brightness-108 active:scale-[0.985]"
           >
             Try again
           </button>

@@ -85,7 +85,7 @@ export function ProfilePicker({
              * cannot yet read is not helped by a screen reader either way.
              */
             aria-label={entry.name ?? "Choose this account"}
-            className="flex w-[142px] cursor-pointer flex-col items-center gap-2.5 rounded-2xl border-none bg-transparent px-1.5 py-2.5 transition-[transform,filter] hover:brightness-[0.98] active:scale-[0.97] motion-reduce:transition-none portrait:sm:w-[158px] portrait:sm:gap-3"
+            className="flex w-[142px] cursor-pointer flex-col items-center gap-2.5 rounded-2xl border-none bg-transparent px-1.5 py-2.5 transition-[transform,filter,scale] hover:brightness-[0.98] active:scale-[0.97] motion-reduce:transition-none portrait:sm:w-[158px] portrait:sm:gap-3"
           >
             {/* The child's own look (28c, SCRUM-324), never the tile's. */}
             <StudentAvatar

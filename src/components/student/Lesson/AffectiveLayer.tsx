@@ -47,7 +47,7 @@ const PROMPT_IDLE = "text-nevo-near-black/72";
 
 /** 38's Send: full width, 44px, navy - never greyed out. */
 const SEND =
-  "flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy text-[14px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.985]";
+  "flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy text-[14px] font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-108 active:scale-[0.985]";
 
 /**
  * KEEP GOING IS SECONDARY, WHEREVER IT IS (Lydia, SCRUM-275, 22 Oct): "Two

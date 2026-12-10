@@ -65,7 +65,7 @@ export function ResumeState({
         <button
           type="button"
           onClick={onCarryOn}
-          className="h-14 w-full cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99]"
+          className="h-14 w-full cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-108 active:scale-[0.99]"
         >
           Carry on from here
         </button>
@@ -178,7 +178,7 @@ export function EndedState({
       <button
         type="button"
         onClick={onDone}
-        className="mt-[26px] h-14 w-full max-w-[440px] cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.99]"
+        className="mt-[26px] h-14 w-full max-w-[440px] cursor-pointer rounded-xl bg-nevo-navy text-base font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-108 active:scale-[0.99]"
       >
         Back to my lessons
       </button>
@@ -250,7 +250,7 @@ export function ReviewDoneState({
       <button
         type="button"
         onClick={onDone}
-        className="mt-7 h-11 cursor-pointer rounded-[10px] bg-nevo-navy px-7 text-[15px] font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-108 active:scale-[0.98]"
+        className="mt-7 h-11 cursor-pointer rounded-[10px] bg-nevo-navy px-7 text-[15px] font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-108 active:scale-[0.98]"
       >
         Done
       </button>

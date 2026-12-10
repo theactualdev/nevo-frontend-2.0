@@ -169,7 +169,7 @@ export function ModuleBoundaryScreen({
                   onAction("continue");
                   onEnterNext();
                 }}
-                className="flex h-14 w-full shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-[22px] text-[15.5px] font-semibold text-nevo-cream shadow-[0_6px_18px_rgba(59,63,110,0.28)] transition-[filter,transform] hover:brightness-106 active:scale-[0.98] sm:w-auto sm:flex-1"
+                className="flex h-14 w-full shrink-0 cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy px-[22px] text-[15.5px] font-semibold text-nevo-cream shadow-[0_6px_18px_rgba(59,63,110,0.28)] transition-[filter,transform,scale] hover:brightness-106 active:scale-[0.98] sm:w-auto sm:flex-1"
               >
                 Yes, continue
               </button>

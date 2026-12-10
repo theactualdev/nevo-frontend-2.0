@@ -864,7 +864,7 @@ export function ReturningSignInScreen({ next }: { next?: string }) {
             className={cn(
               "mt-1 h-14 w-full rounded-[10px] bg-nevo-navy text-base font-semibold tracking-[-0.005em] text-nevo-cream",
               ready && !checking
-                ? "cursor-pointer transition-[filter,transform] hover:brightness-108 active:scale-[0.985]"
+                ? "cursor-pointer transition-[filter,transform,scale] hover:brightness-108 active:scale-[0.985]"
                 : "cursor-not-allowed opacity-40",
             )}
           >

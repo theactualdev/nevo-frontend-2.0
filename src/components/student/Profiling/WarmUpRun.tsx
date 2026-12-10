@@ -860,7 +860,7 @@ function HomeButton({
     <button
       type="button"
       onClick={onClick}
-      className="h-12 cursor-pointer rounded-[10px] bg-nevo-navy px-6 text-base font-semibold text-nevo-cream transition-[filter,transform] hover:brightness-109 active:scale-[0.985]"
+      className="h-12 cursor-pointer rounded-[10px] bg-nevo-navy px-6 text-base font-semibold text-nevo-cream transition-[filter,transform,scale] hover:brightness-109 active:scale-[0.985]"
     >
       {label}
     </button>
@@ -1386,7 +1386,7 @@ function SingleChoice({
                 onClick={() => choose(i)}
                 className={cn(
                   // `min-h`, so a served option longer than one line still fits.
-                  "min-h-12 cursor-pointer rounded-[10px] border-2 transition-[background-color,transform] active:scale-[0.97]",
+                  "min-h-12 cursor-pointer rounded-[10px] border-2 transition-[background-color,transform,scale] active:scale-[0.97]",
                   stacked ? "w-full px-3 py-2" : "min-w-0 flex-1 basis-0 px-2",
                   soft ? "text-[15px] font-medium" : "text-base font-semibold",
                   picked === i
@@ -1613,7 +1613,7 @@ function WarmUpGrid({
               tabIndex={inputOn ? 0 : -1}
               onClick={() => tap(i)}
               className={cn(
-                "flex items-center justify-center rounded-[12px] transition-[transform,box-shadow] duration-150",
+                "flex items-center justify-center rounded-[12px] transition-[transform,box-shadow,scale] duration-150",
                 tile.m,
                 i === lit &&
                   "scale-105 bg-nevo-violet shadow-[0_6px_18px_rgba(154,156,203,0.5)]",

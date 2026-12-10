@@ -1192,7 +1192,7 @@ export function CalculationSolver({
               <button
                 type="button"
                 onClick={nextPiece}
-                className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy/8 px-5 text-[14px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/12 active:scale-[0.99]"
+                className="mt-5 flex h-11 w-full cursor-pointer items-center justify-center rounded-[10px] bg-nevo-navy/8 px-5 text-[14px] font-medium text-nevo-navy transition hover:bg-nevo-navy/12 active:scale-[0.99]"
               >
                 {SLOWER_NEXT}
               </button>
@@ -1233,7 +1233,7 @@ export function CalculationSolver({
                       onClick={() => pick(i)}
                       aria-pressed={chosen === i}
                       className={cn(
-                        "cursor-pointer rounded-[12px] border-2 bg-nevo-cream-elevated px-[18px] py-4 text-center text-base font-medium text-nevo-near-black shadow-elevation-1 transition-[transform,border-color] active:scale-[0.98] sm:text-[18px]",
+                        "cursor-pointer rounded-[12px] border-2 bg-nevo-cream-elevated px-[18px] py-4 text-center text-base font-medium text-nevo-near-black shadow-elevation-1 transition-[transform,border-color,scale] active:scale-[0.98] sm:text-[18px]",
                         // Frame: selection = 2px border plus a further 2px ring.
                         chosen === i
                           ? "border-nevo-navy ring-2 ring-nevo-navy"
@@ -1490,7 +1490,7 @@ function MiniStepAnswer({
               onClick={() => onChoose(i)}
               aria-pressed={chosen === i}
               className={cn(
-                "cursor-pointer rounded-[12px] border-2 bg-nevo-cream-elevated px-[18px] py-4 text-center text-base font-medium text-nevo-near-black shadow-elevation-1 transition-[transform,border-color] active:scale-[0.98] sm:text-[18px]",
+                "cursor-pointer rounded-[12px] border-2 bg-nevo-cream-elevated px-[18px] py-4 text-center text-base font-medium text-nevo-near-black shadow-elevation-1 transition-[transform,border-color,scale] active:scale-[0.98] sm:text-[18px]",
                 chosen === i
                   ? "border-nevo-navy ring-2 ring-nevo-navy"
                   : "border-transparent",
