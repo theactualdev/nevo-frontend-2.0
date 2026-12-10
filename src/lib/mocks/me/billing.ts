@@ -4,7 +4,7 @@ import type { MeSlice } from "./index";
  * Your plan, checkout and the return page, per scenario. Filled as each
  * screen is built.
  *
- * `GET /me/subscription` AS THE BACKEND SEEDS IT at e074d67
+ * `GET /me/subscription` AS THE BACKEND SEEDS IT at e074d67, with 0cc6e3a's `endedTier`
  * (`harness/states.py`, `nevo/api/me_billing.py`). The seed's days are
  * relative to the moment it runs; here they are fixed around 1 February 2027
  * 09:00 UTC, so a date reads the same in every run. Every empty key is left
@@ -141,12 +141,13 @@ export const billingSlice: MeSlice = {
     "GET /api/v1/me/subscription": paid("monthly_12", 6.5, confirming("confirming-while-renewal-due", 1)),
     ...stillConfirming("confirming-while-renewal-due", 1),
   },
-  // The month ran out a couple of hours ago; the lapse email is due.
+  // The month ran out a couple of hours ago; the lapse email is due. Both
+  // lapses seed a monthly_12 month, which `endedTier` names (ME-K16, 0cc6e3a).
   "renewal-lapse-notice-due": {
-    "GET /api/v1/me/subscription": { ...free, endedAt: at(-0.1) },
+    "GET /api/v1/me/subscription": { ...free, endedAt: at(-0.1), endedTier: "monthly_12" },
   },
   "lapsed-to-free": {
-    "GET /api/v1/me/subscription": { ...free, endedAt: at(-10) },
+    "GET /api/v1/me/subscription": { ...free, endedAt: at(-10), endedTier: "monthly_12" },
   },
   // Both months kept: access runs to the end of the second.
   "paid-twice-through-abandoned-page": {

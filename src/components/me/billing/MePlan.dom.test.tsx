@@ -25,6 +25,8 @@ const TIER_LIST = {
 // 23:00 UTC is midnight in Lagos: the 18th there, whatever the viewer's zone.
 const RUNNING = { tier: "monthly_12", periodEnd: "2027-02-17T23:00:00Z", autoRenews: false };
 const LAPSED = { tier: "free", endedAt: "2027-01-17T23:00:00Z", autoRenews: false };
+/** The same lapse as the server writes it since 0cc6e3a: the tier that ended beside it (ME-K16). */
+const LAPSED_25 = { ...LAPSED, endedTier: "monthly_25" };
 const NEVER = { tier: "free", autoRenews: false };
 const usage = (tier: string, used: number, allowance: number) => ({
   tier,
@@ -102,9 +104,34 @@ describe("/me's Your Nevo month (frame 56)", () => {
         "Your month ended on 18 January. Your lessons are all still here and you can keep opening them, and your progress comes back into view when you buy another month.",
       ),
     ).toBeInTheDocument();
-    // The server does not say which tier ran out (asked of Teslim), so the tiers.
+    // No endedTier (a server before 0cc6e3a): which tier ran out is not known, so the tiers.
     expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute("href", "/me/tiers");
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("a lapsed month's Buy another month goes straight back to the tier that ended (ME-K16, live 0cc6e3a)", async () => {
+    serve(LAPSED_25, { [USAGE]: usage("free", 2, 3) });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(rowsOf(card())).toEqual([
+      ["What you have", "Free"],
+      ["Ended on", "18 January"],
+      ["Used this month", "2 of 3"],
+    ]);
+    expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute(
+      "href",
+      "/me/checkout?tier=monthly_25",
+    );
+    // The tiers are still one press away.
+    expect(screen.getByRole("link", { name: "See the tiers" })).toHaveAttribute("href", "/me/tiers");
+  });
+
+  it("an endedTier without endedAt is not a lapse: the never-bought card, no Buy another month", async () => {
+    serve({ ...NEVER, endedTier: "monthly_12" }, { [USAGE]: usage("free", 1, 3) });
+    render(<MePlan />);
+    await screen.findByRole("heading", { name: "Your Nevo month" });
+    expect(screen.queryByRole("link", { name: "Buy another month" })).toBeNull();
+    expect(screen.queryByText(/Your month ended/)).toBeNull();
   });
 
   it("replaces the buy prompt with 56's panel while a payment is confirming, offering no second payment", async () => {
@@ -368,7 +395,7 @@ describe("/me's Your Nevo month: lapsing, and a month bought before the last one
     );
   });
 
-  it("the day a month runs out (renewal-lapse-notice-due): ended today, the lapsed line, and the tiers - no warning", async () => {
+  it("the day a month runs out (renewal-lapse-notice-due): ended today, the lapsed line, and that month to buy again - no warning", async () => {
     const stub = meFetch({
       ...fixturesFor("renewal-lapse-notice-due"),
       [USAGE]: usage("free", 0, 3),
@@ -383,7 +410,11 @@ describe("/me's Your Nevo month: lapsing, and a month bought before the last one
       ["Used this month", "0 of 3"],
     ]);
     expect(screen.getByText(/^Your month ended on 1 February\./)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute("href", "/me/tiers");
+    // The seed's month was monthly_12 (harness/states.py at 0cc6e3a).
+    expect(screen.getByRole("link", { name: "Buy another month" })).toHaveAttribute(
+      "href",
+      "/me/checkout?tier=monthly_12",
+    );
     expect(screen.queryByRole("alert")).toBeNull();
     expect(stub.misses).toEqual([]);
   });

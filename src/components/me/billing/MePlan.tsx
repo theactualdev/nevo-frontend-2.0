@@ -84,9 +84,9 @@ const isCount = (n: unknown): n is number =>
  *
  *  - RUNNING (`periodEnd`): "Ends on", the running line, Buy another month
  *    for the same tier (`/me/checkout?tier=`, the teacher lane's link shape).
- *  - LAPSED (`endedAt`, back on Free): "Ended on", the lapsed line. The
- *    server does not say which tier ran out, so Buy another month goes to the
- *    tiers until it does (asked of Teslim, 5 Dec).
+ *  - LAPSED (`endedAt`, back on Free): "Ended on", the lapsed line, and Buy
+ *    another month straight back to the tier that ended (`endedTier`, ME-K16,
+ *    live 0cc6e3a). A server that does not name it sends it to the tiers.
  *  - PENDING (`pendingPayment`): the buy prompt is replaced in its own
  *    footprint by 56's panel - no second payment offered - and the read is
  *    repeated every ten seconds until the payment settles.
@@ -214,7 +214,8 @@ export function MePlan() {
       : freeCount
         ? ME_PLAN_COPY.free(freeCount)
         : null;
-  const buyHref = running ? `/me/checkout?tier=${encodeURIComponent(sub.tier)}` : ME_TIERS;
+  const again = running ? sub.tier : lapsed ? sub.endedTier : undefined;
+  const buyHref = again ? `/me/checkout?tier=${encodeURIComponent(again)}` : ME_TIERS;
 
   return (
     <MeBillingFrame back={{ href: ME_PROFILE, label: ME_PLAN_COPY.back }}>
