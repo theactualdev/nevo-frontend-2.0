@@ -1093,6 +1093,16 @@ export interface LessonSessionResponse {
 export const COMPLETED_SESSION_UNAVAILABLE = "completed_session_unavailable";
 
 /**
+ * `POST /session`'s 409 for a lesson with an earlier idea the child has not
+ * worked through yet (`conceptIds` names them; NOT READ). The server's answer
+ * about this lesson, the same until the earlier work is done, so the session
+ * is not asked again and nothing is held: the lesson's nothing-state, as for
+ * `completed_session_unavailable` (the Hub's ruling, 10 Dec). Its `message`
+ * is not drawn: frame 28's D90 screen has its own words.
+ */
+export const PREREQUISITE_WORK_REQUIRED = "prerequisite_work_required";
+
+/**
  * S52: THE LESSON WAS TAKEN OFF THE CHILD'S LIST - every assignment of it to
  * them cancelled. The lesson routes (open session, progress save, attempts)
  * answer 410 `{code: "lesson_withdrawn", reason, message}`. `message` is the
@@ -1121,6 +1131,15 @@ export function isCompletedSessionUnavailable(err: unknown): boolean {
     err instanceof ApiError &&
     err.status === 409 &&
     apiErrorCode(err.detail) === COMPLETED_SESSION_UNAVAILABLE
+  );
+}
+
+/** That 409 for an earlier idea still to work through, read by its code. */
+export function isPrerequisiteWorkRequired(err: unknown): boolean {
+  return (
+    err instanceof ApiError &&
+    err.status === 409 &&
+    apiErrorCode(err.detail) === PREREQUISITE_WORK_REQUIRED
   );
 }
 

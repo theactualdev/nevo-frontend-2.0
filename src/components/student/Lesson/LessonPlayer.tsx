@@ -83,6 +83,8 @@ import { useAssignmentNote } from "@/hooks/useAssignmentNote";
 import { isChunkable } from "@/lib/lessons/chunk";
 import {
   LESSON_STATUS,
+  isCompletedSessionUnavailable,
+  isPrerequisiteWorkRequired,
   lessonsApi,
   lessonWithdrawnFrom,
   type ComprehensionGate,
@@ -986,6 +988,11 @@ function LessonPlayerBody({
   const [leaveOpen, setLeaveOpen] = useState(false);
   /** 17h's "Start this lesson again" is on its way to the server (S48). */
   const [startingAgain, setStartingAgain] = useState(false);
+  /**
+   * The start again's open was refused for good, as the first open can be:
+   * the lesson's nothing-state (the Hub, 10 Dec).
+   */
+  const [startAgainRefused, setStartAgainRefused] = useState(false);
   /*
    * THE ENDING'S PICTURE, FETCHED WHILE THERE IS A CONNECTION. The completion
    * screen and the offline ending both draw it, and either can come after the
@@ -3847,8 +3854,13 @@ function LessonPlayerBody({
    * lesson completed and has nothing to open it under, so there is nothing
    * to play: frame 28's D90 screen, the nothing-state the route draws for a
    * lesson nothing resolved, with its one way back and no retry.
+   *
+   * And for a lesson with an earlier idea still to work through (409
+   * `prerequisite_work_required`, the Hub, 10 Dec): the same refusal every
+   * time until that work is done - whether the first open met it or the
+   * start again's did.
    */
-  if (progress.unavailable) {
+  if (progress.unavailable || startAgainRefused) {
     return <LessonNotOpened onBack={() => exitTo(hrefs.lessons)} />;
   }
 
@@ -4168,7 +4180,19 @@ function LessonPlayerBody({
                 setStartingAgain(true);
                 lessonsApi.startSession(lesson.id, { startAgain: true }).then(
                   (fresh) => onStartAgain(0, fresh.depth ?? "standard"),
-                  () => setStartingAgain(false),
+                  (err: unknown) => {
+                    // The two refusals the first open takes as the lesson's
+                    // nothing-state are that here too; anything else gives
+                    // the button back.
+                    if (
+                      isCompletedSessionUnavailable(err) ||
+                      isPrerequisiteWorkRequired(err)
+                    ) {
+                      setStartAgainRefused(true);
+                      return;
+                    }
+                    setStartingAgain(false);
+                  },
                 );
               }
             : undefined

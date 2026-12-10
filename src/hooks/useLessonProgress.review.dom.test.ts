@@ -77,15 +77,67 @@ describe("useLessonProgress - a completed lesson with no sitting to reopen", () 
   });
 
   it("still takes any other 409 as an open that failed", async () => {
-    // Only this code is the lesson's nothing-state. Another refusal keeps the
-    // behaviour it had: held, and said at the completion screen.
+    // Only these codes are the lesson's nothing-state. Another refusal keeps
+    // the behaviour it had: held, and said at the completion screen.
     vi.spyOn(lessonsApi, "startSession").mockRejectedValue(
-      refusal("prerequisite_required"),
+      refusal("some_other_refusal"),
     );
 
     const { result } = renderHook(() => useLessonProgress(LESSON, true));
 
     await waitFor(() => expect(result.current.completionFailed).toBe(true));
     expect(result.current.unavailable).toBe(false);
+  });
+});
+
+/*
+ * A LESSON WITH AN EARLIER IDEA STILL TO WORK THROUGH (409
+ * `prerequisite_work_required`, with `conceptIds`; the Hub's ruling, 10 Dec).
+ * The /me lane found it taken as a failed open: the lesson played, positions
+ * were held, the open was asked again on every reconnect, and the completion
+ * screen said the save was missed - untrue, because it is the same refusal
+ * every time. It is treated as `completed_session_unavailable` is. The school
+ * meets it too: the curriculum writes `prerequisite_ids`.
+ */
+describe("useLessonProgress - a lesson with an earlier idea still to work through", () => {
+  const prerequisite = () =>
+    new ApiError(409, "Conflict", {
+      detail: {
+        code: "prerequisite_work_required",
+        message: "There is an earlier idea to work through first.",
+        conceptIds: ["concept-a"],
+      },
+    });
+
+  it("says the lesson cannot be opened, and claims no failed save", async () => {
+    vi.spyOn(lessonsApi, "startSession").mockRejectedValue(prerequisite());
+
+    const { result } = renderHook(() => useLessonProgress(LESSON, true));
+
+    await waitFor(() => expect(result.current.unavailable).toBe(true));
+    expect(result.current.completionFailed).toBe(false);
+    expect(result.current.sessionId).toBeNull();
+  });
+
+  it("asks again on nothing: not the connection's return, a move, or Try again", async () => {
+    const start = vi
+      .spyOn(lessonsApi, "startSession")
+      .mockRejectedValue(prerequisite());
+
+    const { result, unmount } = renderHook(() =>
+      useLessonProgress(LESSON, true),
+    );
+    await waitFor(() => expect(result.current.unavailable).toBe(true));
+
+    act(() => {
+      window.dispatchEvent(new Event("online"));
+    });
+    act(() => result.current.report("in_progress", { segment: 2 }));
+    act(() => result.current.resend());
+    unmount();
+
+    expect(start).toHaveBeenCalledTimes(1);
+    // And nothing is held for a later flush to open a session for.
+    expect(pendingProgressFor(LESSON)).toBeNull();
   });
 });
