@@ -346,16 +346,17 @@ describe("the date of birth's three lines, Lydia's (8 Dec, §10)", () => {
   };
   const ALL = [HERS.dobEmpty, HERS.dobNotPast, HERS.dobOver120];
   /** The server's 422 for a date of birth, shaped as its handler shapes it (67f0a00). */
-  const refused = (message: string) =>
+  const refused = ([type, message]: readonly [string, string]) =>
     new ApiError(422, "x", {
       detail: {
         code: "validation_error",
         message: "Request validation failed.",
-        errors: [{ type: "value_error", location: ["body", "dateOfBirth"], message }],
+        errors: [{ type, location: ["body", "dateOfBirth"], message }],
       },
     });
-  const NOT_PAST = "Value error, must be in the past";
-  const OVER_120 = "Value error, is not plausible";
+  /** Each refusal's own type since 0cc6e3a (ME-K23), with the words it carries. */
+  const NOT_PAST = ["date_of_birth_in_future", "must be in the past"] as const;
+  const OVER_120 = ["date_of_birth_implausible", "is not plausible"] as const;
   const drawn = () => ALL.filter((l) => screen.queryByText(l));
 
   afterEach(() => {
@@ -364,9 +365,9 @@ describe("the date of birth's three lines, Lydia's (8 Dec, §10)", () => {
 
   it.each([NOT_PAST, OVER_120])(
     "a line set to null draws nothing: the server's %j marks the field, with nothing in the line's place",
-    async (message) => {
+    async (...refusal) => {
       door.worded = NULLED;
-      register.mockRejectedValue(refused(message));
+      register.mockRejectedValue(refused(refusal));
       render(<MeSignUp />);
       fill(ADULT);
       tick();
@@ -393,8 +394,8 @@ describe("the date of birth's three lines, Lydia's (8 Dec, §10)", () => {
   it.each([
     [NOT_PAST, HERS.dobNotPast],
     [OVER_120, HERS.dobOver120],
-  ])("the server's %j: %j under the field", async (message, line) => {
-    register.mockRejectedValue(refused(message));
+  ])("the server's %j: %j under the field", async (refusal, line) => {
+    register.mockRejectedValue(refused(refusal));
     render(<MeSignUp />);
     fill(ADULT);
     tick();
@@ -405,8 +406,36 @@ describe("the date of birth's three lines, Lydia's (8 Dec, §10)", () => {
     expect(router.push).not.toHaveBeenCalled();
   });
 
-  it("a date of birth the server refuses in any other words: marked, and none of her lines guessed at", async () => {
-    register.mockRejectedValue(refused("Input should be a valid date"));
+  it.each([
+    [NOT_PAST[0], HERS.dobNotPast],
+    [OVER_120[0], HERS.dobOver120],
+  ])("keyed on the type, not the words (ME-K23): %j in other words is still %j", async (type, line) => {
+    register.mockRejectedValue(refused([type, "Reworded by the server"]));
+    render(<MeSignUp />);
+    fill(ADULT);
+    tick();
+    press();
+    expect(await screen.findByText(line)).toBeInTheDocument();
+    expect(drawn()).toEqual([line]);
+  });
+
+  it.each([
+    ["value_error", "Value error, must be in the past"],
+    ["value_error", "Value error, is not plausible"],
+  ] as const)("the old words under a shared type (%j, %j) are no longer read: marked, no line", async (...refusal) => {
+    register.mockRejectedValue(refused(refusal));
+    render(<MeSignUp />);
+    fill(ADULT);
+    tick();
+    press();
+    const dob = await screen.findByLabelText(COPY.dateOfBirth);
+    await waitFor(() => expect(dob).toHaveAttribute("aria-invalid", "true"));
+    expect(drawn()).toEqual([]);
+    expect(dob).not.toHaveAttribute("aria-describedby");
+  });
+
+  it("a date of birth the server refuses for any other reason: marked, and none of her lines guessed at", async () => {
+    register.mockRejectedValue(refused(["date_from_datetime_parsing", "Input should be a valid date"]));
     render(<MeSignUp />);
     fill(ADULT);
     tick();

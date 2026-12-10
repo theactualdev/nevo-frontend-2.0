@@ -129,7 +129,7 @@ function problemsIn(values: Record<Field, string>, guardian: string, ticked: boo
 
 /**
  * The fields a 422's list names, by the last part of each `location`, each
- * with the server's own words for it ("" when it gave none).
+ * with the error's `type` ("" when it gave none). Its words are never read.
  */
 function fieldsNamedIn(detail: unknown): Map<Checked, string> {
   const named = new Map<Checked, string>();
@@ -139,23 +139,27 @@ function fieldsNamedIn(detail: unknown): Map<Checked, string> {
   for (const e of errors) {
     const loc = (e as { location?: unknown })?.location;
     const last = Array.isArray(loc) ? loc[loc.length - 1] : null;
-    const said = (e as { message?: unknown })?.message;
+    const type = (e as { type?: unknown })?.type;
     if (ORDER.includes(last as Checked)) {
-      named.set(last as Checked, typeof said === "string" ? said : "");
+      named.set(last as Checked, typeof type === "string" ? type : "");
     }
   }
   return named;
 }
 
+/** The date of birth's two refusals, by their own types (ME-K23, live 0cc6e3a). */
+const DATE_OF_BIRTH_IN_FUTURE = "date_of_birth_in_future";
+const DATE_OF_BIRTH_IMPLAUSIBLE = "date_of_birth_implausible";
+
 /**
  * A field the server refused, in the line that is true of it, if one is.
  *
- * The date of birth's two refusals share one type, `value_error`, and only the
- * server's words tell them apart (67f0a00, `RegisterRequest._plausible`), so
- * those words are read. Any others, and the field is marked with no line:
- * nothing here guesses which of Lydia's lines is meant.
+ * The date of birth's two refusals each have their own type since 0cc6e3a
+ * (ME-K23, `RegisterRequest._plausible`), and Lydia's two lines are keyed on
+ * them, never on the server's words. Any other type, and the field is marked
+ * with no line: nothing here guesses which of her lines is meant.
  */
-function serverLine(field: Checked, values: Record<Field, string>, said: string): string | null {
+function serverLine(field: Checked, values: Record<Field, string>, type: string): string | null {
   if (field === "email") return ME_SIGN_UP_COPY.emailMalformed;
   if (field === "acceptTerms") return ME_SIGN_UP_COPY.termsUnticked;
   if (field === "password" && values.password.length < ME_PASSWORD_MIN) {
@@ -163,8 +167,8 @@ function serverLine(field: Checked, values: Record<Field, string>, said: string)
   }
   if (field === "firstName" && !values.firstName.trim()) return ME_SIGN_UP_COPY.nameEmpty;
   if (field === "dateOfBirth") {
-    if (said.includes("must be in the past")) return ME_DOOR_LINES.dateOfBirthNotPast;
-    if (said.includes("is not plausible")) return ME_DOOR_LINES.dateOfBirthOver120;
+    if (type === DATE_OF_BIRTH_IN_FUTURE) return ME_DOOR_LINES.dateOfBirthNotPast;
+    if (type === DATE_OF_BIRTH_IMPLAUSIBLE) return ME_DOOR_LINES.dateOfBirthOver120;
   }
   return null;
 }
@@ -267,7 +271,7 @@ export function MeSignUp() {
       setWorking(false);
       const named = cause instanceof ApiError && cause.status === 422 ? fieldsNamedIn(cause.detail) : null;
       if (named?.size) {
-        show(new Map([...named].map(([f, said]) => [f, serverLine(f, values, said)])));
+        show(new Map([...named].map(([f, type]) => [f, serverLine(f, values, type)])));
         return;
       }
       setFailed(true);
