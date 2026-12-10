@@ -17,19 +17,28 @@ export const ME_FORGOT_COPY = {
   backToSignIn: "Back to sign in",
   sentHeading: "Check your email",
   sent: (email: string) => `If that email has a Nevo account, we have sent a link to ${email}.`,
+  /** The frame's second sentence, its minutes the server's (Lydia's M18, 8 Dec). */
+  lifetime: (minutes: number) => `It works for ${minutes} minutes.`,
   failed: "We could not send that just now. Try again in a moment.",
   retry: "Try again",
 } as const;
 
 /**
- * THE LINK'S LIFETIME - HELD (ME-K10). Frame 00a's sentence goes on "It works
- * for 30 minutes.", but the live server's link lasts an hour (its receipt's
- * `expiresInMinutes` is fixed at 60, and the email itself says one hour). An
- * untrue line is worse than none, so the sent screen stops after the first
- * sentence until Lydia and Teslim settle it. If the answer is "say what the
- * server says", this takes the receipt's minutes.
+ * THE LINK'S LIFETIME (M18, ME-K10). Frame 00a's sentence goes on "It works
+ * for 30 minutes.", but the server's link lasts 60. Lydia, 8 Dec (her §27):
+ * "It works for [n] minutes", filled from the server, so it stays true if
+ * the time changes. So the minutes are the receipt's `expiresInMinutes`.
+ * When it is absent, or not a whole number of minutes above nought, the sent
+ * screen stops after its first sentence. There is no default: a number of
+ * our own would be the untrue line this was ruled to avoid. The contract
+ * pins the minutes at 60 (`const: 60` at e820f78), so a single minute cannot
+ * come; if it ever can, its line is Lydia's to write.
  */
-export const RESET_LINK_LIFETIME_LINE: ((minutes: number | undefined) => string) | null = null;
+function linkLifetime(minutes: unknown): string | null {
+  return typeof minutes === "number" && Number.isInteger(minutes) && minutes > 0
+    ? ME_FORGOT_COPY.lifetime(minutes)
+    : null;
+}
 
 type Screen = "request" | "sent" | "error";
 
@@ -79,8 +88,7 @@ export function MeForgotPassword() {
     }
   };
 
-  const lifetime =
-    RESET_LINK_LIFETIME_LINE !== null ? RESET_LINK_LIFETIME_LINE(minutes) : null;
+  const lifetime = linkLifetime(minutes);
 
   return (
     <div className="flex min-h-[100dvh] flex-col">
