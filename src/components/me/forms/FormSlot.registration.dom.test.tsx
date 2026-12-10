@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { ApiError } from "@/lib/api/client";
 
 const calls = vi.hoisted(() => ({ enquire: vi.fn(), joinWaitlist: vi.fn(), tiers: vi.fn() }));
 vi.mock("@/lib/api/me/forms", async (importOriginal) => {
@@ -188,6 +189,57 @@ describe("cream edge to edge: the learner's canvas under every state", () => {
     fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "ada@example.com" } });
     fireEvent.submit(document.querySelector("form")!);
     expect(canvas()).toContainElement(await screen.findByRole("button", { name: "Try again" }));
+  });
+});
+
+describe("back from board 28, the form is at rest: the learner has seen it arrive", () => {
+  const door = () => document.querySelector("[data-form-slot-door]");
+  const toBoard28 = async () => {
+    calls.joinWaitlist.mockRejectedValue(new ApiError(503, "Service Unavailable"));
+    await open("waitlist");
+    fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "ada@example.com" } });
+    fireEvent.submit(document.querySelector("form")!);
+    await screen.findByRole("button", { name: "Try again" });
+  };
+
+  it("arrives part by part the first time", async () => {
+    await open("waitlist");
+    expect(door()).not.toHaveAttribute("data-form-slot-still");
+  });
+
+  it("is at rest after Go back", async () => {
+    await toBoard28();
+    fireEvent.click(screen.getByRole("button", { name: "Go back" }));
+    expect(screen.getByRole("heading", { level: 1, name: HEADS.waitlist })).toBeInTheDocument();
+    expect(door()).toHaveAttribute("data-form-slot-still");
+  });
+
+  it("is at rest when Try again meets a 422 and marks a field", async () => {
+    await toBoard28();
+    calls.joinWaitlist.mockRejectedValue(
+      new ApiError(422, "Unprocessable Entity", {
+        detail: { errors: [{ type: "value_error", location: ["body", "email"], message: "x" }] },
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(screen.getByLabelText("Your email")).toHaveAttribute("aria-invalid", "true"));
+    expect(door()).toHaveAttribute("data-form-slot-still");
+  });
+
+  it("keeps the lockup still when Try again gets through, and the sent state's own beats play", async () => {
+    await toBoard28();
+    calls.joinWaitlist.mockResolvedValue(undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    const heading = await screen.findByRole("heading", { level: 1, name: SENT.waitlist });
+    expect(door()).toHaveAttribute("data-form-slot-still");
+    expect(heading).toHaveClass("form-slot-rise", "[animation-delay:840ms]");
+    expect(heading.closest("form")).toBeNull();
+  });
+
+  it("lands the lockup and the form's parts with no animation, and nothing else", () => {
+    expect(rule(css, "[data-form-slot-still] > header.form-slot-rise")).toBe("animation-name: none;");
+    expect(rule(css, "[data-form-slot-still] form .form-slot-rise")).toBe("animation-name: none;");
+    expect(css).not.toMatch(/\[data-form-slot-still\] \.form-slot-rise/);
   });
 });
 

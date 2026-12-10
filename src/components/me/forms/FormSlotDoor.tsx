@@ -21,13 +21,20 @@ import "./formSlot.css";
 export function FormSlotDoor({
   children,
   celebrate = false,
+  still = false,
 }: {
   children: React.ReactNode;
   /** The sent state's celebration, where the switch lets it (`FORM_SLOT_CELEBRATES`). */
   celebrate?: boolean;
+  /** The learner has seen the arrival (back from board 28): the lockup and the form land at rest. */
+  still?: boolean;
 }) {
   return (
-    <div className="relative flex h-[100dvh] flex-col items-center overflow-y-auto">
+    <div
+      data-form-slot-door=""
+      data-form-slot-still={still ? "" : undefined}
+      className="relative flex h-[100dvh] flex-col items-center overflow-y-auto"
+    >
       {celebrate ? <FormSlotCelebration /> : null}
       <div aria-hidden="true" className="h-[31.5dvh] min-h-0 w-full shrink md:h-[33dvh] xl:h-[27.5dvh]" />
       <header className="form-slot-rise flex w-full flex-none justify-center">

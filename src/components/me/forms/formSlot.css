@@ -58,3 +58,11 @@ html[data-reduced-motion="true"] .form-slot-rise { animation-name: none; }
 html[data-reduced-motion="true"] .form-slot-draw { stroke-dasharray: none; animation-name: none; }
 html[data-reduced-motion="true"] .form-slot-burst { display: none; }
 html[data-reduced-motion="true"] [data-form-slot-mark] { animation-name: none; }
+/*
+ * Back from board 28 the learner has already seen the form arrive, and the
+ * button's beat would hold a second try for a second: the lockup and the
+ * form land at rest. A send that gets through still plays the sent state's
+ * own beats, which are new.
+ */
+[data-form-slot-still] > header.form-slot-rise { animation-name: none; }
+[data-form-slot-still] form .form-slot-rise { animation-name: none; }
