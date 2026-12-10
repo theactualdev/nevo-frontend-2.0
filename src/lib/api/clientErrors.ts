@@ -25,8 +25,12 @@ import { api, ApiError, incidentId } from "./client";
  *    is harmless, but `/student/entry/[token]` carries a credential in the
  *    path, and the two cannot be told apart by looking. The query string never
  *    leaves: join tokens ride there.
- *  - No token in the body. The request carries the session the usual way, so
- *    backend records the account "when there is one", as the endpoint says.
+ *  - No token in the body. The request carries the session the usual way,
+ *    but the backend never logs the account, even when signed in. It keeps
+ *    less than is sent: the surface, the error's kind (read from the name
+ *    before the colon, which is why `message` starts with it), and
+ *    fingerprints of the route and the build. The raw message, route and
+ *    stack are discarded (Teslim's handler, e820f78).
  *
  * ONCE PER ERROR, AND IT NEVER SHOWS. Fire-and-forget: a report that fails is
  * dropped without a word, because a second failure screen about the first one
@@ -35,12 +39,13 @@ import { api, ApiError, incidentId } from "./client";
  * once per page.
  */
 
-/** `ClientErrorReport.surface`, the contract's enum. */
+/** `ClientErrorReport.surface`, the contract's enum ("me" since ME-K20, 9 Dec). */
 export type ClientErrorSurface =
   | "student"
   | "teacher"
   | "admin"
   | "parent"
+  | "me"
   | "unknown";
 
 /** `ClientErrorReport`, field for field. */
@@ -145,6 +150,11 @@ export function reportableStack(stack: unknown, pathname = ""): string | null {
 /**
  * Which console a path belongs to, for the app-wide boundary that cannot know
  * from where it is mounted. The child's sign-in doors are the child's.
+ *
+ * /me's pages and doors are /me's, and so are the guardian page and the
+ * waitlist: the label names the product that crashed, for triage, not who
+ * was reading (the Hub, 9 Dec). Both are /me's code and /me's frames, 61 and
+ * 59. The shared reset page serves every role, so it stays unknown.
  */
 export function surfaceForPath(pathname: string): ClientErrorSurface {
   if (
@@ -156,6 +166,7 @@ export function surfaceForPath(pathname: string): ClientErrorSurface {
   if (/^\/(teacher|auth\/teacher)(\/|$)/.test(pathname)) return "teacher";
   if (/^\/(admin|auth\/admin)(\/|$)/.test(pathname)) return "admin";
   if (/^\/parent(-portal|-sign-in)?(\/|$)/.test(pathname)) return "parent";
+  if (/^\/(me|guardian|waitlist)(\/|$)/.test(pathname)) return "me";
   return "unknown";
 }
 

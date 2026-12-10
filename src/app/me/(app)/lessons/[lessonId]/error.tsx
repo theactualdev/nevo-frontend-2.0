@@ -8,9 +8,8 @@ import { LessonError } from "@/components/student/Lesson/LessonError";
 import { reportClientError } from "@/lib/api/clientErrors";
 
 /**
- * The school route's boundary, with /me's way back. Reported as the
- * student console's: the contract's surfaces name no /me, and the report
- * carries the path, which does.
+ * The school route's boundary, with /me's way back, reported as /me's: the
+ * contract's `surface` takes "me" since ME-K20 (9 Dec).
  */
 export default function MeLessonRouteError({
   error,
@@ -23,7 +22,7 @@ export default function MeLessonRouteError({
 
   useEffect(() => {
     console.error(error);
-    reportClientError(error, "student");
+    reportClientError(error, "me");
   }, [error]);
 
   return (
