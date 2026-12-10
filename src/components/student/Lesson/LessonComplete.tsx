@@ -39,7 +39,7 @@ export function LessonComplete({
   note,
   saving = false,
   doneLabel = "Back to lessons",
-  doneSized = false,
+  meFrame = false,
   askNevo = true,
 }: {
   onDone: () => void;
@@ -61,11 +61,15 @@ export function LessonComplete({
   saving?: boolean;
   doneLabel?: string;
   /**
-   * The button is sized to its words, as frame 18 draws /me's "See how this
-   * one went" (26 each side, 16px, 26 below the heading), not the check
-   * frame's full-width "Back to lessons" (the Hub's /me design check, 8 Dec).
+   * /me's completion, as Individual Learner frame 18 draws it (the Hub's /me
+   * design check, 8 and 9 Dec): the heading at 22 / 28 / 30 and 500, 28 then
+   * 36 under the picture, at most 290 / 400 / 440 wide, on the font's own
+   * spacing - the screen's own frame, and newer than the check frame's 23 /
+   * 26 at 600 that the school keeps - and "See how this one went" sized to
+   * its words (26 each side, 16px, 26 below the heading), not the check
+   * frame's full-width "Back to lessons".
    */
-  doneSized?: boolean;
+  meFrame?: boolean;
   /**
    * Whether Ask Nevo may sit over this ending. Off for a lesson closed because
    * its copy was withdrawn for safety (L14): see the effect below.
@@ -120,7 +124,9 @@ export function LessonComplete({
         <h2
           aria-hidden={headingHeld || undefined}
           className={cn(
-            "mt-7 text-[23px] font-semibold leading-[1.35] tracking-[-0.01em] sm:text-[26px]",
+            meFrame
+              ? "mt-7 max-w-[290px] text-[22px] font-medium leading-[1.35] sm:mt-9 sm:max-w-[400px] sm:text-[28px] xl:max-w-[440px] xl:text-[30px]"
+              : "mt-7 text-[23px] font-semibold leading-[1.35] tracking-[-0.01em] sm:text-[26px]",
             headingHeld && "invisible",
           )}
         >
@@ -141,7 +147,7 @@ export function LessonComplete({
 
         <Button
           className={
-            doneSized ? "mt-[26px] px-[26px] text-base" : "mt-8 w-full max-w-[300px]"
+            meFrame ? "mt-[26px] px-[26px] text-base" : "mt-8 w-full max-w-[300px]"
           }
           onClick={onDone}
         >

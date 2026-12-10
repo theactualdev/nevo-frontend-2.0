@@ -14,7 +14,11 @@ import type { AdaptationPlan, Lesson } from "@/lib/types";
  *  - the position line is near-black at 0.72 in both player frames, and was
  *    0.68;
  *  - /me's "See how this one went" is drawn only in frame 18: sized to its
- *    words (26 each side), 16px, 26 below the heading.
+ *    words (26 each side), 16px, 26 below the heading;
+ *  - /me's completion heading follows frame 18, the screen's own frame and
+ *    the newer of the two (the Hub, 9 Dec): 22 / 28 / 30 at 500, 28 then 36
+ *    above it, at most 290 / 400 / 440 wide, on the font's own spacing. The
+ *    school keeps the check frame's 23 / 26 at 600.
  *
  * The frames' line boxes on a part's heading, the quick check's question and
  * its options are not here: those components are shared with the school, and
@@ -88,6 +92,33 @@ describe("the player on /me, against the Individual Learner frames", () => {
     expect(see).not.toHaveClass("mt-8");
   });
 
+  it("draws the completion heading as frame 18 does on /me", () => {
+    me(
+      <LessonPlayer
+        lesson={lesson([FIVE[4]], { summary: { recap: "You learned how a leaf feeds." } })}
+        plan={PLAN}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Next" }));
+
+    const heading = screen.getByRole("heading", { name: "That's the lesson done." });
+    expect(heading).toHaveClass(
+      "mt-7",
+      "sm:mt-9",
+      "text-[22px]",
+      "sm:text-[28px]",
+      "xl:text-[30px]",
+      "font-medium",
+      "leading-[1.35]",
+      "max-w-[290px]",
+      "sm:max-w-[400px]",
+      "xl:max-w-[440px]",
+    );
+    expect(heading).not.toHaveClass("font-semibold");
+    expect(heading).not.toHaveClass("tracking-[-0.01em]");
+    expect(heading).not.toHaveClass("text-[23px]");
+  });
+
   it("leaves the school's completion as the check frame draws it", () => {
     render(<LessonPlayer lesson={lesson([FIVE[4]])} plan={PLAN} />);
     fireEvent.click(screen.getByRole("button", { name: "Next" }));
@@ -96,6 +127,13 @@ describe("the player on /me, against the Individual Learner frames", () => {
       "mt-8",
       "w-full",
       "max-w-[300px]",
+    );
+    expect(screen.getByRole("heading", { name: "That's the lesson done." })).toHaveClass(
+      "mt-7",
+      "text-[23px]",
+      "sm:text-[26px]",
+      "font-semibold",
+      "tracking-[-0.01em]",
     );
   });
 });
