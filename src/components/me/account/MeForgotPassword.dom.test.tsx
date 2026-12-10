@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { ApiError } from "@/lib/api/client";
-import { ME_FORGOT_COPY, MeForgotPassword, RESET_LINK_LIFETIME_LINE } from "./MeForgotPassword";
+import { ME_FORGOT_COPY, MeForgotPassword } from "./MeForgotPassword";
 
 const { api } = vi.hoisted(() => ({ api: { get: vi.fn(), post: vi.fn() } }));
 
@@ -16,6 +16,17 @@ const RECEIPT = { status: "sent", message: "If that email exists, a link is on i
 const field = () => screen.getByLabelText("Email");
 const type = (value: string) => fireEvent.change(field(), { target: { value } });
 const send = () => fireEvent.click(screen.getByRole("button", { name: "Send the link" }));
+
+/** The sent screen's first sentence, for the address `sentFor` sends. */
+const FIRST = "If that email has a Nevo account, we have sent a link to ada@example.com.";
+
+async function sentFor(receipt: object) {
+  api.post.mockResolvedValue(receipt);
+  render(<MeForgotPassword />);
+  type("ada@example.com");
+  send();
+  await screen.findByRole("heading", { name: "Check your email" });
+}
 
 beforeEach(() => {
   api.get.mockReset();
@@ -63,22 +74,43 @@ describe("/me's Forgot password (frame 00a)", () => {
     ).toBeInTheDocument();
     expect(api.post).toHaveBeenCalledTimes(1);
     expect(api.post).toHaveBeenCalledWith(PATH, { email: "ada@example.com" });
-    expect(
-      screen.getByText("If that email has a Nevo account, we have sent a link to ada@example.com."),
-    ).toBeInTheDocument();
+    expect(screen.getByText(`${FIRST} It works for 60 minutes.`)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to sign in" })).toHaveAttribute("href", "/me/sign-in");
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
-  it("states no lifetime for the link while ME-K10 holds it - the frame's thirty minutes is not the server's hour", async () => {
-    expect(RESET_LINK_LIFETIME_LINE).toBeNull();
-    api.post.mockResolvedValue(RECEIPT);
-    render(<MeForgotPassword />);
-    type("ada@example.com");
-    send();
-    await screen.findByRole("heading", { name: "Check your email" });
+  /*
+   * THE LINK'S LIFETIME (M18). Lydia, 8 Dec (her §27): "It works for [n]
+   * minutes", filled from the server, so it stays true if the time changes.
+   * It is the frame's second sentence, with the receipt's `expiresInMinutes`
+   * for the frame's 30. The contract pins the minutes at 60 (`const: 60` at
+   * e820f78), so a single minute cannot come, and has no line.
+   */
+  it.each([60, 90])(
+    "goes on to say the link works for the receipt's %i minutes: the server's number, not the frame's 30 (Lydia's M18)",
+    async (minutes) => {
+      await sentFor({ ...RECEIPT, expiresInMinutes: minutes });
+
+      expect(screen.getByText(`${FIRST} It works for ${minutes} minutes.`)).toBeInTheDocument();
+    },
+  );
+
+  it("stops after its first sentence when the receipt gives no lifetime, with no number of its own", async () => {
+    await sentFor({ status: RECEIPT.status, message: RECEIPT.message });
+
+    expect(screen.getByText(FIRST)).toBeInTheDocument();
     expect(screen.queryByText(/minute|hour|works for/i)).toBeNull();
   });
+
+  it.each([0, -60, 59.5, "60", null])(
+    "stops after its first sentence for a lifetime that is not a whole number of minutes above nought (%j)",
+    async (minutes) => {
+      await sentFor({ ...RECEIPT, expiresInMinutes: minutes });
+
+      expect(screen.getByText(FIRST)).toBeInTheDocument();
+      expect(screen.queryByText(/minute|hour|works for/i)).toBeNull();
+    },
+  );
 
   it("owns a failed send - the mailer down or no network - with Try again, which sends the same address", async () => {
     api.post
