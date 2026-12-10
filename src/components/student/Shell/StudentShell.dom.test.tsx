@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { StudentShell, fillsScreen, scalesWithTextSize } from "./StudentShell";
 import { clearSession, setSession } from "@/lib/auth/session";
 import { AccessibilityProvider } from "@/context/AccessibilityContext";
@@ -417,6 +417,63 @@ describe("the sidebar's collapse row (Nevo Sidebar Rail)", () => {
     const collapse = screen.getByRole("button", { name: "Collapse sidebar" });
     expect(collapse).toHaveClass("h-11", "w-full");
     expect(collapse).toHaveTextContent("Collapse");
+  });
+});
+
+/*
+ * WIDER THAN 1,440 (the Hub, 10 Dec, mirroring the /me lane's 0404a3b7).
+ * Design's binding rule (ii), 16 Nov: "Content holds its maximum width and
+ * centres, with the ground extending either side." The rail is chrome, not
+ * content, so it stays on the left edge, as the teacher's and admin's do.
+ * The content holds the width it has at 1,440 beside the rail as it is
+ * (1,440 less the open rail's `w-60`, or less the collapsed rail's `w-16`)
+ * and centres right of the rail. Nothing moves at 1,440 or below. jsdom lays
+ * nothing out, so these pin the classes that do it.
+ */
+describe("on a screen wider than 1,440", () => {
+  const OPEN_HOLD = "max-w-[calc(1440px_-_var(--spacing)*60)]";
+  const COLLAPSED_HOLD = "max-w-[calc(1440px_-_var(--spacing)*16)]";
+  /** The shell's row: the rail, then the content. */
+  const row = () =>
+    Array.from(
+      document.querySelectorAll<HTMLElement>('[data-nevo-console="student"]'),
+    ).find((el) => el.classList.contains("group/shell"))!;
+  const content = () => row().children[1] as HTMLElement;
+  const classes = (el: Element) => el.className.split(/\s+/);
+
+  it("holds no width of its own, so the rail stays on the left edge", () => {
+    at("/student/dashboard");
+
+    expect(classes(row()).filter((c) => /^max-w-/.test(c))).toEqual([]);
+    expect(classes(row())).not.toContain("mx-auto");
+  });
+
+  it("keeps the rail first in the row, before the content", () => {
+    at("/student/dashboard");
+
+    const [first, second] = Array.from(row().children) as HTMLElement[];
+    expect(within(first).queryByRole("button", { name: /sidebar/ })).toBeTruthy();
+    expect(within(second).getByRole("main")).toBeTruthy();
+  });
+
+  it("holds the content at its 1,440 width beside the collapsed rail, and centres it", () => {
+    at("/student/dashboard");
+
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeTruthy();
+    expect(classes(content())).toEqual(expect.arrayContaining(["mx-auto", COLLAPSED_HOLD]));
+  });
+
+  it("holds it at its 1,440 width beside the open rail, moving with the rail as it opens", () => {
+    at("/student/dashboard");
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }));
+
+    expect(classes(content())).toEqual(expect.arrayContaining(["mx-auto", OPEN_HOLD]));
+    expect(classes(content())).not.toContain(COLLAPSED_HOLD);
+    // Over the rail's own 200ms, so the content slides as the rail does.
+    expect(classes(content())).toEqual(
+      expect.arrayContaining(["transition-[max-width]", "duration-200"]),
+    );
   });
 });
 

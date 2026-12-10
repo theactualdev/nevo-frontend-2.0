@@ -34,6 +34,17 @@ import { useAvatarLook } from "./useAvatarLook";
 import { useDisplayName } from "./useDisplayName";
 
 /**
+ * The width the content holds above 1,440: what it has at 1,440 beside the
+ * rail as it is, 1,440 less the rail's own width (`Sidebar`: `w-60` open,
+ * `w-16` collapsed). Written in the rail's own units, so the content stays
+ * where it was at any root font size. As /me's MeShell.
+ */
+const CONTENT_HOLD = {
+  open: "max-w-[calc(1440px_-_var(--spacing)*60)]",
+  collapsed: "max-w-[calc(1440px_-_var(--spacing)*16)]",
+} as const;
+
+/**
  * Student App shell (Product Arch B.5). Wraps the daily-experience tabs in the
  * left `Sidebar` (tablet/desktop) or `BottomNav` (mobile). Full-screen flows —
  * onboarding and the immersive Lesson Player — render bare, with no chrome
@@ -225,9 +236,19 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
   return (
     <div
       data-nevo-console="student"
-      // ABOVE 1,440 IT HOLDS AND CENTRES (Lydia, 16 Nov, SCRUM-347): the rail
-      // and the content stop growing at 1,440, centred on the page's cream.
-      className="group/shell mx-auto flex h-[100dvh] w-full max-w-[1440px] bg-nevo-cream text-nevo-near-black"
+      /*
+       * WIDER THAN 1,440 (the Hub, 10 Dec; design's binding rule (ii), 16
+       * Nov: "Content holds its maximum width and centres, with the ground
+       * extending either side"). The rail is chrome, not content, so the row
+       * takes the window's full width and the rail stays on its left edge,
+       * full height, as the teacher's and admin's shells keep theirs. The
+       * content beside it holds the width it has at 1,440 (`CONTENT_HOLD`)
+       * and centres right of the rail, cream either side. At 1,440 and below
+       * nothing moves. It had held the whole frame, rail and all, at 1,440
+       * and centred (Lydia, 16 Nov, SCRUM-347), so on 1,920 the rail floated
+       * 240px in from the edge. As /me's MeShell (0404a3b7).
+       */
+      className="group/shell flex h-[100dvh] w-full bg-nevo-cream text-nevo-near-black"
     >
       {/* Sidebar — tablet & desktop */}
       <div className="hidden shrink-0 md:block">
@@ -253,7 +274,13 @@ export function StudentShell({ children }: { children: React.ReactNode }) {
         </MaybeSample>
       </div>
 
-      <div className="relative flex min-w-0 flex-1 flex-col">
+      {/* Above 1,440 it holds and centres right of the rail. Its hold eases
+          over the rail's own 200ms, so the content slides as the rail folds. */}
+      <div
+        className={`relative mx-auto flex min-w-0 flex-1 flex-col transition-[max-width] duration-200 ${
+          collapsed ? CONTENT_HOLD.collapsed : CONTENT_HOLD.open
+        }`}
+      >
         {/* Board 28: across the top of the tab, never in place of it - or,
             for a child with nothing to continue, the full screen over it (D50). */}
         <OfflineNotice online={online} />
