@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LessonPlayer } from "./LessonPlayer";
 import { clearSession, setSession } from "@/lib/auth/session";
+import { ApiError } from "@/lib/api/client";
 import type { Lesson } from "@/lib/types";
 
 /**
@@ -257,6 +258,56 @@ describe("Welcome back, in full (S48)", () => {
     render(<LessonPlayer lesson={LESSON} plan={null} resumed startAt={1} />);
 
     expect(screen.queryByRole("button", { name: "Start this lesson again" })).toBeNull();
+  });
+
+  /*
+   * THE START AGAIN'S OPEN, REFUSED FOR GOOD (the Hub, 10 Dec). The same two
+   * refusals the first open takes as the lesson's nothing-state are that here
+   * too: an earlier idea still to work through, and a completed lesson with
+   * no sitting. Frame 28's D90, its one way back, no retry. Anything else
+   * gives the button back, as it did.
+   */
+  it.each(["prerequisite_work_required", "completed_session_unavailable"])(
+    "is the lesson's nothing-state when the server refuses it (%s)",
+    async (code) => {
+      stoppedAt();
+      startSession.mockRejectedValue(
+        new ApiError(409, "Conflict", { detail: { code, message: "Refused." } }),
+      );
+      const onStartAgain = vi.fn();
+      render(
+        <LessonPlayer lesson={LESSON} plan={null} live resumed startAt={1} onStartAgain={onStartAgain} />,
+      );
+
+      fireEvent.click(button("Start this lesson again"));
+
+      expect(
+        await screen.findByRole("heading", { name: "We couldn't open that lesson." }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole("button")).toHaveLength(1);
+      expect(screen.queryByText(/try again/i)).toBeNull();
+      expect(onStartAgain).not.toHaveBeenCalled();
+
+      fireEvent.click(button("Back to lessons"));
+      expect(push).toHaveBeenCalledWith("/student/lessons");
+      expect(startSession).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("gives the button back on any other failure", async () => {
+    stoppedAt();
+    startSession.mockRejectedValue(new ApiError(503, "Service Unavailable", {}));
+    const onStartAgain = vi.fn();
+    render(
+      <LessonPlayer lesson={LESSON} plan={null} live resumed startAt={1} onStartAgain={onStartAgain} />,
+    );
+
+    fireEvent.click(button("Start this lesson again"));
+    await vi.waitFor(() => expect(button("Start this lesson again")).toBeEnabled());
+
+    expect(screen.queryByText("We couldn't open that lesson.")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Welcome back" })).toBeInTheDocument();
+    expect(onStartAgain).not.toHaveBeenCalled();
   });
 
   it("reopens the check the child stopped at, not passed yet, on Carry on (SL-141)", async () => {

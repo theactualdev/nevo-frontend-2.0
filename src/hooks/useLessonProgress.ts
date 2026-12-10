@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   isCompletedSessionUnavailable,
+  isPrerequisiteWorkRequired,
   lessonWithdrawnFrom,
   type LessonWithdrawal,
   LESSON_STATUS,
@@ -105,8 +106,10 @@ export interface LessonProgressState {
   /**
    * `POST /session` answered 409 `completed_session_unavailable`: the lesson
    * is completed and its completed sitting cannot be found (Teslim, 21 Oct).
-   * There is no sitting to play under and asking again finds the same, so
-   * the session is not retried and nothing is held for later.
+   * Or 409 `prerequisite_work_required`: an earlier idea is still to work
+   * through (the Hub, 10 Dec). There is no sitting to play under and asking
+   * again finds the same, so the session is not retried and nothing is held
+   * for later.
    */
   unavailable: boolean;
   /**
@@ -359,8 +362,15 @@ export function useLessonProgress(
            * retried - on the connection's return or the next move - and no
            * "couldn't save" claim: nothing was owed. The player shows the
            * lesson's nothing-state.
+           *
+           * AND A LESSON WITH AN EARLIER IDEA STILL TO WORK THROUGH (409
+           * `prerequisite_work_required`): the same refusal every time until
+           * that work is done, so the same nothing-state (the Hub, 10 Dec).
            */
-          if (isCompletedSessionUnavailable(err)) {
+          if (
+            isCompletedSessionUnavailable(err) ||
+            isPrerequisiteWorkRequired(err)
+          ) {
             refused.current = true;
             pending.current = null;
             if (!cancelled) setUnavailable(true);
