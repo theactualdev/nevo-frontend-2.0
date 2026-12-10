@@ -224,8 +224,11 @@ async function openPlan(page: Page, scenario: string) {
     await expect(buy).toHaveAttribute("href", `/me/checkout?tier=${encodeURIComponent(sub.tier)}`);
   } else if (month === "lapsed") {
     await expect(page.getByText(ME_PLAN_COPY.lapsed(ended!))).toBeVisible();
-    // Which tier ran out is asked of Teslim (endedTier); until then, the tiers.
-    await expect(buy).toHaveAttribute("href", "/me/tiers");
+    // The tier that ran out (endedTier, ME-K16), or the tiers when none is sent.
+    await expect(buy).toHaveAttribute(
+      "href",
+      sub.endedTier ? `/me/checkout?tier=${encodeURIComponent(sub.endedTier)}` : "/me/tiers",
+    );
   } else {
     await expect(buy).toHaveCount(0);
     await expect(page.getByRole("link", { name: ME_PLAN_COPY.tiers })).toHaveAttribute(
