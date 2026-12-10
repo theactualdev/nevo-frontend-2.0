@@ -487,6 +487,36 @@ describe("Home's two lists", () => {
     expect(screen.getByText("1 ready")).toBeInTheDocument();
   });
 
+  it("holds each delayed entrance's first frame, so nothing flashes before it fades up", async () => {
+    // The Hub, 9 Dec, as check 67 does for 07, 16 and Welcome: an entrance
+    // with a delay and no fill mode shows at full strength until its delay
+    // ends, then jumps to its first frame.
+    signIn();
+    live(
+      [
+        assignment("mid", "Halfway Fractions", {}, { subject: "Mathematics" }),
+        assignment("new", "New Decimals"),
+      ],
+      [row("mid", "in_progress")],
+    );
+
+    const { container } = render(<HomeDashboard />);
+    await settled(container);
+
+    expect(section(/Here when you.re ready/)).toHaveClass(
+      "motion-safe:[animation-delay:120ms]",
+      "motion-safe:fill-mode-both",
+    );
+    expect(
+      screen.getByRole("heading", { name: /Today's lessons/ }).parentElement,
+    ).toHaveClass("motion-safe:[animation-delay:140ms]", "motion-safe:fill-mode-both");
+    const card = within(section(/Today's lessons/)).getByRole("button", {
+      name: /New Decimals/,
+    });
+    expect(card.style.animationDelay).toBe("180ms");
+    expect(card).toHaveClass("motion-safe:fill-mode-both");
+  });
+
   it("moves a started lesson from Today to the in-progress card", async () => {
     signIn();
     live(

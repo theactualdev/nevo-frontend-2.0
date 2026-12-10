@@ -712,7 +712,7 @@ export function HomeDashboard({
           {inProgress && (
             <section
               aria-labelledby="home-in-progress"
-              className="mt-[26px] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:120ms]"
+              className="mt-[26px] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:120ms] motion-safe:fill-mode-both"
             >
               <h2
                 id="home-in-progress"
@@ -740,7 +740,7 @@ export function HomeDashboard({
           */}
           {today.length > 0 && (
             <section aria-labelledby="home-today">
-              <div className="mt-7 flex items-baseline justify-between motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:140ms]">
+              <div className="mt-7 flex items-baseline justify-between motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:140ms] motion-safe:fill-mode-both">
                 <h2
                   id="home-today"
                   className="text-[17px] font-semibold tracking-[-0.01em] text-nevo-near-black"
@@ -965,9 +965,12 @@ function firstLessonLine(route: LearnerRoute): string | null {
 /**
  * The card's box. A column, not a button's centred box: in a row stretched to
  * a taller neighbour, the tint band slid down off the top of a shorter card.
+ * It fills both ways: each card's delay is inline (180, then 60 more per
+ * card), and with no fill mode a card showed at full strength until its
+ * delay ended, then jumped to its first frame (the Hub, 9 Dec).
  */
 const TODAY_CARD =
-  "flex flex-col overflow-hidden rounded-[12px] bg-nevo-cream-elevated text-left shadow-elevation-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500";
+  "flex flex-col overflow-hidden rounded-[12px] bg-nevo-cream-elevated text-left shadow-elevation-1 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 motion-safe:fill-mode-both";
 
 /**
  * One of Today's lessons — icon header, title, time estimate. Opens the lesson

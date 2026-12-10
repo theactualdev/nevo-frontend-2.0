@@ -72,7 +72,7 @@ export function ReviewCard({
     <section
       aria-labelledby={headingId}
       className={cn(
-        "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:130ms]",
+        "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:130ms] motion-safe:fill-mode-both",
         className,
       )}
     >
@@ -141,7 +141,7 @@ export function ReviewsReadyCard({ subject }: { subject: string | null }) {
   return (
     <section
       aria-labelledby="home-review"
-      className="mt-7 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:130ms]"
+      className="mt-7 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-500 motion-safe:[animation-delay:130ms] motion-safe:fill-mode-both"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2
