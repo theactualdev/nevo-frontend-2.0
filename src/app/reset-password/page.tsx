@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TeacherPasswordReset } from "@/components/teacher/Auth/TeacherPasswordReset";
+import { ME_SIGN_IN } from "@/lib/api/me/doors";
 
 // A credential rides in this URL - never indexed.
 export const metadata: Metadata = {
@@ -23,10 +24,12 @@ export const metadata: Metadata = {
  * its behaviour unchanged: `?token=` opens the set-password step, `?expired=1`
  * the expired-link state, and nothing at all the request for a fresh link.
  *
- * NO ROLE IS GUESSED. Neither the token nor the `{"status": "password_updated"}`
- * answer says whose account it was, so sign-in is the landing page, which
- * carries every door - as `/auth/forgot-password` already does. An expired
- * link recovers here, on the path the email used.
+ * NO ROLE IS GUESSED. Since 0cc6e3a the answer names the account's type
+ * (ME-K19): exactly "individual", a /me learner, signs in at /me's door.
+ * "school" names no door - teacher or admin - so it, any other value and an
+ * answer without one go to the landing page, which carries every door, as
+ * `/auth/forgot-password` already does (Hub, 10 Dec). An expired link
+ * recovers here, on the path the email used.
  *
  * The token is read off the link and posted, nothing more: it is not logged,
  * stored or reported (`clientErrors` drops a query string from what it sends).
@@ -38,7 +41,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="flex min-h-full flex-1 flex-col items-center justify-center bg-nevo-cream text-nevo-near-black">
       <Suspense>
-        <TeacherPasswordReset signInHref="/" resetHref="/reset-password" />
+        <TeacherPasswordReset signInHref="/" resetHref="/reset-password" individualSignInHref={ME_SIGN_IN} />
       </Suspense>
     </div>
   );

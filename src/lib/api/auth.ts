@@ -204,7 +204,7 @@ export const authApi = {
    * guessed token learns nothing. See `isResetLinkInvalid`.
    */
   completePasswordReset: (payload: { token: string; password: string }) =>
-    api.post<unknown>("/api/v1/auth/password-reset/complete", payload),
+    api.post<PasswordResetDone | undefined>("/api/v1/auth/password-reset/complete", payload),
 
   /**
    * Complete the OAuth redirect from Microsoft/Google.
@@ -239,4 +239,16 @@ export interface ResetReceipt {
   status: string;
   message: string;
   expiresInMinutes?: number;
+}
+
+/**
+ * What finishing a reset answers. Since 0cc6e3a (ME-K19) it names the
+ * account's type, "individual" for a /me learner or "school", only once the
+ * token is accepted. The contract types the 200 as a map of strings with no
+ * named fields, so `accountType` is any string or absent, and a reader acts
+ * on exactly the value it knows.
+ */
+export interface PasswordResetDone {
+  status?: string;
+  accountType?: string;
 }

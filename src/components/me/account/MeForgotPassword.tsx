@@ -43,8 +43,9 @@ type Screen = "request" | "sent" | "error";
  *  - A refusal of the address itself (422) marks the field and says nothing,
  *    as every /me door does until field lines are written (ME-C1); anything
  *    else - the mailer down (503), the network - is the frame's error.
- *  - The link it sends opens `/reset-password`, whose /me door is the /me
- *    session's.
+ *  - The link it sends opens `/reset-password`, which sends a /me learner
+ *    on to /me's sign-in once the new password is set (the answer's
+ *    `accountType`, ME-K19).
  */
 export function MeForgotPassword() {
   const [email, setEmail] = useState("");

@@ -65,9 +65,12 @@ export function TeacherPasswordReset({
    */
   signInHref = "/auth/teacher",
   resetHref = "/auth/teacher/reset",
+  individualSignInHref,
 }: {
   signInHref?: string;
   resetHref?: string;
+  /** Where a /me learner's reset signs in (ME-K19); see `SetPasswordForm`. */
+  individualSignInHref?: string;
 } = {}) {
   const router = useRouter();
   const params = useSearchParams();
@@ -97,6 +100,7 @@ export function TeacherPasswordReset({
         mode="reset"
         signInHref={signInHref}
         resetHref={resetHref}
+        individualSignInHref={individualSignInHref}
       />
     );
   }
