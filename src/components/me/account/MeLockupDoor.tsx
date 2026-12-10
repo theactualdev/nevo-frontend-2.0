@@ -32,12 +32,20 @@ const PEN_MASK = "me-lockup-pen-mask";
  *  - the icon: three seconds on an ease that moves off quickly and settles;
  *  - the wordmark: nine tenths of a second from 3.2s, out of the gap and
  *    right into place, so it starts just before the icon lands.
+ *  - ENDING WHOLE (Hub, 9 Dec): the 36 pen, copied exactly from the frame,
+ *    leaves about 12% of the icon's ink unwritten - both blobs' rims and two
+ *    wedges where the diagonal meets the strokes - so an unmasked copy of the
+ *    icon, under the written one, fades in over the pen's last 300ms (2.7s to
+ *    3s). The logo is whole by 3s, "rest" being the finished lockup in the
+ *    frame's own words, and the write-on reads unchanged. The pen is not
+ *    widened: a wider one uncovers the next strokes early.
  * Reduced motion - the system's or the in-app setting - lands the finished
  * lockup at once. The global rule only shortens durations, and these wait on
  * delays, so they are switched off here outright.
  */
 const WRITE_CSS = `
 @keyframes me-lockup-pen { to { stroke-dashoffset: 0; } }
+@keyframes me-lockup-whole { to { opacity: 1; } }
 @keyframes me-lockup-word {
   from { transform: translateX(calc(-100% - 3px)); }
   to { transform: translateX(0); }
@@ -47,6 +55,7 @@ const WRITE_CSS = `
   stroke-dashoffset: 1;
   animation: me-lockup-pen 3s cubic-bezier(0.17, 0.86, 0.26, 1) forwards;
 }
+.me-lockup-whole { opacity: 0; animation: me-lockup-whole 0.3s linear 2.7s both; }
 .me-lockup-word {
   transform: translateX(calc(-100% - 3px));
   animation: me-lockup-word 0.9s cubic-bezier(0.22, 0.8, 0.28, 1) 3.2s both;
@@ -54,9 +63,11 @@ const WRITE_CSS = `
 @media (prefers-reduced-motion: reduce) {
   .me-lockup-pen { animation: none; stroke-dashoffset: 0; }
   .me-lockup-word { animation: none; transform: none; }
+  .me-lockup-whole { animation: none; opacity: 1; }
 }
 html[data-reduced-motion="true"] .me-lockup-pen { animation: none; stroke-dashoffset: 0; }
 html[data-reduced-motion="true"] .me-lockup-word { animation: none; transform: none; }
+html[data-reduced-motion="true"] .me-lockup-whole { animation: none; opacity: 1; }
 `;
 
 /**
@@ -94,6 +105,17 @@ export function MeLockup({ mode = "rest" }: { mode?: "rest" | "write" }) {
               />
             </mask>
           </defs>
+        ) : null}
+        {writing ? (
+          // The whole icon, under the written one, in by 3s (see WRITE_CSS).
+          <image
+            className="me-lockup-whole"
+            href="/brand/logo-icon-purple.png"
+            x="-452"
+            y="-475"
+            width="1080"
+            height="1080"
+          />
         ) : null}
         <image
           href="/brand/logo-icon-purple.png"

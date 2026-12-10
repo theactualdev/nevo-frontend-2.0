@@ -47,8 +47,24 @@ describe("/me's splash, as drawn", () => {
     expect(pen!.getAttribute("pathLength")).toBe("1");
     expect(pen!.getAttribute("stroke-width")).toBe("36");
     const mask = pen!.closest("mask")!;
-    const icon = document.querySelector('svg image[href="/brand/logo-icon-purple.png"]')!;
+    const icon = document.querySelector('svg image[href="/brand/logo-icon-purple.png"][mask]')!;
     expect(icon.getAttribute("mask")).toBe(`url(#${mask.id})`);
+  });
+
+  it("ends whole: an unmasked icon under the written one fades in over the pen's last 300ms, the pen unchanged (Hub, 9 Dec)", () => {
+    waiting();
+    const icons = Array.from(document.querySelectorAll('svg image[href="/brand/logo-icon-purple.png"]'));
+    expect(icons).toHaveLength(2);
+    // Painted first, so the written icon sits over it: the write-on reads as before.
+    expect(icons[0]).toHaveClass("me-lockup-whole");
+    expect(icons[0].getAttribute("mask")).toBeNull();
+    expect(icons[1].getAttribute("mask")).toMatch(/^url\(#/);
+    for (const a of ["x", "y", "width", "height"]) expect(icons[0].getAttribute(a)).toBe(icons[1].getAttribute(a));
+    const css = styles();
+    expect(css).toContain("@keyframes me-lockup-whole { to { opacity: 1; } }");
+    expect(css).toContain(".me-lockup-whole { opacity: 0; animation: me-lockup-whole 0.3s linear 2.7s both; }");
+    expect(css).toContain("animation: me-lockup-pen 3s cubic-bezier(0.17, 0.86, 0.26, 1) forwards");
+    expect(document.querySelector("mask path.me-lockup-pen")!.getAttribute("stroke-width")).toBe("36");
   });
 
   it("brings the wordmark out from behind the icon, and names nothing but Nevo", () => {
@@ -92,6 +108,9 @@ describe("/me's splash, as drawn", () => {
     }
     expect(css).toMatch(/prefers-reduced-motion: reduce\) \{ \.me-lockup-pen \{ animation: none; stroke-dashoffset: 0; \}/);
     expect(css).toContain('html[data-reduced-motion="true"] .me-lockup-word { animation: none; transform: none; }');
+    // Whole from the first frame, the copy included.
+    expect(css).toMatch(/prefers-reduced-motion: reduce\) \{[^}]*\}[^}]*\}[^}]*\.me-lockup-whole \{ animation: none; opacity: 1; \}/);
+    expect(css).toContain('html[data-reduced-motion="true"] .me-lockup-whole { animation: none; opacity: 1; }');
     expect(css).toContain('html[data-reduced-motion="true"] .me-splash-dots { animation: none; opacity: 1; }');
     expect(css).toContain('html[data-reduced-motion="true"] .me-splash-dot { animation: none; opacity: 0.4; }');
   });
@@ -217,6 +236,8 @@ describe("the lockup at rest (Sign in, sign-up)", () => {
     expect(document.querySelector("mask")).toBeNull();
     expect(document.querySelector("style")).toBeNull();
     expect(document.querySelector(".me-lockup-word")).toBeNull();
+    expect(document.querySelectorAll("svg image")).toHaveLength(1);
+    expect(document.querySelector(".me-lockup-whole")).toBeNull();
     expect(document.querySelector("svg image")!.getAttribute("mask")).toBeNull();
     expect(screen.getByAltText("Nevo")).toBeInTheDocument();
   });
