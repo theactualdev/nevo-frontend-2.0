@@ -30,10 +30,11 @@ import { MeLessons } from "./MeLessons";
 import { timeLine } from "./MeLessonPreview";
 
 /**
- * /me's Lessons tab, reduced as the Hub ruled on 3 Dec ((c)): the learner's
- * own lessons from `GET /lessons` (e074d67, `_individual_lessons`), with no
- * progress mark and no status chips, because that list carries the
- * preparation's status and nothing about the learner's.
+ * /me's Lessons tab: the learner's own lessons from `GET /lessons`
+ * (`_individual_lessons`). Since 0cc6e3a each carries the learner's own
+ * `progress` (ME-K18), so frame 20's marks and chips and 21's partway and
+ * finished rows are drawn from it. A lesson with no progress says nothing
+ * about it.
  */
 
 const lesson = (over: Record<string, unknown> = {}) => ({
@@ -156,14 +157,10 @@ describe("the list", () => {
     expect(card("Essay notes")).toBeInTheDocument();
   });
 
-  it("says nothing about the learner's progress: no mark, and no status chips", async () => {
-    await open();
+  it("draws no mark on a lesson the server sends no progress for", async () => {
+    await open([lesson(), lesson({ id: "l-2", title: "Cell division", progress: null })]);
 
-    for (const chip of ["All", "In progress", "Not started", "Completed"]) {
-      expect(screen.queryByRole("button", { name: chip })).not.toBeInTheDocument();
-    }
-    expect(tab()).not.toHaveTextContent(/In progress|Not started|Completed|finished/);
-    expect(document.querySelector("[aria-pressed]")).toBeNull();
+    expect(screen.queryByRole("img", { name: /^(Completed|In progress|Not started)$/ })).not.toBeInTheDocument();
   });
 
   it("leaves out a lesson that could not be prepared until ME-D11 draws it", async () => {
@@ -249,6 +246,112 @@ describe("a lesson still being prepared (M10)", () => {
   });
 });
 
+/** ME-K18 (0cc6e3a): each lesson's `progress` is the learner's own, so 20 marks it and 20's chips sort by it. */
+describe("the learner's progress on each lesson", () => {
+  const MIXED = [
+    lesson({ id: "l-1", title: "Osmosis", progress: { status: "completed", completedAt: "2026-12-01T10:00:00Z" } }),
+    lesson({ id: "l-2", title: "Cell division", progress: { status: "in_progress" } }),
+    lesson({ id: "l-3", title: "Enzymes", progress: { status: "not_started" } }),
+    lesson({ id: "l-4", title: "Respiration" }),
+  ];
+  const chip = (name: string) => screen.getByRole("button", { name });
+  const empty = (line: string) => screen.getByRole("heading", { name: line });
+
+  it("marks each card as the server says, as 20 draws them", async () => {
+    await open(MIXED);
+
+    expect(within(card("Osmosis")).getByRole("img", { name: "Completed" })).toBeInTheDocument();
+    expect(within(card("Cell division")).getByRole("img", { name: "In progress" })).toBeInTheDocument();
+    expect(within(card("Enzymes")).getByRole("img", { name: "Not started" })).toBeInTheDocument();
+    expect(within(card("Respiration")).queryByRole("img")).not.toBeInTheDocument();
+    // 20's rings, as the school's tab draws them: violet in progress, faint not started.
+    expect(within(card("Cell division")).getByRole("img")).toHaveClass("border-2", "border-nevo-violet");
+    expect(within(card("Enzymes")).getByRole("img")).toHaveClass("border-2", "border-nevo-near-black/28");
+    expect(within(card("Enzymes")).getByRole("img")).not.toHaveClass("border-nevo-violet");
+  });
+
+  it("draws no mark for a status it does not know", async () => {
+    await open([lesson({ progress: { status: "paused" } })]);
+
+    expect(within(card("Osmosis")).queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("draws no mark on a lesson still being prepared", async () => {
+    words.ruled = null;
+    await open([lesson({ status: "processing", progress: { status: "not_started" } })]);
+
+    const preparing = tab().querySelector("[data-lesson-preparing]") as HTMLElement;
+    expect(preparing).toBeInTheDocument();
+    expect(within(preparing).queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("offers 20's four chips, everything first", async () => {
+    await open(MIXED);
+
+    expect(chip("All")).toHaveAttribute("aria-pressed", "true");
+    for (const name of ["In progress", "Not started", "Completed"]) {
+      expect(chip(name)).toHaveAttribute("aria-pressed", "false");
+    }
+  });
+
+  it.each([
+    ["In progress", "Cell division"],
+    ["Not started", "Enzymes"],
+    ["Completed", "Osmosis"],
+  ])("narrows to %s, and leaves out a lesson with no progress", async (name, kept) => {
+    await open(MIXED);
+
+    fireEvent.click(chip(name));
+
+    expect(chip(name)).toHaveAttribute("aria-pressed", "true");
+    expect(card(kept)).toBeInTheDocument();
+    for (const title of ["Osmosis", "Cell division", "Enzymes", "Respiration"].filter((t) => t !== kept)) {
+      expect(screen.queryByRole("button", { name: new RegExp(title) })).not.toBeInTheDocument();
+    }
+  });
+
+  it("puts a lesson with no progress under All only", async () => {
+    await open(MIXED);
+
+    fireEvent.click(chip("Completed"));
+    fireEvent.click(chip("All"));
+
+    expect(card("Respiration")).toBeInTheDocument();
+  });
+
+  it.each([
+    ["In progress", "Nothing in progress right now."],
+    ["Not started", "Nothing waiting."],
+    ["Completed", "No completed lessons yet"],
+  ])("with nothing under %s, says 29's words over its figure, and clears", async (name, line) => {
+    await open([lesson({ id: "l-9", title: "Photosynthesis" })]);
+
+    fireEvent.click(chip(name));
+
+    expect(empty(line)).toBeInTheDocument();
+    // The page fills the shell so 29's figure and words sit centred in it.
+    expect(tab()).toHaveClass("flex-1", "basis-0");
+    const art = tab().querySelector("[data-empty-art] img");
+    expect(decodeURIComponent(art?.getAttribute("src") ?? "")).toContain("/illustrations/empty-search.png");
+    expect(screen.queryByRole("heading", { name: "No lessons match your search" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear filter" }));
+    expect(chip("All")).toHaveAttribute("aria-pressed", "true");
+    expect(card("Photosynthesis")).toBeInTheDocument();
+    expect(tab()).not.toHaveClass("flex-1");
+  });
+
+  it("names the search when a search is what finds nothing, and Clear search keeps the chip on", async () => {
+    await open(MIXED);
+
+    fireEvent.click(chip("Completed"));
+    fireEvent.change(screen.getByLabelText("Search lessons"), { target: { value: "enzy" } });
+
+    expect(screen.getByRole("heading", { name: "No lessons match your search" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(card("Osmosis")).toBeInTheDocument();
+  });
+});
+
 describe("search", () => {
   it("narrows by title", async () => {
     await open([lesson(), lesson({ id: "l-2", title: "Cell division" })]);
@@ -296,6 +399,46 @@ describe("the preview", () => {
 
     fireEvent.click(within(sheet).getByRole("button", { name: "Start" }));
     expect(router.push).toHaveBeenCalledWith("/me/lessons/l-1");
+  });
+
+  it("partway through, says so with 21's line and no bar - the list carries no fraction - and continues", async () => {
+    await open([lesson({ progress: { status: "in_progress" } })]);
+
+    fireEvent.click(card("Osmosis"));
+    const sheet = await screen.findByRole("dialog");
+
+    expect(sheet).toHaveTextContent("You're partway through this one");
+    expect(within(sheet).queryByRole("progressbar")).not.toBeInTheDocument();
+    expect(sheet).not.toHaveTextContent("You finished this one.");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Continue" }));
+    expect(router.push).toHaveBeenCalledWith("/me/lessons/l-1");
+  });
+
+  it("finished, draws 21's finished row and looks again", async () => {
+    await open([lesson({ progress: { status: "completed", completedAt: "2026-12-01T10:00:00Z" } })]);
+
+    fireEvent.click(card("Osmosis"));
+    const sheet = await screen.findByRole("dialog");
+
+    expect(sheet).toHaveTextContent("You finished this one.");
+    expect(sheet.querySelector("[data-finished-disc]")).toBeInTheDocument();
+    expect(sheet).not.toHaveTextContent("partway");
+    fireEvent.click(within(sheet).getByRole("button", { name: "Look again" }));
+    expect(router.push).toHaveBeenCalledWith("/me/lessons/l-1");
+  });
+
+  it.each([
+    ["not started", { status: "not_started" }],
+    ["sent no progress", null],
+    ["sent a status it does not know", { status: "paused" }],
+  ])("%s, says nothing of progress and starts", async (_, progress) => {
+    await open([lesson({ progress })]);
+
+    fireEvent.click(card("Osmosis"));
+    const sheet = await screen.findByRole("dialog");
+
+    expect(sheet).not.toHaveTextContent(/partway|finished/);
+    expect(within(sheet).getByRole("button", { name: "Start" })).toBeInTheDocument();
   });
 
   it("starts on /me's own player, never the school's, with the id as one path segment", async () => {

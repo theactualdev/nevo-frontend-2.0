@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { XIcon } from "lucide-react";
 import { Button } from "@/components/shared";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
-import type { MeLesson } from "@/lib/api/me/library";
+import { lessonStatusOf, type MeLesson } from "@/lib/api/me/library";
 import { lessonHref } from "@/lib/lessons/lessonHref";
 
 /**
@@ -27,10 +27,15 @@ export function timeLine(lesson: Pick<MeLesson, "estimatedMinutes" | "segmentCou
 }
 
 /**
- * Frame 21 without what it says about the learner's progress: no partway
- * line or bar, and no finished row - /me's `GET /lessons` carries none. Its
- * button is the frame's "Start"; the player picks a stopped lesson up where
- * it was left (17h).
+ * Frame 21, with what it says about the learner's progress read from the
+ * lesson's own `progress` (ME-K18), as the school's sheet draws it:
+ *  - in progress: "You're partway through this one" and "Continue" - the
+ *    player picks a stopped lesson up where it was left (17h). NO BAR: the
+ *    progress row carries no fraction, and a bar is read as an amount;
+ *  - finished: 21's navy disc and "You finished this one.", and "Look
+ *    again", which opens it from the top (D22, D100);
+ *  - not started, or no progress the server sends: "Start", and nothing
+ *    said about progress (rule 5).
  *
  * Start goes to /me's player, named outright rather than read from
  * `useLearnerRoute`: a `MeLesson` exists only on /me, so there is no other
@@ -49,6 +54,7 @@ export function MeLessonPreview({
   if (!lesson) return null;
   const subject = lesson.subject?.trim();
   const description = lesson.description?.trim();
+  const status = lessonStatusOf(lesson);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -91,11 +97,43 @@ export function MeLessonPreview({
           </p>
         )}
 
+        {status === "in_progress" && (
+          <p className="mt-5 text-sm font-medium text-nevo-near-black sm:mt-[22px]">
+            You&apos;re partway through this one
+          </p>
+        )}
+
+        {status === "completed" && (
+          // 21's completed row: a 34px navy disc with the frame's own check.
+          <p className="mt-[22px] flex items-center gap-3 text-[15px] font-medium text-nevo-near-black">
+            <span
+              aria-hidden
+              data-finished-disc
+              className="flex size-[34px] shrink-0 items-center justify-center rounded-full bg-nevo-navy"
+            >
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="text-nevo-cream"
+              >
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
+            You finished this one.
+          </p>
+        )}
+
         <Button
           className="mt-7 w-full text-base"
           onClick={() => router.push(lessonHref(lesson.id, undefined, "me"))}
         >
-          Start
+          {status === "in_progress" ? "Continue" : status === "completed" ? "Look again" : "Start"}
         </Button>
       </SheetContent>
     </Sheet>

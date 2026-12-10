@@ -1,32 +1,39 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { BookOpen, Calculator, Leaf, Search, type LucideIcon } from "lucide-react";
+import { BookOpen, Calculator, Check, Leaf, Search, type LucideIcon } from "lucide-react";
 import { NevoKeyboard, useNevoKeyboardDock } from "@/components/shared";
-import { EmptyArt, TAB_PAGE, TAB_TITLE } from "@/components/student/Shell/TabPage";
-import { isOpenableLesson, isPreparingLesson, type MeLesson } from "@/lib/api/me/library";
+import { EmptyArt, TAB_FILL, TAB_PAGE, TAB_TITLE, TabEmpty } from "@/components/student/Shell/TabPage";
+import {
+  isOpenableLesson,
+  isPreparingLesson,
+  lessonStatusOf,
+  type MeLesson,
+  type MeLessonStatus,
+} from "@/lib/api/me/library";
+import { cn } from "@/lib/utils";
 import { MeLessonPreview, timeLine } from "./MeLessonPreview";
 import { MeUploadEntry } from "./MeUploadEntry";
 import { ME_UPLOAD_WORDS, said } from "./uploadWords";
 import { useMeLibraryLessons } from "./useMeLibraryLessons";
 
 /**
- * /ME'S LESSONS TAB, REDUCED (plan item 4; the Hub's ruling (c), 3 Dec 22:55Z).
- *
- * Frames 20 and 21 are the school's, and they draw what the learner has done
- * with each lesson: a progress mark on every card, chips for In progress, Not
- * started and Completed, and the preview's partway bar and finished row. /me's
- * `GET /lessons` says none of that - its `status` is the PREPARATION's - so
- * this draws what the contract supports and nothing it would have to guess:
+ * /ME'S LESSONS TAB (plan item 4): frame 20, as the Individual Learner set
+ * draws it.
  *
  *  - the learner's own lessons, grouped by subject where the upload named
  *    one, newest first as the server sends them;
- *  - each card with no progress mark, and no status chips; the search kept,
- *    with the frame's own no-match state;
+ *  - each card marked with where the learner is (ME-K18, 0cc6e3a: each
+ *    lesson's own `progress`) - completed, in progress or not started, as
+ *    20 draws them - and 20's chips to narrow by it. A lesson the server
+ *    sends no progress for, or a status this tab does not know, has no mark
+ *    and is under All only (rule 5);
+ *  - the search, with the frame's own no-match state, and a chip with
+ *    nothing under it in 29's /me words, each clearing what it names;
  *  - the preview (21, `MeLessonPreview`, which Home opens too).
  *
- * The richer version is filed with Teslim (the learner's progress on each
- * lesson) and the reduced card goes to Lydia to confirm.
+ * NO PARTWAY FILL: the progress row carries no fraction, so the in-progress
+ * mark is 20's plain ring, never a fill that reads as an amount.
  *
  * A LESSON STILL BEING PREPARED is its card with Lydia's "Being prepared" in
  * place of its time (M10, 8 Dec), and does not open: there is nothing to
@@ -37,7 +44,7 @@ import { useMeLibraryLessons } from "./useMeLibraryLessons";
  *
  * NO EMPTY LINE YET. 29's /me "Lessons (No lessons)" still carries the
  * school's "Your lessons will show up here soon", which is not true on /me:
- * nothing arrives unless the learner uploads it. Lydia is asked whether it
+ * nothing arrives unless the learner uploads it. Lydia is asked (M49) whether it
  * takes Home's /me line; until then the tab says nothing under its heading.
  * The same for a list that cannot be read (rule 5).
  */
@@ -54,6 +61,31 @@ const SUBJECT_ICON: Record<string, LucideIcon> = {
   Science: Leaf,
 };
 
+type Filter = "all" | MeLessonStatus;
+
+/** Frame 20's chips, in sentence case as every place that names a status says it (D127). */
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "in_progress", label: "In progress" },
+  { id: "not_started", label: "Not started" },
+  { id: "completed", label: "Completed" },
+];
+
+/** 29's /me words for a chip with nothing under it. */
+const FILTERED_EMPTY: Record<MeLessonStatus, string> = {
+  in_progress: "Nothing in progress right now.",
+  not_started: "Nothing waiting.",
+  completed: "No completed lessons yet",
+};
+
+/**
+ * Where the learner is with a lesson, for its mark and its chip. A lesson
+ * still being prepared has none yet: it cannot be started.
+ */
+function statusOf(lesson: MeLesson): MeLessonStatus | null {
+  return isPreparingLesson(lesson) ? null : lessonStatusOf(lesson);
+}
+
 type ListState =
   | { kind: "reading" }
   | { kind: "unread" }
@@ -66,6 +98,7 @@ export function MeLessons() {
     [read],
   );
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("all");
   const [preview, setPreview] = useState<MeLesson | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
   const kb = useNevoKeyboardDock();
@@ -76,18 +109,24 @@ export function MeLessons() {
     const bySubject = new Map<string, MeLesson[]>();
     for (const lesson of list.lessons) {
       if (q && !lesson.title.toLowerCase().includes(q)) continue;
+      if (filter !== "all" && statusOf(lesson) !== filter) continue;
       // Blank is not a subject: no heading rather than an empty or invented one.
       const key = lesson.subject?.trim() ?? "";
       bySubject.set(key, [...(bySubject.get(key) ?? []), lesson]);
     }
     return [...bySubject.entries()];
-  }, [list, query]);
+  }, [list, query, filter]);
 
   const state =
     list.kind !== "ready" ? list.kind : list.lessons.length === 0 ? "none" : "list";
+  // What is narrowing an empty list, named in the frames' words, each with the
+  // control that clears exactly that (the school's tab, LessonsTab): a search
+  // typed is the search's state; a chip alone is the chip's, centred (29).
+  const searching = query.trim().length > 0;
+  const chipEmpty = state === "list" && groups.length === 0 && !searching && filter !== "all";
 
   return (
-    <div data-me-lessons={state} className={TAB_PAGE}>
+    <div data-me-lessons={state} className={cn(TAB_PAGE, chipEmpty && TAB_FILL)}>
       <h1 className={`${TAB_TITLE} leading-[normal]`}>Lessons</h1>
 
       {/* In every state: nothing to list is when the way in matters most.
@@ -124,7 +163,45 @@ export function MeLessons() {
             />
           )}
 
-          {groups.length === 0 ? (
+          {/* Frame 20's chips, as the school's tab draws them. */}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {FILTERS.map(({ id, label }) => {
+              const on = filter === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setFilter(id)}
+                  aria-pressed={on}
+                  className={cn(
+                    "inline-flex h-11 shrink-0 cursor-pointer items-center rounded-full border-[1.5px] px-4 text-[13px] font-medium whitespace-nowrap transition-colors",
+                    on
+                      ? "border-nevo-navy bg-nevo-navy text-nevo-cream"
+                      : "border-nevo-near-black/20 bg-transparent text-nevo-near-black hover:border-nevo-near-black/35",
+                  )}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+
+          {chipEmpty ? (
+            // 29's /me "Lessons (Filtered)": the heading alone over the
+            // thinking figure, and the way back to everything.
+            <TabEmpty
+              art={<EmptyArt src="/illustrations/empty-search.png" className="h-[210px] md:h-[240px] xl:h-[250px]" />}
+              line={FILTERED_EMPTY[filter]}
+            >
+              <button
+                type="button"
+                onClick={() => setFilter("all")}
+                className="mt-5 h-11 cursor-pointer rounded-[10px] px-5 text-[15px] font-medium text-nevo-navy transition-colors hover:bg-nevo-navy/6 md:mt-[22px]"
+              >
+                Clear filter
+              </button>
+            </TabEmpty>
+          ) : groups.length === 0 ? (
             // Nevo Lessons Frame, a search that finds nothing, over the frame's
             // own figure (`illustration-empty-search.png`, hand to chin).
             <div className="flex flex-col items-center px-6 pt-11 pb-6 text-center">
@@ -185,14 +262,17 @@ const CARD =
   "relative flex flex-col overflow-hidden rounded-[12px] bg-nevo-cream-elevated text-left shadow-elevation-1";
 
 /**
- * The Lessons frame's card, with no progress mark: the contract carries none.
- * A lesson still being prepared is the same card, not pressable, saying so.
+ * The Lessons frame's card, marked with where the learner is (`StatusMark`).
+ * A lesson still being prepared is the same card, not pressable, saying so,
+ * with no mark.
  */
 function LessonCard({ lesson, onOpen }: { lesson: MeLesson; onOpen: () => void }) {
   const subject = lesson.subject?.trim();
   const Icon = (subject ? SUBJECT_ICON[subject] : undefined) ?? SUBJECT_ICON.English;
+  const status = statusOf(lesson);
   const inside = (line: string) => (
     <>
+      {status && <StatusMark status={status} />}
       <div className="h-[5px] bg-nevo-violet/70" />
       <div className="p-4">
         <span className="flex size-10 items-center justify-center rounded-[10px] bg-nevo-cream text-nevo-navy">
@@ -220,5 +300,35 @@ function LessonCard({ lesson, onOpen }: { lesson: MeLesson; onOpen: () => void }
     >
       {inside(timeLine(lesson))}
     </button>
+  );
+}
+
+/**
+ * Frame 20's mark in the card's corner, as the school's tab draws it: a navy
+ * disc with a check for a finished lesson, the violet ring for one in
+ * progress, a faint ring for one not started. Named for a screen reader by
+ * its chip's words.
+ */
+function StatusMark({ status }: { status: MeLessonStatus }) {
+  if (status === "completed") {
+    return (
+      <span
+        role="img"
+        aria-label="Completed"
+        className="absolute top-3 right-3 flex size-5 items-center justify-center rounded-full bg-nevo-navy"
+      >
+        <Check className="size-3 text-nevo-cream" strokeWidth={3} aria-hidden />
+      </span>
+    );
+  }
+  return (
+    <span
+      role="img"
+      aria-label={status === "in_progress" ? "In progress" : "Not started"}
+      className={cn(
+        "absolute top-3 right-3 size-5 rounded-full border-2",
+        status === "in_progress" ? "border-nevo-violet" : "border-nevo-near-black/28",
+      )}
+    />
   );
 }
