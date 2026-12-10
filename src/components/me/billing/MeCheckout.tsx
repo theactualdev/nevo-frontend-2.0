@@ -100,7 +100,11 @@ type Phase =
  *    bank transfer / USSD list is not drawn, for good (Lydia, 6 Dec):
  *    `POST /me/checkout` takes no method and none is coming, and every method
  *    is offered on Paystack's own page, so a choice here would choose
- *    nothing.
+ *    nothing. The foot ("Your month starts as soon as the payment goes
+ *    through…") is drawn only when `GET /me/subscription` says no paid month
+ *    is running: since ME-K17 (0fdbda0) every month bought while one runs
+ *    waits its turn, so there it is untrue, and Lydia has given no line for
+ *    that case yet. A plan that could not be read claims neither.
  *  - WORKING while the payment starts, then a full page load to Paystack.
  *  - UNFINISHED on a 409 `payment_abandoned`: Finish that payment reopens
  *    the old page; Start a new payment sends `payAgain`, because the learner
@@ -119,6 +123,8 @@ export function MeCheckout({ tier }: { tier: string | null }) {
   const [phase, setPhase] = useState<Phase>({ kind: "reading" });
   const [retrying, setRetrying] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
+  /** The plan was read and no paid month is running, so a month bought starts at once. */
+  const [startsAtOnce, setStartsAtOnce] = useState(false);
   const sending = useRef(false);
   /** Where Pay was pressed, to go back to if the provider is not there. */
   const pressedFrom = useRef<Phase>({ kind: "choose" });
@@ -152,6 +158,7 @@ export function MeCheckout({ tier }: { tier: string | null }) {
           return;
         }
         setOffer({ tier: entry.key, name, lessons, price });
+        setStartsAtOnce(plan.status === "fulfilled" && !plan.value.periodEnd);
         // If the plan could not be read, the server still refuses a second
         // payment while one is confirming (409 payment_pending).
         setPhase(
@@ -284,9 +291,11 @@ export function MeCheckout({ tier }: { tier: string | null }) {
           >
             {ME_CHECKOUT_COPY.pay(offer.price)}
           </Button>
-          <p className="mt-4 text-sm leading-[1.6] text-pretty text-nevo-near-black/68">
-            {ME_CHECKOUT_COPY.foot}
-          </p>
+          {startsAtOnce ? (
+            <p className="mt-4 text-sm leading-[1.6] text-pretty text-nevo-near-black/68">
+              {ME_CHECKOUT_COPY.foot}
+            </p>
+          ) : null}
         </>
       ) : null}
 
