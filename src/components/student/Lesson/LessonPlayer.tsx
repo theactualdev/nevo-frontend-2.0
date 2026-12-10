@@ -4495,7 +4495,7 @@ function LessonPlayerBody({
         <LessonComplete
           onDone={seeSummary}
           doneLabel={ME_SEE_HOW_IT_WENT}
-          doneSized
+          meFrame
           note={savedNote}
           saving={saving}
         />
