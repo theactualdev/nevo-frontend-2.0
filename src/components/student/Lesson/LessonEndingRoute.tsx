@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { SampleRegion } from "@/components/shared/SampleRegion";
 import { useStudentLesson } from "@/hooks/useStudentLesson";
 import { useHydrated } from "@/hooks/useHydrated";
-import { LessonLoadingSkeleton } from "./LessonLoadingSkeleton";
+import { LessonEndingSkeleton } from "./LessonEndingSkeleton";
 import { LessonMessage, SETTING_UP_LINE } from "./LessonMessage";
 import { LessonNotOpened } from "./LessonNotOpened";
 import { LessonSummaryScreen } from "./LessonSummaryScreen";
@@ -58,8 +58,10 @@ export function LessonEndingRoute({
   const hydrated = useHydrated();
 
   // The server cannot read the token, so it cannot know whether this lesson
-  // resolves. Draw the skeleton rather than deciding wrongly.
-  if (!hydrated || loading) return <LessonLoadingSkeleton />;
+  // resolves. Draw the skeleton rather than deciding wrongly: this page's own,
+  // wordless, not the lesson's "Getting your lesson ready…" with its Exit
+  // (18a, the Hub, 9 Dec).
+  if (!hydrated || loading) return <LessonEndingSkeleton />;
 
   /*
    * THE SUMMARY ROUTE APPLIES THE PLAYER'S OWN GATE.

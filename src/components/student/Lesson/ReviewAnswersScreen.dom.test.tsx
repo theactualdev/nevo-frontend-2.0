@@ -220,6 +220,20 @@ describe("the picks the account holds (audit 61)", () => {
     expect(read).toHaveBeenCalledWith("frac-3");
   });
 
+  it("hold the page's own skeleton while they are on the way, not the lesson's (18a)", () => {
+    // Nothing from the account yet and nothing in this tab: the lesson's
+    // skeleton said "Getting your lesson ready…" with an Exit from a lesson
+    // that was done (the Hub, 9 Dec).
+    signInAs("child-a");
+    vi.spyOn(lessonsApi, "attempts").mockReturnValue(new Promise(() => {}));
+
+    const { container } = render(<ReviewAnswersScreen lesson={LIVE} live />);
+
+    expect(container.querySelector("[data-lesson-ending-skeleton]")).not.toBeNull();
+    expect(screen.queryByRole("button", { name: "Exit lesson" })).toBeNull();
+    expect(container.textContent?.trim()).toBe("");
+  });
+
   it("win over this tab's copy where the two disagree", async () => {
     signInAs("child-a");
     saveReviewAnswers("frac-3", [{ questionIndex: 0, selectedId: "a" }]);
