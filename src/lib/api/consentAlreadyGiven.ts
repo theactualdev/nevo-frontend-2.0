@@ -33,3 +33,37 @@ export function consentAlreadyGiven(e: unknown): ConsentAlreadyGivenDetail | nul
     parentAccountReady: inner.parentAccountReady === true,
   };
 }
+
+/**
+ * S90 (live e820f78, 9 Dec): a DEAD link whose parent agreed and later
+ * withdrew answers 410 `consent_withdrawn` on the same read and complete,
+ * with when it was withdrawn and whether the parent has an account. A fresh
+ * link would be refused (`parent_already_refused`), so nothing may promise
+ * one. Like R9's, it names no child and no school.
+ */
+export interface ConsentWithdrawnDetail {
+  decidedAt: string | null;
+  parentAccountReady: boolean;
+}
+
+/** The withdrawn link's 410 detail, or null for any other failure. */
+export function consentWithdrawn(e: unknown): ConsentWithdrawnDetail | null {
+  if (!(e instanceof ApiError) || e.status !== 410) return null;
+  if (apiErrorCode(e.detail) !== "consent_withdrawn") return null;
+  const inner =
+    ((e.detail as { detail?: unknown }).detail as Record<string, unknown> | undefined) ?? {};
+  return {
+    decidedAt: typeof inner.decidedAt === "string" ? inner.decidedAt : null,
+    parentAccountReady: inner.parentAccountReady === true,
+  };
+}
+
+/**
+ * L144 (Lydia, 8 Dec, her §26): her L111 words from the data page, back on a
+ * withdrawn link's dead end - ONLY for a parent who has an account, which is
+ * where it can be restored. The data page's second sentence ("Your school
+ * cannot do it for you.") is not part of her answer, and would sit badly
+ * after "Contact your child's school."
+ */
+export const RESTORE_FROM_ACCOUNT =
+  "If you change your mind, you can restore this yourself from your account.";

@@ -16,6 +16,8 @@ import {
 } from "@/lib/api/parent";
 import {
   consentAlreadyGiven,
+  consentWithdrawn,
+  RESTORE_FROM_ACCOUNT,
   type ConsentAlreadyGivenDetail,
 } from "@/lib/api/consentAlreadyGiven";
 
@@ -207,6 +209,8 @@ export function ParentConsent({
    * for them, so they go straight to sign-in.
    */
   const [accountReady, setAccountReady] = useState(false);
+  /** S90: the link died because consent was withdrawn, and the parent has an account. */
+  const [restorable, setRestorable] = useState(false);
   /** Whether the server says nothing holds the child now (`ageCheck`). */
   const [startsNow, setStartsNow] = useState(false);
   /** The server's date-of-birth check holds the child (D01e). */
@@ -323,6 +327,14 @@ export function ParentConsent({
         onAlreadyGiven(given);
         return;
       }
+      // S90: withdrawn, then the link died. The same dead end as a 404 -
+      // a fresh link would be refused - with L144's line for an account.
+      const withdrawn = consentWithdrawn(e);
+      if (withdrawn) {
+        setRestorable(withdrawn.parentAccountReady);
+        setPhase("gone");
+        return;
+      }
       // 404 covers unknown, revoked and expired - the same dead end, and the
       // same fix: the school issues a fresh link.
       if (e instanceof ApiError && e.status === 404) {
@@ -389,6 +401,8 @@ export function ParentConsent({
             It may have expired or been replaced by a newer one. Contact{" "}
             {invitation.schoolName}.
           </p>
+          {/* L144: a withdrawn link, for a parent with an account (S90). */}
+          {restorable ? <p className={BODY}>{RESTORE_FROM_ACCOUNT}</p> : null}
         </div>
       </Shell>
     );
