@@ -105,6 +105,15 @@ describe("who is told there is nothing to show", () => {
     ).toBeInTheDocument();
   });
 
+  it("over 29's figure, cropped to itself", () => {
+    // 29 Empty States draws `illustration-empty-progress-cut`; this drew the
+    // uncropped export (the Hub, 8 Dec).
+    render(<ProgressTab />);
+
+    const src = document.querySelector("[data-empty-art] img")?.getAttribute("src") ?? "";
+    expect(decodeURIComponent(src)).toContain("/illustrations/empty-progress-cut.png");
+  });
+
   it("not a child with finished lessons, even with no subject on them", () => {
     state({
       lessons: [LESSON],

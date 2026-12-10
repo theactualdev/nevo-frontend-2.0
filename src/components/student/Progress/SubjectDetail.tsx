@@ -480,7 +480,8 @@ function LiveSubjectDetail({
 
 /**
  * 29 EMPTY STATES, "SUBJECT DETAIL (EARLY)" (backlog 34): the board's own
- * empty-progress figure - the Progress tab's - at 200 / 240 / 250 tall, and
+ * empty-progress figure, cropped to itself as design exports it - the
+ * Progress tab's - at 200 / 240 / 250 tall, and
  * the line under it at 16 / 17 / 17, at most 280 / 360 / 400 wide, 28px
  * under the figure on a phone and 32 from a tablet. Centred in what is left
  * under the subject's name. It drew the line alone, with no figure.
@@ -492,7 +493,7 @@ export function SubjectEarly({ name }: { name: string }) {
       className="flex flex-1 flex-col items-center justify-center pt-6 text-center"
     >
       <EmptyArt
-        src="/illustrations/empty-progress.png"
+        src="/illustrations/empty-progress-cut.png"
         className="h-[200px] shrink-0 md:h-[240px] xl:h-[250px]"
       />
       <p className="mt-7 max-w-[280px] text-base leading-[1.55] text-nevo-near-black/70 md:mt-8 md:max-w-[360px] md:text-[17px] xl:max-w-[400px]">

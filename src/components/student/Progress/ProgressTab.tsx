@@ -269,7 +269,7 @@ function NothingYet() {
       <TabEmpty
         art={
           <EmptyArt
-            src="/illustrations/empty-progress.png"
+            src="/illustrations/empty-progress-cut.png"
             className="h-[200px] md:h-[240px] xl:h-[250px]"
           />
         }

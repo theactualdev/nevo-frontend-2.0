@@ -43,9 +43,8 @@ const FILTERS: { id: Filter; label: string }[] = [
  * (design D102, 6 Oct). "All" with nothing under it and no search typed has
  * no drawn line and keeps the one that shipped.
  *
- * 29 draws these over `illustration-empty-search.png`, which we do not have
- * yet ("The illustration export is coming", D127), so the chip states keep
- * the illustration they had.
+ * 29 draws these over `illustration-empty-search.png`, design's export, as
+ * the Lessons Frame draws a search that finds nothing (the Hub, 8 Dec).
  */
 const FILTERED_EMPTY: Record<Filter, string> = {
   all: "Nothing in that group yet",
@@ -188,7 +187,7 @@ export function LessonsTab() {
       <TabEmpty
         art={
           <EmptyArt
-            src="/illustrations/empty-lessons.png"
+            src="/illustrations/empty-lessons-cut.png"
             className="h-[200px] md:h-[240px] xl:h-[250px]"
           />
         }
@@ -263,13 +262,12 @@ export function LessonsTab() {
       </div>
 
       {chipEmpty ? (
-        // 29 Empty States, a chip with nothing under it: the heading alone,
-        // and the way back to everything. The board's own figure for this is
-        // still to come (D127), so the art is the one these states had.
+        // 29 Empty States, a chip with nothing under it: its figure, the
+        // heading alone, and the way back to everything.
         <TabEmpty
           art={
             <EmptyArt
-              src="/illustrations/empty-lessons.png"
+              src="/illustrations/empty-search.png"
               className="h-[210px] md:h-[240px] xl:h-[250px]"
             />
           }
@@ -288,7 +286,7 @@ export function LessonsTab() {
         // the figure in a 170 box, the heading and the line.
         <div className="flex flex-col items-center px-6 pt-11 pb-6 text-center">
           <EmptyArt
-            src="/illustrations/empty-lessons.png"
+            src="/illustrations/empty-search.png"
             className="h-[170px]"
           />
           <h2 className="mt-5 text-lg font-medium text-nevo-near-black">

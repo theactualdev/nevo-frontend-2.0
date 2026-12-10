@@ -267,6 +267,43 @@ describe("a child with nothing assigned yet", () => {
   });
 });
 
+describe("each empty list draws its frame's figure", () => {
+  /*
+   * 29 Empty States and the Lessons Frame (the Hub, 8 Dec): a search's and a
+   * chip's empty list over the thoughtful figure (`illustration-empty-search`),
+   * "no lessons" over the walking figure cropped to itself
+   * (`illustration-empty-lessons-cut`). All three drew the uncropped
+   * empty-lessons export.
+   */
+  const art = () =>
+    decodeURIComponent(
+      document.querySelector("[data-empty-art] img")?.getAttribute("src") ?? "",
+    );
+
+  it("a search that finds nothing", () => {
+    render(<LessonsTab />);
+    fireEvent.change(screen.getByPlaceholderText("Search lessons"), {
+      target: { value: "zzzzz" },
+    });
+
+    expect(art()).toContain("/illustrations/empty-search.png");
+  });
+
+  it("a chip with nothing under it", () => {
+    render(<LessonsTab />);
+    fireEvent.click(screen.getByRole("button", { name: "Completed" }));
+
+    expect(art()).toContain("/illustrations/empty-search.png");
+  });
+
+  it("nothing assigned yet", () => {
+    lessons.value = [];
+    render(<LessonsTab />);
+
+    expect(art()).toContain("/illustrations/empty-lessons-cut.png");
+  });
+});
+
 describe("starting a lesson from its preview", () => {
   it("carries the assignment the card came from", () => {
     // The player reads `?assignment=` and sends it on every progress write.
