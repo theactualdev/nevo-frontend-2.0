@@ -115,11 +115,23 @@ describe("/me's splash, as drawn", () => {
     expect(css).toContain('html[data-reduced-motion="true"] .me-splash-dot { animation: none; opacity: 0.4; }');
   });
 
-  it("sits on cream, at the lockup's own place down the screen", () => {
+  it("sits on cream, the lockup in the middle of a phone and where Sign in starts from 768", () => {
     waiting();
-    expect(screen.getByRole("main")).toHaveClass("bg-nevo-cream", "h-[100dvh]");
-    const spacer = screen.getByRole("main").querySelector(":scope > div[aria-hidden]")!;
-    expect(spacer).toHaveClass("h-[34dvh]", "md:h-[35.5dvh]", "xl:h-[30dvh]");
+    const main = screen.getByRole("main");
+    expect(main).toHaveClass("bg-nevo-cream", "h-[100dvh]");
+    const [above, below] = main.querySelectorAll(":scope > div[aria-hidden]");
+    expect(above).toHaveClass("flex-1", "md:flex-none", "md:h-[35.5dvh]", "xl:h-[30dvh]");
+    expect(above).not.toHaveClass("h-[34dvh]");
+    expect(below).toHaveClass("flex-1", "md:hidden");
+    expect(below.nextElementSibling).toBeNull();
+  });
+
+  it("hangs the dots under the lockup without counting them, so the lockup holds still as they come and go", () => {
+    waiting();
+    const hung = dots()!;
+    expect(hung).toHaveClass("absolute", "inset-x-0", "top-full", "mt-[38px]", "md:mt-[46px]", "xl:mt-12", "justify-center");
+    expect(hung.parentElement).toHaveClass("relative", "flex-none");
+    expect(hung.parentElement).toContainElement(document.querySelector(".me-lockup-word"));
   });
 });
 

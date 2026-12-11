@@ -65,10 +65,14 @@ html[data-reduced-motion="true"] .me-splash-dot { animation: none; opacity: 0.4;
 
 /**
  * 62 SPLASH ON /ME (`Individual Learner/62 Splash`, `Nevo Splash Frame`;
- * design f9c5a33, 4 Dec): full-bleed cream, the lockup writing itself at the
- * same place Sign in and sign-up draw it - 34% down on a phone, 35.5% from
- * 768, 30% from 1280 - and three loading dots under it, 38 / 46 / 48 below.
- * No words: the wordmark's own "Nevo" is the only name on it.
+ * design f9c5a33, 4 Dec): full-bleed cream, the lockup writing itself, and
+ * three loading dots under it, 38 / 46 / 48 below. No words: the wordmark's
+ * own "Nevo" is the only name on it. From 768 the lockup is where the frame
+ * draws it and Sign in and sign-up start, 35.5% down, 30% from 1280. On a
+ * phone it sits in the middle of the screen, which is not the frame's 34%
+ * (Olayinka and Lydia, 11 Dec: centred on a phone, as the doors now are;
+ * `useDoorCentre`). The dots hang under it without counting, so the lockup
+ * doesn't move when they come or go.
  *
  * WHEN IT HANDS OFF (Hub, 6 Dec, from the frame): the sequence plays as drawn
  * and is never cut short. At 4.1s it hands off if `ready` - the next screen
@@ -106,18 +110,21 @@ export function MeSplash({ ready, onDone }: { ready: boolean; onDone: () => void
       className="flex h-[100dvh] w-full flex-col items-center overflow-hidden bg-nevo-cream"
     >
       <style>{DOTS_CSS}</style>
-      <div aria-hidden="true" className="h-[34dvh] w-full flex-none md:h-[35.5dvh] xl:h-[30dvh]" />
-      <MeLockup mode="write" />
-      {ready ? null : (
-        <div
-          aria-hidden="true"
-          className="me-splash-dots mt-[38px] flex items-center gap-2.5 md:mt-[46px] md:gap-3 xl:mt-12 xl:gap-[13px]"
-        >
-          <span className="me-splash-dot size-[9px] flex-none rounded-full bg-nevo-navy md:size-[11px]" />
-          <span className="me-splash-dot size-[9px] flex-none rounded-full bg-nevo-navy md:size-[11px]" />
-          <span className="me-splash-dot size-[9px] flex-none rounded-full bg-nevo-navy md:size-[11px]" />
-        </div>
-      )}
+      <div aria-hidden="true" className="w-full flex-1 md:h-[35.5dvh] md:flex-none xl:h-[30dvh]" />
+      <div className="relative flex flex-none flex-col items-center">
+        <MeLockup mode="write" />
+        {ready ? null : (
+          <div
+            aria-hidden="true"
+            className="me-splash-dots absolute inset-x-0 top-full mt-[38px] flex items-center justify-center gap-2.5 md:mt-[46px] md:gap-3 xl:mt-12 xl:gap-[13px]"
+          >
+            <span className="me-splash-dot size-[9px] flex-none rounded-full bg-nevo-navy md:size-[11px]" />
+            <span className="me-splash-dot size-[9px] flex-none rounded-full bg-nevo-navy md:size-[11px]" />
+            <span className="me-splash-dot size-[9px] flex-none rounded-full bg-nevo-navy md:size-[11px]" />
+          </div>
+        )}
+      </div>
+      <div aria-hidden="true" className="w-full flex-1 md:hidden" />
     </main>
   );
 }

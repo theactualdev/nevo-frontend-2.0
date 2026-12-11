@@ -208,10 +208,17 @@ describe("sent, on a phone: the lockup stays where the form put it", () => {
     vi.unstubAllGlobals();
   });
 
-  it("is not held while the form is up", async () => {
+  it("is not held while the form is up and untouched", async () => {
     await open("waitlist");
-    expect(above().className).not.toContain("--form-slot-held");
-    expect(above().style.getPropertyValue("--form-slot-held")).toBe("");
+    expect(above().className).not.toContain("--door-held");
+    expect(above().style.getPropertyValue("--door-held")).toBe("");
+  });
+
+  it("holds from the first key in the form, so a line under the field doesn't move the lockup either", async () => {
+    await open("waitlist");
+    fireEvent.keyDown(screen.getByLabelText("Your email"), { key: "a" });
+    expect(above()).toHaveClass("max-md:h-[var(--door-held)]", "max-md:flex-[0_1_auto]");
+    expect(above().style.getPropertyValue("--door-held")).toBe("157px");
   });
 
   it.each(["waitlist", "enquiry"] as const)(
@@ -221,8 +228,8 @@ describe("sent, on a phone: the lockup stays where the form put it", () => {
       // What centring the sent state's shorter content would give.
       height = 256;
       await send(which);
-      expect(above()).toHaveClass("max-md:h-[var(--form-slot-held)]", "max-md:flex-[0_1_auto]");
-      expect(above().style.getPropertyValue("--form-slot-held")).toBe("157px");
+      expect(above()).toHaveClass("max-md:h-[var(--door-held)]", "max-md:flex-[0_1_auto]");
+      expect(above().style.getPropertyValue("--door-held")).toBe("157px");
     },
   );
 
@@ -245,7 +252,7 @@ describe("sent, on a phone: the lockup stays where the form put it", () => {
     height = 140;
     for (const cb of watchers) cb();
     await send("waitlist");
-    expect(above().style.getPropertyValue("--form-slot-held")).toBe("140px");
+    expect(above().style.getPropertyValue("--door-held")).toBe("140px");
   });
 
   it("leaves the frame's space from 768 alone: the hold is a phone's", async () => {
@@ -253,7 +260,7 @@ describe("sent, on a phone: the lockup stays where the form put it", () => {
     await send("waitlist");
     const classes = above().className.split(/\s+/);
     expect(classes).toEqual(expect.arrayContaining(["md:flex-[0_1_auto]", "md:h-[33dvh]", "xl:h-[27.5dvh]"]));
-    expect(classes.filter((c) => c.includes("--form-slot-held"))).toEqual(["max-md:h-[var(--form-slot-held)]"]);
+    expect(classes.filter((c) => c.includes("--door-held"))).toEqual(["max-md:h-[var(--door-held)]"]);
   });
 });
 

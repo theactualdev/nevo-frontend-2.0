@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { useDoorCentre } from "./useDoorCentre";
 
 /**
  * The pen's route (`Nevo Lockup`), in the icon's own 176 x 175 box: design
@@ -197,10 +200,16 @@ const LOCK_GAP = {
 
 /**
  * A /ME DOOR ON THE LOCKUP (`Nevo Registration Frame` and `Nevo Login Frame`,
- * redrawn 4 Dec on the splash's lockup): the lockup at the same fraction of
- * the screen as the splash draws it - 34% down on a phone, 35.5% from 768,
- * 30% from 1280 - so the screens hand off without the logo moving. Then the
- * body, `LOCK_GAP` below it, one column capped at 820 on cream. No letterbox.
+ * redrawn 4 Dec on the splash's lockup): the lockup, then the body
+ * `LOCK_GAP` below it, one column capped at 820 on cream. No letterbox.
+ *
+ * ON A PHONE THE LOCKUP AND THE BODY ARE CENTRED TOP TO BOTTOM, which is not
+ * the frames (Olayinka and Lydia, 11 Dec; `useDoorCentre`): they start the
+ * lockup 34% down, which left Sign in 276 above the lockup and 33 under its
+ * last line on a 375 x 812 phone. Once the person starts, the lockup holds
+ * its place while a failure, an under-18's guardian group or the working
+ * ring comes and goes under it. From 768 it is the frames' 35.5% of the
+ * screen, 30% from 1280, as the splash draws it there.
  *
  * The space above the lockup gives way first when the body is taller than
  * the screen - an under-18's guardian group, a failure, the keyboard on a
@@ -214,15 +223,18 @@ export function MeLockupDoor({
   children: React.ReactNode;
   door?: keyof typeof LOCK_GAP;
 }) {
+  // 30: the body's 20 of padding, and the 10 its closing link's tap target leaves under the line.
+  const centre = useDoorCentre({ md: "md:h-[35.5dvh] xl:h-[30dvh]", phone: "flex-[1_1_30px]" });
   return (
-    <div className="flex h-[100dvh] flex-col items-center overflow-y-auto">
-      <div aria-hidden="true" className="h-[34dvh] min-h-0 w-full shrink md:h-[35.5dvh] xl:h-[30dvh]" />
+    <div {...centre.door} className="flex h-[100dvh] flex-col items-center overflow-y-auto">
+      <div {...centre.above} />
       <MeLockup />
       <main className={`flex w-full flex-none justify-center px-8 pb-5 md:px-16 xl:px-20 ${LOCK_GAP[door]}`}>
         <div className="mx-auto flex w-full max-w-[820px] flex-col items-center text-center">
           {children}
         </div>
       </main>
+      <div {...centre.below} />
     </div>
   );
 }
