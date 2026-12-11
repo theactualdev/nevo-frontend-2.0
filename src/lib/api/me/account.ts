@@ -12,8 +12,8 @@ import { setSession } from "@/lib/auth/session";
  * `authApi.requestPasswordReset` answer a /me account the same way.
  *
  * REFUSALS ARE READ BY `detail.code`, never by the status alone (spec, section
- * 2). None of these codes is in the OpenAPI document yet (ME-K3), so they are
- * typed here from the backend's own code:
+ * 2). They are typed here from the backend's own code, and since ME-K3 and
+ * ME-K5 each is declared in the OpenAPI document too (matched, 11 Dec):
  *
  *  - `too_many_attempts` (429) on the code, sign-in and both guardian sends,
  *    always with `retryAt`. See `components/me/account/useServerPause`.

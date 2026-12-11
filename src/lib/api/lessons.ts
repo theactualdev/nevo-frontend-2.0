@@ -841,21 +841,35 @@ export interface LessonDetailResponse extends LessonSummary {
   /**
    * /ME ONLY: WHAT THE SAFETY CHECK DID TO THE LEARNER'S OWN UPLOAD (Lydia,
    * ruling A, 24 Nov). Each key is sent only when it has a passage in it, and
-   * neither is in the OpenAPI (ME-K4): the shapes are e074d67's
-   * `_with_safety_passages`.
+   * all three are in the OpenAPI now (ME-K4: `SafetyPassage`, `HeldSection`).
    *
    * A flagged passage is released, and its sections play. A hard-refused one
-   * is held: each of its sections arrives as the server's own held line.
-   * A refusal of Nevo's generated text is in neither list, by design.
+   * is held: since ME-K27 its sections never reach the learner, and
+   * `heldSections` says where they were. A refusal of Nevo's generated text
+   * is in neither list, by design.
    *
    * The flagged ones are named in the player (Lydia, 8 Dec, M26). The refused
-   * ones are not read: Lydia placed the self-harm message where the section
-   * would have been (M27 b), and nothing says which held section is which
-   * passage's - a passage carries pages and a section does not. Raised to
-   * the Hub, 8 Dec, rather than matched by order here.
+   * ones are not read: a passage carries pages and a section does not, so
+   * nothing here says where one was. `heldSections` does (ME-K27).
    */
   flaggedPassages?: SafetyPassage[];
   refusedPassages?: RefusedPassage[];
+  /**
+   * /ME ONLY: WHERE EACH HELD PART WAS (Teslim's ME-K27, 3db3968's
+   * `_held_sections`). The student read now drops a held section, so this is
+   * all that is left of it: the visible section it came after, null when it
+   * came first, with Lydia's message where her ruling has one (self-harm,
+   * M27 b). Sent only when a part was held.
+   */
+  heldSections?: HeldSection[];
+}
+
+/** Where a held part was (ME-K27). The part itself never reaches the learner. */
+export interface HeldSection {
+  /** The visible section it came after; null when it came first. */
+  afterSegmentId: string | null;
+  /** Lydia's sentence, written by the server, for self-harm alone. */
+  message?: string | null;
 }
 
 /** A passage of a /me upload, by its pages and the check's category. */
