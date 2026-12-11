@@ -5,7 +5,20 @@ import { lagosDate } from "@/lib/dates";
 import { meFetch, type Fixtures } from "@/lib/mocks/me";
 import { mePaymentPage } from "./MeCheckout";
 import { ME_PLAN_TWO_MONTHS } from "./MePlan";
+import type { MeHeldWords } from "@/components/me/app/heldWords";
 import { CONFIRMING_READ_MS, ME_CHECKOUT_RETURN_COPY as COPY, MeCheckoutReturn } from "./MeCheckoutReturn";
+
+/** Lydia's open words (`ME_HELD_WORDS`), set per test; none by default. */
+const held = vi.hoisted(() => ({ words: {} as Partial<MeHeldWords> }));
+vi.mock("@/components/me/app/heldWords", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/components/me/app/heldWords")>();
+  return {
+    ...real,
+    get ME_HELD_WORDS() {
+      return { ...real.ME_HELD_WORDS, ...held.words };
+    },
+  };
+});
 
 // One router for the whole render, as Next's own is.
 const { replace, router } = vi.hoisted(() => {
@@ -49,6 +62,7 @@ afterEach(() => {
   open.mockRestore();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  held.words = {};
 });
 
 describe("/me's return from Paystack (frame 55, after the payment page)", () => {
@@ -122,6 +136,26 @@ describe("/me's return from Paystack (frame 55, after the payment page)", () => 
       // "Your lessons are ready now" would speak of the month that has not started.
       expect(screen.queryByText(COPY.paid)).toBeNull();
       expect(screen.getByRole("link", { name: "Start learning" })).toHaveAttribute("href", "/me/lessons");
+    });
+
+    it("queued: Lydia's line under the heading once she gives it (M48 a)", async () => {
+      held.words = { paidQueued: "QUEUED LINE" };
+      const starts = at(12);
+      serve({ [STATUS]: { ...PAID, periodStart: starts, periodEnd: at(42) } });
+      render(<MeCheckoutReturn reference="ref-1" />);
+      const heading = await screen.findByRole("heading", { level: 1, name: COPY.startsLater(lagosDate(starts)!) });
+      const line = screen.getByText("QUEUED LINE");
+      expect(heading.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.queryByText(COPY.paid)).toBeNull();
+    });
+
+    it("her queued line is never said under a month that has started", async () => {
+      held.words = { paidQueued: "QUEUED LINE" };
+      serve({ [STATUS]: { ...PAID, periodStart: at(-0.01), periodEnd: at(30) } });
+      render(<MeCheckoutReturn reference="ref-1" />);
+      expect(await screen.findByRole("heading", { level: 1, name: COPY.paidHeading })).toBeInTheDocument();
+      expect(screen.getByText(COPY.paid)).toBeInTheDocument();
+      expect(screen.queryByText("QUEUED LINE")).toBeNull();
     });
 
     it("starting now (a periodStart already past): the month has started, as before", async () => {

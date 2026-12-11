@@ -1,3 +1,6 @@
+import { ME_HELD_WORDS } from "@/components/me/app/heldWords";
+import { said } from "@/components/me/library/uploadWords";
+
 /**
  * A FLAGGED PASSAGE OF A /ME LEARNER'S OWN UPLOAD (Lydia, 8 Dec, M26, her
  * rulings §20). The safety check flagged it and the server released it
@@ -25,11 +28,20 @@ export function CheckedSectionMark() {
 }
 
 /**
- * The naming line beneath the lesson, for a lesson with ONE released
- * passage: "One part" is not true of two, and Lydia has no words for more
- * yet, so `parts` other than one names nothing (the marks still show).
+ * The naming line beneath the lesson. "One part" is true of one released
+ * passage only; two or more take Lydia's line for them (M40,
+ * `ME_HELD_WORDS.checkedParts`), and until she gives it they name nothing
+ * (the marks still show). Anything else - none, or a count that is not one -
+ * names nothing.
  */
 export function CheckedLessonLine({ parts }: { parts: number | undefined }) {
-  if (parts !== 1) return null;
-  return <p className={`mb-4 ${QUIET}`}>{CHECKED_LESSON}</p>;
+  const many = ME_HELD_WORDS.checkedParts;
+  const line =
+    parts === 1
+      ? CHECKED_LESSON
+      : typeof parts === "number" && Number.isInteger(parts) && parts > 1 && said(many)
+        ? many
+        : null;
+  if (line === null) return null;
+  return <p className={`mb-4 ${QUIET}`}>{line}</p>;
 }

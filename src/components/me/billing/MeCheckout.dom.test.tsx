@@ -2,7 +2,20 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { clearSession, setSession } from "@/lib/auth/session";
 import { meFetch, type Fixtures } from "@/lib/mocks/me";
+import type { MeHeldWords } from "@/components/me/app/heldWords";
 import { ME_CHECKOUT_COPY, MeCheckout, mePaymentPage } from "./MeCheckout";
+
+/** Lydia's open words (`ME_HELD_WORDS`), set per test; none by default. */
+const held = vi.hoisted(() => ({ words: {} as Partial<MeHeldWords> }));
+vi.mock("@/components/me/app/heldWords", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/components/me/app/heldWords")>();
+  return {
+    ...real,
+    get ME_HELD_WORDS() {
+      return { ...real.ME_HELD_WORDS, ...held.words };
+    },
+  };
+});
 
 // One router for the whole render, as Next's own is.
 const { replace, router } = vi.hoisted(() => {
@@ -72,6 +85,7 @@ afterEach(() => {
   clearSession();
   open.mockRestore();
   vi.unstubAllGlobals();
+  held.words = {};
 });
 
 describe("/me checkout (frame 55), before Paystack's page", () => {
@@ -100,6 +114,31 @@ describe("/me checkout (frame 55), before Paystack's page", () => {
     serve({ [SUB]: { tier: "monthly_25", periodEnd: "2027-03-17T23:00:00Z", autoRenews: false } });
     render(<MeCheckout tier="monthly_12" />);
     expect(await screen.findByRole("button", { name: "Pay ₦2,499" })).toBeInTheDocument();
+    expect(screen.queryByText(ME_CHECKOUT_COPY.foot)).toBeNull();
+  });
+
+  it("while a paid month runs, the foot is Lydia's line for that once she gives it (M48 b)", async () => {
+    held.words = { checkoutQueued: "QUEUED FOOT" };
+    serve({ [SUB]: { tier: "monthly_25", periodEnd: "2027-03-17T23:00:00Z", autoRenews: false } });
+    render(<MeCheckout tier="monthly_12" />);
+    expect(await screen.findByRole("button", { name: "Pay ₦2,499" })).toBeInTheDocument();
+    expect(screen.getByText("QUEUED FOOT")).toBeInTheDocument();
+    expect(screen.queryByText(ME_CHECKOUT_COPY.foot)).toBeNull();
+  });
+
+  it("her line for a running month is never said when none runs, nor when the plan cannot be read", async () => {
+    held.words = { checkoutQueued: "QUEUED FOOT" };
+    serve();
+    render(<MeCheckout tier="monthly_12" />);
+    await screen.findByRole("button", { name: "Pay ₦2,499" });
+    expect(screen.getByText(ME_CHECKOUT_COPY.foot)).toBeInTheDocument();
+    expect(screen.queryByText("QUEUED FOOT")).toBeNull();
+    cleanup();
+
+    serve({ [SUB]: refused(503, { code: "unavailable" }) });
+    render(<MeCheckout tier="monthly_12" />);
+    await screen.findByRole("button", { name: "Pay ₦2,499" });
+    expect(screen.queryByText("QUEUED FOOT")).toBeNull();
     expect(screen.queryByText(ME_CHECKOUT_COPY.foot)).toBeNull();
   });
 

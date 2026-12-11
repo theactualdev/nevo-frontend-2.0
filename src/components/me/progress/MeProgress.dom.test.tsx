@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api/client";
+import type { MeHeldWords } from "@/components/me/app/heldWords";
 
 const { mastery, progress, tiers } = vi.hoisted(() => ({
   mastery: vi.fn(),
@@ -14,6 +15,18 @@ vi.mock("@/lib/api/me/progress", async (importOriginal) => {
 vi.mock("@/lib/api/me/tiers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/api/me/tiers")>();
   return { ...actual, meTiersApi: { tiers } };
+});
+
+/** Lydia's open words (`ME_HELD_WORDS`), set per test; none by default. */
+const held = vi.hoisted(() => ({ words: {} as Partial<MeHeldWords> }));
+vi.mock("@/components/me/app/heldWords", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/components/me/app/heldWords")>();
+  return {
+    ...real,
+    get ME_HELD_WORDS() {
+      return { ...real.ME_HELD_WORDS, ...held.words };
+    },
+  };
 });
 
 import { MeProgress } from "./MeProgress";
@@ -60,6 +73,7 @@ const open = async () => {
 };
 
 beforeEach(() => {
+  held.words = {};
   mastery.mockReset().mockResolvedValue({ concepts: [] });
   progress.mockReset().mockResolvedValue(OPEN);
   tiers.mockReset().mockResolvedValue(TIERS);
@@ -290,5 +304,38 @@ describe("a read that fails", () => {
 
     expect(page().dataset.meProgress).toBe("unshown:unread");
     expect(page().textContent).toBe("");
+  });
+});
+
+describe("what a screen reader hears of a chip (Lydia, M43)", () => {
+  const chipsOf = () => Array.from(page().querySelectorAll("[data-chip]")) as HTMLElement[];
+
+  it("is the level's name alone until she words its state", async () => {
+    mastery.mockResolvedValue({ concepts: [CONCEPT] });
+    await open();
+
+    expect(chipsOf().map((c) => c.textContent)).toEqual(["Knowing", "Application"]);
+  });
+
+  it("is the name, then her word for reached or being worked on, heard and never drawn", async () => {
+    held.words = { levelReached: "REACHED", levelWorking: "WORKING" };
+    mastery.mockResolvedValue({ concepts: [CONCEPT] });
+    await open();
+
+    const [reached, working] = chipsOf();
+    expect(reached.textContent).toBe("Knowing, REACHED");
+    expect(working.textContent).toBe("Application, WORKING");
+    for (const chip of [reached, working]) {
+      const heard = chip.querySelector("span") as HTMLElement;
+      expect(heard).toHaveClass("sr-only");
+    }
+  });
+
+  it("says no state for one word while the other has none", async () => {
+    held.words = { levelReached: "REACHED" };
+    mastery.mockResolvedValue({ concepts: [CONCEPT] });
+    await open();
+
+    expect(chipsOf().map((c) => c.textContent)).toEqual(["Knowing", "Application"]);
   });
 });

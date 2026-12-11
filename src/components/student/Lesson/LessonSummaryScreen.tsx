@@ -13,6 +13,9 @@ import type { Lesson } from "@/lib/types";
 import { loadCheckOutcome } from "./reviewStore";
 import { learnerHrefs } from "@/lib/lessons/learnerHrefs";
 import { useLearnerRoute } from "../learnerRoute";
+import { ME_HELD_WORDS } from "@/components/me/app/heldWords";
+import { meCalibrationNext } from "@/components/me/calibration/meCalibrationNext";
+import { said } from "@/components/me/library/uploadWords";
 
 /**
  * The space above the page after a lesson, its summary or its answers. /me
@@ -57,6 +60,13 @@ export const POST_LESSON_COLUMN =
  * A concept to revisit is its name and the revisit mark, without the frame's
  * "· we'll revisit soon": design D96 (6 Oct) renders that promise only where
  * the engine scheduled the return, and nothing this screen reads carries one.
+ *
+ * THE WAY INTO 58 ON /ME (Lydia's M32; M42 open). 58 follows this summary
+ * only when the server says a prediction was made and compared
+ * (`meCalibrationNext`). "Back to lessons" would be untrue if it led there,
+ * so the button leads to 58 only once Lydia has worded it
+ * (`ME_HELD_WORDS.toCalibration`): until then 58 is not asked after, and the
+ * button is "Back to lessons" on every lesson. Never on the school's route.
  */
 export function LessonSummaryScreen({
   lesson,
@@ -77,6 +87,22 @@ export function LessonSummaryScreen({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setKept(loadCheckOutcome(lesson.id));
   }, [lesson.id]);
+  const toCalibration = learnerRoute === "me" ? ME_HELD_WORDS.toCalibration : null;
+  const [calibrationHref, setCalibrationHref] = useState<string | null>(null);
+  useEffect(() => {
+    if (!said(toCalibration)) return;
+    let live = true;
+    void meCalibrationNext(lesson.id).then((href) => {
+      if (live) setCalibrationHref(href);
+    });
+    return () => {
+      live = false;
+    };
+  }, [toCalibration, lesson.id]);
+  const onward =
+    said(toCalibration) && calibrationHref
+      ? { label: toCalibration, href: calibrationHref }
+      : { label: "Back to lessons", href: hrefs.lessons };
   const outcome =
     kept === undefined ? null : (kept ?? checkOutcomeFrom(progressRow));
   const mastered =
@@ -178,9 +204,9 @@ export function LessonSummaryScreen({
         <div className={`${POST_LESSON_COLUMN} flex flex-col gap-2 sm:flex-row sm:gap-3`}>
           <Button
             className="w-full sm:flex-1"
-            onClick={() => router.push(hrefs.lessons)}
+            onClick={() => router.push(onward.href)}
           >
-            Back to lessons
+            {onward.label}
           </Button>
           {/* Only where there is a check-in to look back at. A lesson with
               no questions opened a review screen with nothing on it. */}
