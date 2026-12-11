@@ -468,6 +468,105 @@ describe("Home on /me: only what is known", () => {
   });
 });
 
+describe("Home on /me: the lesson's own progress (ME-K18)", () => {
+  // The dashboard's rows prove only that recent lessons were touched. Since
+  // ME-K18 each lesson carries where the learner is with it, so Today's
+  // lessons can be every lesson not started, however old.
+  const recent = () =>
+    dashboard.useStudentDashboard.mockReturnValue(
+      meDashboard([row("lesson-a", "Cell Biology", { updatedAt: "2026-12-03T10:00:00Z" })]),
+    );
+
+  it("lists a lesson the server says is not started, however long ago it was made", async () => {
+    recent();
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-a", "Cell Biology", { progress: { status: "in_progress" } }),
+      lesson("lesson-old", "Old Notes", {
+        createdAt: "2026-11-20T09:00:00Z",
+        progress: { status: "not_started" },
+      }),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).getByRole("button", { name: /Old Notes/ })).toBeTruthy();
+  });
+
+  it("leaves off a lesson the server says is under way or finished, even with no row on the dashboard", async () => {
+    recent();
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-going", "Going Notes", {
+        createdAt: "2026-12-03T12:00:00Z",
+        progress: { status: "in_progress" },
+      }),
+      lesson("lesson-done", "Done Notes", {
+        createdAt: "2026-12-03T12:00:00Z",
+        progress: { status: "completed", completedAt: "2026-12-03T13:00:00Z" },
+      }),
+      lesson("lesson-new", "New Notes", {
+        createdAt: "2026-12-03T12:00:00Z",
+        progress: { status: "not_started" },
+      }),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).getByRole("button", { name: /New Notes/ })).toBeTruthy();
+    expect(within(today).queryByRole("button", { name: /Going Notes/ })).toBeNull();
+    expect(within(today).queryByRole("button", { name: /Done Notes/ })).toBeNull();
+  });
+
+  it("leaves off a lesson whose progress says not started while the dashboard has a row for it", async () => {
+    // The two disagree, so it is not offered as new: missing is better than
+    // untrue (Lydia, 4 Nov).
+    recent();
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-a", "Cell Biology", { progress: { status: "not_started" } }),
+      lesson("lesson-new", "New Notes", {
+        createdAt: "2026-12-03T12:00:00Z",
+        progress: { status: "not_started" },
+      }),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).getByRole("button", { name: /New Notes/ })).toBeTruthy();
+    expect(within(today).queryByRole("button", { name: /Cell Biology/ })).toBeNull();
+  });
+
+  it("keeps to what the dashboard proves when a status is one it does not know", async () => {
+    recent();
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-old", "Old Notes", {
+        createdAt: "2026-11-20T09:00:00Z",
+        progress: { status: "paused" as never },
+      }),
+      lesson("lesson-new", "New Notes", { createdAt: "2026-12-03T12:00:00Z" }),
+    ]);
+    renderOnMe();
+
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).getByRole("button", { name: /New Notes/ })).toBeTruthy();
+    expect(within(today).queryByRole("button", { name: /Old Notes/ })).toBeNull();
+  });
+
+  it("lists one still being prepared that the server says is not started, however old", async () => {
+    recent();
+    calls.lessons.mockResolvedValue([
+      lesson("lesson-old", "Old Notes", {
+        status: "processing",
+        createdAt: "2026-11-20T09:00:00Z",
+        progress: { status: "not_started" },
+      }),
+    ]);
+    renderOnMe();
+
+    // Its card, with the card's word where the time goes, as for a new one.
+    const today = await screen.findByRole("region", { name: "Today's lessons" });
+    expect(within(today).getByText("Old Notes")).toBeTruthy();
+  });
+});
+
 describe("Home on /me: a lesson still being prepared (Lydia, 8 Dec, M10)", () => {
   /** The cards Today's lessons draws for lessons still being prepared. */
   const preparing = (today: HTMLElement) => [
