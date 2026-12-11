@@ -4,10 +4,10 @@ import { api } from "../client";
  * /me's library: what a learner has used this month, and why an upload was
  * refused.
  *
- * The refusal bodies are not in the OpenAPI document (ME-K3), so they are
- * typed here by hand from the backend at e074d67:
+ * The refusal bodies are typed here by hand from the backend at e074d67:
  * `src/nevo/api/product_learning.py` `_upload_refusal` and
- * `src/nevo/me/usage.py`.
+ * `src/nevo/me/usage.py`. Since ME-K3 and ME-K5 the OpenAPI document
+ * declares them as final (`UploadRefusal`), and these match it (11 Dec).
  */
 
 /**
