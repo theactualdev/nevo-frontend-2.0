@@ -43,6 +43,7 @@ import type {
   CalculationSegment,
   CalculationStep,
   CompletionSummary,
+  HeldPart,
   Lesson,
   LessonModule,
   LessonSegment,
@@ -1553,7 +1554,31 @@ export function lessonFromContent(
     ...(res.flaggedPassages && res.flaggedPassages.length > 0
       ? { checkedParts: res.flaggedPassages.length }
       : {}),
+    // /me: where each part the check held was (ME-K27), for the player.
+    ...heldPartsOf(res.heldSections),
   };
+}
+
+/**
+ * Where each part the safety check held was (ME-K27): a place the server
+ * named (a section's id, or null for the start) and its message where there
+ * is one. An entry naming no place is dropped rather than guessed at.
+ */
+function heldPartsOf(held: unknown): { heldParts?: HeldPart[] } {
+  if (!Array.isArray(held)) return {};
+  const parts: HeldPart[] = [];
+  for (const item of held) {
+    if (!item || typeof item !== "object") continue;
+    const { afterSegmentId: after, message } = item as {
+      afterSegmentId?: unknown;
+      message?: unknown;
+    };
+    if (after !== null && typeof after !== "string") continue;
+    parts.push(
+      typeof message === "string" && message.trim() ? { after, message } : { after },
+    );
+  }
+  return parts.length > 0 ? { heldParts: parts } : {};
 }
 
 /**

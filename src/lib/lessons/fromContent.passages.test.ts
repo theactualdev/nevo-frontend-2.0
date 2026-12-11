@@ -136,3 +136,54 @@ describe("a /me lesson after the safety check (e074d67)", () => {
     expect(shown).not.toContain("Nevo can't teach this one");
   });
 });
+
+/**
+ * WHERE EACH HELD PART WAS (Teslim's ME-K27, live since 9 Dec). The student
+ * read now drops a held section, so none arrives to play the server's line;
+ * the lesson says which visible section each held run came after (null at
+ * the start), with Lydia's message where her ruling has one (self-harm). The
+ * player marks the place; the message rides along for it, and the player
+ * holds it behind the support switch (M27 b, M31).
+ */
+describe("a /me lesson that held a part back (ME-K27)", () => {
+  const SINCE_K27 = {
+    ...DETAIL,
+    segments: [DETAIL.segments[0]],
+  } as unknown as LessonDetailResponse;
+
+  it("carries each held part's place, and Lydia's message where there is one", () => {
+    const lesson = lessonFromContent({
+      ...SINCE_K27,
+      heldSections: [{ afterSegmentId: null }, { afterSegmentId: "seg-1", message: MESSAGE }],
+    } as unknown as LessonDetailResponse)!;
+
+    expect(lesson.heldParts).toEqual([
+      { after: null },
+      { after: "seg-1", message: MESSAGE },
+    ]);
+  });
+
+  it("carries nothing for a lesson with nothing held", () => {
+    expect(lessonFromContent(SINCE_K27)!).not.toHaveProperty("heldParts");
+    expect(
+      lessonFromContent({
+        ...SINCE_K27,
+        heldSections: [],
+      } as unknown as LessonDetailResponse)!,
+    ).not.toHaveProperty("heldParts");
+  });
+
+  it("drops a place that is neither a section's id nor the start, and an empty message", () => {
+    const lesson = lessonFromContent({
+      ...SINCE_K27,
+      heldSections: [
+        { afterSegmentId: 42 },
+        {},
+        null,
+        { afterSegmentId: "seg-1", message: "  " },
+      ],
+    } as unknown as LessonDetailResponse)!;
+
+    expect(lesson.heldParts).toEqual([{ after: "seg-1" }]);
+  });
+});

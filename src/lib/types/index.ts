@@ -25,6 +25,7 @@ export type {
   CompletionSummary,
   LessonModule,
   Lesson,
+  HeldPart,
   SegmentAdaptation,
   AdaptationPlan,
   DensityLevel,

@@ -12,6 +12,7 @@ import {
   type MeLessonStatus,
 } from "@/lib/api/me/library";
 import { cn } from "@/lib/utils";
+import { ME_HELD_WORDS } from "@/components/me/app/heldWords";
 import { MeLessonPreview, timeLine } from "./MeLessonPreview";
 import { MeUploadEntry } from "./MeUploadEntry";
 import { ME_UPLOAD_WORDS, said } from "./uploadWords";
@@ -42,11 +43,12 @@ import { useMeLibraryLessons } from "./useMeLibraryLessons";
  * LEFT OUT UNTIL DRAWN (ME-D11): a lesson that could not be prepared. Missing
  * is better than untrue.
  *
- * NO EMPTY LINE YET. 29's /me "Lessons (No lessons)" still carries the
+ * NO LESSONS YET: 29's /me "Lessons (No lessons)", its figure and Lydia's
+ * line (M49, `ME_HELD_WORDS.lessonsNone`). The frame still carries the
  * school's "Your lessons will show up here soon", which is not true on /me:
- * nothing arrives unless the learner uploads it. Lydia is asked (M49) whether it
- * takes Home's /me line; until then the tab says nothing under its heading.
- * The same for a list that cannot be read (rule 5).
+ * nothing arrives unless the learner uploads it. Until she gives the line the
+ * tab says nothing under its heading - and a list that cannot be read never
+ * says it (rule 5).
  */
 
 /**
@@ -124,14 +126,29 @@ export function MeLessons() {
   // typed is the search's state; a chip alone is the chip's, centred (29).
   const searching = query.trim().length > 0;
   const chipEmpty = state === "list" && groups.length === 0 && !searching && filter !== "all";
+  const noneLine =
+    state === "none" && said(ME_HELD_WORDS.lessonsNone) ? ME_HELD_WORDS.lessonsNone : null;
 
   return (
-    <div data-me-lessons={state} className={cn(TAB_PAGE, chipEmpty && TAB_FILL)}>
+    <div data-me-lessons={state} className={cn(TAB_PAGE, (chipEmpty || noneLine) && TAB_FILL)}>
       <h1 className={`${TAB_TITLE} leading-[normal]`}>Lessons</h1>
 
       {/* In every state: nothing to list is when the way in matters most.
           Draws nothing until the upload's words are ruled. */}
       <MeUploadEntry />
+
+      {noneLine && (
+        // 29's /me "Lessons (No lessons)": the frame's figure, under the way in.
+        <TabEmpty
+          art={
+            <EmptyArt
+              src="/illustrations/empty-lessons-cut.png"
+              className="h-[200px] md:h-[240px] xl:h-[250px]"
+            />
+          }
+          line={noneLine}
+        />
+      )}
 
       {state === "list" && (
         <>

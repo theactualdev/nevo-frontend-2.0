@@ -747,6 +747,20 @@ export interface Lesson {
    * (Lydia, 8 Dec, M26). Never their categories. Absent when there are none.
    */
   checkedParts?: number;
+  /**
+   * /me: where each part the safety check held was (`heldSections`, ME-K27),
+   * for the player to mark at the top of the section after it. Absent when
+   * nothing was held.
+   */
+  heldParts?: HeldPart[];
+}
+
+/** Where a held part of a /me upload was, and Lydia's message for it if any. */
+export interface HeldPart {
+  /** The section it came after; null when it came first. */
+  after: string | null;
+  /** The server's sentence (self-harm alone, M27 b), as sent. */
+  message?: string;
 }
 
 // ── Adaptation plan (personalization overlay — §4) ──────────────────────────

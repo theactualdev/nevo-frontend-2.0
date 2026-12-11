@@ -10,6 +10,8 @@ import { ApiError } from "@/lib/api/client";
 import { meBillingApi, type MeCheckoutStatus } from "@/lib/api/me/billing";
 import { lagosDate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
+import { ME_HELD_WORDS } from "@/components/me/app/heldWords";
+import { said } from "@/components/me/library/uploadWords";
 import { ME_CHECKOUT_COPY, mePaymentPage } from "./MeCheckout";
 import {
   ME_BILLING_HEADING,
@@ -76,7 +78,9 @@ function laterStart(periodStart: string | undefined): string | null {
  *    words (Lydia's ruling 12, 6 Dec). A month queued behind the one running
  *    (`periodStart` later than now, ME-K17) does not say it has started: its
  *    heading is Lydia's M11 line with the date it starts, and "Your lessons
- *    are ready now" is not drawn, as it would speak of that month.
+ *    are ready now" is not drawn, as it would speak of that month. Under it
+ *    goes her line for a month that waits (M48 (a),
+ *    `ME_HELD_WORDS.paidQueued`), and nothing until she gives it.
  *  - failed: FAILED. Try again goes to the choosing step for the same tier:
  *    one place in the app starts a payment, and the learner sees the price
  *    again before paying. "Use a different method" is not drawn, for good
@@ -206,7 +210,13 @@ export function MeCheckoutReturn({ reference }: { reference: string | null }) {
               ? ME_CHECKOUT_RETURN_COPY.startsLater(startsOn)
               : ME_CHECKOUT_RETURN_COPY.paidHeading}
           </h1>
-          {startsOn ? null : (
+          {startsOn ? (
+            said(ME_HELD_WORDS.paidQueued) ? (
+              <p className={cn(ME_BILLING_LINE, "mt-3.5 leading-[1.62]")}>
+                {ME_HELD_WORDS.paidQueued}
+              </p>
+            ) : null
+          ) : (
             <p className={cn(ME_BILLING_LINE, "mt-3.5 leading-[1.62]")}>
               {ME_CHECKOUT_RETURN_COPY.paid}
             </p>

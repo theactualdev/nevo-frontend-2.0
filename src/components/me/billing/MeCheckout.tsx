@@ -10,6 +10,8 @@ import { ApiError } from "@/lib/api/client";
 import { checkoutRefusal, meBillingApi } from "@/lib/api/me/billing";
 import { meTiersApi, naira, tierNameOf } from "@/lib/api/me/tiers";
 import { cn } from "@/lib/utils";
+import { ME_HELD_WORDS } from "@/components/me/app/heldWords";
+import { said } from "@/components/me/library/uploadWords";
 import {
   ME_BILLING_HEADING,
   ME_BILLING_LINE,
@@ -104,8 +106,10 @@ type Phase =
  *    nothing. The foot ("Your month starts as soon as the payment goes
  *    through…") is drawn only when `GET /me/subscription` says no paid month
  *    is running: since ME-K17 (0fdbda0) every month bought while one runs
- *    waits its turn, so there it is untrue, and Lydia has given no line for
- *    that case yet. A plan that could not be read claims neither.
+ *    waits its turn, so there it is untrue: there the foot is Lydia's line
+ *    for a month that waits (M48 (b), `ME_HELD_WORDS.checkoutQueued`), and
+ *    nothing until she gives it. A plan that could not be read claims
+ *    neither.
  *  - WORKING while the payment starts, then a full page load to Paystack.
  *  - UNFINISHED on a 409 `payment_abandoned`: Finish that payment reopens
  *    the old page; Start a new payment sends `payAgain`, because the learner
@@ -124,8 +128,12 @@ export function MeCheckout({ tier }: { tier: string | null }) {
   const [phase, setPhase] = useState<Phase>({ kind: "reading" });
   const [retrying, setRetrying] = useState(false);
   const [unreachable, setUnreachable] = useState(false);
-  /** The plan was read and no paid month is running, so a month bought starts at once. */
-  const [startsAtOnce, setStartsAtOnce] = useState(false);
+  /**
+   * When a month bought now starts, by the plan: at once when no paid month
+   * is running, after it (`periodEnd`, as Your plan reads it) when one is.
+   * Null when the plan could not be read, which claims neither.
+   */
+  const [starts, setStarts] = useState<"now" | "queued" | null>(null);
   const sending = useRef(false);
   /** Where Pay was pressed, to go back to if the provider is not there. */
   const pressedFrom = useRef<Phase>({ kind: "choose" });
@@ -159,7 +167,9 @@ export function MeCheckout({ tier }: { tier: string | null }) {
           return;
         }
         setOffer({ tier: entry.key, name, lessons, price });
-        setStartsAtOnce(plan.status === "fulfilled" && !plan.value.periodEnd);
+        setStarts(
+          plan.status !== "fulfilled" ? null : plan.value.periodEnd ? "queued" : "now",
+        );
         // If the plan could not be read, the server still refuses a second
         // payment while one is confirming (409 payment_pending).
         setPhase(
@@ -262,6 +272,10 @@ export function MeCheckout({ tier }: { tier: string | null }) {
   }
   if (phase.kind === "reading" || !offer) return null;
 
+  const queued = ME_HELD_WORDS.checkoutQueued;
+  const footLine =
+    starts === "now" ? ME_CHECKOUT_COPY.foot : starts === "queued" && said(queued) ? queued : null;
+
   return (
     <MeBillingFrame back={{ href: ME_PLAN, label: ME_CHECKOUT_COPY.back }}>
       {phase.kind === "choose" ? (
@@ -292,9 +306,9 @@ export function MeCheckout({ tier }: { tier: string | null }) {
           >
             {ME_CHECKOUT_COPY.pay(offer.price)}
           </Button>
-          {startsAtOnce ? (
+          {footLine ? (
             <p className="mt-4 text-sm leading-[1.6] text-pretty text-nevo-near-black/68">
-              {ME_CHECKOUT_COPY.foot}
+              {footLine}
             </p>
           ) : null}
         </>
