@@ -15,6 +15,7 @@ import type { DashboardProgressRow, LearningWork } from "@/lib/api/students";
 import {
   isOpenableLesson,
   isPreparingLesson,
+  lessonStatusOf,
   type MeLesson,
 } from "@/lib/api/me/library";
 import { useLearnerRoute, type LearnerRoute } from "@/components/student/learnerRoute";
@@ -223,15 +224,20 @@ function useMeLessons(enabled: boolean): {
  * card has no word it stays off (`preparingLine`). One that could not be
  * prepared stays off until ME-D11 draws it.
  *
- * NOT STARTED IS ONLY WHAT IS KNOWN. /me's `GET /lessons` says nothing of the
- * learner's progress, and the dashboard carries their most recent progress
- * rows only. A lesson with a row there is not new. A lesson made after the
+ * NOT STARTED IS ONLY WHAT IS KNOWN. Since ME-K18 (0cc6e3a) each lesson on
+ * /me's `GET /lessons` carries the learner's own progress, the same field the
+ * Lessons tab marks its cards with (`lessonStatusOf`). A lesson it says is not
+ * started is listed however long ago it was made; one under way or finished
+ * is not. A lesson with a row on the dashboard is never new, even if its
+ * progress says otherwise: where the two disagree it is left off.
+ *
+ * Where a lesson carries no progress, or a status this file does not know,
+ * the dashboard's most recent rows are all there is. A lesson made after the
  * oldest of those rows, with none, cannot have been started: a row of its
  * would be newer than that one, and listed. A lesson made before it might
  * have a row the dashboard leaves out, so it is left off rather than offered
  * as new. Missing is better than untrue (Lydia, 4 Nov). A lesson still being
- * prepared is held to the same rule. The fuller list waits on the learner's
- * own progress per lesson, which is asked of Teslim.
+ * prepared is held to the same rules.
  */
 function meToday(
   lessons: readonly MeLesson[],
@@ -242,15 +248,18 @@ function meToday(
     const at = Date.parse(row.updatedAt);
     return earliest === null || at < earliest ? at : earliest;
   }, null);
+  const certainlyNew = (lesson: MeLesson): boolean => {
+    const own = lessonStatusOf(lesson);
+    if (own !== null) return own === "not_started";
+    return oldest === null || Date.parse(lesson.createdAt) > oldest;
+  };
   return lessons
     .filter(
       (lesson) =>
         (isOpenableLesson(lesson) || preparingLine(lesson) !== null) &&
         !latest.has(lesson.id),
     )
-    .filter(
-      (lesson) => oldest === null || Date.parse(lesson.createdAt) > oldest,
-    )
+    .filter(certainlyNew)
     .map((lesson) => {
       const subject = lesson.subject?.trim();
       const description = lesson.description?.trim();
