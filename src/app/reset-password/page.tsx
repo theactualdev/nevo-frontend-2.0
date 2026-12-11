@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TeacherPasswordReset } from "@/components/teacher/Auth/TeacherPasswordReset";
 import { ME_SIGN_IN } from "@/lib/api/me/doors";
+import { DOOR_HREF } from "@/lib/auth/consoleDoor";
 
 // A credential rides in this URL - never indexed.
 export const metadata: Metadata = {
@@ -24,12 +25,16 @@ export const metadata: Metadata = {
  * its behaviour unchanged: `?token=` opens the set-password step, `?expired=1`
  * the expired-link state, and nothing at all the request for a fresh link.
  *
- * NO ROLE IS GUESSED. Since 0cc6e3a the answer names the account's type
- * (ME-K19): exactly "individual", a /me learner, signs in at /me's door.
- * "school" names no door - teacher or admin - so it, any other value and an
- * answer without one go to the landing page, which carries every door, as
- * `/auth/forgot-password` already does (Hub, 10 Dec). An expired link
- * recovers here, on the path the email used.
+ * EVERY WAY OUT IS A SIGN-IN. Since 0cc6e3a the answer names the account's
+ * type (ME-K19): exactly "individual", a /me learner, signs in at /me's door.
+ * "school" names no console, so it, any other value and an answer without one
+ * sign in at the teacher door, and so does every "Back to sign in" before the
+ * server has answered: most school accounts are teachers', and that door hands
+ * an admin on to the admin door in one tap. They went to the landing page
+ * (Hub, 10 Dec), read as carrying every door, but its only sign-in is the
+ * admin door, so "Taking you to sign in" ended where a teacher could not sign
+ * in (Olayinka, 11 Dec). An expired link recovers here, on the path the email
+ * used.
  *
  * The token is read off the link and posted, nothing more: it is not logged,
  * stored or reported (`clientErrors` drops a query string from what it sends).
@@ -41,7 +46,11 @@ export default function ResetPasswordPage() {
   return (
     <div className="flex min-h-full flex-1 flex-col items-center justify-center bg-nevo-cream text-nevo-near-black">
       <Suspense>
-        <TeacherPasswordReset signInHref="/" resetHref="/reset-password" individualSignInHref={ME_SIGN_IN} />
+        <TeacherPasswordReset
+          signInHref={DOOR_HREF.teacher}
+          resetHref="/reset-password"
+          individualSignInHref={ME_SIGN_IN}
+        />
       </Suspense>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { TeacherPasswordReset } from "@/components/teacher/Auth/TeacherPasswordReset";
+import { DOOR_HREF } from "@/lib/auth/consoleDoor";
 
 export const metadata: Metadata = {
   title: "Reset your password - Nevo",
@@ -16,14 +17,17 @@ export const metadata: Metadata = {
  * routes (`/auth/teacher/reset`, `/auth/admin/reset`) are the ones we link to
  * ourselves; this one exists so an inbound link cannot land on nothing.
  *
- * SIGN-IN POINTS AT THE LANDING PAGE, deliberately. Nothing at this URL knows
- * whether the person is a teacher or an admin, so sending them to either
- * console's door would be a guess. The landing page carries both entrances.
+ * SIGN-IN IS THE TEACHER DOOR. Nothing at this URL knows whether the person
+ * is a teacher or an admin. It pointed at the landing page, read as carrying
+ * both entrances, but its only sign-in is the admin door, so a teacher's
+ * "Back to sign in" ended where they could not sign in (Olayinka, 11 Dec).
+ * Most school accounts are teachers', and the teacher door hands an admin on
+ * to the admin door in one tap.
  */
 export default function ForgotPasswordPage() {
   return (
     <Suspense>
-      <TeacherPasswordReset signInHref="/" resetHref="/auth/forgot-password" />
+      <TeacherPasswordReset signInHref={DOOR_HREF.teacher} resetHref="/auth/forgot-password" />
     </Suspense>
   );
 }

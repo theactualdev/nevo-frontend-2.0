@@ -221,13 +221,6 @@ describe("where a reset finishes", () => {
     expect(await pushedTo()).toBe("/auth/admin/reset?expired=1");
   });
 
-  it("finishes on the landing page at the role-neutral route", async () => {
-    render(<TeacherPasswordReset signInHref="/" resetHref="/auth/forgot-password" />);
-    fillAndSubmit(false);
-
-    expect(await pushedTo()).toBe("/");
-  });
-
   it("is unchanged on the teacher's own route", async () => {
     render(<TeacherPasswordReset />);
     fillAndSubmit(false);
@@ -260,6 +253,31 @@ describe("the admin's own routes", () => {
     fillAndSubmit(false);
 
     expect(await pushedTo()).toBe("/auth/admin");
+  });
+});
+
+/**
+ * THE ROLE-NEUTRAL ROUTE, `/auth/forgot-password`. It signed in at the landing
+ * page, whose only sign-in is the admin door (Olayinka, 11 Dec). Nothing there
+ * says whose account it is, so it signs in at the teacher door, which hands an
+ * admin on to theirs.
+ */
+describe("the role-neutral route", () => {
+  it("finishes a reset at the teacher door, not the landing page", async () => {
+    const { default: ForgotPasswordPage } = await import("@/app/auth/forgot-password/page");
+    params.value = new URLSearchParams("token=rst-1");
+    render(<ForgotPasswordPage />);
+    fillAndSubmit(false);
+
+    expect(await pushedTo()).toBe("/auth/teacher");
+  });
+
+  it("goes back to sign in at the teacher door", async () => {
+    const { default: ForgotPasswordPage } = await import("@/app/auth/forgot-password/page");
+    params.value = new URLSearchParams();
+    render(<ForgotPasswordPage />);
+
+    expect(screen.getByRole("link", { name: /Back to sign in/ })).toHaveAttribute("href", "/auth/teacher");
   });
 });
 
