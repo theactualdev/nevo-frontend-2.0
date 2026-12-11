@@ -74,13 +74,13 @@ describe("the link the reset email sends", () => {
     expect(await screen.findByText("Password updated")).toBeInTheDocument();
   });
 
-  it("sends them to the landing page's doors when the answer names no account type, guessing no role", async () => {
+  it("signs in at the teacher door when the answer names no account type, not on the landing page", async () => {
     // A server before 0cc6e3a answers {"status": "password_updated"} and nothing else.
     const Page = await page();
     render(<Page />);
     fillAndSubmit();
 
-    expect(await pushedTo()).toBe("/");
+    expect(await pushedTo()).toBe("/auth/teacher");
   });
 });
 
@@ -98,24 +98,24 @@ describe("where the reset signs in, by the answer's accountType (ME-K19, live 0c
     expect(screen.getByText("Password updated")).toBeInTheDocument();
   });
 
-  it("a school account (\"school\") stays on the landing page's doors: it names no door, so none is guessed", async () => {
+  it("a school account (\"school\") signs in at the teacher door, which hands an admin on to theirs", async () => {
     answering("school");
     const Page = await page();
     render(<Page />);
     fillAndSubmit();
 
-    expect(await pushedTo()).toBe("/");
+    expect(await pushedTo()).toBe("/auth/teacher");
   });
 
   it.each(["Individual", "learner", ""])(
-    "any other value (%j) stays on the landing page: only exactly \"individual\" is acted on",
+    "any other value (%j) signs in at the teacher door: only exactly \"individual\" goes to /me's",
     async (value) => {
       answering(value);
       const Page = await page();
       render(<Page />);
       fillAndSubmit();
 
-      expect(await pushedTo()).toBe("/");
+      expect(await pushedTo()).toBe("/auth/teacher");
     },
   );
 
@@ -154,13 +154,51 @@ describe("a used or expired link", () => {
     expect(push).toHaveBeenCalledWith("/reset-password");
   });
 
-  it("asks for that fresh link without a role, and signs in at the landing page", async () => {
+  it("asks for that fresh link without a role", async () => {
     params.value = new URLSearchParams();
     const Page = await page();
     render(<Page />);
 
     expect(screen.getByRole("heading", { name: "Reset your password" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Back to sign in/ })).toHaveAttribute("href", "/");
+  });
+});
+
+/**
+ * "Back to sign in" went to the landing page, whose only sign-in is the admin
+ * door (Olayinka, 11 Dec). Before the server has answered nothing says whose
+ * account it is, so every state signs in at the teacher door.
+ */
+describe("every way back from the reset is a sign-in, never the landing page", () => {
+  const links = () => screen.queryAllByRole("link").map((l) => l.getAttribute("href"));
+
+  it("from the request for a fresh link", async () => {
+    params.value = new URLSearchParams();
+    const Page = await page();
+    render(<Page />);
+
+    expect(screen.getByRole("link", { name: /Back to sign in/ })).toHaveAttribute("href", "/auth/teacher");
+    expect(links()).not.toContain("/");
+  });
+
+  it("from the expired link", async () => {
+    params.value = new URLSearchParams("expired=1");
+    const Page = await page();
+    render(<Page />);
+
+    expect(screen.getByRole("link", { name: /Back to sign in/ })).toHaveAttribute("href", "/auth/teacher");
+    expect(links()).not.toContain("/");
+  });
+
+  it("from \"Check your inbox\"", async () => {
+    params.value = new URLSearchParams();
+    const Page = await page();
+    render(<Page />);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "ada@school.edu.ng" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send reset link" }));
+
+    expect(await screen.findByText("Check your inbox", {}, { timeout: HOLD_MS })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Back to sign in/ })).toHaveAttribute("href", "/auth/teacher");
+    expect(links()).not.toContain("/");
   });
 });
 
