@@ -10,10 +10,10 @@
  *
  * Her other open rows have their one line elsewhere: M37 is
  * `ME_WAITING_NAME_BUTTON` (MeWaiting.tsx) and M44 is the celebration switch
- * (FormSlotDoor.tsx). M41 also waits on Teslim's ME-K27, M47 is the server's
- * email, and M50 is a ruling about the engine, not words. M45 needs no
- * answer: the words it offered are 17e's rejected Candidate A in both
- * frames, and /me already shows the kept design's.
+ * (FormSlotDoor.tsx). M47 is the server's email, and M50 is a ruling about
+ * the engine, not words. M45 needs no answer: the words it offered are 17e's
+ * rejected Candidate A in both frames, and /me already shows the kept
+ * design's.
  */
 export interface MeHeldWords {
   /**
@@ -23,6 +23,13 @@ export interface MeHeldWords {
    * release."
    */
   checkedParts: string | null;
+  /**
+   * M41. The line where a part held for safety review was, for any refusal
+   * but self-harm, at the top of the section after it (Teslim's ME-K27 says
+   * where). Suggested: her M27 (c) as she wrote it, true in that place: "This
+   * part is held for safety review. The rest of the lesson is below."
+   */
+  heldPart: string | null;
   /**
    * M42. The lesson summary's button when 58 follows it, which then leads to
    * 58 rather than the lessons. Suggested: "Next", the player's own word.
@@ -62,6 +69,7 @@ export interface MeHeldWords {
 
 export const ME_HELD_WORDS: MeHeldWords = {
   checkedParts: null,
+  heldPart: null,
   toCalibration: null,
   levelReached: null,
   levelWorking: null,

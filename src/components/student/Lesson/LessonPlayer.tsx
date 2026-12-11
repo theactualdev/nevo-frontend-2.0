@@ -171,6 +171,7 @@ import {
 } from "./reviewStore";
 import { TeacherNote } from "./TeacherNote";
 import { CheckedLessonLine, CheckedSectionMark } from "./CheckedBeforeRelease";
+import { HeldPartsHere } from "./HeldPart";
 import {
   TextSegment,
   readingShape,
@@ -1414,6 +1415,14 @@ function LessonPlayerBody({
   );
 
   const segment = asEntered(lesson.segments[index]);
+  /*
+   * /me: the parts the safety check held just before this section (ME-K27),
+   * marked at its top, where they would have been. The first section takes
+   * those held at the start.
+   */
+  const heldHere = (lesson.heldParts ?? []).filter(
+    (part) => part.after === (index === 0 ? null : lesson.segments[index - 1]?.id),
+  );
   /*
    * THE CHECK THE SHEET ASKS on this section: the first not yet behind the
    * child, or - while a right answer's way on is still to be taken - the one
@@ -4885,6 +4894,9 @@ function LessonPlayerBody({
                 lesson, read once like the note above, then the mark on the
                 section where it is. Neither interrupts. */}
             {index === 0 && <CheckedLessonLine parts={lesson.checkedParts} />}
+            {/* /me: where a part held for safety review was (ME-K27; M27,
+                M41), before this section's own mark and words. */}
+            <HeldPartsHere parts={heldHere} />
             {segment.checkedBeforeRelease && <CheckedSectionMark />}
             {feedback && <FeedbackStrip message={feedback} />}
             {/* SCRUM-282: the other ways in, in place, after a miss. */}
