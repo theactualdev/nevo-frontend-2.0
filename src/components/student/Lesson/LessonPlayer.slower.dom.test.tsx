@@ -4,6 +4,8 @@ import { LessonPlayer } from "./LessonPlayer";
 import { SIGNAL_EVENT_TYPES } from "@/lib/constants";
 import type { AdaptationPlan, Lesson } from "@/lib/types";
 import { pageScrolledColumn } from "@/test/readingColumn";
+import type { MeHeldWords } from "@/components/me/app/heldWords";
+import { LearnerRouteProvider } from "../learnerRoute";
 
 /**
  * THE ONE PLACE A CHILD HAS ANY AGENCY, AND IT WAS ABSENT ON EVERY LIVE LESSON.
@@ -47,6 +49,18 @@ vi.mock("@/context/AccessibilityContext", () => ({
   useAccessibility: () => ({ textSize: "regular", reducedMotion: false }),
   TEXT_ZOOM: { regular: 1 },
 }));
+
+/** Lydia's open words (`ME_HELD_WORDS`), set per test; none by default. */
+const held = vi.hoisted(() => ({ words: {} as Partial<MeHeldWords> }));
+vi.mock("@/components/me/app/heldWords", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/components/me/app/heldWords")>();
+  return {
+    ...real,
+    get ME_HELD_WORDS() {
+      return { ...real.ME_HELD_WORDS, ...held.words };
+    },
+  };
+});
 
 /** Three sentences, and the server's three reading chunks of them. */
 const THREE = "One idea here. A second idea here. A third idea here.";
@@ -103,6 +117,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  held.words = {};
 });
 
 describe("a child asking for less at a time, on a live lesson", () => {
@@ -483,5 +498,40 @@ describe("the accommodation is untouched by any of this", () => {
       SIGNAL_EVENT_TYPES.SLOWER_TRIGGER,
       expect.anything(),
     );
+  });
+});
+
+describe("the slower pause on /me (Lydia, M46)", () => {
+  const onMe = () =>
+    render(
+      <LearnerRouteProvider route="me">
+        <LessonPlayer lesson={LIVE} plan={PLAN} />
+      </LearnerRouteProvider>,
+    );
+
+  it("keeps the school's line until she rules", () => {
+    onMe();
+    fireEvent.click(slowerChip()!);
+
+    expect(slowerCard()).toBeInTheDocument();
+  });
+
+  it("is the dot and Keep going alone once she rules it wordless, as /me's 17j draws it", () => {
+    held.words = { slowerWordless: true };
+    onMe();
+    fireEvent.click(slowerChip()!);
+
+    expect(slowerCard()).toBeNull();
+    const card = document.querySelector("[data-slower-pause]") as HTMLElement;
+    expect(card).toBeInTheDocument();
+    expect(card.textContent).toBe("Keep going");
+  });
+
+  it("never takes the line from the school", () => {
+    held.words = { slowerWordless: true };
+    render(<LessonPlayer lesson={LIVE} plan={PLAN} />);
+    fireEvent.click(slowerChip()!);
+
+    expect(slowerCard()).toBeInTheDocument();
   });
 });

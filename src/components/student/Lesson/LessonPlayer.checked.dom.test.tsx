@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LessonPlayer } from "./LessonPlayer";
 import type { Lesson } from "@/lib/types";
+import type { MeHeldWords } from "@/components/me/app/heldWords";
 
 /**
  * A FLAGGED PASSAGE OF A /ME LEARNER'S OWN UPLOAD, AS IT PLAYS (Lydia, 8 Dec,
@@ -42,6 +43,18 @@ vi.mock("@/context/AccessibilityContext", () => ({
   TEXT_ZOOM: { regular: 1 },
 }));
 
+/** Lydia's open words (`ME_HELD_WORDS`), set per test; none by default. */
+const held = vi.hoisted(() => ({ words: {} as Partial<MeHeldWords> }));
+vi.mock("@/components/me/app/heldWords", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/components/me/app/heldWords")>();
+  return {
+    ...real,
+    get ME_HELD_WORDS() {
+      return { ...real.ME_HELD_WORDS, ...held.words };
+    },
+  };
+});
+
 const MARK = "Checked and released.";
 const NAMING = "One part of this lesson was checked before release.";
 
@@ -63,7 +76,10 @@ const lessonWith = (
 
 const next = () => fireEvent.click(screen.getByRole("button", { name: /next/i }));
 
-afterEach(() => cleanup());
+afterEach(() => {
+  cleanup();
+  held.words = {};
+});
 
 describe("the mark on a released section", () => {
   it("says Checked and released. on the flagged section, where it is", () => {
@@ -141,5 +157,30 @@ describe("the naming line beneath the lesson", () => {
 
     expect(screen.queryByText(NAMING)).toBeNull();
     expect(screen.queryByText(MARK)).toBeNull();
+  });
+});
+
+describe("the naming line for two or more checked parts (Lydia, M40)", () => {
+  it("names them in her words once she gives them, where the one-part line goes", () => {
+    held.words = { checkedParts: "SOME PARTS" };
+    render(
+      <LessonPlayer lesson={lessonWith(["seg-1", "seg-3"], 2)} plan={null} />,
+    );
+
+    expect(screen.getByText("SOME PARTS")).toBeInTheDocument();
+    expect(screen.queryByText(NAMING)).toBeNull();
+    // Before the mark, as the one-part line is.
+    expect(
+      screen.getByText("SOME PARTS").compareDocumentPosition(screen.getByText(MARK)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("leaves one checked part to its own line", () => {
+    held.words = { checkedParts: "SOME PARTS" };
+    render(<LessonPlayer lesson={lessonWith(["seg-2"], 1)} plan={null} />);
+
+    expect(screen.getByText(NAMING)).toBeInTheDocument();
+    expect(screen.queryByText("SOME PARTS")).toBeNull();
   });
 });

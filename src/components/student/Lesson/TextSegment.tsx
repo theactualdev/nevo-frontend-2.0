@@ -24,6 +24,8 @@ import { cn } from "@/lib/utils";
 import { FOCUS_ON_SHAPE } from "./focusOnShape";
 import { READING_BODY, READING_INK } from "./readingSupport";
 import { Quantified, QuantitySource } from "./Quantities";
+import { useLearnerRoute } from "../learnerRoute";
+import { ME_HELD_WORDS } from "@/components/me/app/heldWords";
 
 /** A server reading chunk came on screen or was read past (SCRUM-234). */
 export type OnChunkSeen = (chunkId: string, action: ChunkAction) => void;
@@ -926,6 +928,10 @@ function SlowerSteps({
  * quiet dot, its one line (`SLOWER_PAUSE_LINE`) and Keep going - "no heading
  * above it, no second control beside it", no countdown. The step above stays
  * readable; this is the way on to the next.
+ *
+ * /me's own 17j draws the dot and Keep going with no line. Whether /me goes
+ * without it is Lydia's (M46, `ME_HELD_WORDS.slowerWordless`); until she
+ * rules, /me shows the school's line, as it always has.
  */
 function SlowerPauseCard({
   reading,
@@ -934,20 +940,23 @@ function SlowerPauseCard({
   reading: boolean;
   onKeepGoing: () => void;
 }) {
+  const wordless = useLearnerRoute() === "me" && ME_HELD_WORDS.slowerWordless;
   return (
     <div
       data-slower-pause
       className="mt-5 flex flex-col items-center gap-4 rounded-[12px] bg-nevo-cream-elevated px-5 py-[22px] shadow-elevation-1 sm:mt-6 sm:gap-[18px] sm:px-6 sm:py-[26px]"
     >
       <span aria-hidden className="size-[9px] shrink-0 rounded-full bg-nevo-violet" />
-      <p
-        className={cn(
-          "max-w-[240px] text-center text-base leading-[1.6] text-nevo-near-black/82 sm:max-w-[300px] sm:text-[18px] xl:text-[19px]",
-          reading && [BOX_READING, "leading-[1.6]"],
-        )}
-      >
-        {SLOWER_PAUSE_LINE}
-      </p>
+      {!wordless && (
+        <p
+          className={cn(
+            "max-w-[240px] text-center text-base leading-[1.6] text-nevo-near-black/82 sm:max-w-[300px] sm:text-[18px] xl:text-[19px]",
+            reading && [BOX_READING, "leading-[1.6]"],
+          )}
+        >
+          {SLOWER_PAUSE_LINE}
+        </p>
+      )}
       <button
         type="button"
         onClick={onKeepGoing}

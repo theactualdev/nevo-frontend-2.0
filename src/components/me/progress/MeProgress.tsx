@@ -18,6 +18,8 @@ import {
   TabEmpty,
 } from "@/components/student/Shell/TabPage";
 import { cn } from "@/lib/utils";
+import { ME_HELD_WORDS } from "@/components/me/app/heldWords";
+import { said } from "@/components/me/library/uploadWords";
 
 /**
  * /ME'S PROGRESS TAB, IN LYDIA'S FALLBACK (M23, 8 Dec; ME-D2 has no frame).
@@ -36,7 +38,10 @@ import { cn } from "@/lib/utils";
  *    the learner (Lydia, M23): Knowing, Application, Analysis, which the
  *    school never does with a child. A level the server sends no entry for,
  *    or marks `not`, has no chip: nothing observed is not drawn as anything.
- *    A reading-only concept (`levels: {}`) is its name alone.
+ *    A reading-only concept (`levels: {}`) is its name alone. A screen
+ *    reader hears the chip's state only once Lydia words both states (M43,
+ *    `ME_HELD_WORDS.levelReached` and `levelWorking`): the name, then her
+ *    word, heard and never drawn. Until then, the name alone, as today.
  *  - NOTHING YET (unlocked, with no concept and no level reached in the
  *    window): 29 Empty States' /me "Progress (Empty)".
  *
@@ -144,6 +149,13 @@ export function MeProgress() {
   }
 
   if (state.kind === "rows") {
+    // M43: heard only once both states are worded, so no chip says its state
+    // while the other kind says nothing.
+    const { levelReached, levelWorking } = ME_HELD_WORDS;
+    const heard =
+      said(levelReached) && said(levelWorking)
+        ? { reached: levelReached, working: levelWorking }
+        : null;
     return (
       <div data-me-progress={marker} className={TAB_PAGE}>
         <h1 className={`${TAB_TITLE} leading-[normal]`}>Progress</h1>
@@ -167,6 +179,11 @@ export function MeProgress() {
                       className={cn(CHIP, chip.reached ? CHIP_REACHED : CHIP_WORKING)}
                     >
                       {chip.name}
+                      {heard && (
+                        <span className="sr-only">
+                          {`, ${chip.reached ? heard.reached : heard.working}`}
+                        </span>
+                      )}
                     </span>
                   ))}
                 </span>

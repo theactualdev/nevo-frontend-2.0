@@ -23,6 +23,19 @@ vi.mock("./uploadWords", async (importOriginal) => {
   };
 });
 
+/** Lydia's open words (`ME_HELD_WORDS`), set per test; none by default. */
+const held = vi.hoisted(() => ({ words: {} as Partial<MeHeldWords> }));
+vi.mock("@/components/me/app/heldWords", async (importOriginal) => {
+  const real = await importOriginal<typeof import("@/components/me/app/heldWords")>();
+  return {
+    ...real,
+    get ME_HELD_WORDS() {
+      return { ...real.ME_HELD_WORDS, ...held.words };
+    },
+  };
+});
+
+import type { MeHeldWords } from "@/components/me/app/heldWords";
 import { isOpenableLesson, isPreparingLesson } from "@/lib/api/me/library";
 import { POLL_MS } from "@/hooks/useStagedUpload";
 import type { MeUploadWords } from "./uploadWords";
@@ -86,6 +99,7 @@ beforeEach(() => {
   lessons.mockReset();
   router.push.mockReset();
   words.ruled = null;
+  held.words = {};
 });
 
 /**
@@ -490,6 +504,26 @@ describe("nothing to show", () => {
     await open([lesson({ status: "failed" })]);
 
     expect(tab().dataset.meLessons).toBe("none");
+    onlyTheHeading();
+  });
+
+  it("no lessons yet, once Lydia words it (M49): her line under 29's figure, and nothing else", async () => {
+    held.words = { lessonsNone: "NONE LINE" };
+    await open([]);
+
+    expect(tab().dataset.meLessons).toBe("none");
+    expect(screen.getByRole("heading", { level: 2, name: "NONE LINE" })).toBeInTheDocument();
+    const art = tab().querySelector("[data-empty-art] img") as HTMLImageElement;
+    expect(art.getAttribute("src")).toMatch(/empty-lessons-cut/);
+    expect(tab().textContent).toBe("LessonsAdd a lessonNONE LINE");
+    expect(screen.queryByLabelText("Search lessons")).not.toBeInTheDocument();
+  });
+
+  it("her no-lessons line is never said over a list that cannot be read", async () => {
+    held.words = { lessonsNone: "NONE LINE" };
+    await open(new ApiError(503, "HTTP 503"));
+
+    expect(tab().dataset.meLessons).toBe("unread");
     onlyTheHeading();
   });
 
