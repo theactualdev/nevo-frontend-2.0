@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { ApiError } from "@/lib/api/client";
 
@@ -37,9 +37,10 @@ import {
 /**
  * Both screens on the registration pattern (design 32422c1, 9 Dec:
  * waitlist/README.md, "built on the registration pattern" and "Motion";
- * `Nevo Form Slot Frame`): the lockup centred at the top, the content at the
- * frame's fraction of the height under it, the registration field and
- * button, and the arrival one part at a time.
+ * `Nevo Form Slot Frame`): the lockup centred at the top, the content under
+ * it at the frame's fraction of the height from 768 and centred top to
+ * bottom on a phone (Olayinka, 11 Dec), the registration field and button,
+ * and the arrival one part at a time.
  */
 
 /** e074d67's three tiers: the top one allows 25. */
@@ -119,12 +120,28 @@ describe("the door: registration's composition", () => {
     expect(decodeURIComponent(wordmark().getAttribute("src") ?? "")).toContain("/brand/logo-wordmark-purple.png");
   });
 
-  it("starts the lockup at the frame's fraction of the screen, and lets that space give way first", async () => {
+  it("centres the lockup and the content on a phone, between two spaces that give way first", async () => {
     await open("waitlist");
     const above = screen.getByRole("banner").previousElementSibling!;
-    expect(above).toHaveAttribute("aria-hidden", "true");
-    expect(above).toHaveClass("h-[31.5dvh]", "md:h-[33dvh]", "xl:h-[27.5dvh]", "shrink", "min-h-0", "w-full");
+    const below = screen.getByRole("main").nextElementSibling!;
+    for (const space of [above, below]) {
+      expect(space).toHaveAttribute("aria-hidden", "true");
+      expect(space).toHaveClass("min-h-0", "w-full");
+    }
+    // The one above starts 20 taller, the content's own 20 of padding at its foot.
+    expect(screen.getByRole("main")).toHaveClass("pb-5");
+    expect(above).toHaveClass("flex-[1_1_20px]");
+    expect(below).toHaveClass("flex-1");
+    expect(above).not.toHaveClass("h-[31.5dvh]");
+    expect(below).toHaveClass("md:hidden");
+    expect(below.nextElementSibling).toBeNull();
     expect(above.parentElement).toHaveClass("relative", "flex", "h-[100dvh]", "flex-col", "items-center", "overflow-y-auto");
+  });
+
+  it("starts the lockup at the frame's fraction from 768, the space above giving way first", async () => {
+    await open("waitlist");
+    const above = screen.getByRole("banner").previousElementSibling!;
+    expect(above).toHaveClass("md:flex-[0_1_auto]", "md:h-[33dvh]", "xl:h-[27.5dvh]");
   });
 
   it("sets the content the frame's gap under the lockup, one column held to 820 and centred", async () => {
@@ -163,6 +180,80 @@ describe("the door: registration's composition", () => {
     // 28px leading, which made the box 131 from 1,280, so the leading is set here.
     expect(tall.querySelector("textarea")).toHaveClass("leading-[1.4]");
     expect(button("Send")).toHaveClass("h-13", "w-full", "max-w-[420px]", "rounded-[10px]");
+  });
+});
+
+/**
+ * On a phone the sent state keeps the place the form gave the lockup
+ * (Olayinka, 11 Dec): centred again on the shorter content, the lockup would
+ * drop as the confirmation arrives. jsdom lays nothing out, so the space
+ * above is sized here: `height` is what layout would give it.
+ */
+describe("sent, on a phone: the lockup stays where the form put it", () => {
+  const above = () => screen.getByRole("banner").previousElementSibling as HTMLElement;
+  const send = async (which: "waitlist" | "enquiry") => {
+    fireEvent.change(screen.getByLabelText("Your email"), { target: { value: "ada@example.com" } });
+    fireEvent.submit(document.querySelector("form")!);
+    await screen.findByRole("heading", { level: 1, name: SENT[which] });
+  };
+  let height = 0;
+  beforeEach(() => {
+    height = 157;
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+      return { height: this.nextElementSibling?.tagName === "HEADER" ? height : 0 } as DOMRect;
+    });
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("is not held while the form is up", async () => {
+    await open("waitlist");
+    expect(above().className).not.toContain("--form-slot-held");
+    expect(above().style.getPropertyValue("--form-slot-held")).toBe("");
+  });
+
+  it.each(["waitlist", "enquiry"] as const)(
+    "%s: keeps the space the form left above the lockup, not the one the shorter content would leave",
+    async (which) => {
+      await open(which);
+      // What centring the sent state's shorter content would give.
+      height = 256;
+      await send(which);
+      expect(above()).toHaveClass("max-md:h-[var(--form-slot-held)]", "max-md:flex-[0_1_auto]");
+      expect(above().style.getPropertyValue("--form-slot-held")).toBe("157px");
+    },
+  );
+
+  it("takes the form's last reading when that space changed size while the form was up", async () => {
+    const watchers: Array<() => void> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        cb: () => void;
+        constructor(cb: () => void) {
+          this.cb = cb;
+        }
+        observe() {
+          watchers.push(this.cb);
+        }
+        disconnect() {}
+      },
+    );
+    await open("waitlist");
+    height = 140;
+    for (const cb of watchers) cb();
+    await send("waitlist");
+    expect(above().style.getPropertyValue("--form-slot-held")).toBe("140px");
+  });
+
+  it("leaves the frame's space from 768 alone: the hold is a phone's", async () => {
+    await open("waitlist");
+    await send("waitlist");
+    const classes = above().className.split(/\s+/);
+    expect(classes).toEqual(expect.arrayContaining(["md:flex-[0_1_auto]", "md:h-[33dvh]", "xl:h-[27.5dvh]"]));
+    expect(classes.filter((c) => c.includes("--form-slot-held"))).toEqual(["max-md:h-[var(--form-slot-held)]"]);
   });
 });
 

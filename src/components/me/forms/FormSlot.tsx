@@ -296,7 +296,11 @@ function Slot({
   }
 
   return (
-    <FormSlotDoor celebrate={state === "sent" && FORM_SLOT_CELEBRATES[screen]} still={seen}>
+    <FormSlotDoor
+      celebrate={state === "sent" && FORM_SLOT_CELEBRATES[screen]}
+      still={seen}
+      hold={state === "sent"}
+    >
       <div {...{ [`data-me-${screen}`]: state }} className="flex w-full flex-col items-center">
         {state === "sent" ? (
           <Sent

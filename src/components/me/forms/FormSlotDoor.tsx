@@ -1,5 +1,8 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { MeLockup } from "@/components/me/account/MeLockupDoor";
+import { cn } from "@/lib/utils";
 import type { FormSlotScreen } from "./FormSlot";
 import "./formSlot.css";
 
@@ -7,16 +10,29 @@ import "./formSlot.css";
  * THE FORM SLOT'S DOOR, on the registration pattern (design 32422c1, 9 Dec:
  * waitlist/README.md, "The screen is built on the registration pattern" and
  * "Motion"; `Nevo Form Slot Frame`). Both screens, both states: the Nevo
- * lockup centred at the top, the content at the frame's fraction of the
- * height under it, one column held to 820 and centred at any width, on the
- * page's own cream.
+ * lockup centred at the top, the content under it, one column held to 820
+ * and centred at any width, on the page's own cream.
  *
- * The space above the lockup is 31.5% of the screen on a phone, 33% from
- * 768 and 27.5% from 1280, and gives way first when the content is taller
- * than the screen - the keyboard on a phone - before the page scrolls, as
- * the frame's fixed-height composition does. The content starts 20 / 40 /
- * 32 / 36 under the lockup (phone / 768 / 1280 / 1536), padded 32 / 64 / 80
- * at the sides.
+ * ON A PHONE THE LOCKUP AND THE CONTENT ARE CENTRED TOP TO BOTTOM, which is
+ * not the frame. The frame starts the lockup 31.5% down the screen, and the
+ * waitlist's form is tall enough that this left 256 above the lockup and 78
+ * under the last line on a 375 x 812 phone, and 165 and 20 in the 664 that
+ * Safari leaves an iPhone (Olayinka, 11 Dec: "not perfectly centered"). Two
+ * spaces share what the content leaves, the one above starting 20 taller:
+ * the content ends in the frame's 20 of padding, so this puts the lockup's
+ * top and the last line's foot the same distance from the screen's edges.
+ * Both give way first when the content is taller than the screen - the
+ * keyboard on a phone - before the page scrolls. From 768 the space above is
+ * the frame's, 33% of the screen and 27.5% from 1280, giving way the same
+ * way, with none below.
+ *
+ * THE LOCKUP HOLDS ITS PLACE WHEN THE SENT STATE REPLACES THE FORM (`hold`).
+ * The sent state is shorter, and centring it again would drop the lockup by
+ * about a hundred as the confirmation arrives. The space above is read while
+ * the form is up, and the sent state keeps it, set before it is painted.
+ *
+ * The content starts 20 / 40 / 32 / 36 under the lockup (phone / 768 / 1280
+ * / 1536), padded 32 / 64 / 80 at the sides.
  *
  * The lockup is /me's one (`MeLockup`), at the form slot's size: icon 46,
  * 58 from 768, 62 from 1280 - smaller than registration's because a waitlist
@@ -26,13 +42,43 @@ export function FormSlotDoor({
   children,
   celebrate = false,
   still = false,
+  hold = false,
 }: {
   children: React.ReactNode;
   /** The sent state's celebration, where the switch lets it (`FORM_SLOT_CELEBRATES`). */
   celebrate?: boolean;
   /** The learner has seen the arrival (back from board 28): the lockup and the form land at rest. */
   still?: boolean;
+  /** The sent state: on a phone the lockup stays where the form put it. */
+  hold?: boolean;
 }) {
+  const above = useRef<HTMLDivElement>(null);
+  /** The space above the lockup as the form last left it; null until read. */
+  const formAbove = useRef<number | null>(null);
+  const [held, setHeld] = useState<number | null>(null);
+
+  // Read while the form is up: once, and again whenever that space changes
+  // size (a turned phone, the browser's bars), so the reading is the form's
+  // last one when the sent state comes.
+  useLayoutEffect(() => {
+    const node = above.current;
+    if (hold || !node) return;
+    const read = () => {
+      formAbove.current = node.getBoundingClientRect().height;
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    const watch = new ResizeObserver(read);
+    watch.observe(node);
+    return () => watch.disconnect();
+  }, [hold]);
+
+  // The sent state keeps that space. Set in a layout effect, so the draw
+  // centred on the shorter content is never painted.
+  useLayoutEffect(() => {
+    setHeld(hold ? formAbove.current : null);
+  }, [hold]);
+
   return (
     <div
       data-form-slot-door=""
@@ -40,13 +86,22 @@ export function FormSlotDoor({
       className="relative flex h-[100dvh] flex-col items-center overflow-y-auto"
     >
       {celebrate ? <FormSlotCelebration /> : null}
-      <div aria-hidden="true" className="h-[31.5dvh] min-h-0 w-full shrink md:h-[33dvh] xl:h-[27.5dvh]" />
+      <div
+        ref={above}
+        aria-hidden="true"
+        className={cn(
+          "min-h-0 w-full flex-[1_1_20px] md:h-[33dvh] md:flex-[0_1_auto] xl:h-[27.5dvh]",
+          held !== null && "max-md:h-[var(--form-slot-held)] max-md:flex-[0_1_auto]",
+        )}
+        style={held !== null ? ({ "--form-slot-held": `${held}px` } as CSSProperties) : undefined}
+      />
       <header className="form-slot-rise flex w-full flex-none justify-center">
         <MeLockup size="form-slot" />
       </header>
       <main className="flex w-full flex-none flex-col items-center px-8 pt-5 pb-5 md:px-16 md:pt-10 xl:px-20 xl:pt-8 2xl:pt-9">
         <div className="mx-auto flex w-full max-w-[820px] flex-col items-center text-center">{children}</div>
       </main>
+      <div aria-hidden="true" className="min-h-0 w-full flex-1 md:hidden" />
     </div>
   );
 }
