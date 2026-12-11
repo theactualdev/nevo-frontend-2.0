@@ -1,8 +1,8 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { MeLockup } from "@/components/me/account/MeLockupDoor";
-import { cn } from "@/lib/utils";
+import { useDoorCentre } from "@/components/me/account/useDoorCentre";
 import type { FormSlotScreen } from "./FormSlot";
 import "./formSlot.css";
 
@@ -14,22 +14,18 @@ import "./formSlot.css";
  * and centred at any width, on the page's own cream.
  *
  * ON A PHONE THE LOCKUP AND THE CONTENT ARE CENTRED TOP TO BOTTOM, which is
- * not the frame. The frame starts the lockup 31.5% down the screen, and the
- * waitlist's form is tall enough that this left 256 above the lockup and 78
- * under the last line on a 375 x 812 phone, and 165 and 20 in the 664 that
- * Safari leaves an iPhone (Olayinka, 11 Dec: "not perfectly centered"). Two
- * spaces share what the content leaves, the one above starting 20 taller:
- * the content ends in the frame's 20 of padding, so this puts the lockup's
- * top and the last line's foot the same distance from the screen's edges.
- * Both give way first when the content is taller than the screen - the
- * keyboard on a phone - before the page scrolls. From 768 the space above is
- * the frame's, 33% of the screen and 27.5% from 1280, giving way the same
- * way, with none below.
+ * not the frame (Olayinka, 11 Dec: "not perfectly centered"; `useDoorCentre`).
+ * The frame starts the lockup 31.5% down the screen, and the waitlist's form
+ * is tall enough that this left 256 above the lockup and 78 under the last
+ * line on a 375 x 812 phone, and 165 and 20 in the 664 that Safari leaves an
+ * iPhone. From 768 the space above is the frame's, 33% of the screen and
+ * 27.5% from 1280, giving way first when the content is taller than the
+ * screen, with none below.
  *
- * THE LOCKUP HOLDS ITS PLACE WHEN THE SENT STATE REPLACES THE FORM (`hold`).
- * The sent state is shorter, and centring it again would drop the lockup by
- * about a hundred as the confirmation arrives. The space above is read while
- * the form is up, and the sent state keeps it, set before it is painted.
+ * THE LOCKUP HOLDS ITS PLACE WHEN THE SENT STATE REPLACES THE FORM (`hold`),
+ * as it does once the person starts on the form. The sent state is shorter,
+ * and centring it again would drop the lockup by about a hundred as the
+ * confirmation arrives.
  *
  * The content starts 20 / 40 / 32 / 36 under the lockup (phone / 768 / 1280
  * / 1536), padded 32 / 64 / 80 at the sides.
@@ -52,56 +48,23 @@ export function FormSlotDoor({
   /** The sent state: on a phone the lockup stays where the form put it. */
   hold?: boolean;
 }) {
-  const above = useRef<HTMLDivElement>(null);
-  /** The space above the lockup as the form last left it; null until read. */
-  const formAbove = useRef<number | null>(null);
-  const [held, setHeld] = useState<number | null>(null);
-
-  // Read while the form is up: once, and again whenever that space changes
-  // size (a turned phone, the browser's bars), so the reading is the form's
-  // last one when the sent state comes.
-  useLayoutEffect(() => {
-    const node = above.current;
-    if (hold || !node) return;
-    const read = () => {
-      formAbove.current = node.getBoundingClientRect().height;
-    };
-    read();
-    if (typeof ResizeObserver === "undefined") return;
-    const watch = new ResizeObserver(read);
-    watch.observe(node);
-    return () => watch.disconnect();
-  }, [hold]);
-
-  // The sent state keeps that space. Set in a layout effect, so the draw
-  // centred on the shorter content is never painted.
-  useLayoutEffect(() => {
-    setHeld(hold ? formAbove.current : null);
-  }, [hold]);
-
+  const centre = useDoorCentre({ md: "md:h-[33dvh] xl:h-[27.5dvh]", hold });
   return (
     <div
+      {...centre.door}
       data-form-slot-door=""
       data-form-slot-still={still ? "" : undefined}
       className="relative flex h-[100dvh] flex-col items-center overflow-y-auto"
     >
       {celebrate ? <FormSlotCelebration /> : null}
-      <div
-        ref={above}
-        aria-hidden="true"
-        className={cn(
-          "min-h-0 w-full flex-[1_1_20px] md:h-[33dvh] md:flex-[0_1_auto] xl:h-[27.5dvh]",
-          held !== null && "max-md:h-[var(--form-slot-held)] max-md:flex-[0_1_auto]",
-        )}
-        style={held !== null ? ({ "--form-slot-held": `${held}px` } as CSSProperties) : undefined}
-      />
+      <div {...centre.above} />
       <header className="form-slot-rise flex w-full flex-none justify-center">
         <MeLockup size="form-slot" />
       </header>
       <main className="flex w-full flex-none flex-col items-center px-8 pt-5 pb-5 md:px-16 md:pt-10 xl:px-20 xl:pt-8 2xl:pt-9">
         <div className="mx-auto flex w-full max-w-[820px] flex-col items-center text-center">{children}</div>
       </main>
-      <div aria-hidden="true" className="min-h-0 w-full flex-1 md:hidden" />
+      <div {...centre.below} />
     </div>
   );
 }
